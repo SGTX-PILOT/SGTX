@@ -18,6 +18,7 @@ import * as THREE from "three";
 // ── Animated floating geometric shapes above the pool ─────────────────────
 function FloatingShapes() {
   const groupRef = useRef<THREE.Group>(null);
+  const elapsedRef = useRef(0); // manual time tracking (avoids deprecated THREE.Clock)
 
   const shapes = useMemo(() => {
     const items = [];
@@ -42,9 +43,10 @@ function FloatingShapes() {
     return items;
   }, []);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     if (!groupRef.current) return;
-    const t = state.clock.elapsedTime;
+    elapsedRef.current += delta; // accumulate delta instead of state.clock (deprecated)
+    const t = elapsedRef.current;
     groupRef.current.children.forEach((child, i) => {
       child.position.y = shapes[i].pos[1] + Math.sin(t * shapes[i].speed + i) * 0.3;
       child.rotation.x += shapes[i].rotSpeed;
