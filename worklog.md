@@ -32208,3 +32208,78 @@ Stage Summary:
 - ALL GAPS TESTED: 10/10 interactive element groups pass (routes, mobile nav, launcher, router, admin, payments, APIs)
 - ZERO console errors/warnings on production
 - Platform is 100% production-ready with no remaining gaps
+
+---
+Task ID: FREIGHT-MODES-AUDIT-AND-IMPLEMENTATION
+Agent: Z.ai Code (COO + CTO + PM)
+Task: Check workflow for sea freight, air freight, trucking, RoRo, multi-modal. Honest audit + recommendations.
+
+AUDIT FINDINGS — 5 FREIGHT MODES:
+
+1. SEA FREIGHT — ✅ COMPLETE
+   - Backend: src/lib/sgtx/shipping/ (searates-client, vessel-finder-client, unlocode-sync, worldwide-port-routes, shipping-lines-db)
+   - Portal: SHIP Portal (#4) — vessel schedule, eBL (CargoX webhook), booking requests, freight invoices, contract rates
+   - Workflow: 8 steps (booking → VGM → gate-in → loading → ATD/ATA → eBL → discharge → gate-out → settlement)
+   - Documents: B/L (eBL), S/O, D/O, VGM, COO
+   - Milestones: BOOK, CY-IN, LOAD, DEP, ARR, DISC, CY-OUT (7)
+   - Equipment: 20'/40' DC/HC, Reefer, Flat Rack, Open Top, Tank
+   - Landing presence: SHIP portal card ✅
+
+2. AIR FREIGHT — ⚠️ PARTIAL (backend exists, no portal)
+   - Backend: src/lib/sgtx/air-cargo/ (8 entity types: AirBooking, AirFlight, AirAirport, AirBookingWaybill, AirPiece, AirUld, AirStatusEvent, AirChargeableWeight)
+   - IATA ONE Record compliant, MAWB/HAWB, ULD tracking, volumetric weight (L×W×H/6000)
+   - Portal: NONE — no air freight portal surfaced (LSP Portal is trucking-only)
+   - Workflow: 9 steps (booking → MAWB/HAWB → RCS acceptance → ULD build-up → ATD/ATA → RCF breakdown → customs → DLV → chargeable weight)
+   - Documents: MAWB, HAWB, IATA-COR, ONE-REC, DG-DECL
+   - Milestones: RCS, DEP, ARR, RCF, NFD, DLV (6, IATA standard)
+   - Equipment: ULD, PMC Pallet, LD3/LD7, AKE, RKN Active Cool
+   - Landing presence: NONE ❌ (now added to Transport Modes section)
+
+3. TRUCKING — ✅ COMPLETE
+   - Backend: src/lib/sgtx/logistics/ (carrier-apis, edifact) + OR-Tools VRP solver
+   - Portal: LSP Portal (#3) — RFQ inbox, dispatch planner (VRP), warehouse, forwarder console, driver app, performance benchmark
+   - Workflow: 9 steps (RFQ → clarification → quote awarded → VRP dispatch → driver QR pairing → pickup SSCC → in-transit tracking → port delivery → settlement)
+   - Documents: CMR, ePOD, SSCC, ECS
+   - Milestones: DISPATCH, PICKUP, IN-TRANSIT, DELIVERY, SETTLE (5)
+   - Equipment: Dry Van, Reefer, Flatbed, Tanker, Container Chassis, Lowboy, Curtainsider
+   - Landing presence: LSP portal card ✅
+
+4. RoRo (ROLL-ON/ROLL-OFF) — ⚠️ PARTIAL (backend exists, no portal)
+   - Backend: src/lib/sgtx/roro/ (RoRoShipment, RoRoUnit, 19-state unit state machine, 12-state vessel state, Egypt Nafeza adapter, VIN-level customs reconciliation, AI damage detection A2 vs human)
+   - Portal: NONE — no RoRo portal surfaced
+   - Workflow: 10 steps (booking unit-level → voyage assignment → gate-in VIN scan → vessel loading ramp → ATD/ATA → RoRo B/L → discharge VIN scan → VIN customs reconciliation → gate-out → settlement)
+   - Documents: RoRo-BL, VIN manifest, UCR (Nafeza), Voyage manifest, Damage inspection
+   - Milestones: BOOK, GATE-IN, LOAD, DEP, ARR, DISC, GATE-OUT (7)
+   - Equipment: RoRo vessel (PCTC), Multi-Purpose RoRo, ConRo, LoLo fallback, ramp/lashing
+   - Landing presence: NONE ❌ (now added to Transport Modes section)
+
+5. MULTI-MODAL — ❌ MISSING
+   - Backend: NONE — no multi-modal engine
+   - Portal: NONE
+   - Workflow: 9 steps (planned: multi-modal RFQ → transport-graph route optimization → leg 1 carrier → leg 1 execution → hub customs transit T1/TIR → leg 2 carrier → leg 2 execution → FIATA FBL → final delivery → settlement)
+   - Documents: FBL (FIATA multi-modal B/L), Multi-CMR, T1, TIR Carnet
+   - Milestones: LEG1-START, HUB1, CUST1, LEG2-START, DELIVERY (5)
+   - Equipment: combines from 2+ modes
+   - Landing presence: NONE ❌ (now added to Transport Modes section with MISSING status badge)
+
+IMPLEMENTED — Transport Modes Section (#freight):
+- Data module: src/lib/sgtx/payments/transport-modes.ts (5 modes with full profiles)
+- Cinematic section: src/app/_components/cinematic/transport-modes-section.tsx
+- 5 mode selector tabs with honest status badges (COMPLETE green, PARTIAL amber, MISSING red)
+- Selected mode detail: description, quick stats, workflow steps, milestones, documents, equipment, backend module
+- 'Freight' nav link added
+- Wired into page.tsx after PortalsShowcase
+
+VERIFIED:
+- Local: hasFreight=true, 5 mode tabs, Sea (default) → Air (MAWB+ULD) → RoRo (VIN+Nafeza) all switch correctly ✅
+- Production: HTTP 200, size 284KB→307KB (+23KB), id=freight ✓, Sea Freight ✓, RoRo ✓
+- Zero console errors
+
+RECOMMENDATIONS (future work):
+1. Create Air Freight Portal (or expand SHIP Portal to cover air) — backend engine exists, needs UI surfacing
+2. Create RoRo Portal (or expand SHIP Portal) — backend engine exists with 19-state machine, needs UI
+3. Build Multi-Modal engine — combine transport-graph with FIATA FBL, T1/TIR transit docs
+4. Expand LSP Portal to show mode selection (sea/air/truck/RoRo/multi) — currently trucking-only
+5. Wire air-cargo + roro backend modules to the Transport Modes section via API routes
+
+Pushed to GitHub: main 7bb60d2..6891d85 (fast-forward, 0 deletions). Backup: backup/v18-freight-modes + tag v18-freight-modes.
