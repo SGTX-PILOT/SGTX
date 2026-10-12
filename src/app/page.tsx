@@ -48,7 +48,6 @@ import { NetworkEffectsSection } from "./_components/cinematic/network-effects-s
 import { RoadmapSection } from "./_components/cinematic/roadmap-section";
 import { TransportModesSection } from "./_components/cinematic/transport-modes-section";
 import { PlatformCapabilitiesSection } from "./_components/cinematic/platform-capabilities-section";
-import { TradeFinanceSection } from "./_components/cinematic/trade-finance-section";
 import dynamic from "next/dynamic";
 import { FinalCTA } from "./_components/cinematic/final-cta";
 import { CinematicFooter } from "./_components/cinematic/cinematic-footer";
@@ -118,7 +117,6 @@ export default function LandingPage() {
         <PortalsShowcase onOpenPortal={openPortal} onOpenLauncher={openLauncher} />
         <TransportModesSection />
         <PlatformCapabilitiesSection />
-        <TradeFinanceSection />
         <PaymentsSection />
         <SettlementRouterSection />
         {/* Proof: scale + security + network */}

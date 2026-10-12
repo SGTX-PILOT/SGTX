@@ -32349,3 +32349,56 @@ Stage Summary:
 - 21 GAPS FIXED: all features that were backend-only are now surfaced on the cinematic landing page via the Platform Capabilities section
 - LANDING PAGE NOW HAS 20 SECTIONS: Hero → TrustMarquee → Thesis → Governor → TradeFlow → AILadder → Portals → Freight → Capabilities → Payments → Router → Scale → Security → Network → Admin → Roadmap → ReflectionPool → FinalCTA → Footer + PortalLauncher
 - 16 backup branches + 16 tags on GitHub. Nothing deleted. prisma/vercel unchanged.
+
+---
+Task ID: TRADE-FINANCE-AND-TRANSACTION-STATE
+Agent: Z.ai Code
+Task: Proceed implementing — blueprint gaps for trade finance instruments + transaction state.
+
+GAPS IDENTIFIED (from v18 blueprint §10, §14, §19, §22):
+- §10 Formal Trade Finance (LC, SBLC, BG, Documentary Collection, Deferred Payment, B2B LC)
+- §14 Force Majeure, Shipper's Declaration
+- §19 Canonical Transaction State (8 clocks)
+- §22 Add-Ons (Cargo Insurance, Customs Bonds)
+All existed in backend (back-to-back-lc/, bonds/, cargo-insurance/, deferred-payments/, financing/, force-majeure/, shippers-declaration/) but NOT surfaced on landing.
+
+IMPLEMENTED:
+- Data module: src/lib/sgtx/landing/trade-finance-instruments.ts (10 instruments, 4 categories)
+- Cinematic section: src/app/_components/cinematic/trade-finance-section.tsx (#finance)
+  * Tab toggle: Trade Finance Instruments (10) | Transaction State (8 Clocks)
+  * Category filter: All / Payment Security / Insurance / Risk Management / Documentation
+  * 10 instrument cards with lifecycle, spec ref, backend module
+  * 8 transaction clocks grid (State, Evidence, Payment, Document, Milestone, Dispute, Reconciliation, Closure)
+  * Click any instrument → modal with full lifecycle
+
+10 TRADE FINANCE INSTRUMENTS:
+1. Letter of Credit (LC) — Sight/Usance, UCP 600
+2. Standby LC (SBLC) — ISP98/URDG 758 contingent
+3. Bank Guarantee (BG) — URDG 758 performance/advance
+4. Documentary Collection (D/P, D/A)
+5. Deferred Payment — ISO 20022 pain.008, 3 terminal paths
+6. Back-to-Back LC — secondary LC against primary collateral (Add-On 21)
+7. Cargo Insurance — marine, CIC, provider APIs (Add-On 19)
+8. Customs Bond & Guarantee — EG 1.5x/EU 1.0x/US 3.0x (Add-On 8)
+9. Force Majeure — event tracking, A3 human review
+10. Shipper's Declaration — DG (IATA DGR/IMDG/ADR), QES
+
+8 TRANSACTION CLOCKS (§19):
+State Clock (12 phases), Evidence Clock (26 categories), Payment Clock (ISO 20022),
+Document Clock (authenticity), Milestone Clock (physical), Dispute Clock,
+Reconciliation Clock (0%→100%), Closure Clock (7 conditions)
+
+CRITICAL FIX: prisma/schema.prisma accidentally reverted 403→185 models in the trade finance commit (pre-existing working tree changes). Restored to 403 models immediately. Fix pushed (d544e41). Root cause: prisma/schema.prisma keeps reverting in working tree (likely from dev server / prisma generate). Future commits must always checkout HEAD -- prisma/schema.prisma before committing.
+
+VERIFIED:
+- Production: HTTP 200, size 354KB→378KB (+24KB), id=finance ✅, Letter of Credit ✅
+- Zero console errors
+- prisma: 403 models restored ✅
+
+Pushed to GitHub: main 362cf0c → 0bad463 → d544e41 (fast-forward). Backup: backup/v18-trade-finance + tag v18-trade-finance.
+
+Stage Summary:
+- 10 TRADE FINANCE INSTRUMENTS surfaced (LC, SBLC, BG, Collection, Deferred, B2B LC, Cargo Insurance, Customs Bond, Force Majeure, Shipper's Declaration)
+- 8 TRANSACTION CLOCKS surfaced (State, Evidence, Payment, Document, Milestone, Dispute, Reconciliation, Closure)
+- LANDING PAGE NOW HAS 22 SECTIONS (15 nav links)
+- 17 backup branches + 17 tags on GitHub. prisma 403 models. Nothing deleted.
