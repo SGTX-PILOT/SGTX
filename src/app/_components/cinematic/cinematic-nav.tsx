@@ -18,6 +18,7 @@ const NAV_LINKS = [
   { label: "Portals", target: "portals" },
   { label: "Freight", target: "freight" },
   { label: "Capabilities", target: "capabilities" },
+  { label: "Finance", target: "finance" },
   { label: "Payments", target: "payments" },
   { label: "Router", target: "router" },
   { label: "Scale", target: "scale" },
