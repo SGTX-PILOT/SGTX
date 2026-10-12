@@ -24,6 +24,7 @@ import {
   LSP_SIDEBAR_ROLE,
 } from "@/lib/sgtx/landing/portal-lsp-data";
 import { SectionHeading } from "./sections-foundation";
+import { VRPRouteMap, FleetStatusBoard, WarehouseDockVisualizer } from "./lsp-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -241,6 +242,13 @@ function LspPortalFrame({
         {/* Main content */}
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <LspWelcomeBar />
+
+          {/* ADD-ONS: VRP Route Map + Fleet Status + Warehouse Dock */}
+          <VRPRouteMap />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <FleetStatusBoard />
+            <WarehouseDockVisualizer />
+          </div>
 
           {/* Summary cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">

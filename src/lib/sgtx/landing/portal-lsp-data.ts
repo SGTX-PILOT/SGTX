@@ -491,3 +491,63 @@ export const LSP_SIDEBAR_ROLE = [
   { label: "Forwarder Console", icon: Package, desc: "Forwarding operations" },
   { label: "Driver App", icon: Smartphone, desc: "QR pairing + offline queue" },
 ];
+
+// ── ADD-ON 1: Live VRP Route Map (§16.8.6.3 Dispatch Planning) ────────────
+export const VRP_ROUTE_MAP = {
+  origin: { name: "Delta Logistics Hub, Alexandria", x: 15, y: 75, type: "depot" },
+  destination: { name: "Port of Damietta", x: 85, y: 25, type: "port" },
+  stops: [
+    { id: "S1", name: "Nile Harvest Warehouse", x: 25, y: 60, address: "Industrial Zone A, Alexandria", pallets: 20, weight: "24T", driver: "Ahmed M.", eta: "08:15", status: "picked-up" },
+    { id: "S2", name: "Sahara Exports DC", x: 40, y: 45, address: "Borg El Arab, Alexandria", pallets: 15, weight: "18T", driver: "Ahmed M.", eta: "09:30", status: "in-transit" },
+    { id: "S3", name: "Mediterranean Foods Co.", x: 55, y: 55, address: "Damietta Free Zone", pallets: 12, weight: "14.4T", driver: "Mahmoud K.", eta: "11:00", status: "pending" },
+    { id: "S4", name: "Delta Cold Storage", x: 70, y: 35, address: "Port Said Road", pallets: 8, weight: "9.6T", driver: "Mahmoud K.", eta: "12:15", status: "pending" },
+  ],
+  routes: [
+    { driver: "Ahmed M.", vehicle: "Reefer Truck #EG-2847", stops: ["S1", "S2"], totalDistance: "68 km", totalTime: "2h 15m", load: "42T / 28T payload", color: "#22d3ee" },
+    { driver: "Mahmoud K.", vehicle: "Reefer Truck #EG-3091", stops: ["S3", "S4"], totalDistance: "94 km", totalTime: "3h 00m", load: "24T / 28T payload", color: "#fbbf24" },
+  ],
+  totalDistance: "162 km",
+  totalTime: "5h 15m",
+  totalPallets: 55,
+  totalWeight: "55T",
+  vehicles: 2,
+  aiOptimization: "OR-Tools VRP: 2 vehicles, 4 stops, 162km total. Savings vs greedy: 38km (-19%). Reefer temp: +2°C constant. 3 geofence alerts configured (pickup, waypoint, delivery).",
+};
+
+// ── ADD-ON 2: Fleet Status Board (§16.8.6.3 Driver App) ────────────────────
+export const FLEET_STATUS = {
+  drivers: [
+    { id: "DRV-001", name: "Ahmed Mansour", avatar: "AM", status: "driving", vehicle: "Reefer #EG-2847", location: "Borg El Arab, Alexandria", assignment: "S1→S2 (VRP Route 1)", eta: "09:30", tempC: 2.1, speed: 78, progress: 65 },
+    { id: "DRV-002", name: "Mahmoud Khalil", avatar: "MK", status: "available", vehicle: "Reefer #EG-3091", location: "Delta Logistics Hub", assignment: "S3→S4 (VRP Route 2)", eta: "11:00", tempC: 2.0, speed: 0, progress: 0 },
+    { id: "DRV-003", name: "Youssef Hassan", avatar: "YH", status: "on-break", vehicle: "Dry Van #EG-2155", location: "Mansoura Rest Stop", assignment: "None", eta: "—", tempC: null, speed: 0, progress: 0 },
+    { id: "DRV-004", name: "Omar Farouk", avatar: "OF", status: "driving", vehicle: "Flatbed #EG-4401", location: "Agricultural Road, KM 45", assignment: "S4→Port Damietta", eta: "12:45", tempC: null, speed: 82, progress: 40 },
+    { id: "DRV-005", name: "Tariq Aziz", avatar: "TA", status: "offline", vehicle: "Reefer #EG-5567", location: "Off-duty", assignment: "None", eta: "—", tempC: null, speed: 0, progress: 0 },
+  ],
+  summary: { total: 5, driving: 2, available: 1, onBreak: 1, offline: 1 },
+  avgTempC: 2.05,
+  avgSpeed: 80,
+  aiAlert: "A2: Driver Ahmed Mansour approaching geofence S2 (2.3km). ETA 09:30 ± 4min. Reefer temp: 2.1°C (within +2°C ±0.5 tolerance). Auto-notify consignee? [Y/N]",
+};
+
+// ── ADD-ON 3: Warehouse Dock Visualizer (§16.8.6.3 Warehouse) ─────────────
+export const WAREHOUSE_DOCKS = {
+  totalDocks: 8,
+  docks: [
+    { id: "D01", type: "reefer", status: "occupied", trailer: "EG-2847", cargo: "Frozen Strawberries", tempC: 2.1, until: "08:45", driver: "Ahmed M." },
+    { id: "D02", type: "reefer", status: "scheduled", trailer: "EG-3091", cargo: "Frozen Strawberries", tempC: null, until: "09:00", driver: "Mahmoud K." },
+    { id: "D03", type: "dry", status: "available", trailer: null, cargo: null, tempC: null, until: null, driver: null },
+    { id: "D04", type: "dry", status: "occupied", trailer: "EG-2155", cargo: "General Cargo", tempC: null, until: "10:30", driver: "Youssef H." },
+    { id: "D05", type: "flatbed", status: "available", trailer: null, cargo: null, tempC: null, until: null, driver: null },
+    { id: "D06", type: "reefer", status: "maintenance", trailer: null, cargo: null, tempC: null, until: "Oct 14", driver: null },
+    { id: "D07", type: "dry", status: "available", trailer: null, cargo: null, tempC: null, until: null, driver: null },
+    { id: "D08", type: "flatbed", status: "occupied", trailer: "EG-4401", cargo: "Equipment", tempC: null, until: "12:15", driver: "Omar F." },
+  ],
+  capacity: {
+    volumeUtilization: 67,
+    palletPositions: { used: 340, total: 500 },
+    inboundToday: 3,
+    outboundToday: 5,
+    avgDwellTime: "42 min",
+  },
+  aiSuggestion: "A2: Dock D03 (dry, available) recommended for next inbound reefer (divert from maintenance D06). D06 maintenance ETA: Oct 14. Current dwell time 42min — within SLA. Schedule D05 for outbound flatbed at 13:00.",
+};
