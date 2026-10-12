@@ -26,6 +26,7 @@ import {
   SELLER_SIDEBAR_ROLE,
 } from "@/lib/sgtx/landing/portal-seller-data";
 import { SectionHeading } from "./sections-foundation";
+import { EXWPriceIntelligence, ContainerPackingVisualizer, LogisticsModeComparator } from "./seller-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -230,6 +231,13 @@ function SellerPortalFrame({
         {/* Main content */}
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <SellerWelcomeBar />
+
+          {/* ADD-ONS: EXW Price + 3D Packing + Logistics Comparator */}
+          <EXWPriceIntelligence />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <ContainerPackingVisualizer />
+            <LogisticsModeComparator />
+          </div>
 
           {/* Summary cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
