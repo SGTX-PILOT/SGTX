@@ -448,3 +448,60 @@ export const TRADE_READINESS_GAUGE: {
   nextAction: "Request logistics quote (LSP) — this is the current blocker",
   aiSuggestion: "A1 Advisory: Your trade is 62% ready. The critical path is: Logistics Quote → Contract Lock → USTN Generation. Estimated time to lock: 4-6 hours if logistics quote is received within 2h. Fee estimate: $151.34 (0.144% of $105,100).",
 };
+
+// ── ADD-ON 2: Counterparty Trust Passport Preview (§11.1-11.4) ─────────────
+export interface TrustPassportData {
+  gtid: string;
+  legalName: string;
+  jurisdiction: string;
+  triScore: number;
+  triStatus: string;
+  triConfidence: number;
+  settlementReliability: number;
+  complianceHealth: number;
+  documentationQuality: number;
+  financingPerformance: number;
+  disputeResolution: number;
+  trustGraphDegree: number;
+  totalTrades: number;
+  monthsActive: number;
+  defaults: number;
+  onTimeRate: number;
+  avgResolutionDays: number;
+  sanctionsClear: boolean;
+  pepStatus: string;
+  kybTier: number;
+  lastReview: string;
+  consentGiven: boolean;
+  vcHash: string;
+  issuer: string;
+  verified: boolean;
+}
+
+export const COUNTERPARTY_TRUST_PASSPORT: TrustPassportData = {
+  gtid: "SGTX-EG-26-SX7K-0008",
+  legalName: "Sahara Exports Co.",
+  jurisdiction: "EG",
+  triScore: 847,
+  triStatus: "Advanced Trusted",
+  triConfidence: 92,
+  settlementReliability: 910,
+  complianceHealth: 880,
+  documentationQuality: 860,
+  financingPerformance: 830,
+  disputeResolution: 890,
+  trustGraphDegree: 14,
+  totalTrades: 127,
+  monthsActive: 18,
+  defaults: 0,
+  onTimeRate: 96.5,
+  avgResolutionDays: 3.2,
+  sanctionsClear: true,
+  pepStatus: "CLEAR",
+  kybTier: 3,
+  lastReview: "2026-09-28",
+  consentGiven: true,
+  vcHash: "0x7a3f...e2b1",
+  issuer: "SGTX Platform Governance Authority",
+  verified: true,
+};

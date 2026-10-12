@@ -27,6 +27,8 @@ import {
 } from "@/lib/sgtx/landing/portal-buyer-data";
 import { SectionHeading } from "./sections-foundation";
 import { TradeReadinessGauge } from "./trade-readiness-gauge";
+import { TrustPassportCard } from "./trust-passport-card";
+import { AITradeStructuringAssistant } from "./ai-trade-structuring-assistant";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
 
@@ -243,6 +245,12 @@ function PortalFrame({
 
           {/* ADD-ON 1: Trade Readiness Gauge (§2.5.2 + §15 Gates) */}
           <TradeReadinessGauge />
+
+          {/* ADD-ON 2 + 3: Trust Passport + AI Trade Structuring (side by side) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <TrustPassportCard />
+            <AITradeStructuringAssistant />
+          </div>
 
           {/* Executive summary cards (§2.5.2) */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
