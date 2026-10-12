@@ -47,6 +47,7 @@ import { SecuritySection } from "./_components/cinematic/security-section";
 import { NetworkEffectsSection } from "./_components/cinematic/network-effects-section";
 import { RoadmapSection } from "./_components/cinematic/roadmap-section";
 import { TransportModesSection } from "./_components/cinematic/transport-modes-section";
+import { PlatformCapabilitiesSection } from "./_components/cinematic/platform-capabilities-section";
 import dynamic from "next/dynamic";
 import { FinalCTA } from "./_components/cinematic/final-cta";
 import { CinematicFooter } from "./_components/cinematic/cinematic-footer";
@@ -115,6 +116,7 @@ export default function LandingPage() {
         {/* Product: what SGTX does */}
         <PortalsShowcase onOpenPortal={openPortal} onOpenLauncher={openLauncher} />
         <TransportModesSection />
+        <PlatformCapabilitiesSection />
         <PaymentsSection />
         <SettlementRouterSection />
         {/* Proof: scale + security + network */}
