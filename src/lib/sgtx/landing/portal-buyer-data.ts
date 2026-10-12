@@ -416,3 +416,35 @@ export const CFR_STATUS = {
 };
 
 export { ChevronRight, Palette, Languages, Container, Ship, ClipboardCheck, Scale };
+
+// ── ADD-ON 1: Trade Readiness Gauge (§2.5.2 TCC + §15 Gates) ──────────────
+export interface ReadinessDimension {
+  key: string;
+  label: string;
+  percent: number;
+  status: "complete" | "in-progress" | "pending" | "blocked";
+  nextAction: string;
+  governorGate: string;
+  icon: typeof ShieldAlert;
+}
+
+export const TRADE_READINESS_GAUGE: {
+  overall: number;
+  dimensions: ReadinessDimension[];
+  nextAction: string;
+  aiSuggestion: string;
+} = {
+  overall: 62,
+  dimensions: [
+    { key: "kyb", label: "KYB Verification", percent: 100, status: "complete", nextAction: "✓ Verified — Tier 3 Full KYB", governorGate: "G1", icon: ShieldAlert },
+    { key: "sanctions", label: "Sanctions Screening", percent: 100, status: "complete", nextAction: "✓ Clear — OFAC/UN/EU/HMT passed", governorGate: "G1", icon: ShieldAlert },
+    { key: "cfr", label: "Financing Pre-Clearance", percent: 80, status: "in-progress", nextAction: "→ Cairo Amman Bank reviewing CFR declaration", governorGate: "G2", icon: DollarSign },
+    { key: "docs", label: "Documentation", percent: 45, status: "in-progress", nextAction: "→ 5 of 11 required documents uploaded", governorGate: "G3", icon: FileCheck },
+    { key: "logistics", label: "Logistics Quote", percent: 0, status: "pending", nextAction: "→ Request 3-mode logistics quote from LSP", governorGate: "G3", icon: Truck },
+    { key: "qc", label: "QC Inspection Plan", percent: 0, status: "pending", nextAction: "→ Define AQL sampling plan + inspector", governorGate: "G5", icon: ClipboardCheck },
+    { key: "lab", label: "Lab Test Requirements", percent: 30, status: "in-progress", nextAction: "→ MRL panel selected — awaiting lab confirmation", governorGate: "G5", icon: FlaskConical },
+    { key: "customs", label: "Customs Readiness", percent: 50, status: "in-progress", nextAction: "→ HS code classified — awaiting origin certificate", governorGate: "G5", icon: Building2 },
+  ],
+  nextAction: "Request logistics quote (LSP) — this is the current blocker",
+  aiSuggestion: "A1 Advisory: Your trade is 62% ready. The critical path is: Logistics Quote → Contract Lock → USTN Generation. Estimated time to lock: 4-6 hours if logistics quote is received within 2h. Fee estimate: $151.34 (0.144% of $105,100).",
+};

@@ -26,6 +26,7 @@ import {
   BUYER_RECENT_DECISIONS, SIDEBAR_ITEMS, BUYER_SIDEBAR_ROLE, CFR_STATUS,
 } from "@/lib/sgtx/landing/portal-buyer-data";
 import { SectionHeading } from "./sections-foundation";
+import { TradeReadinessGauge } from "./trade-readiness-gauge";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
 
@@ -239,6 +240,9 @@ function PortalFrame({
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           {/* Welcome bar with Trade Health Score gauge */}
           <WelcomeBar />
+
+          {/* ADD-ON 1: Trade Readiness Gauge (§2.5.2 + §15 Gates) */}
+          <TradeReadinessGauge />
 
           {/* Executive summary cards (§2.5.2) */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
