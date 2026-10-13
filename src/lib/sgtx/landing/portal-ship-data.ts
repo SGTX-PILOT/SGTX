@@ -438,3 +438,93 @@ export const SHIP_SIDEBAR_ROLE = [
   { label: "Freight Invoices", icon: DollarSign, desc: "30-day net terms" },
   { label: "Contract Rates", icon: Scale, desc: "Private rates per seller" },
 ];
+
+// ── ADD-ON 1: Live Vessel Voyage Tracker (§12, §16.8.6.4) ─────────────────
+export const VESSEL_TRACKER = {
+  vesselName: "MSC Eleonora",
+  imo: "IMO 9778712",
+  voyage: "EG-IT-2410N",
+  service: "Egypt-Italy Express (EGIE)",
+  origin: { name: "Port of Alexandria (EGALY)", x: 12, y: 55, type: "origin" },
+  waypoints: [
+    { name: "Limassol, Cyprus (CYLMS)", x: 30, y: 48, type: "waypoint", eta: "Oct 16 06:00", atd: "Oct 16 06:30" },
+    { name: "Piraeus, Greece (GRPIR)", x: 42, y: 42, type: "waypoint", eta: "Oct 17 14:00", atd: "Oct 17 18:00" },
+  ],
+  destination: { name: "Port of Genoa (ITGOA)", x: 85, y: 35, type: "destination" },
+  currentPosition: { x: 55, y: 39, lat: "34.2°N", lng: "18.7°E", heading: "NW 285°", speed: "21.3 kn" },
+  progressPercent: 62,
+  etd: "Oct 15 14:00",
+  eta: "Oct 19 09:00",
+  scheduleStatus: "on-time",
+  delayMinutes: 0,
+  containers: { total: 3,247, reefer: 142, dangerous: 18, oog: 7 },
+  dwt: "175,000",
+  flag: "Liberia",
+  aiStatus: "A1: Vessel MSC Eleonora on schedule. 62% voyage complete. 3,247 containers onboard (142 reefer at -18°C to +2°C). ETA Genoa Oct 19 09:00 ±30min. No schedule risk detected. Next port: Piraeus (GRPIR) — arriving Oct 17 14:00.",
+};
+
+// ── ADD-ON 2: eBL Lifecycle Flow (§12 eBL, CargoX) ─────────────────────────
+export const EBL_LIFECYCLE = {
+  ebls: [
+    {
+      blNumber: "MAEU-EG-2410-0001",
+      shipper: "Sahara Exports Co.",
+      consignee: "Nile Harvest Trading Co.",
+      notifyParty: "Milano Logistics S.p.A.",
+      cargo: "Frozen Strawberries — 20,000 kg",
+      container: "MSCU-7741-9382 (40' HC Reefer)",
+      stage: "transferred",
+      stages: [
+        { name: "Issued", status: "complete", timestamp: "Oct 15 14:30", actor: "Maersk Line Egypt", txHash: "0x4a3f...8e2b" },
+        { name: "Transferred", status: "complete", timestamp: "Oct 15 16:42", actor: "Sahara Exports → Nile Harvest", txHash: "0x7c2d...f19a" },
+        { name: "Endorsed", status: "pending", timestamp: null, actor: "Nile Harvest → Milano Logistics", txHash: null },
+        { name: "Surrendered", status: "pending", timestamp: null, actor: "Milano Logistics (at port)", txHash: null },
+      ],
+      cargoXVerified: true,
+      blockchainHash: "0x7c2d...f19a",
+    },
+    {
+      blNumber: "MAEU-EG-2410-0002",
+      shipper: "Sahara Exports Co.",
+      consignee: "Mediterranean Foods Co.",
+      notifyParty: "Genoa Customs Broker",
+      cargo: "Frozen Vegetables — 15,000 kg",
+      container: "MSCU-7741-9383 (40' HC Reefer)",
+      stage: "issued",
+      stages: [
+        { name: "Issued", status: "complete", timestamp: "Oct 15 14:35", actor: "Maersk Line Egypt", txHash: "0x2b1c...d45f" },
+        { name: "Transferred", status: "pending", timestamp: null, actor: "Sahara Exports → Mediterranean Foods", txHash: null },
+        { name: "Endorsed", status: "pending", timestamp: null, actor: null, txHash: null },
+        { name: "Surrendered", status: "pending", timestamp: null, actor: null, txHash: null },
+      ],
+      cargoXVerified: true,
+      blockchainHash: "0x2b1c...d45f",
+    },
+  ],
+  summary: { total: 2, issued: 1, transferred: 1, endorsed: 0, surrendered: 0, allVerified: true },
+  aiStatus: "A1: 2 eBLs issued for voyage EG-IT-2410N. eBL 0001 at 'Transferred' stage (awaiting endorsement to Milano Logistics). eBL 0002 at 'Issued' stage (awaiting transfer to consignee). All CargoX-verified. Average issuance latency: 2.1h (benchmark: 3.5h).",
+};
+
+// ── ADD-ON 3: Port Congestion + Berth Scheduler (§12, §22 Add-On 9) ──────
+export const PORT_CONGESTION = {
+  port: "Port of Genoa (ITGOA)",
+  congestionIndex: 34,
+  congestionLevel: "Low",
+  berthWindows: [
+    { vessel: "MSC Eleonora", berth: "B-12", window: "Oct 19 09:00 — Oct 19 18:00", status: "allocated", eta: "Oct 19 09:00" },
+    { vessel: "CMA CGM Jules", berth: "B-07", window: "Oct 19 20:00 — Oct 20 06:00", status: "allocated", eta: "Oct 19 20:00" },
+    { vessel: "Hapag Ludwig", berth: "B-03", window: "Oct 20 08:00 — Oct 20 16:00", status: "allocated", eta: "Oct 20 08:00" },
+    { vessel: "Evergreen Stella", berth: "pending", window: "pending", status: "queue", eta: "Oct 20 ~14:00" },
+  ],
+  vesselsWaiting: 1,
+  avgWaitTime: "0.5h",
+  cranes: { operational: 12, total: 14, utilization: "71%" },
+  demurrage: {
+    freeTime: "7 days",
+    freeTimeRemaining: "4 days 12 hours",
+    dailyRate: "$85/container",
+    currentExposure: "$0 (within free time)",
+    aiAlert: "A2: 3 containers approaching free-time expiry (4d 12h remaining). If not gate-out by Oct 23, demurrage starts at $85/container/day. Recommend: prioritize gate-out for 3 oldest containers.",
+  },
+  aiSuggestion: "A2: Berth B-12 allocated for MSC Eleonora (Oct 19 09:00-18:00). Congestion index: 34 (Low). 12/14 cranes operational. No berth risk. Vessel Evergreen Stella in queue — recommend allocate B-15 (currently maintenance, completes Oct 19 22:00).",
+};

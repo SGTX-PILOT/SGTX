@@ -24,6 +24,7 @@ import {
   SHIP_INTEGRATIONS, SHIP_RECENT_DECISIONS, SHIP_SIDEBAR_ROLE,
 } from "@/lib/sgtx/landing/portal-ship-data";
 import { SectionHeading } from "./sections-foundation";
+import { VesselVoyageTracker, EBLLifecycleFlow, PortCongestionBerth } from "./ship-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -242,6 +243,13 @@ function ShipPortalFrame({
         {/* Main content */}
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <ShipWelcomeBar />
+
+          {/* ADD-ONS: Vessel Tracker + eBL Flow + Port Congestion */}
+          <VesselVoyageTracker />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <EBLLifecycleFlow />
+            <PortCongestionBerth />
+          </div>
 
           {/* Summary cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
