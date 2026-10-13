@@ -25,6 +25,7 @@ import {
   QC_RECENT_DECISIONS, QC_SIDEBAR_ROLE,
 } from "@/lib/sgtx/landing/portal-qc-data";
 import { SectionHeading } from "./sections-foundation";
+import { AQLSamplingCalculator, DefectDetectionDashboard, ARInspectionOverlay } from "./qc-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -246,6 +247,13 @@ function QcPortalFrame({
         {/* Main content */}
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <QcWelcomeBar />
+
+          {/* ADD-ONS: AQL Calculator + Defect Detection + AR Overlay */}
+          <AQLSamplingCalculator />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <DefectDetectionDashboard />
+            <ARInspectionOverlay />
+          </div>
 
           {/* Summary cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
