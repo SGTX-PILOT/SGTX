@@ -22,6 +22,7 @@ import {
   LEADS_FUNNEL, REVENUE_SHARE, API_USAGE_SPARKLINE, WEBHOOK_DELIVERIES,
 } from "@/lib/sgtx/landing/portal-mp-data";
 import { SectionHeading } from "./sections-foundation";
+import { LeadsFunnelRevenue, APIUsageDashboard, WebhookHealthMonitor } from "./mp-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -96,6 +97,12 @@ export function MpPortalDashboard() {
                   {/* Main content */}
                   <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
                     <MpWelcomeBar />
+                    {/* ADD-ONS: Leads Funnel + API Usage + Webhook Health */}
+                    <LeadsFunnelRevenue />
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      <APIUsageDashboard />
+                      <WebhookHealthMonitor />
+                    </div>
                     {/* Summary cards */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                       {MP_SUMMARY_CARDS.map((c) => { const Icon = c.icon; const TrendIcon = c.trend === "up" ? TrendingUp : c.trend === "down" ? TrendingDown : Minus; return (

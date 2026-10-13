@@ -213,3 +213,65 @@ export const MP_SIDEBAR_ROLE = [
   { label: "API Keys", icon: KeyRound, desc: "Production + sandbox" },
   { label: "Agreement", icon: FileText, desc: "Revenue share terms" },
 ];
+
+// ── ADD-ON 1: Leads Funnel + Revenue Donut (§16.8.6.12) ──────────────────
+export const LEADS_FUNNEL_VIZ = {
+  stages: [
+    { name: "Leads Captured", count: 284, rate: 100, color: "#60a5fa" },
+    { name: "Qualified (GTID verified)", count: 197, rate: 69, color: "#22d3ee" },
+    { name: "Attributed (referral tracked)", count: 156, rate: 55, color: "#34d399" },
+    { name: "Settled (revenue received)", count: 89, rate: 31, color: "#a78bfa" },
+  ],
+  totalLeads: 284,
+  conversionRate: 31,
+  revenueBySource: [
+    { source: "Organic Search", amount: 12450, pct: 28, color: "#60a5fa" },
+    { source: "Referral (Partner)", amount: 9820, pct: 22, color: "#22d3ee" },
+    { source: "API Integration", amount: 14320, pct: 32, color: "#34d399" },
+    { source: "Widget Embed", amount: 5340, pct: 12, color: "#a78bfa" },
+    { source: "Direct", amount: 2570, pct: 6, color: "#fbbf24" },
+  ],
+  totalRevenue: 44500,
+  avgRevenuePerLead: 156.69,
+  topPerformingSource: "API Integration",
+  aiSummary: "A1: 284 leads → 89 settled (31% conversion). Revenue $44,500 across 5 sources. Top: API Integration ($14,320, 32%). Avg $156.69/lead. Funnel drop-off: 31% leads→qualified (GTID verification), 21% qualified→attributed (referral tracking), 43% attributed→settled (trade completion). Recommend: improve attribution tracking (21% drop) + trade completion rate (43% drop).",
+};
+
+// ── ADD-ON 2: API Usage Dashboard + Rate Limit (§18 API) ────────────────
+export const API_USAGE_DASHBOARD = {
+  sparkline24h: [820, 945, 1100, 1340, 1620, 1850, 2100, 2340, 2100, 1980, 1750, 1620, 1450, 1380, 1520, 1680, 1850, 2100, 2340, 2480, 2200, 1850, 1450, 1180],
+  totalCalls24h: 38120,
+  rateLimit: 50000,
+  rateLimitUsed: 76,
+  endpoints: [
+    { path: "GET /v1/shipments/search", calls: 12450, pct: 33, avgLatency: "47ms", color: "#60a5fa" },
+    { path: "POST /v1/leads/submit", calls: 8230, pct: 22, avgLatency: "89ms", color: "#22d3ee" },
+    { path: "GET /v1/trust/verify", calls: 6100, pct: 16, avgLatency: "23ms", color: "#34d399" },
+    { path: "GET /v1/ustn/resolve", calls: 4820, pct: 13, avgLatency: "12ms", color: "#a78bfa" },
+    { path: "POST /v1/webhook/test", calls: 3450, pct: 9, avgLatency: "156ms", color: "#fbbf24" },
+  ],
+  latency: { p50: "47ms", p95: "156ms", p99: "340ms" },
+  errorRate24h: 0.12,
+  aiSummary: "A1: 38,120 API calls in 24h (76% of rate limit). Top endpoint: shipments/search (33%, 47ms avg). Latency: p50=47ms, p95=156ms, p99=340ms. Error rate: 0.12% (below 0.5% SLA). Rate limit headroom: 24% (11,880 calls remaining). Recommend: cache shipments/search (33% of calls) to reduce p95 latency.",
+};
+
+// ── ADD-ON 3: Webhook Health Monitor (§18 Webhook) ──────────────────────
+export const WEBHOOK_HEALTH = {
+  endpoint: "https://partner.example.com/sgtx/webhook",
+  signingKey: "ed25519:whk_...f3a2",
+  successRate: 98.4,
+  totalToday: 342,
+  successful: 337,
+  failed: 5,
+  retries: 5,
+  pendingRetry: 2,
+  recentDeliveries: [
+    { id: "WH-2026-10-12-342", event: "trade.locked", status: "success", timestamp: "14:23:47", responseTime: "89ms", httpCode: 200 },
+    { id: "WH-2026-10-12-341", event: "milestone.reached", status: "success", timestamp: "14:22:15", responseTime: "112ms", httpCode: 200 },
+    { id: "WH-2026-10-12-340", event: "financing.approved", status: "failed", timestamp: "14:20:03", responseTime: "5000ms", httpCode: 503, error: "Service Unavailable" },
+    { id: "WH-2026-10-12-339", event: "trade.locked", status: "success", timestamp: "14:18:30", responseTime: "76ms", httpCode: 200 },
+    { id: "WH-2026-10-12-338", event: "closure.sealed", status: "retry", timestamp: "14:15:12", responseTime: "3000ms", httpCode: 504, error: "Gateway Timeout", retryIn: "2m" },
+    { id: "WH-2026-10-12-337", event: "milestone.reached", status: "success", timestamp: "14:12:45", responseTime: "95ms", httpCode: 200 },
+  ],
+  aiSummary: "A1: Webhook health: 98.4% success rate (337/342). 5 failures today (all 5xx). 2 pending retries. Failure pattern: 503 (service unavailable) + 504 (gateway timeout). Recommend: increase webhook endpoint timeout to 10s + add circuit breaker. Signing key verified (ed25519). Delivery retry: 3 attempts with exponential backoff.",
+};
