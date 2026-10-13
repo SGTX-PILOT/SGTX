@@ -427,3 +427,61 @@ export const LAB_SIDEBAR_ROLE = [
   { label: "Accreditations", icon: Award, desc: "ISO 17025 + GMP + AOAC" },
   { label: "Equipment", icon: Microscope, desc: "Calibration schedule" },
 ];
+
+// ── ADD-ON 1: MRL Compliance Matrix (§6.5 MRL Validation) ──────────────────
+export const MRL_MATRIX = {
+  sample: "Frozen Strawberries — Sample #LAB-2026-0847",
+  origin: "Sahara Exports Co. (SGTX-EG-26-SX7K)",
+  destination: "Italy (EU MRL applies)",
+  testMethod: "GC-MS Multi-Residue Method (QuEChERS)",
+  overallCompliance: "PASS",
+  substances: [
+    { name: "Chlorpyrifos", measured: 0.003, euMrl: 0.01, domesticMrl: 0.05, unit: "mg/kg", status: "pass", pctOfMrl: 30 },
+    { name: "Cypermethrin", measured: 0.015, euMrl: 0.05, domesticMrl: 0.10, unit: "mg/kg", status: "pass", pctOfMrl: 30 },
+    { name: "Fipronil", measured: 0.001, euMrl: 0.002, domesticMrl: 0.02, unit: "mg/kg", status: "pass", pctOfMrl: 50 },
+    { name: "Imidacloprid", measured: 0.025, euMrl: 0.05, domesticMrl: 0.50, unit: "mg/kg", status: "pass", pctOfMrl: 50 },
+    { name: "Lambda-cyhalothrin", measured: 0.008, euMrl: 0.01, domesticMrl: 0.10, unit: "mg/kg", status: "pass", pctOfMrl: 80 },
+    { name: "Acetamiprid", measured: 0.045, euMrl: 0.05, domesticMrl: 0.50, unit: "mg/kg", status: "pass", pctOfMrl: 90 },
+    { name: "Diazinon", measured: 0.012, euMrl: 0.01, domesticMrl: 0.02, unit: "mg/kg", status: "fail", pctOfMrl: 120 },
+    { name: "Malathion", measured: 0.001, euMrl: 0.02, domesticMrl: 1.00, unit: "mg/kg", status: "pass", pctOfMrl: 5 },
+    { name: "Chlorothalonil", measured: 0.003, euMrl: 0.01, domesticMrl: 0.50, unit: "mg/kg", status: "pass", pctOfMrl: 30 },
+    { name: "Captan", measured: 0.008, euMrl: 0.02, domesticMrl: 5.00, unit: "mg/kg", status: "pass", pctOfMrl: 40 },
+  ],
+  totalSubstances: 10,
+  passCount: 9,
+  failCount: 1,
+  aiSummary: "A1: MRL compliance: 9/10 substances PASS EU limits. 1 FAIL: Diazinon (0.012 mg/kg vs EU MRL 0.01 mg/kg — 20% over). Domestic (EG) MRL is 0.02 mg/kg (PASS). For EU-bound shipment: Diazinon exceeds EU MRL — shipment will be rejected at EU border. Recommend: source verification + supplier remediation. Certificate: NOT issued (G5 CONDITIONAL).",
+};
+
+// ── ADD-ON 2: Equipment Calibration Tracker (§ISO 17025 §5.6) ────────────
+export const EQUIPMENT_CALIBRATION = {
+  instruments: [
+    { id: "GC-MS-01", name: "GC-MS (Gas Chromatography-Mass Spec)", model: "Agilent 8890/5977B", status: "calibrated", lastCal: "2026-09-15", nextDue: "2026-12-15", daysRemaining: 64, isoCompliant: true, calCert: "CAL-2026-0915-GC01", location: "Lab 3 — Pesticide Wing" },
+    { id: "HPLC-01", name: "HPLC (High-Performance Liquid Chromatography)", model: "Waters Alliance e2695", status: "calibrated", lastCal: "2026-09-20", nextDue: "2026-12-20", daysRemaining: 69, isoCompliant: true, calCert: "CAL-2026-0920-HP01", location: "Lab 3 — Pesticide Wing" },
+    { id: "ICP-MS-01", name: "ICP-MS (Inductively Coupled Plasma-MS)", model: "Agilent 7900", status: "expiring", lastCal: "2026-07-10", nextDue: "2026-10-12", daysRemaining: 5, isoCompliant: true, calCert: "CAL-2026-0710-IC01", location: "Lab 2 — Heavy Metals Wing" },
+    { id: "LC-MS-02", name: "LC-MS/MS (Liquid Chromatography-MS/MS)", model: "Sciex QTRAP 6500+", status: "overdue", lastCal: "2026-06-05", nextDue: "2026-09-05", daysRemaining: -7, isoCompliant: false, calCert: "CAL-2026-0605-LC02", location: "Lab 3 — Pesticide Wing" },
+  ],
+  summary: { total: 4, calibrated: 2, expiring: 1, overdue: 1, isoCompliant: 3 },
+  aiAlert: "A2: CRITICAL — LC-MS/MS (Sciex QTRAP 6500+) calibration OVERDUE by 7 days. Instrument is NOT ISO 17025 compliant. Results from this instrument are NOT valid for EU MRL testing. Quarantine all results from LC-MS-02 since Sep 5. Schedule emergency recalibration. G5 will block certificate issuance for any test using this instrument.",
+};
+
+// ── ADD-ON 3: Sample Chain of Custody (§6.3 Sample Receipt) ────────────────
+export const SAMPLE_CHAIN_OF_CUSTODY = {
+  sampleId: "LAB-2026-0847",
+  sampleDesc: "Frozen Strawberries — 500g composite sample",
+  ustn: "SGTX-EG-26-NH3T-0042",
+  integrityHash: "sha256:3f7a...e2b1",
+  qrCode: "QR-LAB-0847-2026",
+  tempLog: { avg: -18.2, min: -19.1, max: -17.8, breaches: 0, unit: "°C" },
+  custodyChain: [
+    { step: 1, actor: "Sahara Exports QC", action: "Sample collected at origin warehouse", timestamp: "Oct 14 08:30", location: "Borg El Arab, Alexandria", tempC: -18.3, qrScanned: true },
+    { step: 2, actor: "Delta Logistics driver", action: "Sample in transit to lab (refrigerated)", timestamp: "Oct 14 09:15", location: "En route Alexandria→Cairo", tempC: -18.1, qrScanned: true },
+    { step: 3, actor: "Lab Reception (Reem S.)", action: "Sample received + QR verified + temp logged", timestamp: "Oct 14 10:45", location: "Cairo Lab — Reception", tempC: -18.5, qrScanned: true },
+    { step: 4, actor: "Lab Tech (Karim A.)", action: "Sample preparation (homogenization, extraction)", timestamp: "Oct 14 11:30", location: "Lab 3 — Prep Area", tempC: -18.0, qrScanned: true },
+    { step: 5, actor: "Lab Tech (Karim A.)", action: "QuEChERS extraction + GC-MS injection", timestamp: "Oct 14 13:00", location: "Lab 3 — GC-MS-01", tempC: null, qrScanned: true },
+    { step: 6, actor: "Lab Analyst (Dr. Mona)", action: "Result review + MRL validation", timestamp: "Oct 14 15:30", location: "Lab 3 — Analysis", tempC: null, qrScanned: true },
+    { step: 7, actor: "Lab Reception", action: "Sample archived (freezer -20°C, 90-day retention)", timestamp: "Oct 14 16:00", location: "Archive Freezer A-12", tempC: -20.1, qrScanned: true },
+  ],
+  currentStep: 7,
+  aiSummary: "A1: Chain of custody complete (7/7 steps). All QR scans verified. Temperature maintained within -18°C ±1°C tolerance (avg -18.2°C, 0 breaches). Integrity hash: sha256:3f7a...e2b1. Sample archived in Freezer A-12 (90-day retention). Evidence package sealed. Ready for certificate issuance (G5).",
+};

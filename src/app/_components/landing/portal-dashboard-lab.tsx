@@ -24,6 +24,7 @@ import {
   LAB_RECENT_DECISIONS, LAB_SIDEBAR_ROLE,
 } from "@/lib/sgtx/landing/portal-lab-data";
 import { SectionHeading } from "./sections-foundation";
+import { MRLComplianceMatrix, EquipmentCalibrationTracker, SampleChainOfCustody } from "./lab-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -247,6 +248,13 @@ function LabPortalFrame({
         {/* Main content */}
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <LabWelcomeBar />
+
+          {/* ADD-ONS: MRL Matrix + Equipment Calibration + Chain of Custody */}
+          <MRLComplianceMatrix />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <EquipmentCalibrationTracker />
+            <SampleChainOfCustody />
+          </div>
 
           {/* Summary cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
