@@ -219,3 +219,84 @@ export const ADM_SIDEBAR_ROLE = [
   { label: "Multisig", icon: KeyRound, desc: "3-of-5 approvals" },
   { label: "Tenants", icon: Building2, desc: "Impersonation (ro)" },
 ];
+
+// ── ADD-ON 1: Constitutional Blast Radius Visualizer (§3.6) ────────────────
+export const BLAST_RADIUS = {
+  amendment: "Expand A5 Forbidden List: add 'autonomous_collateral_liquidation'",
+  layer: "L0 — Immutable (requires 3-of-5 multisig + 30-day notice)",
+  rings: [
+    {
+      level: 1,
+      label: "Affected Portals",
+      items: [
+        { name: "FIN Bank Portal", impact: "high", detail: "Collateral liquidation workflow blocked for A5 check" },
+        { name: "PFI Portal", impact: "high", detail: "Distressed cargo liquidation path blocked" },
+        { name: "GOV Portal", impact: "medium", detail: "Customs bond liquidation monitoring updated" },
+      ],
+    },
+    {
+      level: 2,
+      label: "Affected Trades",
+      items: [
+        { name: "14 active trades with collateral", impact: "high", detail: "All require human approval for liquidation" },
+        { name: "3 distressed cargo cases", impact: "medium", detail: "Liquidation path changes to human-only" },
+      ],
+    },
+    {
+      level: 3,
+      label: "Affected Models",
+      items: [
+        { name: "Collateral model", impact: "high", detail: "liquidation_status field → human_required=true" },
+        { name: "FeeLock model", impact: "low", detail: "No direct change — fee unchanged" },
+        { name: "Settlement model", impact: "medium", detail: "Settlement triggers updated for collateral check" },
+      ],
+    },
+  ],
+  timeline: "30-day public notice → 3-of-5 multisig → WASM compile → hot reload → Loom seal",
+  aiSummary: "A1: Amendment affects 3 portals (2 high, 1 medium), 14 active trades (all require human approval for liquidation), 3 data models. Blast radius: MODERATE. No breaking changes — all liquidation paths switch from AI-allowed to human-required. Timeline: 30-day notice (ends Nov 7) + 3-of-5 multisig (2/5 signed) + WASM compile + hot reload. Estimated deployment: Nov 8.",
+};
+
+// ── ADD-ON 2: Live Multisig Signing Ceremony (§3.6) ───────────────────────
+export const MULTISIG_CEREMONY = {
+  proposal: "Amendment #38: Expand A5 Forbidden List (autonomous collateral liquidation)",
+  proposalId: "MSIG-2026-0042",
+  threshold: 3,
+  total: 5,
+  signed: 2,
+  noticeEnds: "2026-11-07",
+  daysRemaining: 26,
+  keyholders: [
+    { id: "KH-001", name: "Dr. Amira Hassan", role: "Chief Governance Officer", country: "EG", avatar: "AH", status: "signed", signedAt: "2026-10-09 14:30", publicKey: "ed25519:9f3a...c7e2" },
+    { id: "KH-002", name: "Marcus Chen", role: "Chief Technology Officer", country: "SG", avatar: "MC", status: "signed", signedAt: "2026-10-09 16:45", publicKey: "ed25519:4b8c...1a9f" },
+    { id: "KH-003", name: "Sofia Romano", role: "Chief Compliance Officer", country: "IT", avatar: "SR", status: "pending", signedAt: null, publicKey: "ed25519:7d2e...5b31" },
+    { id: "KH-004", name: "James Okonkwo", role: "Chief Risk Officer", country: "NG", avatar: "JO", status: "offline", signedAt: null, publicKey: "ed25519:2c6f...8e4a" },
+    { id: "KH-005", name: "Priya Sharma", role: "Chief Financial Officer", country: "IN", avatar: "PS", status: "pending", signedAt: null, publicKey: "ed25519:5a1b...3f7c" },
+  ],
+  aiSummary: "A3: Multisig ceremony 2/5 signed (40%). Threshold: 3/5. 3 keyholders pending (2 available, 1 offline). Notice period: 26 days remaining (ends Nov 7). Next signer: Sofia Romano (CCO, available). If Sofia signs → 3/5 threshold met → WASM compile triggers. James Okonkwo (CRO) offline — last seen 2h ago. Cannot auto-proceed without 3 signatures. Human escalation required.",
+};
+
+// ── ADD-ON 3: System Topology + WASM Hot-Reload Monitor (§3.5, §5.5) ──────
+export const SYSTEM_TOPOLOGY = {
+  nodes: [
+    { id: "gov", name: "Governor", x: 50, y: 15, type: "core", health: 100, color: "#a78bfa", detail: "Rust + NATS · 47ms latency" },
+    { id: "loom", name: "Loom Chain", x: 20, y: 35, type: "core", health: 100, color: "#22d3ee", detail: "SHA-256 · height 847,392 · 0 reorgs" },
+    { id: "opa", name: "OPA Engine", x: 80, y: 35, type: "core", health: 99, color: "#34d399", detail: "1,247 Rego rules · 12ms" },
+    { id: "wasm", name: "WasmEdge", x: 50, y: 50, type: "core", health: 99, color: "#fbbf24", detail: "A5 blocked at compile · 8ms" },
+    { id: "nats", name: "NATS JetStream", x: 15, y: 60, type: "infra", health: 100, color: "#60a5fa", detail: "Internal · encrypted at rest" },
+    { id: "db", name: "Prisma DB (Turso)", x: 50, y: 75, type: "infra", health: 99, color: "#818cf8", detail: "libsql · 403 models · 23ms" },
+    { id: "ai", name: "AI (z-ai)", x: 85, y: 60, type: "infra", health: 99, color: "#fb923c", detail: "GLM-4-plus · 340ms" },
+    { id: "iso", name: "ISO 20022", x: 85, y: 85, type: "infra", health: 99, color: "#e879f9", detail: "147 banks · pacs.008/009" },
+  ],
+  edges: [
+    { from: "gov", to: "loom" }, { from: "gov", to: "opa" }, { from: "gov", to: "wasm" },
+    { from: "gov", to: "nats" }, { from: "gov", to: "ai" }, { from: "opa", to: "wasm" },
+    { from: "nats", to: "db" }, { from: "wasm", to: "db" }, { from: "gov", to: "iso" },
+  ],
+  wasmModules: [
+    { name: "constitutional_rules", version: "v18.0.3", status: "live", compiledAt: "2026-09-01", hash: "sha256:3f7a", hotReloadCount: 0 },
+    { name: "ai_authority_ladder", version: "v18.0.3", status: "live", compiledAt: "2026-09-01", hash: "sha256:8e2b", hotReloadCount: 0 },
+    { name: "jurisdiction_supremacy", version: "v18.0.2", status: "live", compiledAt: "2026-08-15", hash: "sha256:5c1d", hotReloadCount: 1 },
+    { name: "fee_bounds_enforcer", version: "v18.0.4", status: "compiling", compiledAt: null, hash: null, hotReloadCount: 0 },
+  ],
+  aiSummary: "A4: System topology: 8 nodes (4 core + 4 infra). All healthy (99-100%). Governor: 47ms. Loom: 847K blocks, 0 reorgs. OPA: 1,247 rules, 12ms. WasmEdge: A5 compile-time block active. WASM modules: 3 live, 1 compiling (fee_bounds_enforcer v18.0.4 — hot reload pending). Next hot reload: after multisig ceremony completes (3/5). Zero downtime deployment.",
+};

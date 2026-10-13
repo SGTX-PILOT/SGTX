@@ -23,6 +23,7 @@ import {
   PLATFORM_HEALTH_METRICS, GOVERNOR_TIMELINE, MULTISIG_QUEUE,
 } from "@/lib/sgtx/landing/portal-adm-data";
 import { SectionHeading } from "./sections-foundation";
+import { BlastRadiusVisualizer, MultisigCeremonyLive, SystemTopologyGraph } from "./adm-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -98,6 +99,12 @@ export function AdmPortalDashboard() {
                   {/* Main content */}
                   <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
                     <AdmWelcomeBar />
+                    {/* ADD-ONS: Blast Radius + Multisig Ceremony + System Topology */}
+                    <BlastRadiusVisualizer />
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      <MultisigCeremonyLive />
+                      <SystemTopologyGraph />
+                    </div>
                     {/* Summary cards */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                       {ADM_SUMMARY_CARDS.map((c) => { const Icon = c.icon; const TrendIcon = c.trend === "up" ? TrendingUp : c.trend === "down" ? TrendingDown : Minus; return (
