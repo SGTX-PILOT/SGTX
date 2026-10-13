@@ -455,3 +455,75 @@ export const CBR_SIDEBAR_ROLE = [
   { label: "Audit Rep", icon: Gavel, desc: "Legal point of contact" },
   { label: "Digital Seal", icon: Stamp, desc: "Ed25519 + Nafeza" },
 ];
+
+// ── ADD-ON 1: HS Code Classifier + Duty Calculator (§6.2, §8.2) ────────────
+export const HS_CLASSIFIER = {
+  commodityInput: "Frozen strawberries, fresh, packed in 500g retail cartons, IQF",
+  aiSuggestion: {
+    hsCode: "0811.10.00",
+    description: "Strawberries, frozen, whether or not sweetened",
+    confidence: 96,
+    alternativeCodes: [
+      { code: "0811.10.10", description: "Strawberries, frozen, unsweetened", confidence: 3 },
+      { code: "0811.90.00", description: "Other frozen fruit", confidence: 1 },
+    ],
+  },
+  duty: {
+    customsValue: 105100,
+    currency: "USD",
+    baseDutyRate: 14.3,
+    baseDuty: 15029,
+    vatRate: 14,
+    vat: 16814,
+    ftaPreference: "Egypt-EU Association Agreement (DCFTA)",
+    ftaDutyRate: 0,
+    ftaDuty: 0,
+    ftaEligible: true,
+    ftaSavings: 15029,
+    totalDuty: 0,
+    totalVat: 16814,
+    totalPayable: 16814,
+    otherCharges: [
+      { name: "Customs processing fee", amount: 250 },
+      { name: "Port handling fee", amount: 480 },
+      { name: "ACI manifest fee", amount: 120 },
+    ],
+    grandTotal: 17664,
+  },
+  aiSummary: "A2: HS 0811.10.00 (frozen strawberries) — 96% confidence. EU-EU DCFTA applies → duty 0% (saving $15,029). VAT 14% = $16,814. Total payable: $17,664 (VAT + fees). Preferential origin certificate required (EUR.1 or statement on origin). Rule: tariff preference under heading 08.11 (sufficient transformation). G3 validates origin certificate before duty application.",
+};
+
+// ── ADD-ON 2: Customs Clearance Timeline (§6.6 Clearance Tracking) ────────
+export const CLEARANCE_TIMELINE = {
+  ustn: "SGTX-EG-26-NH3T-0042",
+  declaration: "EG-ACI-2026-00847",
+  stages: [
+    { id: 1, name: "Declaration Filed", status: "complete", timestamp: "Oct 14 16:30", actor: "CBR (Delta Customs)", detail: "ACI manifest filed via Nafeza" },
+    { id: 2, name: "Risk Assessment", status: "complete", timestamp: "Oct 14 16:45", actor: "Egyptian Customs AI", detail: "Risk score: Low (23/100) → Green channel" },
+    { id: 3, name: "Channel Assignment", status: "complete", timestamp: "Oct 14 16:46", actor: "Customs System", detail: "GREEN CHANNEL — auto-clear" },
+    { id: 4, name: "Duty Assessment", status: "complete", timestamp: "Oct 14 17:00", actor: "Customs Assessment", detail: "Duty: $0 (DCFTA) + VAT $16,814 + fees $850" },
+    { id: 5, name: "Payment Confirmation", status: "current", timestamp: "Oct 14 17:15 (pending)", actor: "Importer bank", detail: "Awaiting VAT payment confirmation via Nafeza" },
+    { id: 6, name: "Release Order", status: "pending", timestamp: null, actor: "Customs", detail: "Auto-release after payment" },
+    { id: 7, name: "Gate-Out", status: "pending", timestamp: null, actor: "Terminal", detail: "Container release to consignee" },
+  ],
+  currentStage: 5,
+  channel: "GREEN",
+  aiETA: "A1: Clearance 71% complete (5/7 stages). Green channel — no physical inspection. Awaiting VAT payment ($16,814) via Nafeza. Estimated payment confirmation: 15 min. Auto-release after payment: ~5 min. Gate-out: ~30 min after release. Total ETA: ~50 min from now.",
+};
+
+// ── ADD-ON 3: Digital Seal + QR/GPS Verification (§6.4 Digital Seal) ──────
+export const DIGITAL_SEAL_CARD = {
+  sealId: "SEAL-2026-EG-0847",
+  ustn: "SGTX-EG-26-NH3T-0042",
+  sealType: "Container Seal (Tamper-Evident)",
+  qrData: "SEAL:SEAL-2026-EG-0847|USTN:SGTX-EG-26-NH3T-0042|CONTAINER:MSCU-7741-9382|HASH:sha256:3f7a",
+  gps: { lat: "31.1983°N", lng: "29.9193°E", location: "Port of Alexandria, Terminal 3, Berth 12" },
+  timestamp: "2026-10-14T16:00:00Z",
+  signer: "Delta Customs Broker (SGTX-EG-26-DCB-0012)",
+  signature: "ed25519:9f3a...c7e2",
+  blockchainHash: "sha256:3f7a...e2b1",
+  nafezaUCR: "23EG0847NH3T0042",
+  verified: true,
+  verificationEndpoint: "/v1/seal/verify/SEAL-2026-EG-0847",
+  aiStatus: "A1: Digital seal verified. Ed25519 signature matches Delta Customs public key. GPS location confirmed at Port of Alexandria. Nafeza UCR linked. Blockchain hash: sha256:3f7a...e2b1. Tamper-evident: seal intact (no re-scan detected). Externally verifiable via /v1/seal/verify.",
+};

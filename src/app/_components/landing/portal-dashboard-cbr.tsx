@@ -24,6 +24,7 @@ import {
   CBR_INTEGRATIONS, CBR_RECENT_DECISIONS, CBR_SIDEBAR_ROLE,
 } from "@/lib/sgtx/landing/portal-cbr-data";
 import { SectionHeading } from "./sections-foundation";
+import { HSCodeClassifier, ClearanceTimeline, DigitalSealCard } from "./cbr-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -252,6 +253,13 @@ function CbrPortalFrame({
         {/* Main content */}
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <CbrWelcomeBar />
+
+          {/* ADD-ONS: HS Classifier + Clearance Timeline + Digital Seal */}
+          <HSCodeClassifier />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <ClearanceTimeline />
+            <DigitalSealCard />
+          </div>
 
           {/* Summary cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
