@@ -23,6 +23,7 @@ import {
   GOV_PERFORMANCE,
 } from "@/lib/sgtx/landing/portal-gov-data";
 import { SectionHeading } from "./sections-foundation";
+import { TradeFlowMap, FraudAMLRadar, ClearanceFunnelRevenue } from "./gov-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -104,6 +105,13 @@ export function GovPortalDashboard() {
                   {/* Main content */}
                   <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
                     <GovWelcomeBar />
+
+                    {/* ADD-ONS: Trade Flow Map + Fraud Radar + Clearance Funnel */}
+                    <TradeFlowMap />
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      <FraudAMLRadar />
+                      <ClearanceFunnelRevenue />
+                    </div>
 
                     {/* Summary cards */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">

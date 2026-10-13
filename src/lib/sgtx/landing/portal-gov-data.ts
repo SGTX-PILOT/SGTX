@@ -312,3 +312,76 @@ export const GOV_PERFORMANCE = {
   trend: "+1.2% (auto-clearance rate improved)",
   percentile: "Sovereign Node EG-01 — 99.2% compliance score (top-tier)",
 };
+
+// ── ADD-ON 1: Trade Flow Map + Risk Heatmap (§20, §23.2) ──────────────────
+export const TRADE_FLOW_MAP = {
+  center: { name: "Egypt", x: 48, y: 52, type: "home" },
+  flows: [
+    { partner: "Italy", x: 30, y: 30, direction: "export", volume: "$2.4M", trades: 127, risk: "low", color: "#34d399" },
+    { partner: "Saudi Arabia", x: 65, y: 48, direction: "export", volume: "$1.8M", trades: 89, risk: "low", color: "#34d399" },
+    { partner: "UAE", x: 72, y: 42, direction: "export", volume: "$4.1M", trades: 203, risk: "medium", color: "#fbbf24" },
+    { partner: "Turkey", x: 42, y: 28, direction: "import", volume: "$890K", trades: 54, risk: "medium", color: "#fbbf24" },
+    { partner: "China", x: 85, y: 38, direction: "import", volume: "$15.3M", trades: 412, risk: "high", color: "#f87171" },
+    { partner: "Kenya", x: 50, y: 72, direction: "import", volume: "$340K", trades: 21, risk: "low", color: "#34d399" },
+    { partner: "Germany", x: 28, y: 22, direction: "export", volume: "$3.2M", trades: 156, risk: "low", color: "#34d399" },
+  ],
+  heatmap: {
+    highRisk: [{ country: "CN", reason: "Capital controls + crypto ban + high volume", x: 85, y: 38, intensity: 85 }],
+    mediumRisk: [
+      { country: "AE", reason: "Crypto legal + high volume corridor", x: 72, y: 42, intensity: 55 },
+      { country: "TR", reason: "FX controls + partially convertible", x: 42, y: 28, intensity: 45 },
+    ],
+    lowRisk: [
+      { country: "IT", reason: "EU + free convertibility", x: 30, y: 30, intensity: 15 },
+      { country: "SA", reason: "Free FX + crypto ban", x: 65, y: 48, intensity: 12 },
+      { country: "DE", reason: "EU + free convertibility", x: 28, y: 22, intensity: 10 },
+      { country: "KE", reason: "Low volume + emerging", x: 50, y: 72, intensity: 18 },
+    ],
+  },
+  totalVolume: "$28.0M",
+  totalTrades: 1062,
+  aiSummary: "A1: 7 active trade corridors. Total volume $28.0M across 1,062 trades. High-risk: China (capital controls, 412 trades, $15.3M — 55% of volume). Medium: UAE (crypto legal), Turkey (FX controls). Low: Italy, Saudi, Germany, Kenya (free convertibility). Recommend: enhanced screening for China corridor (risk score 85/100). Green channel rate: 78% (target: 85%).",
+};
+
+// ── ADD-2: Fraud/AML Radar + SAR Queue (§3.3, §22 Add-On) ────────────────
+export const FRAUD_RADAR = {
+  indicators: [
+    { id: "non-payment", name: "Non-Payment", score: 12, threshold: 60, status: "clear", detail: "0 non-payment defaults in 30d" },
+    { id: "unpaid-shipment", name: "Unpaid Shipment", score: 8, threshold: 50, status: "clear", detail: "0 shipments released without payment confirmation" },
+    { id: "circular-trades", name: "Circular Trades", score: 34, threshold: 60, status: "watch", detail: "3 circular trade patterns detected (2hop: A→B→A)" },
+    { id: "velocity", name: "Velocity Anomaly", score: 47, threshold: 55, status: "watch", detail: "Trade velocity +180% vs 30d average (seasonal spike)" },
+    { id: "price-manipulation", name: "Price Manipulation", score: 22, threshold: 50, status: "clear", detail: "0 price outliers (>3σ from market benchmark)" },
+  ],
+  flaggedTrades: [
+    { ustn: "SGTX-EG-26-NH3T-0042", flag: "Circular Trade", risk: 68, status: "investigating", detail: "Nile Harvest → Sahara → Nile Harvest (2hop circular)" },
+    { ustn: "SGTX-CN-26-SINO-0152", flag: "Velocity", risk: 71, status: "investigating", detail: "Sinochem: 12 trades in 24h (avg 2/trade)" },
+  ],
+  sarQueue: [
+    { id: "SAR-2026-0034", ustn: "SGTX-EG-26-NH3T-0042", type: "Circular Trade", aiGenerated: true, humanApproved: false, status: "awaiting-human", deadline: "24h", complianceOfficer: "Dr. Amira Hassan" },
+    { id: "SAR-2026-0033", ustn: "SGTX-CN-26-SINO-0152", type: "Velocity Anomaly", aiGenerated: true, humanApproved: false, status: "awaiting-human", deadline: "24h", complianceOfficer: "Dr. Amira Hassan" },
+    { id: "SAR-2026-0032", ustn: "SGTX-TR-26-EXP-0089", type: "Price Manipulation", aiGenerated: true, humanApproved: true, status: "filed", deadline: null, complianceOfficer: "Dr. Amira Hassan" },
+  ],
+  aiSummary: "A2: 2 trades flagged for investigation. Circular Trade (Nile Harvest, risk 68/100 — 2hop pattern detected). Velocity (Sinochem, risk 71/100 — 12 trades in 24h, possible stockpiling). 2 SARs auto-generated, awaiting human compliance officer approval (A3 — cannot auto-file). 1 SAR filed. Deadline: 24h for approval.",
+};
+
+// ── ADD-ON 3: Clearance Funnel + Revenue Tracker (§6.6, §13) ──────────────
+export const CLEARANCE_FUNNEL_DATA = {
+  stages: [
+    { id: 1, name: "Declarations Filed", count: 847, color: "#60a5fa" },
+    { id: 2, name: "Risk Assessment", count: 847, color: "#22d3ee" },
+    { id: 3, name: "Green Channel", count: 661, color: "#34d399" },
+    { id: 4, name: "Red Channel (Inspection)", count: 186, color: "#f87171" },
+    { id: 5, name: "Released", count: 812, color: "#a78bfa" },
+    { id: 6, name: "Gate-Out", count: 798, color: "#34d399" },
+  ],
+  greenChannelRate: 78,
+  redChannelRate: 22,
+  avgClearanceTime: "2.3h (green) / 18.5h (red)",
+  revenue: {
+    today: { duty: 0, vat: 168140, fees: 850, total: 168990, trades: 847 },
+    month: { duty: 842000, vat: 2847000, fees: 21500, total: 3910500, trades: 18420 },
+    year: { duty: 8400000, vat: 32400000, fees: 218000, total: 41018000, trades: 184200 },
+    ftaSavings: 842000,
+  },
+  aiSummary: "A1: 847 declarations today. Green channel: 78% (661 auto-cleared, avg 2.3h). Red channel: 22% (186 inspected, avg 18.5h). Revenue today: $168,990 (VAT $168,140 + fees $850, duty $0 — DCFTA). Monthly: $3.9M. Annual: $41.0M. FTA savings: $842K (duty waived under trade agreements). Target green channel: 85% (currently 78% — 7pp gap).",
+};
