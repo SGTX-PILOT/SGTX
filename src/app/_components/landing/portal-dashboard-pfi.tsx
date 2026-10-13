@@ -23,6 +23,7 @@ import {
   PFI_RECENT_DECISIONS, PFI_SIDEBAR_ROLE, RISK_RETURN_SCATTER,
 } from "@/lib/sgtx/landing/portal-pfi-data";
 import { SectionHeading } from "./sections-foundation";
+import { RiskReturnScatter, NicheOpportunityMatrix, ResolutionTree } from "./pfi-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -147,6 +148,13 @@ export function PfiPortalDashboard() {
                   {/* Main content */}
                   <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
                     <PfiWelcomeBar />
+
+                    {/* ADD-ONS: Risk-Return Scatter + Niche Matrix + Resolution Tree */}
+                    <RiskReturnScatter />
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      <NicheOpportunityMatrix />
+                      <ResolutionTree />
+                    </div>
 
                     {/* Summary cards */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">

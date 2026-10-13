@@ -426,3 +426,104 @@ export const PFI_SIDEBAR_ROLE = [
   { label: "Companies", icon: Building2, desc: "Financed (private)" },
   { label: "Risk Appetite", icon: Target, desc: "Conservative→Aggressive" },
 ];
+
+// ── ADD-ON 1: Risk-Return Scatter + Appetite Slider (§16.8.6.9) ──────────
+export const RISK_RETURN_PLOT = {
+  plotW: 280, plotH: 120,
+  xMin: 0, xMax: 8,   // PD %
+  yMin: 3, yMax: 18,  // APR %
+  currentDeals: [
+    { name: "NH3T-001", pd: 2.1, apr: 8.5, amount: 420, type: "active", color: "#60a5fa" },
+    { name: "SX7K-004", pd: 3.4, apr: 11.2, amount: 180, type: "active", color: "#60a5fa" },
+    { name: "DL4C-007", pd: 1.8, apr: 7.0, amount: 350, type: "active", color: "#60a5fa" },
+    { name: "MLNO-012", pd: 4.5, apr: 13.5, amount: 95, type: "active", color: "#60a5fa" },
+  ],
+  opportunities: [
+    { name: "OPP-0847", pd: 5.2, apr: 14.0, amount: 150, type: "opportunity", color: "#34d399", matched: true, detail: "Distressed cargo — frozen berries, bank-declined" },
+    { name: "OPP-0848", pd: 3.8, apr: 11.5, amount: 75, type: "opportunity", color: "#fbbf24", matched: true, detail: "Short-tenor (45d), high-risk importer" },
+    { name: "OPP-0849", pd: 6.5, apr: 16.0, amount: 200, type: "opportunity", color: "#f87171", matched: false, detail: "Above appetite threshold (PD > 6%)" },
+    { name: "OPP-0850", pd: 2.9, apr: 9.5, amount: 120, type: "opportunity", color: "#fbbf24", matched: true, detail: "Unconventional collateral (intellectual property)" },
+  ],
+  appetiteThreshold: 6.0,  // PD cutoff
+  efficientFrontier: [
+    { pd: 1.0, apr: 5.5 }, { pd: 2.0, apr: 8.0 }, { pd: 3.0, apr: 10.5 },
+    { pd: 4.0, apr: 12.5 }, { pd: 5.0, apr: 14.0 }, { pd: 6.0, apr: 15.5 }, { pd: 7.0, apr: 16.5 },
+  ],
+  aiSummary: "A1: 4 active deals (avg PD 2.95%, avg APR 10.05%). 3 opportunities within appetite (PD ≤ 6%): OPP-0847 (14.0%, distressed), OPP-0848 (11.5%, short-tenor), OPP-0850 (9.5%, IP collateral). 1 opportunity above appetite (OPP-0849, PD 6.5% — decline). Efficient frontier: at PD 5%, expect 14% APR for fair pricing. Recommendation: bid on OPP-0847 + OPP-0850 (best risk-adjusted returns).",
+};
+
+// ── ADD-ON 2: Niche Opportunity Matrix (§16.8.6.9) ────────────────────────
+export const NICHE_MATRIX = {
+  tenors: ["30d", "90d", "180d", "360d"],
+  riskGrades: ["AAA", "AA", "A", "BBB", "BB", "B"],
+  bankZone: { fromGrade: "AAA", toGrade: "BBB" },  // banks handle AAA-BBB
+  pfiZone: { fromGrade: "BB", toGrade: "B" },     // PFIs handle BB-B
+  opportunities: [
+    { id: "OPP-0847", grade: "BB", tenor: "180d", amount: 150, type: "distressed", color: "#f87171", detail: "Distressed cargo — bank declined" },
+    { id: "OPP-0848", grade: "B", tenor: "90d", amount: 75, type: "short-tenor", color: "#fbbf24", detail: "Short-tenor high-risk" },
+    { id: "OPP-0849", grade: "B", tenor: "360d", amount: 200, type: "high-risk", color: "#f87171", detail: "Above appetite" },
+    { id: "OPP-0850", grade: "BB", tenor: "180d", amount: 120, type: "unconventional", color: "#a78bfa", detail: "IP collateral" },
+    { id: "OPP-0851", grade: "BB", tenor: "30d", amount: 50, type: "flash", color: "#22d3ee", detail: "Flash facility (30-day bridge)" },
+    { id: "OPP-0852", grade: "BBB", tenor: "90d", amount: 300, type: "bank-overflow", color: "#60a5fa", detail: "Bank capacity overflow" },
+  ],
+  aiSummary: "A1: 6 niche opportunities detected. PFI sweet spot (BB-B grade): 5 of 6. Bank-decline zone: 4 opportunities bank won't finance. Types: 1 distressed, 1 short-tenor, 1 high-risk (above appetite), 1 unconventional (IP), 1 flash (30d bridge), 1 bank-overflow. AI-matched: OPP-0847, OPP-0848, OPP-0850, OPP-0851 (all BB-B, within appetite).",
+};
+
+// ── ADD-ON 3: Distressed Cargo Resolution Tree (§6.7 Distressed Cargo) ────
+export const RESOLUTION_TREE = {
+  event: "Cargo Distressed — MSCU-7741-9382 (Frozen Strawberries)",
+  ustn: "SGTX-EG-26-NH3T-0042",
+  trigger: "Reefer malfunction — temp breach +8°C for 47min (cold chain broken)",
+  cargoValue: 105100,
+  financingExposure: 420000,
+  paths: [
+    {
+      id: "reroute",
+      name: "Re-Route to Alternative Buyer",
+      icon: "Truck",
+      cost: 8200,
+      timeDays: 3,
+      recoveryRate: 85,
+      recoveryAmount: 89335,
+      lossAmount: 15765,
+      risk: "Low",
+      probability: 45,
+      detail: "Divert to secondary buyer in Cairo (local market). Cargo partially affected but sellable at 15% discount. Fast resolution.",
+      aiRecommended: false,
+      color: "#34d399",
+    },
+    {
+      id: "liquidate",
+      name: "Liquidate Cargo (Salvage)",
+      icon: "DollarSign",
+      cost: 3500,
+      timeDays: 1,
+      recoveryRate: 35,
+      recoveryAmount: 36785,
+      lossAmount: 68315,
+      risk: "High",
+      probability: 15,
+      detail: "Sell to salvage market (juice manufacturer). 65% loss. Immediate but worst recovery.",
+      aiRecommended: false,
+      color: "#f87171",
+    },
+    {
+      id: "settle",
+      name: "Settle with Insurance Claim",
+      icon: "ShieldCheck",
+      cost: 1500,
+      timeDays: 14,
+      recoveryRate: 92,
+      recoveryAmount: 96692,
+      lossAmount: 8408,
+      risk: "Low",
+      probability: 40,
+      detail: "File cargo insurance claim (All Risks policy). 8% loss after deductible. Slow but best recovery.",
+      aiRecommended: true,
+      color: "#a78bfa",
+    },
+  ],
+  aiRecommendation: "settle",
+  aiRationale: "A2: Recommend SETTLE (insurance claim). Recovery 92% ($96,692) vs Re-Route 85% ($89,335) vs Liquidate 35% ($36,785). Settle has lowest loss ($8,408) but longest time (14d). Re-Route is faster (3d) but $7,357 less recovery. Liquidate is fastest but catastrophic loss ($68,315). Given the cargo is insured (All Risks), Settle is optimal. File claim immediately — insurance covers cold chain breach.",
+  aiConfidence: 89,
+};
