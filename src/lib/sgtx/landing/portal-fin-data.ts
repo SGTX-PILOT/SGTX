@@ -442,3 +442,78 @@ export const FIN_SIDEBAR_ROLE = [
   { label: "Portfolio", icon: BarChart3, desc: "Exposure + compliance" },
   { label: "Companies", icon: Building2, desc: "Financed (private)" },
 ];
+
+// ── ADD-ON 1: Risk Simulator + LP Waterfall (§10, §3.3 A2) ───────────────
+export const RISK_SIMULATOR = {
+  counterparty: "Nile Harvest Trading Co. (SGTX-EG-26-NH3T)",
+  facility: "$420K Trade Finance Line (180 days)",
+  inputs: {
+    pd: 2.1,        // Probability of Default (%)
+    lgd: 35,        // Loss Given Default (%)
+    ead: 420000,    // Exposure at Default ($)
+    rwa: 420000,    // Risk-Weighted Assets (pre-Basel adjustment)
+  },
+  results: {
+    expectedLoss: 3087,      // EL = PD × LGD × EAD = 0.021 × 0.35 × 420000
+    expectedRecovery: 273000, // EAD × (1 - LGD) = 420000 × 0.65
+    unexpectedLoss: 18750,   // UL (99.9% confidence)
+    finalExposure: 408750,  // EAD - Recovery + UL
+    baselRWA: 420000,       // RWA (corporate, unrated → 100% RW)
+    capitalCharge: 33600,  // RWA × 8% (Basel III minimum)
+    riskGrade: "BB+",
+    riskGradeColor: "#fbbf24",
+  },
+  waterfall: [
+    { label: "Exposure (EAD)", value: 420000, type: "exposure", color: "#60a5fa" },
+    { label: "Expected Recovery", value: -273000, type: "recovery", color: "#34d399" },
+    { label: "Unexpected Loss", value: 18750, type: "loss", color: "#fbbf24" },
+    { label: "Expected Loss", value: -3087, type: "loss-recovery", color: "#f87171" },
+    { label: "Final Exposure", value: 162663, type: "final", color: "#a78bfa" },
+  ],
+  aiAssessment: "A2: Risk grade BB+ (Speculative grade). PD 2.1% (below sector median 3.4%). LGD 35% (collateralized — acceptable). Expected Loss $3,087 (0.73% of EAD). Basel III capital charge $33,600 (8% of RWA). Recommendation: APPROVE with conditions — require collateral (inventory + receivables), quarterly monitoring. G2 CONDITIONAL pending collateral verification.",
+};
+
+// ── ADD-ON 2: GNN Risk Graph — Sanctions Network (§10, §22 Add-On 1) ─────
+export const GNN_RISK_GRAPH = {
+  centerNode: { id: "NH3T", name: "Nile Harvest Trading Co.", gtid: "SGTX-EG-26-NH3T", type: "trader", riskScore: 23, status: "clean" },
+  nodes: [
+    { id: "SX7K", name: "Sahara Exports Co.", gtid: "SGTX-EG-26-SX7K", type: "supplier", x: 20, y: 25, riskScore: 18, status: "clean", relationship: "supplier", strength: 0.85 },
+    { id: "DL4C", name: "Delta Logistics", gtid: "SGTX-EG-26-DL4C", type: "lsp", x: 80, y: 20, riskScore: 15, status: "clean", relationship: "logistics", strength: 0.72 },
+    { id: "MLNO", name: "Milano Logistics", gtid: "SGTX-IT-26-MLNO", type: "buyer-lsp", x: 80, y: 75, riskScore: 12, status: "clean", relationship: "buyer-lsp", strength: 0.65 },
+    { id: "CABK", name: "Cairo Amman Bank", gtid: "SGTX-EG-26-CABK", type: "financier", x: 50, y: 15, riskScore: 5, status: "clean", relationship: "financier", strength: 0.90 },
+    { id: "UNKW", name: "Unknown Entity B-7", gtid: "UNKNOWN-XX-XX", type: "unknown", x: 15, y: 80, riskScore: 78, status: "watchlist", relationship: "indirect-2hop", strength: 0.15 },
+    { id: "SNC1", name: "Sanctioned Co. X", gtid: "OFAC-SDN-12345", type: "sanctioned", x: 10, y: 90, riskScore: 100, status: "sanctioned", relationship: "indirect-3hop", strength: 0.05 },
+  ],
+  edges: [
+    { from: "NH3T", to: "SX7K", weight: 0.85, color: "#34d399" },
+    { from: "NH3T", to: "DL4C", weight: 0.72, color: "#34d399" },
+    { from: "NH3T", to: "MLNO", weight: 0.65, color: "#34d399" },
+    { from: "NH3T", to: "CABK", weight: 0.90, color: "#34d399" },
+    { from: "SX7K", to: "UNKW", weight: 0.15, color: "#fbbf24" },
+    { from: "UNKW", to: "SNC1", weight: 0.05, color: "#f87171" },
+  ],
+  sanctionsProximityScore: 23,
+  proximityLevel: "Low",
+  aiAssessment: "A2: GNN sanctions proximity analysis: 23/100 (LOW). 6 entities in network (4 direct, 1 indirect 2-hop, 1 indirect 3-hop). 1 sanctioned entity at 3-hop distance (weight 0.05 — negligible). 1 watchlist entity at 2-hop (weight 0.15 — low concern). No direct sanctions exposure. Recommendation: APPROVE — risk within tolerance. Monitor indirect connections quarterly. G2 ALLOW.",
+};
+
+// ── ADD-ON 3: Competitive Bid Positioning (§10.4, §3.3 A1) ──────────────
+export const BID_POSITIONING = {
+  opportunity: "Nile Harvest — $420K Trade Finance Line (180 days)",
+  ustn: "SGTX-EG-26-NH3T-0042",
+  bids: [
+    { bidder: "Cairo Amman Bank", apr: 4.2, facilityAmount: 420000, tenor: 180, collateral: "Inventory + Receivables", winProbability: 35, isMine: true },
+    { bidder: "Competitor A (QNB)", apr: 3.9, facilityAmount: 420000, tenor: 180, collateral: "Inventory only", winProbability: 40 },
+    { bidder: "Competitor B (CIB)", apr: 4.5, facilityAmount: 420000, tenor: 180, collateral: "Full collateral", winProbability: 15 },
+    { bidder: "Competitor C (AAIB)", apr: 5.1, facilityAmount: 420000, tenor: 120, collateral: "Receivables", winProbability: 10 },
+  ],
+  myBid: { apr: 4.2, position: 2, totalBidders: 4 },
+  aiOptimized: {
+    suggestedApr: 3.95,
+    winProbability: 55,
+    rationale: "Lowering APR from 4.2% to 3.95% increases win probability from 35% to 55% (+20pp). At 3.95%, you undercut Competitor A (3.9%) — no, you're still above. Actually, 3.95% is just above Competitor A (3.9%). Recommend: match Competitor A at 3.9% with FULL collateral (advantage over A's inventory-only). Expected margin: 1.2% (3.9% - 2.7% cost of funds). Profit: $5,040.",
+    confidence: 87,
+  },
+  spectrumMin: 3.5,
+  spectrumMax: 5.5,
+};
