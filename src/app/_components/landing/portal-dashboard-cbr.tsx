@@ -664,48 +664,6 @@ function AuditRepresentationCard() {
   );
 }
 
-function DigitalSealCard() {
-  return (
-    <div className="p-3.5 rounded-xl border border-[rgba(249,115,22,0.12)] bg-[rgba(15,23,42,0.6)]">
-      <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5">
-        <Stamp className="w-3.5 h-3.5 text-orange-400" /> Digital Seal Management
-        <span className="text-[9px] text-slate-500 font-normal ml-1">(Ed25519 + Nafeza)</span>
-      </h3>
-      <div className="space-y-2 text-[10px]">
-        <div className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(249,115,22,0.06)]">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-slate-400">Type</span>
-            <span className="text-orange-300 font-mono">{DIGITAL_SEAL.type}</span>
-          </div>
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-slate-400">Key ID</span>
-            <span className="text-slate-200 font-mono">{DIGITAL_SEAL.keyId}</span>
-          </div>
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-slate-400">Status</span>
-            <span className="text-emerald-300 font-medium">● {DIGITAL_SEAL.status}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400">Expires</span>
-            <span className="text-amber-300 font-mono">{DIGITAL_SEAL.expires}</span>
-          </div>
-        </div>
-        <div className="p-2 rounded-lg bg-amber-500/5 border border-amber-500/10">
-          <p className="text-[9px] text-amber-300 font-semibold">⚠ Action Required</p>
-          <p className="text-[9px] text-slate-400 mt-0.5">{DIGITAL_SEAL.reSignRequired}</p>
-        </div>
-        <div className="p-2 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
-          <p className="text-[9px] text-emerald-300 font-semibold">✓ New Seal Available</p>
-          <p className="text-[9px] text-slate-400 mt-0.5">{DIGITAL_SEAL.newSealAvailable}</p>
-        </div>
-        <div className="flex items-center justify-between p-2 rounded-lg bg-[rgba(255,255,255,0.02)]">
-          <span className="text-slate-400">Declarations Signed</span>
-          <span className="text-white font-bold font-mono">{DIGITAL_SEAL.declarationsSigned}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // HEALTH SCORE + PERFORMANCE

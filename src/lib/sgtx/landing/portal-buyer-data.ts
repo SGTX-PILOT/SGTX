@@ -10,7 +10,7 @@ import {
   ShieldAlert, Inbox, Users, BellRing, AlertTriangle,
   CheckCircle2, Clock, TrendingUp, TrendingDown,
   Ship, Container, FlaskConical, ClipboardCheck,
-  Landmark, Zap, Search, Bell, Palette, Languages, ChevronRight,
+  Landmark, Zap, Search, Building2, Bell, Palette, Languages, ChevronRight,
   Wallet, FileCheck, Truck, Gavel, Scale, MessageSquare, Banknote,
 } from "lucide-react";
 

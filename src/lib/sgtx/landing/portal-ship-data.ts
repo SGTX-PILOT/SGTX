@@ -457,7 +457,7 @@ export const VESSEL_TRACKER = {
   eta: "Oct 19 09:00",
   scheduleStatus: "on-time",
   delayMinutes: 0,
-  containers: { total: 3,247, reefer: 142, dangerous: 18, oog: 7 },
+  containers: { total: 3247, reefer: 142, dangerous: 18, oog: 7 },
   dwt: "175,000",
   flag: "Liberia",
   aiStatus: "A1: Vessel MSC Eleonora on schedule. 62% voyage complete. 3,247 containers onboard (142 reefer at -18°C to +2°C). ETA Genoa Oct 19 09:00 ±30min. No schedule risk detected. Next port: Piraeus (GRPIR) — arriving Oct 17 14:00.",
