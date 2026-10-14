@@ -17,7 +17,7 @@
 // NO blue or indigo as primary.
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
   Layers,
@@ -93,8 +93,33 @@ const EVIDENCE_CARDS: EvidenceCard[] = [
 
 export function CanonicalEvidenceSection() {
   const [open, setOpen] = useState(false);
-  const openSurface = useCallback(() => setOpen(true), []);
+  // Open the surface AND dispatch `sgtx:open-surface` so the global toast
+  // listener fires the "Opening surface" toast. The Command Palette dispatches
+  // the SAME event when a user picks "Canonical Architecture Surface" via
+  // Cmd+K — the listener below catches it and opens this surface.
+  const openSurface = useCallback(() => {
+    setOpen(true);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("sgtx:open-surface", { detail: "canonical" })
+      );
+    }
+  }, []);
   const closeSurface = useCallback(() => setOpen(false), []);
+
+  // ── Command Palette integration ────────────────────────────────────────
+  // Listen for `sgtx:open-surface` events with detail = 'canonical' so the
+  // Command Palette can open this surface via Cmd+K → "Canonical Architecture".
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      if (detail === "canonical") {
+        setOpen((prev) => (prev ? prev : true));
+      }
+    };
+    window.addEventListener("sgtx:open-surface", handler);
+    return () => window.removeEventListener("sgtx:open-surface", handler);
+  }, []);
 
   return (
     <section id="canonical" className="relative py-24 lg:py-32 px-5 lg:px-8">

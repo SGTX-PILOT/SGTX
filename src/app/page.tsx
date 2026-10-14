@@ -19,7 +19,7 @@
 // dashboard add-ons — each portal has 3 state-of-the-art interactive add-ons.
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Lock, ShieldCheck, Globe2, ArrowRight, Zap, Play } from "lucide-react";
@@ -33,6 +33,7 @@ import { CanonicalEvidenceSection } from "./_components/cinematic/canonical-evid
 import { FinalCTA } from "./_components/cinematic/final-cta";
 import { CinematicFooter } from "./_components/cinematic/cinematic-footer";
 import { PortalLauncher } from "./_components/cinematic/portal-launcher";
+import { CountUp } from "./_components/ui-ext/count-up";
 
 export default function LandingPage() {
   const router = useRouter();
@@ -48,6 +49,22 @@ export default function LandingPage() {
   const openLauncher = useCallback(() => {
     setLauncherOpen(true);
   }, []);
+
+  // ── Global Command Palette integration ────────────────────────────────
+  // Listen for `sgtx:open-portal` custom events dispatched by the Command
+  // Palette (Cmd+K). When fired with a portal number 1-12, open the
+  // PortalLauncher with that portal selected. The toast listener + surface
+  // listeners live in their respective section components.
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<number>).detail;
+      if (typeof detail === "number" && detail >= 1 && detail <= 12) {
+        openPortal(detail);
+      }
+    };
+    window.addEventListener("sgtx:open-portal", handler);
+    return () => window.removeEventListener("sgtx:open-portal", handler);
+  }, [openPortal]);
 
   return (
     <div className="relative min-h-screen flex flex-col overflow-x-hidden text-white"
@@ -208,13 +225,17 @@ function ThreePillars() {
 // SECTION 5: KEY METRICS — compact strip, not a full section
 // ═══════════════════════════════════════════════════════════════════════════════
 
+// Each metric is rendered through <CountUp> — number animates 0 → end
+// when scrolled into view (IntersectionObserver + rAF ease-out cubic).
+// `prefix`/`suffix`/`separator` are passed through so "$24B", "1,796",
+// "0.144%" etc. all format correctly. `end: 0` is a no-op guard.
 const METRICS = [
-  { value: "$24B", label: "Trade value routed", color: "#34d399" },
-  { value: "212", label: "Countries covered", color: "#60a5fa" },
-  { value: "12", label: "Purpose-built portals", color: "#a78bfa" },
-  { value: "0", label: "Funds in custody", color: "#22d3ee" },
-  { value: "1,796", label: "API endpoints", color: "#fbbf24" },
-  { value: "403", label: "Data models", color: "#f87171" },
+  { end: 24, prefix: "$", suffix: "B", label: "Trade value routed", color: "#34d399" },
+  { end: 212, label: "Countries covered", color: "#60a5fa" },
+  { end: 12, label: "Purpose-built portals", color: "#a78bfa" },
+  { end: 0, label: "Funds in custody", color: "#22d3ee" },
+  { end: 1796, separator: ",", label: "API endpoints", color: "#fbbf24" },
+  { end: 403, label: "Data models", color: "#f87171" },
 ];
 
 function KeyMetricsStrip() {
@@ -237,7 +258,15 @@ function KeyMetricsStrip() {
               transition={{ duration: 0.4, delay: i * 0.06 }}
               className="text-center"
             >
-              <div className="text-[clamp(1.5rem,3.5vw,2.25rem)] font-bold" style={{ color: m.color }}>{m.value}</div>
+              <CountUp
+                end={m.end}
+                prefix={m.prefix}
+                suffix={m.suffix}
+                separator={m.separator}
+                duration={1600}
+                className="text-[clamp(1.5rem,3.5vw,2.25rem)] font-bold tabular-nums"
+                style={{ color: m.color }}
+              />
               <div className="text-[9px] lg:text-[10px] text-slate-500 uppercase tracking-wider mt-1">{m.label}</div>
             </motion.div>
           ))}

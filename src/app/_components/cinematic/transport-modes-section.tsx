@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronRight, Clock, DollarSign, Package, FileText, CheckCircle2, AlertTriangle, XCircle, ArrowRight, ExternalLink, RotateCcw } from "lucide-react";
 import { TRANSPORT_MODES, STATUS_META, type TransportModeProfile } from "@/lib/sgtx/payments/transport-modes";
@@ -17,15 +17,57 @@ import { ReverseTradeSurface } from "./reverse-trade-surface";
 // Users can click any mode to see its full workflow.
 // ═══════════════════════════════════════════════════════════════════════════════
 
+type SurfaceKind = "air" | "roro" | "multimodal" | "reverse-trade";
+
 export function TransportModesSection() {
   const [selectedMode, setSelectedMode] = useState<TransportModeProfile>(TRANSPORT_MODES[0]);
   // Surface modal state — which (if any) surface is currently open.
   // Each surface is a cinematic modal exposing the full lifecycle of one transport engine.
-  const [openSurface, setOpenSurface] = useState<
-    "air" | "roro" | "multimodal" | "reverse-trade" | null
-  >(null);
+  const [openSurface, setOpenSurface] = useState<SurfaceKind | null>(null);
 
   const closeSurface = useCallback(() => setOpenSurface(null), []);
+
+  // Open a surface modal AND dispatch the `sgtx:open-surface` custom event
+  // so the global toast-feedback listener can fire an "Opening surface" toast.
+  // The Command Palette dispatches the SAME event when a user picks a surface
+  // via Cmd+K — the listener below catches it and opens the right surface here.
+  const handleOpenSurface = useCallback(
+    (kind: SurfaceKind) => {
+      setOpenSurface(kind);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("sgtx:open-surface", { detail: kind })
+        );
+      }
+    },
+    []
+  );
+
+  // ── Command Palette integration ────────────────────────────────────────
+  // Listen for `sgtx:open-surface` events with detail = 'air' | 'roro' |
+  // 'multimodal' | 'reverse-trade' (the 4 surfaces this section owns).
+  // Events with detail = 'canonical' are handled by CanonicalEvidenceSection.
+  // The event may be dispatched by:
+  //   • This section's own handleOpenSurface (above) — harmless duplicate,
+  //     already-open surface just re-opens same one.
+  //   • The Command Palette when the user selects "Air Freight Surface" etc.
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      if (
+        detail === "air" ||
+        detail === "roro" ||
+        detail === "multimodal" ||
+        detail === "reverse-trade"
+      ) {
+        // Only open if not already open (avoid double-set when triggered from
+        // our own button which already called setOpenSurface).
+        setOpenSurface((prev) => (prev === detail ? prev : detail));
+      }
+    };
+    window.addEventListener("sgtx:open-surface", handler);
+    return () => window.removeEventListener("sgtx:open-surface", handler);
+  }, []);
 
   return (
     <section id="freight" className="relative py-28 lg:py-36 px-5 lg:px-8">
@@ -99,11 +141,7 @@ export function TransportModesSection() {
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.3 }}
           >
-            <ModeDetail mode={selectedMode} onOpenSurface={(kind) => {
-              if (kind === "air") setOpenSurface("air");
-              else if (kind === "roro") setOpenSurface("roro");
-              else if (kind === "multimodal") setOpenSurface("multimodal");
-            }} />
+            <ModeDetail mode={selectedMode} onOpenSurface={handleOpenSurface} />
           </motion.div>
         </AnimatePresence>
 
@@ -127,7 +165,7 @@ export function TransportModesSection() {
             </div>
           </div>
           <button
-            onClick={() => setOpenSurface("reverse-trade")}
+            onClick={() => handleOpenSurface("reverse-trade")}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-semibold text-white bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/30 transition-colors flex-shrink-0"
           >
             <ExternalLink className="w-3.5 h-3.5" /> Open Lineage Surface

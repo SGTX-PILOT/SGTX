@@ -6,6 +6,8 @@ import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { QueryProvider } from "@/components/providers";
 import { ThemeProvider } from "@/components/sgtx/ThemeProvider";
 import { RtlDirectionSync } from "@/components/cockpit/RtlDirectionSync";
+import { ToastFeedbackListener } from "./_components/cinematic/toast-feedback-listener";
+import { CommandPalette } from "./_components/cinematic/command-palette";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -49,7 +51,21 @@ export default function RootLayout({
           </QueryProvider>
         </ThemeProvider>
         <Toaster />
-        <SonnerToaster position="bottom-right" richColors closeButton />
+        {/* SGTX is cinematic-dark-only — force Sonner to render dark toasts so
+            they match the #02040c page background regardless of OS preference.
+            `ToastFeedbackListener` mounts the global custom-event hook that
+            fires toasts on portal open / surface open / palette open. */}
+        <SonnerToaster
+          theme="dark"
+          position="bottom-right"
+          richColors
+          closeButton
+        />
+        <ToastFeedbackListener />
+        {/* Global Command Palette — opens with Cmd+K / Ctrl+K or via the
+            ⌘K badge in the nav. Lets users jump to any section, portal,
+            surface, or action with the keyboard. */}
+        <CommandPalette />
       </body>
     </html>
   );

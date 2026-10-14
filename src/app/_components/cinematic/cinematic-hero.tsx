@@ -3,6 +3,7 @@
 import { motion, useScroll, useTransform, useSpring } from "framer-motion";
 import { useRef, useEffect, useState } from "react";
 import { ArrowRight, Play, Shield, Lock, Scale, Activity } from "lucide-react";
+import { CountUp } from "../ui-ext/count-up";
 
 interface HeroProps {
   onExplorePortals: () => void;
@@ -215,8 +216,12 @@ function HeroBrandIcon() {
       />
       {/* Floating data tags around icon — high-contrast pills */}
       <div className="absolute top-[8%] left-[-6%] px-2.5 py-1.5 rounded-lg border border-cyan-400/30 bg-[#050816]/90 backdrop-blur-md text-[10px] font-mono font-semibold text-cyan-300 shadow-lg" style={{ transform: "translateZ(50px)" }}>G1·G7</div>
-      <div className="absolute top-[42%] right-[-10%] px-2.5 py-1.5 rounded-lg border border-violet-400/30 bg-[#050816]/90 backdrop-blur-md text-[10px] font-mono font-semibold text-violet-300 shadow-lg" style={{ transform: "translateZ(40px)" }}>USTN-0042</div>
-      <div className="absolute bottom-[14%] left-[-2%] px-2.5 py-1.5 rounded-lg border border-emerald-400/30 bg-[#050816]/90 backdrop-blur-md text-[10px] font-mono font-semibold text-emerald-300 shadow-lg" style={{ transform: "translateZ(60px)" }}>0.144%</div>
+      <div className="absolute top-[42%] right-[-10%] px-2.5 py-1.5 rounded-lg border border-violet-400/30 bg-[#050816]/90 backdrop-blur-md text-[10px] font-mono font-semibold text-violet-300 shadow-lg" style={{ transform: "translateZ(40px)" }}>
+        <CountUp end={42} prefix="USTN-" trigger="mount" duration={1500} />
+      </div>
+      <div className="absolute bottom-[14%] left-[-2%] px-2.5 py-1.5 rounded-lg border border-emerald-400/30 bg-[#050816]/90 backdrop-blur-md text-[10px] font-mono font-semibold text-emerald-300 shadow-lg" style={{ transform: "translateZ(60px)" }}>
+        <CountUp end={0.144} decimals={3} suffix="%" trigger="mount" duration={1500} />
+      </div>
     </div>
   );
 }

@@ -2528,3 +2528,78 @@ html { scroll-behavior: smooth; }
 
 /* ── 16. Inter font stack override for cinematic landing ──────────── */
 body { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+
+/* ===================================================================
+   ═══ SGTX ACCESSIBILITY + POLISH UPGRADE (Task 2-d) ═══
+   -------------------------------------------------------------------
+   Additive layer — canonical WCAG 2.2 reduced-motion override,
+   emerald accent focus-visible ring, and tabular-nums utility class
+   for stable CountUp digit columns. Sits at the very end of the
+   stylesheet so it overrides any earlier / more specific focus or
+   animation rules. No existing styles removed or refactored.
+   =================================================================== */
+
+/* ── 1. Tabular-nums utility — stable digit columns for CountUp ────
+   Used by the metrics strip + hero data tags so the animated count-up
+   numbers don't visually jitter as digit widths change (e.g. 99 → 100,
+   999 → 1,000). Both `font-variant-numeric` and the OpenType feature
+   `tnum` are set for cross-browser / cross-font reliability. */
+.sgtx-tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ── 2. Global focus-visible ring — emerald accent (WCAG 2.2 AA) ───
+   The canonical Evidence section uses emerald #10b981 as its brand
+   accent; reusing it here ties the page's a11y layer to the canonical
+   "architectural integrity" theme. The 2px ring + 2px offset exceeds
+   the 3:1 non-text-contrast minimum and the new WCAG 2.2 §2.4.11 / 2.4.7
+   focus-appearance rules. */
+:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Remove default :focus outline — replaced by :focus-visible only.
+   This prevents the "tab-through ring noise" issue where every
+   intermediate element briefly shows an outline as the user tabs
+   past it; only the destination element with actual keyboard focus
+   shows a ring. */
+:focus {
+  outline: none;
+}
+
+/* Re-assert the emerald ring on the interactive-element union so
+   the rule specificity beats any component-level `outline:none`
+   cascade (`!important` not required because this selector list
+   is broader-specificity and comes later in the cascade). */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+/* ── 3. Reduced-motion override (WCAG 2.2 §2.3.3 Animation from
+   Interactions — Level AAA). Canonical one-shot kill-switch:
+   every animation / transition collapses to ~instant (0.01ms) so
+   the final state still applies but no motion plays. Scroll
+   behavior is forced to `auto` so the smooth-scroll nav jumps
+   instantly (correct a11y behavior — reduced-motion users get
+   instant jumps, not glides). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
