@@ -14,6 +14,7 @@ const NAV_LINKS = [
   { label: "Pillars", target: "pillars" },
   { label: "Portals", target: "portals" },
   { label: "Freight", target: "freight" },
+  { label: "Canonical", target: "canonical" },
   { label: "Scale", target: "scale" },
 ];
 

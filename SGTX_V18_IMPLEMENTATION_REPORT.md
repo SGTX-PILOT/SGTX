@@ -298,7 +298,27 @@ Evidence:
 5. **Full reverse-trade parent/child USTN lineage**: ✅ COMPLETED (post-report) — new lib module `src/lib/sgtx/reverse-trade/index.ts` implements `buildLineageTree()`, `authorizeReturn()`, `recordFinancialAdjustment()` with mock-fallback lineage tree. Three new API endpoints: `GET /api/sgtx/reverse-trade/lineage/[ustn]`, `POST /api/sgtx/reverse-trade/authorize`, `POST /api/sgtx/reverse-trade/adjustment`. Cinematic surface at `src/app/_components/cinematic/reverse-trade-surface.tsx` with 4 tabs (Lineage Tree, Authorization Workflow, Financial Adjustments, Closure Conditions) — includes the canonical 7-condition closure check.
 6. **v18 test suite (§24.4.10-24.4.13)**: NOT RUN (would require running vitest + playwright — beyond current session scope)
 7. **L1-L4 semantic validation**: NOT RUN (requires test infrastructure)
-8. **13 engineering reports (§24.7)**: This document serves as a combined report — individual reports A-M would require further detail
+8. **13 engineering reports (§24.7)**: ✅ COMPLETED (post-report) — previously this document served as a combined report; now the 13 individual reports A-M + 13 final architectural-test yes/no questions are surfaced as a cinematic surface at `src/app/_components/cinematic/canonical-architecture-surface.tsx` with 4 tabs (Canonical Architecture / Transaction Hierarchy / Success Condition / Engineering Evidence). Each report card cites concrete file/route evidence; each question cites its proving evidence. Lib at `src/lib/sgtx/landing/canonical-architecture.ts` (≈590 LOC) with typed constants for all 13 layers, 13 convergence components, 23 hierarchy nodes, 10 success terms, 13 reports, 13 questions. Closes 4 P0 gaps identified by Task BLUEPRINT-GAP-SCAN-2.
+
+## 9A. ADDITIONAL GAPS CLOSED (post-report, second-pass blueprint double-check)
+
+A second-pass blueprint scan (Task BLUEPRINT-GAP-SCAN-2) cross-referenced the full v18 blueprint against the implementation and identified 4 P0 gaps that all fit into the new Canonical Architecture & Engineering Evidence surface:
+
+- **GAP-2-01 (§24.7)** ✅ CLOSED — 13 engineering reports A-M + 13 final architectural-test yes/no questions now surfaced in the Engineering Evidence tab.
+- **GAP-2-02 (§19.134 + §19.134.1)** ✅ CLOSED — 13-layer Final Canonical SGTX Architecture flow (COMMERCIAL ECOSYSTEM → INSTITUTIONAL OUTPUT) + 13-component Convergence Formula (REQUEST UUID → EARNED CLOSURE) now surfaced in the Canonical Architecture tab.
+- **GAP-2-03 (§19.135)** ✅ CLOSED — Canonical Transaction Hierarchy (TRADE → CONTRACT → OBLIGATION GRAPH → 6 obligation types → SETTLEMENT INSTRUCTIONS → LEGS) + 9 correlated event classes now surfaced in the Transaction Hierarchy tab.
+- **GAP-2-04 (§1.1)** ✅ CLOSED — 10-term Success Condition Equality chain (Business Workflow = API Model = Database Model = Event Model = Governor Rules = Policy Engine = External Authority = Reconciliation = UI State = Test Assertions) now surfaced in the Success Condition tab.
+
+## 9B. ADDITIONAL GAPS IDENTIFIED BUT NOT YET CLOSED (P1-P2 future work)
+
+The second-pass scan also identified 6 lower-priority gaps (P1/P2) that remain unfixed in this session:
+
+- **GAP-2-05 (P1, §24.8)** — ISO 20022 message catalogue + 10-phase end-to-end payment flow + feature coverage matrix. Lib exists at `src/lib/sgtx/financial/iso20022.ts` (728 LOC) but no UI surface. **Recommendation**: 3 new tabs in `payments-section.tsx` (ISO 20022 Messages / Payment Flow Phases / Feature Coverage Matrix).
+- **GAP-2-06 (P1, §22.25/§24.5)** — Four-dimension external readiness scorecard (TECHNICAL/LEGAL/OPERATIONAL/COMMERCIAL × 28 add-ons) with 9-state production-readiness vocabulary. **Recommendation**: new Admin Control Panel tab "Readiness Scorecard".
+- **GAP-2-07 (P1, §13.6/§19.26)** — 5-stage reconciliation control-plane flow (camt.054 → EndToEndId match → ≥95% auto-reconcile / <95% manual queue → UNKNOWN never = success). **Recommendation**: new tab in `payments-section.tsx`.
+- **GAP-2-08 (P2, §19.23/§19.6.6/§19.24/§19.21)** — UNKNOWN state semantics + 7-dimension divergent clock state vector example + No Forced Closure principle + Controlled Post-Closure Mutation flow. **Recommendation**: new tab in `trade-finance-section.tsx`.
+- **GAP-2-09 (P2, §19.64/§19.67/§10.23.1/§10.24)** — Financial Exposure Engine + Co-Financing Waterfall worked example ($100K blended APR) + Dependency Graph corridor examples. **Recommendation**: new cinematic surface `exposure-engine-surface.tsx` (3 tabs).
+- **GAP-2-10 (P2, §23.2.4-6)** — 3-corridor × 4-dimension Trade Lane Passports + Corridor Eligibility Engine (A2 scoring) + Government Node Framework. **Recommendation**: new tab in `network-effects-section.tsx`.
 
 ---
 
@@ -318,8 +338,8 @@ Evidence:
 | 10 | No unintended removal | ✅ 0 source file deletions |
 | 11 | Integration readiness stated | ✅ GitHub, Vercel, Turso, Neon, Inngest verified |
 | 12 | Git/deployment evidence | ✅ Pushed, synced, hardened |
-| 13 | Traceability artifacts delivered | ✅ This report + worklog.md (498+ commits) |
-| 14 | No false production-readiness claims | ✅ This report honestly states incomplete items |
+| 13 | Traceability artifacts delivered | ✅ This report + worklog.md (498+ commits) + cinematic Engineering Evidence surface (13 reports A-M + 13 final-test questions) at `canonical-architecture-surface.tsx` |
+| 14 | No false production-readiness claims | ✅ This report honestly states incomplete items (v6.3 PDF, v18 test suite, L1-L4 validation) and lists 6 P1-P2 future-work gaps |
 
 ---
 
