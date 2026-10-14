@@ -11,20 +11,9 @@ interface CinematicNavProps {
 }
 
 const NAV_LINKS = [
-  { label: "Thesis", target: "thesis" },
-  { label: "Governor", target: "governor" },
-  { label: "Flow", target: "flow" },
-  { label: "AI", target: "ai" },
+  { label: "Pillars", target: "pillars" },
   { label: "Portals", target: "portals" },
-  { label: "Freight", target: "freight" },
-  { label: "Capabilities", target: "capabilities" },
-  { label: "Payments", target: "payments" },
-  { label: "Router", target: "router" },
   { label: "Scale", target: "scale" },
-  { label: "Security", target: "security" },
-  { label: "Network", target: "network" },
-  { label: "Admin", target: "admin" },
-  { label: "Roadmap", target: "roadmap" },
 ];
 
 export function CinematicNav({ onExplorePortals, onNavigate }: CinematicNavProps) {

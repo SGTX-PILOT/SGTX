@@ -58,7 +58,7 @@ export function BrandMark({ size = "md", className = "", variant = "dark", glow 
         width={dim}
         height={dim}
         className={`relative ${rounded ? "rounded-lg" : ""}`}
-        style={{ width: dim, height: dim, objectFit: "contain" }}
+        style={{ width: dim, height: dim, objectFit: "contain", mixBlendMode: "screen" }}
         draggable={false}
       />
     </div>
@@ -123,7 +123,7 @@ export function FullLockup({ className = "", maxWidth = 320, glow = true }: Full
         src="/brand/sgtx-logo-full.png"
         alt="SGTX — Sovereign Governed Trading Execution"
         className="relative"
-        style={{ maxWidth, width: "100%", height: "auto" }}
+        style={{ maxWidth, width: "100%", height: "auto", mixBlendMode: "screen" }}
         draggable={false}
       />
     </div>

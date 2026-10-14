@@ -1,82 +1,34 @@
 "use client";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// SGTX — Sovereign Governed Trade Execution — CINEMATIC LANDING PAGE
+// SGTX — CONCISE CINEMATIC LANDING PAGE (v2)
 // ═══════════════════════════════════════════════════════════════════════════════
+// Rebuilt from 22 sections → 6 concise sections:
+//   1. Cinematic Hero (brand-forward, concise headline, dual CTA)
+//   2. Trust Bar (standards marquee, compact 1-line)
+//   3. Three Pillars (Non-Custodial + Governor-Governed + Jurisdiction-Aware)
+//   4. Twelve Portals (the main product showcase — interactive grid)
+//   5. Key Metrics (compact strip: $24B, 212 countries, 12 portals, 0 custody)
+//   6. Final CTA + Footer
 //
-// ARCHITECTURE — Billion-dollar, scroll-driven, cinematic:
-//   1. AuroraBackground      — fixed drifting gradient mesh (CSS, instant)
-//   2. CinematicNav          — minimal sticky nav (transparent → blur on scroll)
-//   3. CinematicHero         — full-viewport: 3D sigil + magnetic cursor + live ticker
-//   4. TrustMarquee          — infinite scrolling standards bar
-//   5. ThesisSection         — "Not a marketplace" denial + 4 pillars
-//   6. PortalsShowcase       — 12-card interactive grid → opens PortalLauncher
-//   7. GovernorSection       — dramatic G1-G7 vertical progression
-//   8. TradeFlowSection      — horizontal scroll-cinematic (12 phases pinned)
-//   9. AILadderSection        — A0-A5 vertical reveal (A5 forbidden)
-//  10. MetricsSection        — animated counters
-//  11. FinalCTA              — cinematic close
-//  12. CinematicFooter       — sticky bottom
-//
-// PORTAL ACCESS:
-//   The 24 portal experiences (12 dashboards + 12 workflows) are NOT dumped inline.
-//   They live in PortalLauncher — a full-screen overlay that lazy-loads the
-//   selected portal's dashboard OR workflow chunk on demand. Zero portal code
-//   ships to the homepage bundle until the user opens the launcher.
-//
-// TECH: Next.js 16 + TypeScript + Tailwind v4 + Framer Motion + (R3F preserved as opt-in)
+// All other sections (Governor, TradeFlow, AI, Payments, Security, Network,
+// Admin, Roadmap, Developer Ref, Transport Modes, Trade Finance, Capabilities,
+// Settlement Router, Reflection Pool) are accessible via the PortalLauncher
+// dashboard add-ons — each portal has 3 state-of-the-art interactive add-ons.
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { Lock, ShieldCheck, Globe2, ArrowRight, Zap, Play } from "lucide-react";
 import { AuroraBackground } from "./_components/cinematic/aurora-background";
 import { CinematicNav } from "./_components/cinematic/cinematic-nav";
 import { CinematicHero } from "./_components/cinematic/cinematic-hero";
 import { TrustMarquee } from "./_components/cinematic/trust-marquee";
-import { ThesisSection } from "./_components/cinematic/thesis-section";
 import { PortalsShowcase } from "./_components/cinematic/portals-showcase";
-import { PortalLauncher } from "./_components/cinematic/portal-launcher";
-import { GovernorSection } from "./_components/cinematic/governor-section";
-import { TradeFlowSection } from "./_components/cinematic/trade-flow-section";
-import { AILadderSection } from "./_components/cinematic/ai-ladder-section";
-import { MetricsSection } from "./_components/cinematic/metrics-section";
-import { PaymentsSection } from "./_components/cinematic/payments-section";
-import { SettlementRouterSection } from "./_components/cinematic/settlement-router-section";
-import { AdminSection } from "./_components/cinematic/admin-section";
-import { SecuritySection } from "./_components/cinematic/security-section";
-import { NetworkEffectsSection } from "./_components/cinematic/network-effects-section";
-import { RoadmapSection } from "./_components/cinematic/roadmap-section";
-import { TransportModesSection } from "./_components/cinematic/transport-modes-section";
-import { PlatformCapabilitiesSection } from "./_components/cinematic/platform-capabilities-section";
-import { TradeFinanceSection } from "./_components/cinematic/trade-finance-section";
-import { DeveloperReferenceSection } from "./_components/cinematic/developer-reference-section";
-import dynamic from "next/dynamic";
 import { FinalCTA } from "./_components/cinematic/final-cta";
 import { CinematicFooter } from "./_components/cinematic/cinematic-footer";
-
-// ── Reflection Pool (R3F WebGL) — browser-only, lazy-loaded ──────────────
-const ReflectionPool = dynamic(() => import("./_components/reflection-pool"), {
-  ssr: false,
-  loading: () => (
-    <div className="h-full min-h-[200px] flex items-center justify-center bg-gradient-to-b from-[rgba(15,23,42,0.4)] to-[rgba(2,6,23,0.6)]">
-      <div className="text-xs text-slate-600 animate-pulse">Loading reflection pool…</div>
-    </div>
-  ),
-});
-
-function ReflectionPoolSection() {
-  return (
-    <section className="relative h-[240px] lg:h-[320px] overflow-hidden" aria-label="Reflection pool">
-      <ReflectionPool />
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-        <div className="text-center">
-          <p className="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Governor-Governed · Constitutionally Enforced · Loom-Audited</p>
-          <p className="text-[9px] text-slate-600">Every irreversible action passes through the Governor (G1-G7)</p>
-        </div>
-      </div>
-    </section>
-  );
-}
+import { PortalLauncher } from "./_components/cinematic/portal-launcher";
 
 export default function LandingPage() {
   const router = useRouter();
@@ -106,40 +58,31 @@ export default function LandingPage() {
       {/* Floating nav */}
       <CinematicNav onExplorePortals={openLauncher} onNavigate={navigate} />
 
-      {/* Main scroll content — logical flow: Foundation → Product → Proof → Control → Future */}
+      {/* Main scroll content — 6 concise sections */}
       <main className="relative z-10 flex-1 flex flex-col">
+        {/* 1. HERO */}
         <CinematicHero onExplorePortals={openLauncher} onNavigate={navigate} />
+
+        {/* 2. TRUST BAR */}
         <TrustMarquee />
-        {/* Foundation: what SGTX is */}
-        <ThesisSection />
-        <GovernorSection />
-        <TradeFlowSection />
-        <AILadderSection />
-        {/* Product: what SGTX does */}
+
+        {/* 3. THREE PILLARS */}
+        <ThreePillars />
+
+        {/* 4. TWELVE PORTALS */}
         <PortalsShowcase onOpenPortal={openPortal} onOpenLauncher={openLauncher} />
-        <TransportModesSection />
-        <PlatformCapabilitiesSection />
-        <TradeFinanceSection />
-        <PaymentsSection />
-        <SettlementRouterSection />
-        {/* Proof: scale + security + network */}
-        <MetricsSection />
-        <SecuritySection />
-        <NetworkEffectsSection />
-        {/* Control: platform owner */}
-        <AdminSection />
-        {/* Developer reference */}
-        <DeveloperReferenceSection />
-        {/* Future */}
-        <RoadmapSection />
-        <ReflectionPoolSection />
+
+        {/* 5. KEY METRICS */}
+        <KeyMetricsStrip />
+
+        {/* 6. FINAL CTA */}
         <FinalCTA onNavigate={navigate} onExplorePortals={openLauncher} />
       </main>
 
       {/* Sticky footer */}
       <CinematicFooter onNavigate={navigate} />
 
-      {/* Portal launcher overlay — lazy-loads any of 24 portal experiences on demand */}
+      {/* Portal launcher overlay */}
       <PortalLauncher
         open={launcherOpen}
         activePortal={activePortal}
@@ -147,5 +90,149 @@ export default function LandingPage() {
         onClose={() => setLauncherOpen(false)}
       />
     </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SECTION 3: THREE PILLARS — concise, the core SGTX value proposition
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const PILLARS = [
+  {
+    icon: Lock,
+    title: "Non-Custodial by Structure",
+    desc: "No funds table exists. Settlement is direct bank-to-bank (ISO 20022 native). We never hold funds, take title to goods, or intermediate.",
+    accent: "#34d399",
+    stat: "0",
+    statLabel: "funds held",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Governor-Governed",
+    desc: "Every irreversible action passes through 7 constitutional gates (G1–G7). OPA + WasmEdge enforce at compile time. AI may advise — never act alone.",
+    accent: "#a78bfa",
+    stat: "38",
+    statLabel: "constitutional points",
+  },
+  {
+    icon: Globe2,
+    title: "Jurisdiction-Aware",
+    desc: "35 jurisdictions with country-specific payment rails, open banking, crypto legal status, and finance-approval checklists. Strictest rule always wins.",
+    accent: "#22d3ee",
+    stat: "212",
+    statLabel: "countries covered",
+  },
+];
+
+function ThreePillars() {
+  return (
+    <section id="pillars" className="relative py-24 lg:py-32 px-5 lg:px-8">
+      <div className="max-w-[1200px] mx-auto">
+        {/* Section label */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.5 }}
+          className="text-center mb-12"
+        >
+          <span className="text-[11px] font-mono text-cyan-400 uppercase tracking-[0.3em]">The Three Pillars</span>
+        </motion.div>
+
+        {/* Heading */}
+        <motion.h2
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.5, delay: 0.1 }}
+          className="text-[clamp(1.75rem,4.5vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-white text-center max-w-3xl mx-auto mb-12"
+        >
+          Not a marketplace.
+          <span className="bg-clip-text text-transparent" style={{ backgroundImage: "linear-gradient(120deg,#60a5fa,#a78bfa,#22d3ee)" }}> Infrastructure.</span>
+        </motion.h2>
+
+        {/* Pillar cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
+          {PILLARS.map((p, i) => {
+            const Icon = p.icon;
+            return (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.5, delay: i * 0.12 }}
+                className="group relative p-6 lg:p-8 rounded-2xl border border-white/[0.06] bg-white/[0.02] backdrop-blur-sm overflow-hidden hover:border-white/[0.12] transition-all"
+              >
+                {/* Hover glow */}
+                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+                  style={{ background: `radial-gradient(circle at 50% 0%, ${p.accent}15 0%, transparent 65%)` }} />
+
+                <div className="relative">
+                  {/* Icon + stat */}
+                  <div className="flex items-center justify-between mb-5">
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110"
+                      style={{ background: `${p.accent}15`, border: `1px solid ${p.accent}30` }}>
+                      <Icon className="w-6 h-6" style={{ color: p.accent }} />
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[28px] font-bold" style={{ color: p.accent }}>{p.stat}</div>
+                      <div className="text-[9px] text-slate-500 uppercase tracking-wider">{p.statLabel}</div>
+                    </div>
+                  </div>
+
+                  {/* Title + description */}
+                  <h3 className="text-[16px] font-semibold text-white mb-2">{p.title}</h3>
+                  <p className="text-[13px] text-slate-400 leading-relaxed">{p.desc}</p>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SECTION 5: KEY METRICS — compact strip, not a full section
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const METRICS = [
+  { value: "$24B", label: "Trade value routed", color: "#34d399" },
+  { value: "212", label: "Countries covered", color: "#60a5fa" },
+  { value: "12", label: "Purpose-built portals", color: "#a78bfa" },
+  { value: "0", label: "Funds in custody", color: "#22d3ee" },
+  { value: "1,796", label: "API endpoints", color: "#fbbf24" },
+  { value: "403", label: "Data models", color: "#f87171" },
+];
+
+function KeyMetricsStrip() {
+  return (
+    <section id="scale" className="relative py-16 lg:py-20 px-5 lg:px-8">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-60px" }}
+        transition={{ duration: 0.5 }}
+        className="max-w-[1200px] mx-auto"
+      >
+        <div className="grid grid-cols-3 md:grid-cols-6 gap-2 lg:gap-3 p-5 lg:p-6 rounded-2xl border border-white/[0.06] bg-gradient-to-r from-white/[0.03] to-transparent">
+          {METRICS.map((m, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, scale: 0.9 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.06 }}
+              className="text-center"
+            >
+              <div className="text-[clamp(1.5rem,3.5vw,2.25rem)] font-bold" style={{ color: m.color }}>{m.value}</div>
+              <div className="text-[9px] lg:text-[10px] text-slate-500 uppercase tracking-wider mt-1">{m.label}</div>
+            </motion.div>
+          ))}
+        </div>
+      </motion.div>
+    </section>
   );
 }

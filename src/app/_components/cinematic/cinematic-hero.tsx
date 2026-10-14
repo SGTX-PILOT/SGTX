@@ -205,12 +205,12 @@ function HeroBrandIcon() {
         <motion.circle cx="210" cy="210" r="180" fill="none" stroke="#a78bfa" strokeWidth="0.6" strokeDasharray="1 12"
           animate={{ rotate: -360 }} transition={{ duration: 120, repeat: Infinity, ease: "linear" }} style={{ transformOrigin: "210px 210px" }} />
       </motion.svg>
-      {/* The actual brand icon — pixel-perfect uploaded image */}
+      {/* The actual brand icon — pixel-perfect uploaded image, diffused with UI */}
       <img
         src="/brand/sgtx-icon-dark.png"
         alt="SGTX sovereign crystalline sigil"
-        className="absolute inset-0 m-auto w-[85%] h-[85%] object-contain rounded-3xl"
-        style={{ filter: "drop-shadow(0 0 40px rgba(96,165,250,0.35))" }}
+        className="absolute inset-0 m-auto w-[85%] h-[85%] object-contain"
+        style={{ filter: "drop-shadow(0 0 40px rgba(96,165,250,0.35))", mixBlendMode: "screen" }}
         draggable={false}
       />
       {/* Floating data tags around icon — high-contrast pills */}
