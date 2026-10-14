@@ -4,6 +4,7 @@ import { motion, useScroll, useTransform, useSpring } from "framer-motion";
 import { useRef, useEffect, useState } from "react";
 import { ArrowRight, Play, Shield, Lock, Scale, Activity } from "lucide-react";
 import { CountUp } from "../ui-ext/count-up";
+import { SovereignSigil } from "./sovereign-sigil";
 
 interface HeroProps {
   onExplorePortals: () => void;
@@ -139,6 +140,8 @@ export function CinematicHero({ onExplorePortals, onNavigate }: HeroProps) {
               className="relative w-[420px] h-[420px]">
               <HeroBrandIcon />
             </motion.div>
+            {/* Legacy static-image hero icon removed. The HeroBrandIcon now renders
+                the cinematic animated SovereignSigil SVG (7 layers, fully scalable). */}
           </motion.div>
         </div>
       </motion.div>
@@ -187,34 +190,31 @@ export function CinematicHero({ onExplorePortals, onNavigate }: HeroProps) {
   );
 }
 
-/** Hero brand icon — the actual uploaded crystalline sigil image, pixel-perfect, with halo + floating data tags. */
+/** Hero brand icon — wraps the cinematic animated SovereignSigil SVG with the
+ *  ambient halo layers + floating data-tag pills (preserved from the original
+ *  hero). The static PNG image has been retired in favour of the 7-layer
+ *  animated SVG sigil — fully scalable, infinitely smoother, and feels alive. */
 function HeroBrandIcon() {
   return (
     <div className="relative w-full h-full" style={{ transformStyle: "preserve-3d" }}>
-      {/* Large ambient halo extending beyond icon */}
+      {/* Large ambient halo extending beyond the sigil — emerald/cyan/violet blend
+          matching the cinematic palette (NO blue/indigo as primary). */}
       <div className="absolute inset-[-15%] rounded-full blur-3xl opacity-70"
-        style={{ background: "radial-gradient(circle, rgba(59,130,246,0.4) 0%, rgba(139,92,246,0.25) 40%, transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, rgba(16,185,129,0.30) 0%, rgba(139,92,246,0.20) 40%, rgba(34,211,238,0.10) 60%, transparent 75%)" }}
         aria-hidden />
       {/* Secondary cyan halo */}
-      <div className="absolute inset-[-10%] rounded-full blur-2xl opacity-40"
-        style={{ background: "radial-gradient(circle at 60% 40%, rgba(34,211,238,0.35) 0%, transparent 55%)" }}
+      <div className="absolute inset-[-10%] rounded-full blur-2xl opacity-50"
+        style={{ background: "radial-gradient(circle at 60% 40%, rgba(34,211,238,0.40) 0%, transparent 55%)" }}
         aria-hidden />
-      {/* Slow rotation ring (decorative, behind icon) */}
-      <motion.svg viewBox="0 0 420 420" className="absolute inset-0 w-full h-full opacity-30" aria-hidden>
-        <motion.circle cx="210" cy="210" r="200" fill="none" stroke="#60a5fa" strokeWidth="0.8" strokeDasharray="2 8"
-          animate={{ rotate: 360 }} transition={{ duration: 90, repeat: Infinity, ease: "linear" }} style={{ transformOrigin: "210px 210px" }} />
-        <motion.circle cx="210" cy="210" r="180" fill="none" stroke="#a78bfa" strokeWidth="0.6" strokeDasharray="1 12"
-          animate={{ rotate: -360 }} transition={{ duration: 120, repeat: Infinity, ease: "linear" }} style={{ transformOrigin: "210px 210px" }} />
-      </motion.svg>
-      {/* The actual brand icon — pixel-perfect uploaded image, diffused with UI */}
-      <img
-        src="/brand/sgtx-icon-dark.png"
-        alt="SGTX sovereign crystalline sigil"
-        className="absolute inset-0 m-auto w-[85%] h-[85%] object-contain"
-        style={{ filter: "drop-shadow(0 0 40px rgba(96,165,250,0.35))", mixBlendMode: "screen" }}
-        draggable={false}
-      />
-      {/* Floating data tags around icon — high-contrast pills */}
+      {/* Tertiary emerald halo (offset to lower-left for asymmetric drama) */}
+      <div className="absolute inset-[-5%] rounded-full blur-xl opacity-40"
+        style={{ background: "radial-gradient(circle at 35% 70%, rgba(52,211,153,0.35) 0%, transparent 50%)" }}
+        aria-hidden />
+
+      {/* The cinematic animated sigil — replaces the static PNG */}
+      <SovereignSigil size="100%" showWordmark className="absolute inset-0 m-auto" />
+
+      {/* Floating data tags around the sigil — high-contrast pills */}
       <div className="absolute top-[8%] left-[-6%] px-2.5 py-1.5 rounded-lg border border-cyan-400/30 bg-[#050816]/90 backdrop-blur-md text-[10px] font-mono font-semibold text-cyan-300 shadow-lg" style={{ transform: "translateZ(50px)" }}>G1·G7</div>
       <div className="absolute top-[42%] right-[-10%] px-2.5 py-1.5 rounded-lg border border-violet-400/30 bg-[#050816]/90 backdrop-blur-md text-[10px] font-mono font-semibold text-violet-300 shadow-lg" style={{ transform: "translateZ(40px)" }}>
         <CountUp end={42} prefix="USTN-" trigger="mount" duration={1500} />
