@@ -19,7 +19,14 @@ export function LeadsFunnelRevenue() {
   const donutSize = 100;
   const donutR = 38;
   const donutCircumference = 2 * Math.PI * donutR;
-  let cumulativePct = 0;
+  // Pre-compute cumulative offsets so we never mutate during render.
+  const segmentOffsets = data.revenueBySource.reduce<
+    { src: (typeof data.revenueBySource)[number]; offset: number }[]
+  >((acc, src, i) => {
+    const prev = i === 0 ? 0 : acc[i - 1].offset + acc[i - 1].src.pct;
+    acc.push({ src, offset: prev });
+    return acc;
+  }, []);
 
   return (
     <div className="rounded-2xl border border-fuchsia-500/15 bg-gradient-to-br from-fuchsia-950/15 to-transparent overflow-hidden">
@@ -71,14 +78,12 @@ export function LeadsFunnelRevenue() {
                 {/* Background ring */}
                 <circle cx="50" cy="50" r={donutR} fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="10" />
                 {/* Revenue segments */}
-                {data.revenueBySource.map((src, i) => {
+                {segmentOffsets.map(({ src, offset }, i) => {
                   const segmentLength = (src.pct / 100) * donutCircumference;
-                  const offset = (cumulativePct / 100) * donutCircumference;
-                  cumulativePct += src.pct;
                   return (
                     <motion.circle key={i} cx="50" cy="50" r={donutR} fill="none" stroke={src.color} strokeWidth="10"
                       strokeDasharray={`${segmentLength} ${donutCircumference - segmentLength}`}
-                      strokeDashoffset={-offset}
+                      strokeDashoffset={-(offset / 100) * donutCircumference}
                       initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 + i * 0.1 }}
                     />
                   );

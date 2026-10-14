@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronRight, Clock, DollarSign, Package, FileText, CheckCircle2, AlertTriangle, XCircle, ArrowRight } from "lucide-react";
+import { ChevronRight, Clock, DollarSign, Package, FileText, CheckCircle2, AlertTriangle, XCircle, ArrowRight, ExternalLink, RotateCcw } from "lucide-react";
 import { TRANSPORT_MODES, STATUS_META, type TransportModeProfile } from "@/lib/sgtx/payments/transport-modes";
+import { AirFreightSurface } from "./air-freight-surface";
+import { RoRoSurface } from "./roro-surface";
+import { MultiModalSurface } from "./multimodal-surface";
+import { ReverseTradeSurface } from "./reverse-trade-surface";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // §12 — CINEMATIC TRANSPORT MODES SECTION
@@ -15,6 +19,13 @@ import { TRANSPORT_MODES, STATUS_META, type TransportModeProfile } from "@/lib/s
 
 export function TransportModesSection() {
   const [selectedMode, setSelectedMode] = useState<TransportModeProfile>(TRANSPORT_MODES[0]);
+  // Surface modal state — which (if any) surface is currently open.
+  // Each surface is a cinematic modal exposing the full lifecycle of one transport engine.
+  const [openSurface, setOpenSurface] = useState<
+    "air" | "roro" | "multimodal" | "reverse-trade" | null
+  >(null);
+
+  const closeSurface = useCallback(() => setOpenSurface(null), []);
 
   return (
     <section id="freight" className="relative py-28 lg:py-36 px-5 lg:px-8">
@@ -49,7 +60,7 @@ export function TransportModesSection() {
           Five first-class freight engines cover every physical execution path.
           Each mode has its own milestones, documents, equipment, and workflow —
           all milestone-gated against the USTN state-vector. Click any mode to
-          see its full workflow.
+          see its full workflow, then open the surface to explore the live lifecycle.
         </motion.p>
 
         {/* Mode selector tabs */}
@@ -88,19 +99,71 @@ export function TransportModesSection() {
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.3 }}
           >
-            <ModeDetail mode={selectedMode} />
+            <ModeDetail mode={selectedMode} onOpenSurface={(kind) => {
+              if (kind === "air") setOpenSurface("air");
+              else if (kind === "roro") setOpenSurface("roro");
+              else if (kind === "multimodal") setOpenSurface("multimodal");
+            }} />
           </motion.div>
         </AnimatePresence>
+
+        {/* Reverse-Trade Lineage surface launcher (cross-cutting — not tied to one mode) */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.6, delay: 0.2 }}
+          className="mt-6 rounded-2xl border border-rose-500/15 bg-gradient-to-r from-rose-950/20 via-transparent to-transparent p-5 flex flex-col lg:flex-row lg:items-center gap-4"
+        >
+          <div className="flex items-start gap-3 flex-1">
+            <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(225,29,72,0.14)", border: "1px solid rgba(225,29,72,0.30)" }}>
+              <RotateCcw className="w-5 h-5" style={{ color: "#fb7185" }} />
+            </div>
+            <div>
+              <h3 className="text-[15px] font-bold text-white mb-1">Reverse-Trade Lineage</h3>
+              <p className="text-[12px] text-slate-400 leading-relaxed">
+                Parent / child USTN lineage for returns, recovery, distressed cargo, and replacements —
+                per G-06. Authorisation workflow, financial adjustments, and the canonical 7-condition
+                closure check. Each child carries an independent lifecycle history traceably linked to the parent.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setOpenSurface("reverse-trade")}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-semibold text-white bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/30 transition-colors flex-shrink-0"
+          >
+            <ExternalLink className="w-3.5 h-3.5" /> Open Lineage Surface
+          </button>
+        </motion.div>
       </div>
+
+      {/* ── Surface modals ──────────────────────────────────────────────────── */}
+      <AirFreightSurface open={openSurface === "air"} onClose={closeSurface} />
+      <RoRoSurface open={openSurface === "roro"} onClose={closeSurface} />
+      <MultiModalSurface open={openSurface === "multimodal"} onClose={closeSurface} />
+      <ReverseTradeSurface open={openSurface === "reverse-trade"} onClose={closeSurface} />
     </section>
   );
 }
 
 // ── MODE DETAIL ──────────────────────────────────────────────────────────────
-function ModeDetail({ mode: m }: { mode: TransportModeProfile }) {
+function ModeDetail({
+  mode: m,
+  onOpenSurface,
+}: {
+  mode: TransportModeProfile;
+  onOpenSurface: (kind: "air" | "roro" | "multimodal") => void;
+}) {
   const Icon = m.icon;
   const statusMeta = STATUS_META[m.status];
   const StatusIcon = m.status === "COMPLETE" ? CheckCircle2 : m.status === "PARTIAL" ? AlertTriangle : XCircle;
+
+  // Determine whether this mode has a cinematic surface to open.
+  // Sea and Trucking are surfaced via the SHIP/LSP portals respectively —
+  // Air, RoRo, and Multi-Modal each have a dedicated surface modal here.
+  const surfaceKind: "air" | "roro" | "multimodal" | null =
+    m.mode === "AIR" ? "air" :
+    m.mode === "RORO" ? "roro" :
+    m.mode === "MULTI_MODAL" ? "multimodal" :
+    null;
 
   return (
     <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] backdrop-blur-sm overflow-hidden">
@@ -121,6 +184,20 @@ function ModeDetail({ mode: m }: { mode: TransportModeProfile }) {
           <span className="text-[10px] font-mono px-2 py-1 rounded-full" style={{ background: `${statusMeta.color}15`, color: statusMeta.color, border: `1px solid ${statusMeta.color}30` }}>
             {statusMeta.label}
           </span>
+          {surfaceKind && (
+            <button
+              onClick={() => onOpenSurface(surfaceKind)}
+              className="flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg text-white transition-colors"
+              style={{
+                background: `${m.accent}20`,
+                border: `1px solid ${m.accent}50`,
+                color: m.accent,
+              }}
+              aria-label={`Open ${m.label} surface`}
+            >
+              <ExternalLink className="w-3 h-3" /> Open Surface
+            </button>
+          )}
         </div>
       </header>
 

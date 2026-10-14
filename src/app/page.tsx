@@ -3,16 +3,17 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 // SGTX — CONCISE CINEMATIC LANDING PAGE (v2)
 // ═══════════════════════════════════════════════════════════════════════════════
-// Rebuilt from 22 sections → 6 concise sections:
+// Rebuilt from 22 sections → 6 concise sections + 1 freight modes section:
 //   1. Cinematic Hero (brand-forward, concise headline, dual CTA)
 //   2. Trust Bar (standards marquee, compact 1-line)
 //   3. Three Pillars (Non-Custodial + Governor-Governed + Jurisdiction-Aware)
 //   4. Twelve Portals (the main product showcase — interactive grid)
-//   5. Key Metrics (compact strip: $24B, 212 countries, 12 portals, 0 custody)
-//   6. Final CTA + Footer
+//   5. Five Freight Modes (Air + RoRo + Multi-Modal + Reverse-Trade surfaces)
+//   6. Key Metrics (compact strip: $24B, 212 countries, 12 portals, 0 custody)
+//   7. Final CTA + Footer
 //
 // All other sections (Governor, TradeFlow, AI, Payments, Security, Network,
-// Admin, Roadmap, Developer Ref, Transport Modes, Trade Finance, Capabilities,
+// Admin, Roadmap, Developer Ref, Trade Finance, Capabilities,
 // Settlement Router, Reflection Pool) are accessible via the PortalLauncher
 // dashboard add-ons — each portal has 3 state-of-the-art interactive add-ons.
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -26,6 +27,7 @@ import { CinematicNav } from "./_components/cinematic/cinematic-nav";
 import { CinematicHero } from "./_components/cinematic/cinematic-hero";
 import { TrustMarquee } from "./_components/cinematic/trust-marquee";
 import { PortalsShowcase } from "./_components/cinematic/portals-showcase";
+import { TransportModesSection } from "./_components/cinematic/transport-modes-section";
 import { FinalCTA } from "./_components/cinematic/final-cta";
 import { CinematicFooter } from "./_components/cinematic/cinematic-footer";
 import { PortalLauncher } from "./_components/cinematic/portal-launcher";
@@ -72,10 +74,13 @@ export default function LandingPage() {
         {/* 4. TWELVE PORTALS */}
         <PortalsShowcase onOpenPortal={openPortal} onOpenLauncher={openLauncher} />
 
-        {/* 5. KEY METRICS */}
+        {/* 5. FIVE FREIGHT MODES — Air, RoRo, Multi-Modal surfaces + Reverse-Trade Lineage */}
+        <TransportModesSection />
+
+        {/* 6. KEY METRICS */}
         <KeyMetricsStrip />
 
-        {/* 6. FINAL CTA */}
+        {/* 7. FINAL CTA */}
         <FinalCTA onNavigate={navigate} onExplorePortals={openLauncher} />
       </main>
 

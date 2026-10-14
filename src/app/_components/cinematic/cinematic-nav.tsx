@@ -13,6 +13,7 @@ interface CinematicNavProps {
 const NAV_LINKS = [
   { label: "Pillars", target: "pillars" },
   { label: "Portals", target: "portals" },
+  { label: "Freight", target: "freight" },
   { label: "Scale", target: "scale" },
 ];
 

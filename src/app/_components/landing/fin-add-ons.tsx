@@ -20,16 +20,26 @@ export function RiskSimulatorWaterfall() {
   const maxVal = Math.max(...data.waterfall.map(d => Math.abs(d.value)));
   const barW = (w - 40) / data.waterfall.length;
 
-  // Calculate cumulative for waterfall
-  let cumulative = 0;
-  const bars = data.waterfall.map(d => {
-    const start = cumulative;
-    if (d.type === "exposure" || d.type === "loss") cumulative += d.value;
-    else if (d.type === "recovery" || d.type === "loss-recovery") cumulative += d.value;
-    else cumulative = d.value;
-    const end = cumulative;
-    return { ...d, start, end, height: Math.abs(d.value) };
-  });
+  // Calculate cumulative for waterfall — use reduce to avoid mutating during render.
+  const bars = data.waterfall.reduce<
+    Array<
+      (typeof data.waterfall)[number] & {
+        start: number;
+        end: number;
+        height: number;
+      }
+    >
+  >((acc, d) => {
+    const prev = acc.length === 0 ? 0 : acc[acc.length - 1].end;
+    let end: number;
+    if (d.type === "exposure" || d.type === "loss" || d.type === "recovery" || d.type === "loss-recovery") {
+      end = prev + d.value;
+    } else {
+      end = d.value;
+    }
+    acc.push({ ...d, start: prev, end, height: Math.abs(d.value) });
+    return acc;
+  }, []);
 
   return (
     <div className="rounded-2xl border border-emerald-500/15 bg-gradient-to-br from-emerald-950/15 to-transparent overflow-hidden">

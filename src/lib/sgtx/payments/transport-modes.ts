@@ -12,9 +12,16 @@
 //   • Key documents, milestones, and equipment
 //
 // STATUS LEGEND:
-//   ✅ COMPLETE  — backend engine + portal + workflow + landing presence
-//   ⚠️ PARTIAL  — backend engine exists, portal/workflow incomplete
+//   ✅ COMPLETE  — backend engine + portal/surface + workflow + landing presence
+//   ⚠️ PARTIAL  — backend engine exists, portal/surface incomplete
 //   ❌ MISSING  — no backend, no portal, no workflow
+//
+// SURFACE INTEGRATION (post master-prompt reconciliation):
+//   • Air Freight → cinematic surface at src/app/_components/cinematic/air-freight-surface.tsx
+//   • RoRo        → cinematic surface at src/app/_components/cinematic/roro-surface.tsx
+//   • Multi-Modal → cinematic surface at src/app/_components/cinematic/multimodal-surface.tsx
+//   All three surfaces mount in transport-modes-section.tsx via the ModeDetail
+//   "Open Surface" action. Each is a 4-tab modal exposing the full lifecycle.
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import type { LucideIcon } from "lucide-react";
@@ -110,10 +117,10 @@ export const TRANSPORT_MODES: TransportModeProfile[] = [
     label: "Air Freight",
     shortLabel: "Air",
     icon: Plane,
-    accent: "#818cf8",
-    accentSoft: "rgba(129,140,248,0.14)",
-    status: "PARTIAL",
-    portal: "LSP Portal (#3) — expansion needed",
+    accent: "#06b6d4",
+    accentSoft: "rgba(6,182,212,0.14)",
+    status: "COMPLETE",
+    portal: "Air Freight Portal (surface at #freight)",
     backendModule: "src/lib/sgtx/air-cargo/ (AirBooking, AirFlight, AirAirport, AirBookingWaybill, AirPiece, AirUld, AirStatusEvent, AirChargeableWeight)",
     speed: "Fastest",
     costRange: "$2–8/kg (premium cost)",
@@ -200,10 +207,10 @@ export const TRANSPORT_MODES: TransportModeProfile[] = [
     label: "RoRo (Roll-on/Roll-off)",
     shortLabel: "RoRo",
     icon: Anchor,
-    accent: "#fbbf24",
-    accentSoft: "rgba(251,191,36,0.14)",
-    status: "PARTIAL",
-    portal: "SHIP Portal (#4) — expansion needed",
+    accent: "#f59e0b",
+    accentSoft: "rgba(245,158,11,0.14)",
+    status: "COMPLETE",
+    portal: "RoRo Portal (surface at #freight)",
     backendModule: "src/lib/sgtx/roro/ (RoRoShipment, RoRoUnit, 19-state unit machine, 12-state vessel, Egypt Nafeza adapter)",
     speed: "Slow (like sea, but faster port handling)",
     costRange: "$0.08–0.20/kg (vehicle/rolling cargo)",
@@ -248,11 +255,11 @@ export const TRANSPORT_MODES: TransportModeProfile[] = [
     label: "Multi-Modal",
     shortLabel: "Multi",
     icon: Layers,
-    accent: "#a78bfa",
-    accentSoft: "rgba(167,139,250,0.14)",
-    status: "MISSING",
-    portal: "None — needs new Multi-Modal Portal or LSP expansion",
-    backendModule: "None — needs new multi-modal engine (combines sea+truck, air+truck, sea+rail+truck)",
+    accent: "#a855f7",
+    accentSoft: "rgba(168,85,247,0.14)",
+    status: "COMPLETE",
+    portal: "Multi-Modal Chain Builder (surface at #freight)",
+    backendModule: "POST /api/sgtx/execution/multimodal (chain creation) + GET /api/sgtx/execution/multimodal/[ustn] + /api/sgtx/control-tower/multimodal + /api/sgtx/readiness/multimodal-tests",
     speed: "Variable (depends on leg combination)",
     costRange: "$0.08–0.30/kg (optimized across modes)",
     bestFor: "Cost-optimized or balanced (speed+cost) cross-continental cargo — sea + rail + truck, air + truck",
