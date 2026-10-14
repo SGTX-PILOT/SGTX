@@ -1,26 +1,25 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ChevronRight, Search, Loader2, LayoutDashboard } from "lucide-react";
+import { X, ChevronRight, Search, Loader2, LayoutDashboard, Workflow as WorkflowIcon } from "lucide-react";
 import { PORTAL_SHOWCASE, type PortalShowcaseItem } from "./portals-showcase";
 import { PORTAL_BUNDLE } from "./portal-bundle";
 import { BrandMark } from "./brand-identity";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// PORTAL LAUNCHER — each portal shows its DASHBOARD ONLY.
+// PORTAL LAUNCHER — Dashboard + Workflow toggle (both modes available).
 // ═══════════════════════════════════════════════════════════════════════════════
-// The Workflow toggle has been removed per requirement: "each portal see it's
-// dashboard only". Every portal now renders its dashboard component directly.
+// Each portal can render in two modes:
+//   • DASHBOARD — the role-adaptive landing view (Smart Inbox, Trade Command
+//     Center, Quick Actions, Health Score, Active Trades, Integrations, etc.)
+//   • WORKFLOW  — the multi-step process flow (e.g. Buyer's 13-section Trade
+//     Request wizard, Seller's EXW lock + 3-mode logistics, Lab's testing
+//     workflow, etc.) — each workflow scrolls/navigates step-by-step through
+//     the canonical execution phases with Next/Prev navigation.
 //
-// NOTHING IS LOST:
-//   • All 12 dashboard components render with full content (Smart Inbox,
-//     Trade Command Center, Quick Actions, Health Score, Active Trades,
-//     Integrations, Activity, Saved Contacts, Decisions, CFR Status, etc.)
-//   • All 12 workflow components are STILL imported by portal-bundle.tsx
-//     (preserved in the codebase for future use — NOT deleted).
-//   • Each dashboard's own "Open Interactive Dashboard" toggle is preserved
-//     (that's a dashboard-internal feature, not the launcher mode toggle).
+// Default mode is "dashboard". User can toggle to "workflow" to walk through
+// the portal's full canonical process flow with scroll-down step navigation.
 // ═══════════════════════════════════════════════════════════════════════════════
 
 interface Props {
@@ -32,6 +31,10 @@ interface Props {
 
 export function PortalLauncher({ open, activePortal, onSelectPortal, onClose }: Props) {
   const [search, setSearch] = useState("");
+  // Mode toggle — "dashboard" (default) or "workflow" (multi-step process flow).
+  // When user switches portals, we keep the current mode so they can compare
+  // workflows across portals without resetting.
+  const [mode, setMode] = useState<"dashboard" | "workflow">("dashboard");
 
   // Lock body scroll while open
   useEffect(() => {
@@ -49,6 +52,15 @@ export function PortalLauncher({ open, activePortal, onSelectPortal, onClose }: 
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  const handleModeChange = useCallback((newMode: "dashboard" | "workflow") => {
+    setMode(newMode);
+    // Scroll the body to top so the workflow starts at step 1 / dashboard top
+    setTimeout(() => {
+      const body = document.querySelector(".portals-scrollbar");
+      if (body) body.scrollTop = 0;
+    }, 0);
+  }, []);
+
   const filtered = PORTAL_SHOWCASE.filter(p =>
     !search || p.name.toLowerCase().includes(search.toLowerCase()) || p.role.toLowerCase().includes(search.toLowerCase())
   );
@@ -56,8 +68,9 @@ export function PortalLauncher({ open, activePortal, onSelectPortal, onClose }: 
   const current: PortalShowcaseItem = PORTAL_SHOWCASE.find(p => p.number === activePortal)!;
   const Icon = current.icon;
   const entry = PORTAL_BUNDLE[activePortal];
-  // Each portal shows its DASHBOARD ONLY (no workflow toggle).
-  const ActiveComponent = entry ? entry.dashboard : null;
+  // Pick the component based on the current mode (dashboard or workflow).
+  // Both are always imported via PORTAL_BUNDLE — no lazy load needed.
+  const ActiveComponent = entry ? (mode === "workflow" ? entry.workflow : entry.dashboard) : null;
 
   return (
     <AnimatePresence>
@@ -142,24 +155,45 @@ export function PortalLauncher({ open, activePortal, onSelectPortal, onClose }: 
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  {/* Dashboard badge (not a toggle — each portal shows dashboard only) */}
-                  <span className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md bg-white/[0.08] text-white border border-white/[0.08]">
-                    <LayoutDashboard className="w-3 h-3" /> Dashboard
-                  </span>
+                  {/* Dashboard / Workflow mode toggle — two pills */}
+                  <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-white/[0.04] border border-white/[0.06]">
+                    <button
+                      onClick={() => handleModeChange("dashboard")}
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md transition-all ${
+                        mode === "dashboard"
+                          ? "bg-white/[0.10] text-white"
+                          : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+                      }`}
+                      aria-label="Show dashboard view"
+                    >
+                      <LayoutDashboard className="w-3 h-3" /> Dashboard
+                    </button>
+                    <button
+                      onClick={() => handleModeChange("workflow")}
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md transition-all ${
+                        mode === "workflow"
+                          ? "bg-white/[0.10] text-white"
+                          : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+                      }`}
+                      aria-label="Show workflow view (multi-step process flow)"
+                    >
+                      <WorkflowIcon className="w-3 h-3" /> Workflow
+                    </button>
+                  </div>
                   <button onClick={onClose} className="hidden lg:flex p-2 rounded-md text-slate-400 hover:text-white hover:bg-white/5" aria-label="Close launcher">
                     <X className="w-4 h-4" />
                   </button>
                 </div>
               </header>
 
-              {/* Body — dashboard only */}
+              {/* Body — dashboard or workflow depending on mode */}
               <div className="flex-1 overflow-y-auto portals-scrollbar bg-[#02040c]/40">
-                <div key={activePortal} className="min-h-full animate-in">
+                <div key={`${activePortal}-${mode}`} className="min-h-full animate-in">
                   {ActiveComponent ? <ActiveComponent /> : (
                     <div className="flex items-center justify-center h-full min-h-[400px] text-slate-500 text-[12px]">
                       <div className="flex flex-col items-center gap-3">
                         <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
-                        <span>Loading {current.shortName} dashboard…</span>
+                        <span>Loading {current.shortName} {mode}…</span>
                       </div>
                     </div>
                   )}
