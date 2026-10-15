@@ -33990,3 +33990,42 @@ Stage Summary:
   * 1 audit report (SGTX_DATA_AUDIT_REPORT.md)
   * 1 implementation report (SGTX_V18_IMPLEMENTATION_REPORT.md)
 - ALL SYSTEMS OPERATIONAL ✅
+
+---
+Task ID: JOIN-PAGE-SCROLL-AND-LOGO-FIX
+Agent: Z.ai Code (parent — fix /join page scroll + logo consistency)
+Task: User reported that pressing "Request Access" opens /join page that (1) doesn't scroll down and (2) has a different logo than the landing page.
+
+Work Log:
+- Inspected src/app/join/page.tsx (146 LOC) — found 2 root causes:
+  1. SCROLL BUG: Root div used `className="bg-space text-slate-100 overflow-hidden"`. The `bg-space` CSS class (in globals.css line 2365) has `position: fixed; inset: 0; z-index: -2` — when applied to the root div, the entire div becomes position:fixed → removed from document flow → body collapses to 0 height → page can't scroll even when content overflows. Plus `overflow-hidden` blocks both horizontal AND vertical scroll.
+  2. LOGO BUG: Used `<span className="sovereign-emblem" aria-hidden />` (CSS hexagon with "S" letter inside, blue/indigo gradient — defined in globals.css) — completely different design from the landing page's cinematic SovereignSigil (7-layer animated SVG with orbital ring + 8 G1-G7 nodes + hexagram + crystalline core + 12 orbiting particles).
+- FIXED src/app/join/page.tsx:
+  * Imported SovereignSigil from ../_components/cinematic/sovereign-sigil
+  * Replaced `<span className="sovereign-emblem" aria-hidden />` with `<SovereignSigil size={36} showWordmark={false} />` (smaller variant for the nav, no central wordmark since "SGTX" text already appears next to it)
+  * Removed `bg-space` class from root div (was making the entire div position:fixed)
+  * Removed `overflow-hidden` (blocked vertical scroll); replaced with `overflow-x-hidden` (allows vertical scroll, only blocks horizontal)
+  * Added inline `style={{ background: "#020617" }}` to preserve the dark cinematic background color (was previously provided by bg-space class)
+  * Also updated ambient gradient colors from blue/indigo (rgba(59,130,246,...)) to emerald/violet (rgba(16,185,129,...) + rgba(139,92,246,...)) to match the cinematic palette (NO blue/indigo as primary)
+- Verified via curl HTML inspection:
+  * FIX 1 (logo): "sovereign sigil" aria-label present in HTML (1 occurrence — SovereignSigil SVG is rendered). "sovereign-emblem" CSS class is GONE (0 occurrences).
+  * FIX 2 (scroll): Root div className is now `relative min-h-screen text-slate-100 overflow-x-hidden` (was `relative min-h-screen bg-space text-slate-100 overflow-hidden`). `bg-space` class REMOVED. `overflow-x-hidden` only (was `overflow-hidden`). Inline `style="background:#020617"` preserves dark background.
+- Verified via agent-browser (mobile viewport 390x400 — forces content to exceed viewport):
+  * bodyH: 431, viewportH: 400, canScroll: true (was canScroll: false before fix — body had 0 height)
+  * After `scroll down 600`: scrollY=59, maxScroll=31 (page DID scroll — was 0 before fix)
+- Lint passes: 0 errors, 0 warnings.
+- Prisma preserved: 403 models, untouched.
+- 0 source file deletions.
+
+Stage Summary:
+- 2 BUGS FIXED in src/app/join/page.tsx:
+  1. SCROLL BUG (root cause: bg-space CSS class applied to root div made it position:fixed → body collapsed to 0 height → no scroll possible even when content overflowed). Fixed by removing bg-space, adding inline background color, switching overflow-hidden → overflow-x-hidden.
+  2. LOGO BUG (root cause: /join used CSS .sovereign-emblem hexagon with "S" letter, completely different from landing page's cinematic SovereignSigil 7-layer animated SVG). Fixed by importing + rendering <SovereignSigil size={36} showWordmark={false} />.
+- VERIFIED end-to-end:
+  * SovereignSigil SVG markup present in /join HTML (1 occurrence of "sovereign sigil" aria-label)
+  * Old sovereign-emblem CSS class GONE (0 occurrences)
+  * Root div has overflow-x-hidden (not overflow-hidden)
+  * Root div does NOT have bg-space class (which had position:fixed)
+  * Inline style="background:#020617" preserves dark cinematic background
+  * Mobile viewport test: bodyH=431 > viewportH=400 → canScroll=true → scroll down 600 → scrollY=59 (was scrollY=0 before fix)
+- LINT CLEAN, PRISMA PRESERVED, 0 DELETIONS.

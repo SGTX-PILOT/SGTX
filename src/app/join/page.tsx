@@ -18,6 +18,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCockpitLocale } from "@/lib/cockpit/use-locale";
 import { CheckCircle2 } from "lucide-react";
+import { SovereignSigil } from "../_components/cinematic/sovereign-sigil";
 
 // Lazy-load to keep the /join route bundle small (Phase 6: route-level code splitting).
 const RegistrationGateway = dynamic(
@@ -50,18 +51,18 @@ export default function JoinPage() {
   const { t, dir } = useCockpitLocale();
 
   return (
-    <div dir={dir} className="relative min-h-screen bg-space text-slate-100 overflow-hidden">
+    <div dir={dir} className="relative min-h-screen text-slate-100 overflow-x-hidden" style={{ background: "#020617" }}>
       {/* Background grid overlay */}
       <div className="fixed inset-0 grid-overlay grid-overlay-fade pointer-events-none" aria-hidden />
       {/* Ambient gradient washes */}
       <div className="fixed inset-0 pointer-events-none" aria-hidden>
         <div
           className="absolute top-0 left-1/4 w-[60%] h-[50%]"
-          style={{ background: "radial-gradient(ellipse, rgba(59,130,246,0.16), transparent 60%)" }}
+          style={{ background: "radial-gradient(ellipse, rgba(16,185,129,0.16), transparent 60%)" }}
         />
         <div
           className="absolute bottom-0 right-1/4 w-[60%] h-[50%]"
-          style={{ background: "radial-gradient(ellipse, rgba(168,85,247,0.12), transparent 60%)" }}
+          style={{ background: "radial-gradient(ellipse, rgba(139,92,246,0.12), transparent 60%)" }}
         />
       </div>
 
@@ -73,7 +74,8 @@ export default function JoinPage() {
               href="/"
               className="flex items-center gap-2.5 group"
             >
-              <span className="sovereign-emblem" aria-hidden />
+              {/* Cinematic animated SovereignSigil SVG — same as the landing page hero */}
+              <SovereignSigil size={36} showWordmark={false} />
               <div className="flex flex-col leading-none">
                 <span className="text-base font-bold tracking-tight text-white">SGTX</span>
                 <span className="text-[9px] tracking-[0.18em] text-slate-400 uppercase">Sovereign Trade OS</span>
