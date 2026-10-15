@@ -171,6 +171,21 @@ const PUBLIC_ROUTES = new Set([
   // + grains + milling + oilseeds). Banks, customs brokers, and labs query
   // this to verify commodity codes; static copies also at /downloads/.
   "/api/sgtx/hs-codes/export",
+  // §20 — Worldwide Ports Database export (UN/LOCODE + IATA + WCO).
+  // Public read endpoint: streams the full ports/airports/land-ports database
+  // as CSV or JSON with optional filtering by country/type/region.
+  // 357 entries across 97 countries covering all continents.
+  "/api/sgtx/ports/export",
+  // §12 — Worldwide Shipping Lines + Vessels + Alliances + Services Database
+  // export (40 lines + 88 vessels + 3 alliances + 34 services). Public read
+  // endpoint: streams CSV or JSON by entity (lines|vessels|alliances|
+  // services|all) with optional country filter (by HQ for lines, by flag for
+  // vessels). Shipping Line portal + LSP + Logistics dashboards query this
+  // to populate POL/POD dropdowns + vessel tracking URLs + B/L carrier
+  // lookup; static copies also at /downloads/sgtx-shipping-*.csv + .json +
+  // sgtx-vessels.csv + .json. IMO + MMSI are PUBLIC identifiers per IMO
+  // Resolution A.600(15) + ITU-R M.585.
+  "/api/sgtx/shipping/export",
   // §16.8.6.11 — Platform Admin Control Panel (read-only display data).
   // Admin MUTATIONS (suspend tenant, toggle flag, multisig ceremony) go
   // through the Governor + require 3-of-5 multisig — NOT this route.

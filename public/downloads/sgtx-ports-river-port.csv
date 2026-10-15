@@ -1,0 +1,2 @@
+locode,name,country,country_code,type,region,subregion,lat,lon,timezone,iata_code,icao_code,status
+BRMAO,Manaus,BR,BRA,RIVER_PORT,Americas,South America,-3.13,-60.02,America/Manaus,,,active

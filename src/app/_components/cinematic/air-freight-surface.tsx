@@ -39,6 +39,29 @@ import {
   Hash,
   Boxes,
 } from "lucide-react";
+import { CountryFlag } from "../ui-ext/country-flag";
+
+// ─── IATA airport → ISO 3166-1 alpha-2 (POL/POD country flag lookup) ───────
+// Small static table — only the airports used in this surface's mock data
+// (CAI, DXB, DOH, CDG, JFK, FRA, IST, SIN). Adds the right country flag next
+// to POL/POD references without requiring a full airport master list.
+const IATA_TO_COUNTRY: Record<string, string> = {
+  CAI: "EG", // Cairo International — Egypt
+  DXB: "AE", // Dubai International — United Arab Emirates
+  DOH: "QA", // Hamad (Doha) — Qatar
+  CDG: "FR", // Charles de Gaulle (Paris) — France
+  JFK: "US", // John F. Kennedy (New York) — United States
+  FRA: "DE", // Frankfurt am Main — Germany
+  IST: "TR", // Istanbul Airport — Türkiye
+  SIN: "SG", // Singapore Changi — Singapore
+};
+
+// Helper — given an IATA airport code, render the inline country flag.
+function AirportFlag({ iata }: { iata: string }) {
+  const code = IATA_TO_COUNTRY[iata];
+  if (!code) return null;
+  return <CountryFlag alpha2={code} size="xs" fallbackEmoji />;
+}
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 export interface AirFreightSurfaceProps {
@@ -589,7 +612,15 @@ function BookingsTab() {
                 <Field label="Carrier" value={b.carrier} icon={Plane} />
                 <Field
                   label="Route"
-                  value={`${b.origin} → ${b.destination}`}
+                  value={
+                    <span className="flex items-center gap-1">
+                      <AirportFlag iata={b.origin} />
+                      <span className="font-mono">{b.origin}</span>
+                      <ArrowRight className="w-3 h-3 text-slate-600" />
+                      <AirportFlag iata={b.destination} />
+                      <span className="font-mono">{b.destination}</span>
+                    </span>
+                  }
                   icon={MapPin}
                 />
                 <Field label="Flight" value={b.flight} icon={Hash} />
@@ -604,7 +635,15 @@ function BookingsTab() {
                 <Field label="Aircraft" value={b.aircraft} icon={Plane} />
                 <Field
                   label="Origin / Dest"
-                  value={`${b.origin} / ${b.destination}`}
+                  value={
+                    <span className="flex items-center gap-1">
+                      <AirportFlag iata={b.origin} />
+                      <span className="font-mono">{b.origin}</span>
+                      <span className="text-slate-600">/</span>
+                      <AirportFlag iata={b.destination} />
+                      <span className="font-mono">{b.destination}</span>
+                    </span>
+                  }
                   icon={Building2}
                 />
               </div>
@@ -1054,7 +1093,7 @@ function EventsTab() {
 
 interface FieldProps {
   label: string;
-  value: string;
+  value: React.ReactNode;
   icon?: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   highlight?: boolean;
 }

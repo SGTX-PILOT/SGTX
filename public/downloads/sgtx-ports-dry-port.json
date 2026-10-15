@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-10-15T19:28:40.288Z",
+  "type": "DRY_PORT",
+  "total": 1,
+  "entries": [
+    {
+      "locode": "USFWR",
+      "name": "Fort Worth",
+      "country": "US",
+      "countryCode": "USA",
+      "type": "DRY_PORT",
+      "region": "Americas",
+      "subregion": "Northern America",
+      "lat": 32.78,
+      "lon": -97.32,
+      "timezone": "America/Chicago"
+    }
+  ]
+}

@@ -1,0 +1,795 @@
+{
+  "generated_at": "2026-10-15T19:09:51.538Z",
+  "source": "SGTX Worldwide Shipping Lines, Vessels, Alliances, and Services Database",
+  "total_entries": 34,
+  "fields": {
+    "id": "Service identifier (e.g. 'FE1', 'AE1', 'TP1', 'TA1')",
+    "name": "Human-readable service name",
+    "trade": "Trade lane category — East-West / North-South / Intra-Asia / etc.",
+    "direction": "Eastbound / Westbound / Bidirectional / Round-the-world",
+    "carriers": "Participating carrier IDs",
+    "ports": "Ordered array of UN/LOCODEs in rotation",
+    "transitDays": "Average port-to-port transit time (days)",
+    "frequency": "Weekly / Bi-weekly / Every 10 days",
+    "vessels": "Participating vessel IMO numbers (as strings)"
+  },
+  "entries": [
+    {
+      "id": "AE1",
+      "name": "Asia–Europe Loop 1 (Far East → North Europe)",
+      "trade": "East-West",
+      "direction": "Westbound",
+      "carriers": [
+        "MAEU",
+        "MSCU"
+      ],
+      "ports": [
+        "CNSHA",
+        "SGSIN",
+        "INMUN",
+        "LKCMB",
+        "DEBRV",
+        "NLRTM",
+        "GBFXT"
+      ],
+      "transitDays": 28,
+      "frequency": "Weekly",
+      "vessels": [
+        "9811000",
+        "9776411"
+      ]
+    },
+    {
+      "id": "AE2",
+      "name": "Asia–Europe Loop 2 (Far East → North Europe)",
+      "trade": "East-West",
+      "direction": "Westbound",
+      "carriers": [
+        "CMA",
+        "COSU",
+        "ESL",
+        "OOCL"
+      ],
+      "ports": [
+        "CNSHA",
+        "HKHKG",
+        "SGSIN",
+        "MYTPP",
+        "LKCMB",
+        "BEANR",
+        "NLRTM",
+        "DEHAM"
+      ],
+      "transitDays": 30,
+      "frequency": "Weekly",
+      "vessels": [
+        "9454436",
+        "9795610",
+        "9723311",
+        "9776223"
+      ]
+    },
+    {
+      "id": "AE3",
+      "name": "Asia–Europe Loop 3 (Far East → Med)",
+      "trade": "East-West",
+      "direction": "Westbound",
+      "carriers": [
+        "HLCG",
+        "ONEY",
+        "YMLU",
+        "HDMU"
+      ],
+      "ports": [
+        "CNSHA",
+        "HKHKG",
+        "SGSIN",
+        "EGALY",
+        "ITGOA",
+        "ESBCN"
+      ],
+      "transitDays": 22,
+      "frequency": "Weekly",
+      "vessels": [
+        "9506772",
+        "9803651",
+        "9795525",
+        "9863291"
+      ]
+    },
+    {
+      "id": "AE4",
+      "name": "Asia–Europe Loop 4 (Far East → East Med)",
+      "trade": "East-West",
+      "direction": "Westbound",
+      "carriers": [
+        "MAEU",
+        "MSCU",
+        "COSU"
+      ],
+      "ports": [
+        "CNQIN",
+        "SGSIN",
+        "INMUN",
+        "LKCMB",
+        "EGALY",
+        "TRMER",
+        "GRPIR"
+      ],
+      "transitDays": 25,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "AE5",
+      "name": "Asia–Europe Loop 5 (Far East → Adriatic)",
+      "trade": "East-West",
+      "direction": "Westbound",
+      "carriers": [
+        "CMA",
+        "ESL",
+        "OOCL"
+      ],
+      "ports": [
+        "CNSHA",
+        "SGSIN",
+        "LKCMB",
+        "ITTRS",
+        "ITGOA",
+        "ITLIV"
+      ],
+      "transitDays": 32,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "FAL1",
+      "name": "French Asia Line 1 (CMA CGM flagship Asia–Europe)",
+      "trade": "East-West",
+      "direction": "Westbound",
+      "carriers": [
+        "CMA"
+      ],
+      "ports": [
+        "CNSHA",
+        "SGSIN",
+        "INMUN",
+        "LKCMB",
+        "FRMRS",
+        "FRLEH",
+        "NLRTM",
+        "DEHAM"
+      ],
+      "transitDays": 32,
+      "frequency": "Weekly",
+      "vessels": [
+        "9454436",
+        "9777240"
+      ]
+    },
+    {
+      "id": "FE1",
+      "name": "Far East–Europe 1 (HMM)",
+      "trade": "East-West",
+      "direction": "Westbound",
+      "carriers": [
+        "HDMU"
+      ],
+      "ports": [
+        "CNQIN",
+        "CNSHA",
+        "HKHKG",
+        "SGSIN",
+        "LKCMB",
+        "NLRTM",
+        "GBFXT",
+        "DEHAM",
+        "GOTE"
+      ],
+      "transitDays": 30,
+      "frequency": "Weekly",
+      "vessels": [
+        "9863291",
+        "9863316"
+      ]
+    },
+    {
+      "id": "FE2",
+      "name": "Far East–Europe 2 (Hapag-Lloyd)",
+      "trade": "East-West",
+      "direction": "Westbound",
+      "carriers": [
+        "HLCG"
+      ],
+      "ports": [
+        "CNSHA",
+        "CNYTN",
+        "SGSIN",
+        "LKCMB",
+        "DEBRV",
+        "NLRTM"
+      ],
+      "transitDays": 28,
+      "frequency": "Weekly",
+      "vessels": [
+        "9873091"
+      ]
+    },
+    {
+      "id": "TP1",
+      "name": "Trans-Pacific 1 (China → US West Coast)",
+      "trade": "Trans-Pacific",
+      "direction": "Eastbound",
+      "carriers": [
+        "MAEU",
+        "MSCU"
+      ],
+      "ports": [
+        "CNSHA",
+        "CNYTN",
+        "USLAX",
+        "USLGB",
+        "USSEA"
+      ],
+      "transitDays": 14,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "TP2",
+      "name": "Trans-Pacific 2 (China → US East Coast via Panama)",
+      "trade": "Trans-Pacific",
+      "direction": "Eastbound",
+      "carriers": [
+        "CMA",
+        "COSU",
+        "ESL",
+        "OOCL"
+      ],
+      "ports": [
+        "CNSHA",
+        "HKHKG",
+        "PACTB",
+        "USNYC",
+        "USSAV"
+      ],
+      "transitDays": 28,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "TP3",
+      "name": "Trans-Pacific 3 (Yang Ming service — China → US West Coast)",
+      "trade": "Trans-Pacific",
+      "direction": "Eastbound",
+      "carriers": [
+        "YMLU"
+      ],
+      "ports": [
+        "CNTAO",
+        "CNSHA",
+        "CNYTN",
+        "USLAX",
+        "USOAK"
+      ],
+      "transitDays": 13,
+      "frequency": "Weekly",
+      "vessels": [
+        "9795525"
+      ]
+    },
+    {
+      "id": "TP4",
+      "name": "Trans-Pacific 4 (China → US East Coast via Suez)",
+      "trade": "Trans-Pacific",
+      "direction": "Eastbound",
+      "carriers": [
+        "MAEU",
+        "MSCU",
+        "COSU"
+      ],
+      "ports": [
+        "CNSHA",
+        "SGSIN",
+        "EGPSD",
+        "USNYC",
+        "USSAV"
+      ],
+      "transitDays": 30,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "TP5",
+      "name": "Trans-Pacific 5 (HMM service — Korea → US West Coast)",
+      "trade": "Trans-Pacific",
+      "direction": "Eastbound",
+      "carriers": [
+        "HDMU"
+      ],
+      "ports": [
+        "KRPUS",
+        "KRICN",
+        "CNSHA",
+        "CNYTN",
+        "USLAX",
+        "USSEA",
+        "VANVC"
+      ],
+      "transitDays": 13,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "TP6",
+      "name": "Trans-Pacific 6 (CMA CGM Yang Tse service)",
+      "trade": "Trans-Pacific",
+      "direction": "Eastbound",
+      "carriers": [
+        "CMA",
+        "COSU"
+      ],
+      "ports": [
+        "CNGZG",
+        "CNSHA",
+        "CNYTN",
+        "USLAX",
+        "USLGB"
+      ],
+      "transitDays": 14,
+      "frequency": "Weekly",
+      "vessels": [
+        "9454600"
+      ]
+    },
+    {
+      "id": "TA1",
+      "name": "Trans-Atlantic 1 (North Europe → US East Coast)",
+      "trade": "Trans-Atlantic",
+      "direction": "Westbound",
+      "carriers": [
+        "MAEU",
+        "MSCU",
+        "HLCG"
+      ],
+      "ports": [
+        "DEHAM",
+        "NLRTM",
+        "GBFXT",
+        "USNYC",
+        "USSAV"
+      ],
+      "transitDays": 11,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "TA2",
+      "name": "Trans-Atlantic 2 (Med → US East Coast)",
+      "trade": "Trans-Atlantic",
+      "direction": "Westbound",
+      "carriers": [
+        "CMA",
+        "COSU",
+        "ESL"
+      ],
+      "ports": [
+        "ITGOA",
+        "ESBCN",
+        "FRMRS",
+        "USNYC",
+        "USSAV"
+      ],
+      "transitDays": 13,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "TA3",
+      "name": "Trans-Atlantic 3 (North Europe → US Gulf)",
+      "trade": "Trans-Atlantic",
+      "direction": "Westbound",
+      "carriers": [
+        "HLCG",
+        "ONEY"
+      ],
+      "ports": [
+        "DEHAM",
+        "BEANR",
+        "GBFXT",
+        "USMOB",
+        "USHOU"
+      ],
+      "transitDays": 16,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "FEA1",
+      "name": "Far East–East Africa",
+      "trade": "North-South",
+      "direction": "Bidirectional",
+      "carriers": [
+        "MSCU",
+        "CMA",
+        "HDS"
+      ],
+      "ports": [
+        "CNSHA",
+        "SGSIN",
+        "INMUN",
+        "MUTMR",
+        "KEMBA",
+        "TZA",
+        "UG",
+        "DJJIB"
+      ],
+      "transitDays": 22,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "FEW1",
+      "name": "Far East–West Africa",
+      "trade": "North-South",
+      "direction": "Bidirectional",
+      "carriers": [
+        "MSCU",
+        "CMA",
+        "MAEU"
+      ],
+      "ports": [
+        "CNSHA",
+        "SGSIN",
+        "NGAPP",
+        "NGTCT",
+        "CMA",
+        "GH",
+        "CIV",
+        "SNSDK"
+      ],
+      "transitDays": 28,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "AUS1",
+      "name": "Asia–Australia Express",
+      "trade": "North-South",
+      "direction": "Bidirectional",
+      "carriers": [
+        "ANL",
+        "MAEU",
+        "MSCU"
+      ],
+      "ports": [
+        "CNSHA",
+        "HKHKG",
+        "SGSIN",
+        "AUADL",
+        "AUMEL",
+        "AUSYD",
+        "AUBNE"
+      ],
+      "transitDays": 18,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "LATAM1",
+      "name": "Asia–South America West Coast (Andes Express)",
+      "trade": "North-South",
+      "direction": "Bidirectional",
+      "carriers": [
+        "HDS",
+        "CMA"
+      ],
+      "ports": [
+        "CNSHA",
+        "CNYTN",
+        "SGSIN",
+        "PECLI",
+        "CLSAI",
+        "ECGSY"
+      ],
+      "transitDays": 35,
+      "frequency": "Weekly",
+      "vessels": [
+        "9318719"
+      ]
+    },
+    {
+      "id": "LATAM2",
+      "name": "Asia–South America East Coast",
+      "trade": "North-South",
+      "direction": "Bidirectional",
+      "carriers": [
+        "HDS",
+        "CMA",
+        "MSCU"
+      ],
+      "ports": [
+        "CNSHA",
+        "SGSIN",
+        "ZACPT",
+        "BRSSZ",
+        "BRITJ",
+        "ARGSS",
+        "BRPE"
+      ],
+      "transitDays": 30,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "EUS1",
+      "name": "Europe–South Africa Express",
+      "trade": "North-South",
+      "direction": "Bidirectional",
+      "carriers": [
+        "SAFF",
+        "MSCU",
+        "CMA"
+      ],
+      "ports": [
+        "NLRTM",
+        "DEHAM",
+        "GBFXT",
+        "ZADBN",
+        "ZACPT",
+        "ZAMP",
+        "NAWDH"
+      ],
+      "transitDays": 22,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "EAW1",
+      "name": "Europe–East Africa",
+      "trade": "North-South",
+      "direction": "Bidirectional",
+      "carriers": [
+        "MSCU",
+        "CGM",
+        "MAEU"
+      ],
+      "ports": [
+        "NLRTM",
+        "BEANR",
+        "FRMRS",
+        "EGALY",
+        "DZORN",
+        "MOMPM",
+        "KEMBA",
+        "DJJIB"
+      ],
+      "transitDays": 24,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "IA1",
+      "name": "Intra-Asia Loop 1 (China → Southeast Asia)",
+      "trade": "Intra-Asia",
+      "direction": "Bidirectional",
+      "carriers": [
+        "SITC",
+        "WFL",
+        "TSH"
+      ],
+      "ports": [
+        "CNSHA",
+        "HKHKG",
+        "SGSIN",
+        "MYPKG",
+        "THBKK",
+        "VNSGN"
+      ],
+      "transitDays": 7,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "IA2",
+      "name": "Intra-Asia Loop 2 (Northeast Asia → Southeast Asia)",
+      "trade": "Intra-Asia",
+      "direction": "Bidirectional",
+      "carriers": [
+        "SITC",
+        "CMAO",
+        "WFL"
+      ],
+      "ports": [
+        "KRPUS",
+        "JPYOK",
+        "CNTAO",
+        "CNSHA",
+        "HKHKG",
+        "VNSGN",
+        "THBKK"
+      ],
+      "transitDays": 9,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "IA3",
+      "name": "Intra-Asia Loop 3 (Japan → Korea → China)",
+      "trade": "Intra-Asia",
+      "direction": "Bidirectional",
+      "carriers": [
+        "SITC",
+        "TSH",
+        "IAL"
+      ],
+      "ports": [
+        "JPYOK",
+        "JPOSA",
+        "KRPUS",
+        "CNTAO",
+        "CNSHA",
+        "CNYTN"
+      ],
+      "transitDays": 5,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "IA4",
+      "name": "Intra-Asia Loop 4 (China → Japan)",
+      "trade": "Intra-Asia",
+      "direction": "Bidirectional",
+      "carriers": [
+        "SITC",
+        "CMAO",
+        "CULines"
+      ],
+      "ports": [
+        "CNSHA",
+        "CNYTN",
+        "JPYOK",
+        "JPOSA",
+        "JPTKY",
+        "JPNGO"
+      ],
+      "transitDays": 4,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "IA5",
+      "name": "Intra-Asia Loop 5 (China → Middle East)",
+      "trade": "Intra-Asia",
+      "direction": "Bidirectional",
+      "carriers": [
+        "MSCU",
+        "SITC",
+        "RCL"
+      ],
+      "ports": [
+        "CNSHA",
+        "CNYTN",
+        "SGSIN",
+        "INMUN",
+        "INNSA",
+        "AEJEA",
+        "SAJED",
+        "BHBah"
+      ],
+      "transitDays": 14,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "IE1",
+      "name": "Intra-Europe Loop 1 (North Europe feeder)",
+      "trade": "Intra-Europe",
+      "direction": "Bidirectional",
+      "carriers": [
+        "MACS",
+        "ARCU",
+        "MACS2"
+      ],
+      "ports": [
+        "NLRTM",
+        "DEHAM",
+        "GBFXT",
+        "DEBRV",
+        "BEANR",
+        "FRLEH",
+        "ESBCN"
+      ],
+      "transitDays": 6,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "IE2",
+      "name": "Intra-Europe Loop 2 (Med feeder)",
+      "trade": "Intra-Europe",
+      "direction": "Bidirectional",
+      "carriers": [
+        "ARCU",
+        "CGM",
+        "CMA"
+      ],
+      "ports": [
+        "FRMRS",
+        "ITGOA",
+        "ITLIV",
+        "ITTRS",
+        "EGALY",
+        "ESBCN"
+      ],
+      "transitDays": 5,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "IE3",
+      "name": "Intra-Europe Loop 3 (UK ↔ Continent)",
+      "trade": "Intra-Europe",
+      "direction": "Bidirectional",
+      "carriers": [
+        "MAEU",
+        "MSCU"
+      ],
+      "ports": [
+        "GBFXT",
+        "GBLON",
+        "NLRTM",
+        "DEHAM",
+        "BEANR"
+      ],
+      "transitDays": 2,
+      "frequency": "Bi-weekly",
+      "vessels": []
+    },
+    {
+      "id": "IAm1",
+      "name": "Intra-Americas Loop 1 (US Gulf → Caribbean → ECSA)",
+      "trade": "Intra-Americas",
+      "direction": "Bidirectional",
+      "carriers": [
+        "SEAL",
+        "MSCU",
+        "CMA"
+      ],
+      "ports": [
+        "USMOB",
+        "USHOU",
+        "USMIA",
+        "HTPAP",
+        "DOHAI",
+        "BRSSZ",
+        "ARBT"
+      ],
+      "transitDays": 14,
+      "frequency": "Weekly",
+      "vessels": []
+    },
+    {
+      "id": "IAm2",
+      "name": "Intra-Americas Loop 2 (US East Coast → WCSA)",
+      "trade": "Intra-Americas",
+      "direction": "Bidirectional",
+      "carriers": [
+        "SEAL",
+        "HDS",
+        "MSCU"
+      ],
+      "ports": [
+        "USNYC",
+        "USSAV",
+        "USMIA",
+        "PECLI",
+        "CLSAI",
+        "MXMZT"
+      ],
+      "transitDays": 10,
+      "frequency": "Weekly",
+      "vessels": []
+    }
+  ]
+}

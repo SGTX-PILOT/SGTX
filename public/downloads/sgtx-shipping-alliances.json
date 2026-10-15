@@ -1,0 +1,57 @@
+{
+  "generated_at": "2026-10-15T19:09:51.538Z",
+  "source": "SGTX Worldwide Shipping Lines, Vessels, Alliances, and Services Database",
+  "total_entries": 3,
+  "fields": {
+    "id": "Alliance code — '2M', 'OCEAN', or 'THE'",
+    "name": "Full alliance name",
+    "founded": "Year alliance formed",
+    "members": "Array of carrier IDs participating",
+    "teuCapacity": "Combined alliance capacity (TEU)",
+    "shareOfGlobal": "Share of global container capacity (%)",
+    "status": "'active' or 'dissolved'",
+    "dissolvedYear": "Optional year dissolved"
+  },
+  "entries": [
+    {
+      "id": "2M",
+      "name": "2M Alliance",
+      "founded": 2015,
+      "members": [
+        "MAEU",
+        "MSCU"
+      ],
+      "teuCapacity": 9700000,
+      "shareOfGlobal": 28.5,
+      "status": "active"
+    },
+    {
+      "id": "OCEAN",
+      "name": "OCEAN Alliance",
+      "founded": 2017,
+      "members": [
+        "CMA",
+        "COSU",
+        "ESL",
+        "OOCL"
+      ],
+      "teuCapacity": 6700000,
+      "shareOfGlobal": 19.7,
+      "status": "active"
+    },
+    {
+      "id": "THE",
+      "name": "THE Alliance",
+      "founded": 2017,
+      "members": [
+        "HLCG",
+        "ONEY",
+        "YMLU",
+        "HDMU"
+      ],
+      "teuCapacity": 3000000,
+      "shareOfGlobal": 8.8,
+      "status": "active"
+    }
+  ]
+}

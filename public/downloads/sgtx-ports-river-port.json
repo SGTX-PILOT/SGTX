@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-10-15T19:28:40.288Z",
+  "type": "RIVER_PORT",
+  "total": 1,
+  "entries": [
+    {
+      "locode": "BRMAO",
+      "name": "Manaus",
+      "country": "BR",
+      "countryCode": "BRA",
+      "type": "RIVER_PORT",
+      "region": "Americas",
+      "subregion": "South America",
+      "lat": -3.13,
+      "lon": -60.02,
+      "timezone": "America/Manaus"
+    }
+  ]
+}

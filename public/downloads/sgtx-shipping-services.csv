@@ -1,0 +1,35 @@
+id,name,trade,direction,carriers,ports,transit_days,frequency,vessels
+AE1,Asia–Europe Loop 1 (Far East → North Europe),East-West,Westbound,MAEU; MSCU,CNSHA; SGSIN; INMUN; LKCMB; DEBRV; NLRTM; GBFXT,28,Weekly,9811000; 9776411
+AE2,Asia–Europe Loop 2 (Far East → North Europe),East-West,Westbound,CMA; COSU; ESL; OOCL,CNSHA; HKHKG; SGSIN; MYTPP; LKCMB; BEANR; NLRTM; DEHAM,30,Weekly,9454436; 9795610; 9723311; 9776223
+AE3,Asia–Europe Loop 3 (Far East → Med),East-West,Westbound,HLCG; ONEY; YMLU; HDMU,CNSHA; HKHKG; SGSIN; EGALY; ITGOA; ESBCN,22,Weekly,9506772; 9803651; 9795525; 9863291
+AE4,Asia–Europe Loop 4 (Far East → East Med),East-West,Westbound,MAEU; MSCU; COSU,CNQIN; SGSIN; INMUN; LKCMB; EGALY; TRMER; GRPIR,25,Weekly,
+AE5,Asia–Europe Loop 5 (Far East → Adriatic),East-West,Westbound,CMA; ESL; OOCL,CNSHA; SGSIN; LKCMB; ITTRS; ITGOA; ITLIV,32,Weekly,
+FAL1,French Asia Line 1 (CMA CGM flagship Asia–Europe),East-West,Westbound,CMA,CNSHA; SGSIN; INMUN; LKCMB; FRMRS; FRLEH; NLRTM; DEHAM,32,Weekly,9454436; 9777240
+FE1,Far East–Europe 1 (HMM),East-West,Westbound,HDMU,CNQIN; CNSHA; HKHKG; SGSIN; LKCMB; NLRTM; GBFXT; DEHAM; GOTE,30,Weekly,9863291; 9863316
+FE2,Far East–Europe 2 (Hapag-Lloyd),East-West,Westbound,HLCG,CNSHA; CNYTN; SGSIN; LKCMB; DEBRV; NLRTM,28,Weekly,9873091
+TP1,Trans-Pacific 1 (China → US West Coast),Trans-Pacific,Eastbound,MAEU; MSCU,CNSHA; CNYTN; USLAX; USLGB; USSEA,14,Weekly,
+TP2,Trans-Pacific 2 (China → US East Coast via Panama),Trans-Pacific,Eastbound,CMA; COSU; ESL; OOCL,CNSHA; HKHKG; PACTB; USNYC; USSAV,28,Weekly,
+TP3,Trans-Pacific 3 (Yang Ming service — China → US West Coast),Trans-Pacific,Eastbound,YMLU,CNTAO; CNSHA; CNYTN; USLAX; USOAK,13,Weekly,9795525
+TP4,Trans-Pacific 4 (China → US East Coast via Suez),Trans-Pacific,Eastbound,MAEU; MSCU; COSU,CNSHA; SGSIN; EGPSD; USNYC; USSAV,30,Weekly,
+TP5,Trans-Pacific 5 (HMM service — Korea → US West Coast),Trans-Pacific,Eastbound,HDMU,KRPUS; KRICN; CNSHA; CNYTN; USLAX; USSEA; VANVC,13,Weekly,
+TP6,Trans-Pacific 6 (CMA CGM Yang Tse service),Trans-Pacific,Eastbound,CMA; COSU,CNGZG; CNSHA; CNYTN; USLAX; USLGB,14,Weekly,9454600
+TA1,Trans-Atlantic 1 (North Europe → US East Coast),Trans-Atlantic,Westbound,MAEU; MSCU; HLCG,DEHAM; NLRTM; GBFXT; USNYC; USSAV,11,Weekly,
+TA2,Trans-Atlantic 2 (Med → US East Coast),Trans-Atlantic,Westbound,CMA; COSU; ESL,ITGOA; ESBCN; FRMRS; USNYC; USSAV,13,Weekly,
+TA3,Trans-Atlantic 3 (North Europe → US Gulf),Trans-Atlantic,Westbound,HLCG; ONEY,DEHAM; BEANR; GBFXT; USMOB; USHOU,16,Weekly,
+FEA1,Far East–East Africa,North-South,Bidirectional,MSCU; CMA; HDS,CNSHA; SGSIN; INMUN; MUTMR; KEMBA; TZA; UG; DJJIB,22,Weekly,
+FEW1,Far East–West Africa,North-South,Bidirectional,MSCU; CMA; MAEU,CNSHA; SGSIN; NGAPP; NGTCT; CMA; GH; CIV; SNSDK,28,Weekly,
+AUS1,Asia–Australia Express,North-South,Bidirectional,ANL; MAEU; MSCU,CNSHA; HKHKG; SGSIN; AUADL; AUMEL; AUSYD; AUBNE,18,Weekly,
+LATAM1,Asia–South America West Coast (Andes Express),North-South,Bidirectional,HDS; CMA,CNSHA; CNYTN; SGSIN; PECLI; CLSAI; ECGSY,35,Weekly,9318719
+LATAM2,Asia–South America East Coast,North-South,Bidirectional,HDS; CMA; MSCU,CNSHA; SGSIN; ZACPT; BRSSZ; BRITJ; ARGSS; BRPE,30,Weekly,
+EUS1,Europe–South Africa Express,North-South,Bidirectional,SAFF; MSCU; CMA,NLRTM; DEHAM; GBFXT; ZADBN; ZACPT; ZAMP; NAWDH,22,Weekly,
+EAW1,Europe–East Africa,North-South,Bidirectional,MSCU; CGM; MAEU,NLRTM; BEANR; FRMRS; EGALY; DZORN; MOMPM; KEMBA; DJJIB,24,Weekly,
+IA1,Intra-Asia Loop 1 (China → Southeast Asia),Intra-Asia,Bidirectional,SITC; WFL; TSH,CNSHA; HKHKG; SGSIN; MYPKG; THBKK; VNSGN,7,Weekly,
+IA2,Intra-Asia Loop 2 (Northeast Asia → Southeast Asia),Intra-Asia,Bidirectional,SITC; CMAO; WFL,KRPUS; JPYOK; CNTAO; CNSHA; HKHKG; VNSGN; THBKK,9,Weekly,
+IA3,Intra-Asia Loop 3 (Japan → Korea → China),Intra-Asia,Bidirectional,SITC; TSH; IAL,JPYOK; JPOSA; KRPUS; CNTAO; CNSHA; CNYTN,5,Weekly,
+IA4,Intra-Asia Loop 4 (China → Japan),Intra-Asia,Bidirectional,SITC; CMAO; CULines,CNSHA; CNYTN; JPYOK; JPOSA; JPTKY; JPNGO,4,Weekly,
+IA5,Intra-Asia Loop 5 (China → Middle East),Intra-Asia,Bidirectional,MSCU; SITC; RCL,CNSHA; CNYTN; SGSIN; INMUN; INNSA; AEJEA; SAJED; BHBah,14,Weekly,
+IE1,Intra-Europe Loop 1 (North Europe feeder),Intra-Europe,Bidirectional,MACS; ARCU; MACS2,NLRTM; DEHAM; GBFXT; DEBRV; BEANR; FRLEH; ESBCN,6,Weekly,
+IE2,Intra-Europe Loop 2 (Med feeder),Intra-Europe,Bidirectional,ARCU; CGM; CMA,FRMRS; ITGOA; ITLIV; ITTRS; EGALY; ESBCN,5,Weekly,
+IE3,Intra-Europe Loop 3 (UK ↔ Continent),Intra-Europe,Bidirectional,MAEU; MSCU,GBFXT; GBLON; NLRTM; DEHAM; BEANR,2,Bi-weekly,
+IAm1,Intra-Americas Loop 1 (US Gulf → Caribbean → ECSA),Intra-Americas,Bidirectional,SEAL; MSCU; CMA,USMOB; USHOU; USMIA; HTPAP; DOHAI; BRSSZ; ARBT,14,Weekly,
+IAm2,Intra-Americas Loop 2 (US East Coast → WCSA),Intra-Americas,Bidirectional,SEAL; HDS; MSCU,USNYC; USSAV; USMIA; PECLI; CLSAI; MXMZT,10,Weekly,

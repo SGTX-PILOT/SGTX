@@ -57,6 +57,26 @@ import {
   Layers,
   Workflow,
 } from "lucide-react";
+import { CountryFlag } from "../ui-ext/country-flag";
+
+// ─── UN/LOCODE → ISO 3166-1 alpha-2 (POL/POD country flag lookup) ───────
+// UN/LOCODE format is `[2-letter country code][3-letter location]` (e.g. EGALY =
+// Alexandria, Egypt; FRMRS = Marseille, France). So extracting the first two
+// chars gives us the country code for the country flag.
+function locodeToCountry(locode: string): string | undefined {
+  if (!locode || locode.length < 5) return undefined;
+  const cc = locode.slice(0, 2).toUpperCase();
+  // A-Z only — filter out numeric / symbolic codes (XX999 etc.)
+  if (!/^[A-Z]{2}$/.test(cc)) return undefined;
+  return cc;
+}
+
+// Helper — renders the inline country flag for a POL/POD UN/LOCODE.
+function LocodeFlag({ locode }: { locode: string }) {
+  const code = locodeToCountry(locode);
+  if (!code) return null;
+  return <CountryFlag alpha2={code} size="xs" fallbackEmoji />;
+}
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 export interface RoRoSurfaceProps {
@@ -796,12 +816,24 @@ function VoyagesTab({ totalUnits }: { totalUnits: number }) {
                 <Field label="Voyage no." value={v.voyageNo} icon={Hash} />
                 <Field
                   label="POL (loading)"
-                  value={`${v.pol} (${v.polCode})`}
+                  value={
+                    <span className="flex items-center gap-1">
+                      <LocodeFlag locode={v.polCode} />
+                      <span>{v.pol}</span>
+                      <span className="text-slate-600 font-mono">({v.polCode})</span>
+                    </span>
+                  }
                   icon={MapPin}
                 />
                 <Field
                   label="POD (discharge)"
-                  value={`${v.pod} (${v.podCode})`}
+                  value={
+                    <span className="flex items-center gap-1">
+                      <LocodeFlag locode={v.podCode} />
+                      <span>{v.pod}</span>
+                      <span className="text-slate-600 font-mono">({v.podCode})</span>
+                    </span>
+                  }
                   icon={MapPin}
                   highlight
                 />
@@ -1413,7 +1445,7 @@ function InspectionsTab() {
 
 interface FieldProps {
   label: string;
-  value: string;
+  value: React.ReactNode;
   icon?: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   highlight?: boolean;
   mono?: boolean;

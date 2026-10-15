@@ -29,6 +29,21 @@ import { SectionHeading } from "./sections-foundation";
 import { TradeReadinessGauge } from "./trade-readiness-gauge";
 import { TrustPassportCard } from "./trust-passport-card";
 import { AITradeStructuringAssistant } from "./ai-trade-structuring-assistant";
+import { CountryFlag } from "../ui-ext/country-flag";
+
+// Tiny helper — extracts an ISO alpha-2 country code from common SGTX string
+// patterns: counterparty labels "Sahara Exports (EG)" and GTIDs "SGTX-EG-26-…".
+// Returns "" if no valid 2-letter code is found.
+function extractCountryCode(s: string): string | undefined {
+  if (!s) return undefined;
+  // Try "(XX)" suffix first — e.g. "Sahara Exports (EG)"
+  const m1 = s.match(/\(([A-Z]{2})\)\s*$/);
+  if (m1) return m1[1];
+  // Try GTID prefix "SGTX-EG-..." (3rd segment after splitting on '-')
+  const m2 = s.match(/^[A-Z]+-([A-Z]{2})-/);
+  if (m2) return m2[1];
+  return undefined;
+}
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
 
@@ -343,7 +358,11 @@ function WelcomeBar() {
     <div className="p-4 rounded-xl border border-[rgba(56,189,248,0.15)] bg-gradient-to-r from-blue-950/30 to-purple-950/20 flex items-center gap-4 flex-wrap">
       <div className="flex-1 min-w-0">
         <p className="text-[10px] text-slate-400">Welcome back,</p>
-        <h3 className="text-sm font-bold text-white truncate">{BUYER_TENANT.name}</h3>
+        <h3 className="text-sm font-bold text-white truncate flex items-center gap-2">
+          {/* Proof-of-concept wiring of <CountryFlag /> — tenant's country (EG = Egypt) */}
+          <CountryFlag alpha2="EG" size="sm" />
+          {BUYER_TENANT.name}
+        </h3>
         <div className="flex items-center gap-2 mt-1 flex-wrap">
           <span className="text-[9px] font-mono text-blue-300">{BUYER_TENANT.gtid}</span>
           <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">KYB T{BUYER_TENANT.kybTier}</span>
@@ -517,7 +536,18 @@ function ActiveTradesTable() {
             {BUYER_ACTIVE_TRADES.map((t, i) => (
               <tr key={t.ustn} className="border-t border-[rgba(56,189,248,0.06)] hover:bg-[rgba(59,130,246,0.04)] cursor-pointer">
                 <td className="px-2.5 py-1.5 font-mono text-blue-300 text-[9px]">{t.ustn}</td>
-                <td className="px-2.5 py-1.5 text-slate-200">{t.counterparty}</td>
+                <td className="px-2.5 py-1.5 text-slate-200">
+                  {/* Proof-of-concept: <CountryFlag /> renders inline flag next to
+                      counterparty name. Country is extracted from "(XX)" suffix. */}
+                  <div className="flex items-center gap-1.5">
+                    <CountryFlag
+                      alpha2={extractCountryCode(t.counterparty)}
+                      size="xs"
+                      fallbackEmoji
+                    />
+                    <span>{t.counterparty}</span>
+                  </div>
+                </td>
                 <td className="px-2.5 py-1.5 text-slate-300">{t.commodity}</td>
                 <td className="px-2.5 py-1.5 text-purple-300 text-[9px]">{t.phase}</td>
                 <td className="px-2.5 py-1.5 text-amber-300">{t.nextAction}</td>
@@ -744,7 +774,16 @@ function SavedContactsCard() {
           return (
             <div key={c.gtid} className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(56,189,248,0.06)] hover:border-[rgba(56,189,248,0.2)] transition-all">
               <div className="flex items-center justify-between mb-1">
-                <p className="text-[10px] font-semibold text-white truncate">{c.name}</p>
+                <p className="text-[10px] font-semibold text-white truncate flex items-center gap-1.5">
+                  {/* Proof-of-concept: <CountryFlag /> inline next to contact name.
+                      Country extracted from GTID prefix "SGTX-EG-26-…". */}
+                  <CountryFlag
+                    alpha2={extractCountryCode(c.gtid)}
+                    size="xs"
+                    fallbackEmoji
+                  />
+                  {c.name}
+                </p>
                 <span className={`text-[9px] font-mono font-bold ${trustColor}`}>{c.trustScore}</span>
               </div>
               <p className="text-[10px] font-mono text-blue-300 truncate">{c.gtid}</p>
