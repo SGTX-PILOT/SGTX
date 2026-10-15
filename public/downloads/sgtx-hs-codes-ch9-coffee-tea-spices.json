@@ -1,0 +1,641 @@
+{
+  "generated_at": "2026-10-15T13:08:38.571Z",
+  "source": "SGTX HS Code Database (WCO HS 2022)",
+  "chapter": 9,
+  "total_entries": 48,
+  "entries": [
+    {
+      "hs": "0901.11",
+      "description": "Coffee, roasted, not decaffeinated",
+      "chapter": 9,
+      "section": 2,
+      "category": "Coffee",
+      "keywords": [
+        "coffee",
+        "roasted coffee",
+        "coffee bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0901.12",
+      "description": "Coffee, roasted, decaffeinated",
+      "chapter": 9,
+      "section": 2,
+      "category": "Coffee",
+      "keywords": [
+        "coffee",
+        "decaf coffee",
+        "decaffeinated coffee"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0901.21",
+      "description": "Coffee, not roasted, not decaffeinated",
+      "chapter": 9,
+      "section": 2,
+      "category": "Coffee",
+      "keywords": [
+        "green coffee",
+        "raw coffee",
+        "coffee bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "0901.22",
+      "description": "Coffee, not roasted, decaffeinated",
+      "chapter": 9,
+      "section": 2,
+      "category": "Coffee",
+      "keywords": [
+        "decaf green coffee"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "0901.30",
+      "description": "Coffee husks, skins, substitutes containing coffee",
+      "chapter": 9,
+      "section": 2,
+      "category": "Coffee",
+      "keywords": [
+        "coffee husk",
+        "coffee skin",
+        "chicory coffee"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0901.90",
+      "description": "Coffee extracts, essences, concentrates",
+      "chapter": 9,
+      "section": 2,
+      "category": "Coffee",
+      "keywords": [
+        "coffee extract",
+        "instant coffee",
+        "coffee concentrate"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0902.10",
+      "description": "Green tea, not fermented, in immediate packings ≤3 kg",
+      "chapter": 9,
+      "section": 2,
+      "category": "Tea",
+      "keywords": [
+        "green tea",
+        "tea",
+        "loose green tea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0902.20",
+      "description": "Green tea, not fermented, in packings >3 kg",
+      "chapter": 9,
+      "section": 2,
+      "category": "Tea",
+      "keywords": [
+        "green tea",
+        "bulk green tea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0902.30",
+      "description": "Black tea (fermented), in immediate packings ≤3 kg",
+      "chapter": 9,
+      "section": 2,
+      "category": "Tea",
+      "keywords": [
+        "black tea",
+        "tea",
+        "loose black tea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0902.40",
+      "description": "Black tea (fermented), in packings >3 kg",
+      "chapter": 9,
+      "section": 2,
+      "category": "Tea",
+      "keywords": [
+        "black tea",
+        "bulk black tea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0903.00",
+      "description": "Maté, in immediate packings",
+      "chapter": 9,
+      "section": 2,
+      "category": "Tea",
+      "keywords": [
+        "mate",
+        "yerba mate"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0904.11",
+      "description": "Pepper, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "pepper",
+        "black pepper",
+        "white pepper",
+        "peppercorn"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0904.12",
+      "description": "Pepper, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "pepper",
+        "ground pepper",
+        "pepper powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0904.21",
+      "description": "Paprika, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "paprika",
+        "capsicum",
+        "chilli pepper"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0904.22",
+      "description": "Paprika, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "paprika powder",
+        "ground paprika"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0904.30",
+      "description": "Fruits of genus Capsicum or Pimenta, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "capsicum",
+        "pimenta",
+        "allspice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0905.00",
+      "description": "Vanilla",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "vanilla",
+        "vanilla bean",
+        "vanilla pod"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0906.10",
+      "description": "Cinnamon and cinnamon-tree flowers, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "cinnamon",
+        "cinnamon bark",
+        "cassia"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0906.20",
+      "description": "Cinnamon, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground cinnamon",
+        "cinnamon powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0907.00",
+      "description": "Cloves (whole fruit, cloves and stems)",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "clove",
+        "whole clove"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0908.11",
+      "description": "Nutmeg, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "nutmeg",
+        "whole nutmeg"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0908.12",
+      "description": "Nutmeg, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground nutmeg",
+        "nutmeg powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0908.21",
+      "description": "Mace, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "mace",
+        "whole mace"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0908.22",
+      "description": "Mace, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground mace"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0908.31",
+      "description": "Cardamoms, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "cardamom",
+        "whole cardamom",
+        "green cardamom"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0908.32",
+      "description": "Cardamoms, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground cardamom"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.11",
+      "description": "Seeds of anise or badian, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "anise seed",
+        "badian",
+        "star anise seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.12",
+      "description": "Seeds of anise or badian, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground anise",
+        "anise powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.21",
+      "description": "Seeds of coriander, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "coriander seed",
+        "whole coriander"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.22",
+      "description": "Seeds of coriander, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground coriander",
+        "coriander powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.31",
+      "description": "Seeds of cumin, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "cumin seed",
+        "whole cumin"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.32",
+      "description": "Seeds of cumin, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground cumin",
+        "cumin powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.41",
+      "description": "Seeds of caraway, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "caraway seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.42",
+      "description": "Seeds of caraway, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground caraway"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.50",
+      "description": "Seeds of fennel, juniper berries",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "fennel seed",
+        "juniper berry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.61",
+      "description": "Seeds of anise, fennel, coriander, cumin, caraway (other)",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "anise",
+        "fennel",
+        "spice seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.11",
+      "description": "Ginger, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ginger",
+        "whole ginger",
+        "fresh ginger"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.12",
+      "description": "Ginger, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground ginger",
+        "ginger powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.20",
+      "description": "Saffron",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "saffron"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.30",
+      "description": "Turmeric (Curcuma)",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "turmeric",
+        "curcuma"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.40",
+      "description": "Thyme, bay leaves",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "thyme",
+        "bay leaf"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.50",
+      "description": "Curry, curry powder",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "curry",
+        "curry powder",
+        "curry mix"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.61",
+      "description": "Spices, mixed, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "spice mix",
+        "whole spice mix"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.62",
+      "description": "Spices, mixed, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground spice mix",
+        "spice blend"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.69",
+      "description": "Spices (other), neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "spice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.70",
+      "description": "Spice seeds (other), crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground spice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.91",
+      "description": "Mixtures of spices and seeds (other)",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "spice mix"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.99",
+      "description": "Spices (other), crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground spice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    }
+  ]
+}

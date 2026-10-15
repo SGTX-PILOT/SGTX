@@ -164,6 +164,13 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/payments/country",
   "/api/sgtx/payments/finance-checklist",
   "/api/sgtx/payments/route",
+  // §17 + §18 — HS Code Database export (WCO HS 2022, 4,479 entries).
+  // Public read endpoint: streams the full database as CSV or JSON with
+  // optional filtering by chapter/section/category. Default scope = produce
+  // subset (chapters 7,8,9,10,11,12 = fresh + frozen + fruits + vegetables
+  // + grains + milling + oilseeds). Banks, customs brokers, and labs query
+  // this to verify commodity codes; static copies also at /downloads/.
+  "/api/sgtx/hs-codes/export",
   // §16.8.6.11 — Platform Admin Control Panel (read-only display data).
   // Admin MUTATIONS (suspend tenant, toggle flag, multisig ceremony) go
   // through the Governor + require 3-of-5 multisig — NOT this route.

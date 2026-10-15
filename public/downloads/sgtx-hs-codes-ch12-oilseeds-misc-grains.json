@@ -1,0 +1,716 @@
+{
+  "generated_at": "2026-10-15T13:08:38.572Z",
+  "source": "SGTX HS Code Database (WCO HS 2022)",
+  "chapter": 12,
+  "total_entries": 55,
+  "entries": [
+    {
+      "hs": "1201.00",
+      "description": "Soya beans, whether or not broken",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "soybean",
+        "soya bean",
+        "soy bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1202.10",
+      "description": "Groundnuts, in shell, raw",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "peanut",
+        "groundnut",
+        "in-shell peanut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1202.20",
+      "description": "Groundnuts, shelled, raw",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "peanut",
+        "shelled peanut",
+        "groundnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1202.30",
+      "description": "Groundnuts, in shell, roasted or otherwise cooked",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "roasted peanut",
+        "roasted groundnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1202.40",
+      "description": "Groundnuts, shelled, roasted or otherwise cooked",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "roasted peanut",
+        "shelled roasted peanut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1203.00",
+      "description": "Copra",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "copra",
+        "dried coconut kernel"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1204.00",
+      "description": "Linseed, whether or not broken",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "linseed",
+        "flax seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1205.00",
+      "description": "Rapeseed or colza seed, whether or not broken",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "rapeseed",
+        "canola",
+        "colza seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1206.00",
+      "description": "Sunflower seeds, whether or not broken",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "sunflower seed",
+        "sunflower"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.10",
+      "description": "Palm nuts and kernels",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "palm nut",
+        "palm kernel"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.20",
+      "description": "Cotton seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "cotton seed",
+        "cottonseed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.30",
+      "description": "Castor oil seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "castor seed",
+        "castor bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.40",
+      "description": "Sesamum seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "sesame seed",
+        "sesame"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.50",
+      "description": "Mustard seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "mustard seed",
+        "mustard"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.60",
+      "description": "Safflower seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "safflower seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.70",
+      "description": "Melon seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "melon seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.91",
+      "description": "Poppy seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "poppy seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.92",
+      "description": "Hemp seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "hemp seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.93",
+      "description": "Shea nuts (karite nuts)",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "shea nut",
+        "karite nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.99",
+      "description": "Other oil seeds and oleaginous fruits",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "oil seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1208.10",
+      "description": "Flour and meal of soya beans",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "soybean flour",
+        "soybean meal",
+        "soy flour"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1208.90",
+      "description": "Flour and meal of oil seeds or oleaginous fruits (other)",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "oil seed meal",
+        "peanut meal"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1209.11",
+      "description": "Sugar beet seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "sugar beet seed",
+        "beet seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.21",
+      "description": "Alfalfa seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "alfalfa seed",
+        "lucerne seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.22",
+      "description": "Clover seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "clover seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.23",
+      "description": "Fescue seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "fescue seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.24",
+      "description": "Kentucky blue grass seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "kentucky bluegrass seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.25",
+      "description": "Lolium multiflorum seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "ryegrass seed",
+        "italian ryegrass"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.26",
+      "description": "Lolium perenne seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "perennial ryegrass seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.29",
+      "description": "Other forage seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "forage seed",
+        "grass seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.30",
+      "description": "Seeds of aromatic or medicinal plants, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "herb seed",
+        "medicinal seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.91",
+      "description": "Vegetable seeds, for sowing (other)",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "vegetable seed",
+        "tomato seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.99",
+      "description": "Other seeds, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "seed",
+        "flower seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1210.10",
+      "description": "Hop cones, fresh or dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "hop",
+        "hop cone",
+        "hops"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1210.20",
+      "description": "Hop extract",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "hop extract"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1211.10",
+      "description": "Licorice roots, fresh or dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Medicinal Plants",
+      "keywords": [
+        "licorice root",
+        "liquorice root"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1211.20",
+      "description": "Ginseng roots, fresh or dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Medicinal Plants",
+      "keywords": [
+        "ginseng",
+        "ginseng root"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1211.30",
+      "description": "Coca leaf",
+      "chapter": 12,
+      "section": 2,
+      "category": "Medicinal Plants",
+      "keywords": [
+        "coca leaf"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1211.40",
+      "description": "Poppy straw",
+      "chapter": 12,
+      "section": 2,
+      "category": "Medicinal Plants",
+      "keywords": [
+        "poppy straw"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1211.50",
+      "description": "Pyrethrum, dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "pyrethrum"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1211.90",
+      "description": "Other plants, parts of plants, used primarily in perfumery, pharmacy, insecticides",
+      "chapter": 12,
+      "section": 2,
+      "category": "Medicinal Plants",
+      "keywords": [
+        "medicinal plant",
+        "herb",
+        "aloe"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1212.10",
+      "description": "Locust beans (carob), fresh or dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "locust bean",
+        "carob"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1212.20",
+      "description": "Seaweeds and other algae, fresh, chilled, frozen",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "seaweed",
+        "kelp",
+        "algae"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1212.30",
+      "description": "Apricot kernels, fresh or dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "apricot kernel"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1212.40",
+      "description": "Other fruit kernels, fresh or dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "fruit kernel"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1212.91",
+      "description": "Sugar beet seed (other)",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "sugar beet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1212.99",
+      "description": "Other plants and parts of plants",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "plant",
+        "plant part"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1213.00",
+      "description": "Cereal straw and husks, unprepared",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "cereal straw",
+        "wheat straw",
+        "rice husk"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.10",
+      "description": "Swedes, mangolds, fodder roots, hay, lucerne (alfalfa), clover",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "fodder",
+        "hay",
+        "alfalfa hay",
+        "lucerne hay"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.90",
+      "description": "Other forage products",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "forage",
+        "fodder pellet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.91",
+      "description": "Lucerne (alfalfa) meal and pellets",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "alfalfa meal",
+        "alfalfa pellet",
+        "lucerne pellet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.92",
+      "description": "Other forage, in pellets",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "forage pellet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.93",
+      "description": "Lucerne (alfalfa), other",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "alfalfa",
+        "lucerne"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.94",
+      "description": "Clover and forage, other",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "clover hay"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.95",
+      "description": "Hay, other",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "hay"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    }
+  ]
+}

@@ -1,0 +1,396 @@
+{
+  "generated_at": "2026-10-15T13:08:38.571Z",
+  "source": "SGTX HS Code Database (WCO HS 2022)",
+  "chapter": 10,
+  "total_entries": 30,
+  "entries": [
+    {
+      "hs": "1001.11",
+      "description": "Durum wheat, seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "durum wheat",
+        "wheat seed",
+        "seed wheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1001.19",
+      "description": "Durum wheat (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "durum wheat",
+        "wheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1001.91",
+      "description": "Wheat (other), seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "wheat seed",
+        "seed wheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1001.99",
+      "description": "Wheat (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "wheat",
+        "common wheat",
+        "bread wheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1002.10",
+      "description": "Rye, seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "rye seed",
+        "seed rye"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1002.90",
+      "description": "Rye (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "rye",
+        "cereal rye"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1003.10",
+      "description": "Barley, seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "barley seed",
+        "seed barley"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1003.90",
+      "description": "Barley (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "barley",
+        "malting barley"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1004.10",
+      "description": "Oats, seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "oat seed",
+        "seed oat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1004.90",
+      "description": "Oats (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "oat",
+        "oats"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1005.10",
+      "description": "Maize (corn), seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "maize seed",
+        "corn seed",
+        "seed corn"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1005.90",
+      "description": "Maize (corn) (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "maize",
+        "corn",
+        "yellow corn"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1006.10",
+      "description": "Rice in the husk (paddy or rough rice)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "paddy rice",
+        "rough rice",
+        "rice paddy"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.20",
+      "description": "Husked (brown) rice",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "brown rice",
+        "husked rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.30",
+      "description": "Semi-milled or wholly milled rice, whether or not polished or glazed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "white rice",
+        "milled rice",
+        "polished rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.31",
+      "description": "Semi-milled or wholly milled rice, long grain",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "long grain rice",
+        "white rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.32",
+      "description": "Semi-milled or wholly milled rice, medium grain",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "medium grain rice",
+        "white rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.33",
+      "description": "Semi-milled or wholly milled rice, short grain",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "short grain rice",
+        "white rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.34",
+      "description": "Semi-milled or wholly milled rice (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "milled rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.40",
+      "description": "Broken rice",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "broken rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1007.10",
+      "description": "Grain sorghum, seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "sorghum seed",
+        "seed sorghum"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1007.90",
+      "description": "Grain sorghum (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "sorghum",
+        "grain sorghum"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.10",
+      "description": "Buckwheat",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "buckwheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.21",
+      "description": "Millet, seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "millet seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.29",
+      "description": "Millet (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "millet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.30",
+      "description": "Canary seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "canary seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.40",
+      "description": "Quinoa",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "quinoa"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.50",
+      "description": "Triticale",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "triticale"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.60",
+      "description": "Spelt (Triticum spelta)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "spelt"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.90",
+      "description": "Cereals (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "cereal",
+        "fonio",
+        "teff"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    }
+  ]
+}

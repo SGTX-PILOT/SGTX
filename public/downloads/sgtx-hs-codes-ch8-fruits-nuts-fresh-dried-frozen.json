@@ -1,0 +1,914 @@
+{
+  "generated_at": "2026-10-15T13:08:38.571Z",
+  "source": "SGTX HS Code Database (WCO HS 2022)",
+  "chapter": 8,
+  "total_entries": 67,
+  "entries": [
+    {
+      "hs": "0801.11",
+      "description": "Coconuts, desiccated",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "coconut",
+        "desiccated coconut",
+        "shredded coconut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.19",
+      "description": "Coconuts, fresh or dried (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "coconut",
+        "fresh coconut",
+        "whole coconut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.20",
+      "description": "Brazil nuts, fresh or dried, in shell",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "brazil nut",
+        "in-shell brazil nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.21",
+      "description": "Brazil nuts, shelled",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "brazil nut",
+        "shelled brazil nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.22",
+      "description": "Brazil nuts, in shell",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "brazil nut",
+        "brazil nut in shell"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.31",
+      "description": "Cashew nuts, shelled",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "cashew",
+        "cashew nut",
+        "shelled cashew"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.32",
+      "description": "Cashew nuts, in shell",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "cashew",
+        "cashew nut in shell"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.11",
+      "description": "Almonds, in shell",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "almond",
+        "almond in shell"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.12",
+      "description": "Almonds, shelled",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "almond",
+        "shelled almond",
+        "blanched almond"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.21",
+      "description": "Hazelnuts (filberts), in shell",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "hazelnut",
+        "filbert",
+        "in-shell hazelnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.22",
+      "description": "Hazelnuts (filberts), shelled",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "hazelnut",
+        "shelled hazelnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.31",
+      "description": "Walnuts, in shell",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "walnut",
+        "in-shell walnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.32",
+      "description": "Walnuts, shelled",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "walnut",
+        "shelled walnut",
+        "walnut half"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.41",
+      "description": "Chestnuts, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "chestnut",
+        "fresh chestnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.42",
+      "description": "Chestnuts (Castanea spp.)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "chestnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.50",
+      "description": "Pistachios, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "pistachio",
+        "pistachio nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.60",
+      "description": "Macadamia nuts, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "macadamia",
+        "macadamia nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.70",
+      "description": "Pecan nuts, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "pecan",
+        "pecan nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.80",
+      "description": "Betel nuts (areca nut), fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "betel nut",
+        "areca nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.90",
+      "description": "Other nuts, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "nut",
+        "pine nut",
+        "hickory nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0803.10",
+      "description": "Bananas, plantains, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "banana",
+        "plantain",
+        "fresh banana",
+        "cavendish banana"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0803.90",
+      "description": "Bananas, plantains (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "banana"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0804.11",
+      "description": "Dates, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "date",
+        "fresh date",
+        "dried date",
+        "medjool date"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0804.12",
+      "description": "Figs, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "fig",
+        "fresh fig",
+        "dried fig"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0804.20",
+      "description": "Pineapples, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "pineapple",
+        "fresh pineapple"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0804.30",
+      "description": "Avocados, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "avocado",
+        "fresh avocado",
+        "hass avocado"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0804.40",
+      "description": "Guavas, mangoes and mangosteens, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "mango",
+        "guava",
+        "mangosteen",
+        "fresh mango"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0804.50",
+      "description": "Mangoes, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "mango",
+        "fresh mango"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.10",
+      "description": "Oranges, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "orange",
+        "fresh orange",
+        "valencia orange"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.21",
+      "description": "Mandarins, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "mandarin",
+        "clementine",
+        "tangerine"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.22",
+      "description": "Mandarins, fresh or dried, Wilking",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "mandarin",
+        "wilking"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.29",
+      "description": "Mandarins, fresh or dried (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "mandarin",
+        "satsuma"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.40",
+      "description": "Grapefruit, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "grapefruit",
+        "pomelo",
+        "fresh grapefruit"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.50",
+      "description": "Lemons and limes, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "lemon",
+        "lime",
+        "fresh lemon"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.90",
+      "description": "Citrus fruit, fresh or dried (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "citrus",
+        "kumquat",
+        "calamondin"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0806.10",
+      "description": "Grapes, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "grape",
+        "fresh grape",
+        "table grape"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0806.20",
+      "description": "Grapes, dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "raisin",
+        "sultana",
+        "currant",
+        "dried grape"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0807.11",
+      "description": "Watermelons, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Melons",
+      "keywords": [
+        "watermelon",
+        "fresh watermelon"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0807.19",
+      "description": "Melons, fresh (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Melons",
+      "keywords": [
+        "melon",
+        "cantaloupe",
+        "honeydew"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0807.20",
+      "description": "Papaws (papayas), fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Melons",
+      "keywords": [
+        "papaya",
+        "papaw",
+        "fresh papaya"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0808.10",
+      "description": "Apples, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Pome Fruit",
+      "keywords": [
+        "apple",
+        "fresh apple",
+        "gala apple",
+        "fuji apple"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0808.20",
+      "description": "Pears and quinces, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Pome Fruit",
+      "keywords": [
+        "pear",
+        "quince",
+        "fresh pear"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0808.30",
+      "description": "Pears, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Pome Fruit",
+      "keywords": [
+        "pear",
+        "fresh pear"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0809.10",
+      "description": "Apricots, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Stone Fruit",
+      "keywords": [
+        "apricot",
+        "fresh apricot"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0809.21",
+      "description": "Cherries, fresh, sour",
+      "chapter": 8,
+      "section": 2,
+      "category": "Stone Fruit",
+      "keywords": [
+        "cherry",
+        "sour cherry",
+        "fresh cherry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0809.29",
+      "description": "Cherries, fresh (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Stone Fruit",
+      "keywords": [
+        "cherry",
+        "sweet cherry",
+        "bing cherry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0809.30",
+      "description": "Peaches, including nectarines, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Stone Fruit",
+      "keywords": [
+        "peach",
+        "nectarine",
+        "fresh peach"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0809.40",
+      "description": "Plums and sloes, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Stone Fruit",
+      "keywords": [
+        "plum",
+        "sloe",
+        "fresh plum"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.10",
+      "description": "Strawberries, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Berries",
+      "keywords": [
+        "strawberry",
+        "fresh strawberry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.20",
+      "description": "Raspberries, blackberries, mulberries, loganberries, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Berries",
+      "keywords": [
+        "raspberry",
+        "blackberry",
+        "mulberry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.30",
+      "description": "Black, white or red currants and gooseberries, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Berries",
+      "keywords": [
+        "currant",
+        "gooseberry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.40",
+      "description": "Cranberries, blueberries and other Vaccinium spp., fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Berries",
+      "keywords": [
+        "cranberry",
+        "blueberry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.50",
+      "description": "Kiwifruit, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "kiwifruit",
+        "kiwi",
+        "fresh kiwifruit"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.60",
+      "description": "Durian, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "durian",
+        "fresh durian"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.70",
+      "description": "Persimmons, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "persimmon",
+        "fresh persimmon"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.90",
+      "description": "Other fruit, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "fresh fruit",
+        "lychee",
+        "passion fruit",
+        "rambutan"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0811.10",
+      "description": "Strawberries, frozen, whether or not added sugar",
+      "chapter": 8,
+      "section": 2,
+      "category": "Frozen Fruit",
+      "keywords": [
+        "frozen strawberry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0811.20",
+      "description": "Raspberries, blackberries, mulberries, frozen",
+      "chapter": 8,
+      "section": 2,
+      "category": "Frozen Fruit",
+      "keywords": [
+        "frozen raspberry",
+        "frozen blackberry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0811.90",
+      "description": "Other fruit, frozen, whether or not added sugar",
+      "chapter": 8,
+      "section": 2,
+      "category": "Frozen Fruit",
+      "keywords": [
+        "frozen fruit",
+        "frozen mango"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0812.10",
+      "description": "Cherries, provisionally preserved",
+      "chapter": 8,
+      "section": 2,
+      "category": "Preserved Fruit",
+      "keywords": [
+        "preserved cherry",
+        "brined cherry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0812.90",
+      "description": "Fruit, provisionally preserved (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Preserved Fruit",
+      "keywords": [
+        "preserved fruit"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0813.10",
+      "description": "Apricots, dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Dried Fruit",
+      "keywords": [
+        "dried apricot",
+        "apricot"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0813.20",
+      "description": "Prunes, dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Dried Fruit",
+      "keywords": [
+        "prune",
+        "dried plum"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0813.30",
+      "description": "Apples, dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Dried Fruit",
+      "keywords": [
+        "dried apple",
+        "apple ring"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0813.40",
+      "description": "Other dried fruit",
+      "chapter": 8,
+      "section": 2,
+      "category": "Dried Fruit",
+      "keywords": [
+        "dried fruit",
+        "dried mango",
+        "dried pineapple"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0813.50",
+      "description": "Mixtures of nuts or dried fruits",
+      "chapter": 8,
+      "section": 2,
+      "category": "Dried Fruit",
+      "keywords": [
+        "dried fruit mix",
+        "trail mix",
+        "nut mix"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0814.00",
+      "description": "Peel of citrus fruit or melons, fresh, frozen, dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "citrus peel",
+        "melon peel",
+        "orange peel"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    }
+  ]
+}

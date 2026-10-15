@@ -1,0 +1,4020 @@
+{
+  "generated_at": "2026-10-15T13:08:38.559Z",
+  "source": "SGTX HS Code Database (WCO HS 2022)",
+  "chapters_included": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "chapter_labels": {
+    "7": "Edible vegetables and certain roots and tubers (fresh/frozen)",
+    "8": "Edible fruit and nuts; peel of citrus fruit or melons (fresh/dried/frozen)",
+    "9": "Coffee, tea, maté and spices",
+    "10": "Cereals (grains — wheat, rye, barley, oats, maize, rice, etc.)",
+    "11": "Products of the milling industry; malt and starch; inulin; wheat gluten",
+    "12": "Oil seeds and oleaginous fruits; miscellaneous grains, seeds and fruit"
+  },
+  "total_entries": 301,
+  "fields": {
+    "hs": "6-digit HS code (WCO HS 2022)",
+    "description": "Official WCO HS 2022 description",
+    "chapter": "HS chapter number (1-97)",
+    "section": "HS section number (1-21)",
+    "category": "Human-readable category label",
+    "keywords": "Array of lowercase search terms",
+    "unit": "Statistical unit (kg, m², m³, p/st, l, m, t, no, kwh, etc.)",
+    "dutyRateGeneral": "Indicative WTO MFN ad valorem % (rounded, not legal tariff)"
+  },
+  "disclaimer": "Duty rates are indicative averages for grounding AI reasoning, not legal tariff schedules. Actual applied rates vary by country and FTA.",
+  "entries": [
+    {
+      "hs": "0701.10",
+      "description": "Seed potatoes, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "seed potato",
+        "potato seed",
+        "seed tuber"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0701.90",
+      "description": "Potatoes, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "potato",
+        "fresh potato",
+        "table potato"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0702.00",
+      "description": "Tomatoes, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "tomato",
+        "fresh tomato"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0703.10",
+      "description": "Onions and shallots, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "onion",
+        "shallot",
+        "fresh onion"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0703.20",
+      "description": "Garlic, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "garlic",
+        "fresh garlic"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0704.10",
+      "description": "Cauliflowers and headed broccoli, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "cauliflower",
+        "broccoli",
+        "fresh cauliflower"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0704.20",
+      "description": "Brussels sprouts, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "brussels sprout"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0704.30",
+      "description": "Cabbages, kohlrabi, kale, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "cabbage",
+        "kale",
+        "fresh cabbage"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0704.90",
+      "description": "Brassicas (other), fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "brassica",
+        "bok choy",
+        "collard"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0705.11",
+      "description": "Lettuce, fresh or chilled, cabbage lettuce",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "lettuce",
+        "iceberg lettuce",
+        "cabbage lettuce"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0705.19",
+      "description": "Lettuce, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "lettuce",
+        "romaine",
+        "leaf lettuce"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0705.21",
+      "description": "Chicory, fresh or chilled, witloof",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "chicory",
+        "witloof",
+        "belgian endive"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0705.29",
+      "description": "Chicory, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "chicory",
+        "endive",
+        "radicchio"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0706.10",
+      "description": "Carrots and turnips, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "carrot",
+        "turnip",
+        "fresh carrot"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0706.90",
+      "description": "Roots, tubers, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "root vegetable",
+        "salisify",
+        "celeriac"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0707.00",
+      "description": "Cucumbers and gherkins, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "cucumber",
+        "gherkin",
+        "fresh cucumber"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0708.10",
+      "description": "Peas, shelled or unshelled, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "pea",
+        "garden pea",
+        "fresh pea",
+        "green pea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0708.20",
+      "description": "Beans, shelled or unshelled, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "bean",
+        "green bean",
+        "fresh bean",
+        "string bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0708.90",
+      "description": "Leguminous vegetables, shelled, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "legume",
+        "shelled bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.21",
+      "description": "Beans, fresh or chilled, with pods",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "bean",
+        "green bean",
+        "bean pod"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.31",
+      "description": "Spinach, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "spinach",
+        "fresh spinach"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.39",
+      "description": "Leaf vegetables, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "leaf vegetable",
+        "chard",
+        "leafy green"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.40",
+      "description": "Sweet corn, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "sweet corn",
+        "corn on cob",
+        "fresh corn"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.51",
+      "description": "Mushrooms, fresh or chilled, genus Agaricus",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "mushroom",
+        "button mushroom",
+        "agaricus"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.52",
+      "description": "Mushrooms, fresh or chilled, wood ear",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "wood ear mushroom",
+        "black fungus mushroom"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.59",
+      "description": "Mushrooms, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "mushroom",
+        "shiitake",
+        "oyster mushroom"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.61",
+      "description": "Chillies and peppers, sweet, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "sweet pepper",
+        "bell pepper",
+        "capsicum"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.62",
+      "description": "Chillies and peppers (other), fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "chilli",
+        "hot pepper",
+        "habanero",
+        "jalapeno"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.70",
+      "description": "Spinach, New Zealand spinach, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "spinach",
+        "new zealand spinach"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.93",
+      "description": "Pumpkins, squash, gourds, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "pumpkin",
+        "squash",
+        "gourd",
+        "butternut squash"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.99",
+      "description": "Vegetables, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "fresh vegetable",
+        "okra",
+        "artichoke"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.10",
+      "description": "Potatoes, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen potato",
+        "frozen potato product"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.21",
+      "description": "Peas, frozen, shelled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen pea",
+        "frozen green pea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.22",
+      "description": "Beans, frozen, shelled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen bean",
+        "frozen shelled bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.29",
+      "description": "Leguminous vegetables, frozen, shelled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen legume"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.31",
+      "description": "Spinach, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen spinach"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.39",
+      "description": "Vegetables, frozen (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen vegetable",
+        "frozen mixed vegetable"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.40",
+      "description": "Sweet corn, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen corn",
+        "frozen sweet corn"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.80",
+      "description": "Vegetables, frozen (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen vegetable"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.90",
+      "description": "Mixtures of vegetables, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen vegetable mix",
+        "frozen mixed vegetable"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.20",
+      "description": "Olives, provisionally preserved",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "olive",
+        "provisional olive",
+        "brined olive"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.31",
+      "description": "Capers, provisionally preserved",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "caper",
+        "pickled caper"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.40",
+      "description": "Cucumbers and gherkins, provisionally preserved",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "gherkin",
+        "pickled gherkin",
+        "pickled cucumber"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.51",
+      "description": "Mushrooms, provisionally preserved, genus Agaricus",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "preserved mushroom",
+        "brined mushroom"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.59",
+      "description": "Mushrooms, provisionally preserved (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "preserved mushroom"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.80",
+      "description": "Vegetables, provisionally preserved (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "preserved vegetable",
+        "brined vegetable"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.90",
+      "description": "Vegetables, mixtures, provisionally preserved",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "preserved vegetable mix"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0712.20",
+      "description": "Dried mushrooms, whole, cut, sliced, broken or in powder",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Vegetables",
+      "keywords": [
+        "dried mushroom",
+        "dried shiitake",
+        "porcini"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0712.31",
+      "description": "Dried potatoes, whole, cut, sliced",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Vegetables",
+      "keywords": [
+        "dried potato",
+        "potato flake"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0712.32",
+      "description": "Dried onions",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Vegetables",
+      "keywords": [
+        "dried onion",
+        "onion powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0712.33",
+      "description": "Dried garlic",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Vegetables",
+      "keywords": [
+        "dried garlic",
+        "garlic powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0712.39",
+      "description": "Dried vegetables, whole, cut, sliced (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Vegetables",
+      "keywords": [
+        "dried vegetable"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0712.90",
+      "description": "Dried vegetables, mixtures",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Vegetables",
+      "keywords": [
+        "dried vegetable mix"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.10",
+      "description": "Peas, dried, shelled, seed",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "dried pea",
+        "split pea",
+        "seed pea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.20",
+      "description": "Chickpeas (garbanzos), dried, shelled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "chickpea",
+        "garbanzo",
+        "dried chickpea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.31",
+      "description": "Beans, dried, shelled, small white",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "dried bean",
+        "white bean",
+        "navy bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.32",
+      "description": "Beans, dried, shelled, small red",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "dried bean",
+        "kidney bean",
+        "red bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.33",
+      "description": "Beans, dried, shelled, black",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "dried bean",
+        "black bean",
+        "black turtle bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.34",
+      "description": "Beans, dried, shelled, mung",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "mung bean",
+        "green gram",
+        "dried mung bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.35",
+      "description": "Beans, dried, shelled, adzuki",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "adzuki bean",
+        "adzuki"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.39",
+      "description": "Beans, dried, shelled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "dried bean",
+        "pinto bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.40",
+      "description": "Lentils, dried, shelled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "lentil",
+        "dried lentil",
+        "red lentil"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.50",
+      "description": "Broad beans (Vicia faba), dried, shelled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "broad bean",
+        "fava bean",
+        "dried broad bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.60",
+      "description": "Pigeon peas, dried, shelled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "pigeon pea",
+        "toor dal"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.70",
+      "description": "Lentils, dried, shelled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "lentil"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.90",
+      "description": "Dried legumes (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "dried legume"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0714.10",
+      "description": "Manioc (cassava), fresh, dried, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Roots & Tubers",
+      "keywords": [
+        "cassava",
+        "manioc",
+        "yuca",
+        "tapioca root"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0714.20",
+      "description": "Sweet potatoes, fresh, dried, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Roots & Tubers",
+      "keywords": [
+        "sweet potato",
+        "yam",
+        "fresh sweet potato"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0714.30",
+      "description": "Yams, fresh, dried, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Roots & Tubers",
+      "keywords": [
+        "yam",
+        "fresh yam"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0714.40",
+      "description": "Taro, fresh, dried, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Roots & Tubers",
+      "keywords": [
+        "taro",
+        "dasheen",
+        "eddoe"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0714.50",
+      "description": "Jerusalem artichokes, fresh, dried, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Roots & Tubers",
+      "keywords": [
+        "jerusalem artichoke",
+        "sunchoke"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0714.90",
+      "description": "Roots and tubers (other), fresh, dried",
+      "chapter": 7,
+      "section": 2,
+      "category": "Roots & Tubers",
+      "keywords": [
+        "root",
+        "tuber"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.11",
+      "description": "Coconuts, desiccated",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "coconut",
+        "desiccated coconut",
+        "shredded coconut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.19",
+      "description": "Coconuts, fresh or dried (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "coconut",
+        "fresh coconut",
+        "whole coconut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.20",
+      "description": "Brazil nuts, fresh or dried, in shell",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "brazil nut",
+        "in-shell brazil nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.21",
+      "description": "Brazil nuts, shelled",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "brazil nut",
+        "shelled brazil nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.22",
+      "description": "Brazil nuts, in shell",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "brazil nut",
+        "brazil nut in shell"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.31",
+      "description": "Cashew nuts, shelled",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "cashew",
+        "cashew nut",
+        "shelled cashew"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0801.32",
+      "description": "Cashew nuts, in shell",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "cashew",
+        "cashew nut in shell"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.11",
+      "description": "Almonds, in shell",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "almond",
+        "almond in shell"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.12",
+      "description": "Almonds, shelled",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "almond",
+        "shelled almond",
+        "blanched almond"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.21",
+      "description": "Hazelnuts (filberts), in shell",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "hazelnut",
+        "filbert",
+        "in-shell hazelnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.22",
+      "description": "Hazelnuts (filberts), shelled",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "hazelnut",
+        "shelled hazelnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.31",
+      "description": "Walnuts, in shell",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "walnut",
+        "in-shell walnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.32",
+      "description": "Walnuts, shelled",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "walnut",
+        "shelled walnut",
+        "walnut half"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.41",
+      "description": "Chestnuts, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "chestnut",
+        "fresh chestnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.42",
+      "description": "Chestnuts (Castanea spp.)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "chestnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.50",
+      "description": "Pistachios, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "pistachio",
+        "pistachio nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.60",
+      "description": "Macadamia nuts, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "macadamia",
+        "macadamia nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.70",
+      "description": "Pecan nuts, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "pecan",
+        "pecan nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.80",
+      "description": "Betel nuts (areca nut), fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "betel nut",
+        "areca nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0802.90",
+      "description": "Other nuts, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "nut",
+        "pine nut",
+        "hickory nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0803.10",
+      "description": "Bananas, plantains, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "banana",
+        "plantain",
+        "fresh banana",
+        "cavendish banana"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0803.90",
+      "description": "Bananas, plantains (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "banana"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0804.11",
+      "description": "Dates, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "date",
+        "fresh date",
+        "dried date",
+        "medjool date"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0804.12",
+      "description": "Figs, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "fig",
+        "fresh fig",
+        "dried fig"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0804.20",
+      "description": "Pineapples, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "pineapple",
+        "fresh pineapple"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0804.30",
+      "description": "Avocados, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "avocado",
+        "fresh avocado",
+        "hass avocado"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0804.40",
+      "description": "Guavas, mangoes and mangosteens, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "mango",
+        "guava",
+        "mangosteen",
+        "fresh mango"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0804.50",
+      "description": "Mangoes, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "mango",
+        "fresh mango"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.10",
+      "description": "Oranges, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "orange",
+        "fresh orange",
+        "valencia orange"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.21",
+      "description": "Mandarins, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "mandarin",
+        "clementine",
+        "tangerine"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.22",
+      "description": "Mandarins, fresh or dried, Wilking",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "mandarin",
+        "wilking"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.29",
+      "description": "Mandarins, fresh or dried (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "mandarin",
+        "satsuma"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.40",
+      "description": "Grapefruit, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "grapefruit",
+        "pomelo",
+        "fresh grapefruit"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.50",
+      "description": "Lemons and limes, fresh or dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "lemon",
+        "lime",
+        "fresh lemon"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0805.90",
+      "description": "Citrus fruit, fresh or dried (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Citrus Fruit",
+      "keywords": [
+        "citrus",
+        "kumquat",
+        "calamondin"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0806.10",
+      "description": "Grapes, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "grape",
+        "fresh grape",
+        "table grape"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0806.20",
+      "description": "Grapes, dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "raisin",
+        "sultana",
+        "currant",
+        "dried grape"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0807.11",
+      "description": "Watermelons, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Melons",
+      "keywords": [
+        "watermelon",
+        "fresh watermelon"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0807.19",
+      "description": "Melons, fresh (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Melons",
+      "keywords": [
+        "melon",
+        "cantaloupe",
+        "honeydew"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0807.20",
+      "description": "Papaws (papayas), fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Melons",
+      "keywords": [
+        "papaya",
+        "papaw",
+        "fresh papaya"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0808.10",
+      "description": "Apples, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Pome Fruit",
+      "keywords": [
+        "apple",
+        "fresh apple",
+        "gala apple",
+        "fuji apple"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0808.20",
+      "description": "Pears and quinces, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Pome Fruit",
+      "keywords": [
+        "pear",
+        "quince",
+        "fresh pear"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0808.30",
+      "description": "Pears, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Pome Fruit",
+      "keywords": [
+        "pear",
+        "fresh pear"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0809.10",
+      "description": "Apricots, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Stone Fruit",
+      "keywords": [
+        "apricot",
+        "fresh apricot"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0809.21",
+      "description": "Cherries, fresh, sour",
+      "chapter": 8,
+      "section": 2,
+      "category": "Stone Fruit",
+      "keywords": [
+        "cherry",
+        "sour cherry",
+        "fresh cherry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0809.29",
+      "description": "Cherries, fresh (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Stone Fruit",
+      "keywords": [
+        "cherry",
+        "sweet cherry",
+        "bing cherry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0809.30",
+      "description": "Peaches, including nectarines, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Stone Fruit",
+      "keywords": [
+        "peach",
+        "nectarine",
+        "fresh peach"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0809.40",
+      "description": "Plums and sloes, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Stone Fruit",
+      "keywords": [
+        "plum",
+        "sloe",
+        "fresh plum"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.10",
+      "description": "Strawberries, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Berries",
+      "keywords": [
+        "strawberry",
+        "fresh strawberry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.20",
+      "description": "Raspberries, blackberries, mulberries, loganberries, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Berries",
+      "keywords": [
+        "raspberry",
+        "blackberry",
+        "mulberry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.30",
+      "description": "Black, white or red currants and gooseberries, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Berries",
+      "keywords": [
+        "currant",
+        "gooseberry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.40",
+      "description": "Cranberries, blueberries and other Vaccinium spp., fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Berries",
+      "keywords": [
+        "cranberry",
+        "blueberry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.50",
+      "description": "Kiwifruit, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "kiwifruit",
+        "kiwi",
+        "fresh kiwifruit"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.60",
+      "description": "Durian, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "durian",
+        "fresh durian"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.70",
+      "description": "Persimmons, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "persimmon",
+        "fresh persimmon"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0810.90",
+      "description": "Other fruit, fresh",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "fresh fruit",
+        "lychee",
+        "passion fruit",
+        "rambutan"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0811.10",
+      "description": "Strawberries, frozen, whether or not added sugar",
+      "chapter": 8,
+      "section": 2,
+      "category": "Frozen Fruit",
+      "keywords": [
+        "frozen strawberry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0811.20",
+      "description": "Raspberries, blackberries, mulberries, frozen",
+      "chapter": 8,
+      "section": 2,
+      "category": "Frozen Fruit",
+      "keywords": [
+        "frozen raspberry",
+        "frozen blackberry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0811.90",
+      "description": "Other fruit, frozen, whether or not added sugar",
+      "chapter": 8,
+      "section": 2,
+      "category": "Frozen Fruit",
+      "keywords": [
+        "frozen fruit",
+        "frozen mango"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0812.10",
+      "description": "Cherries, provisionally preserved",
+      "chapter": 8,
+      "section": 2,
+      "category": "Preserved Fruit",
+      "keywords": [
+        "preserved cherry",
+        "brined cherry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0812.90",
+      "description": "Fruit, provisionally preserved (other)",
+      "chapter": 8,
+      "section": 2,
+      "category": "Preserved Fruit",
+      "keywords": [
+        "preserved fruit"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0813.10",
+      "description": "Apricots, dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Dried Fruit",
+      "keywords": [
+        "dried apricot",
+        "apricot"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0813.20",
+      "description": "Prunes, dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Dried Fruit",
+      "keywords": [
+        "prune",
+        "dried plum"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0813.30",
+      "description": "Apples, dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Dried Fruit",
+      "keywords": [
+        "dried apple",
+        "apple ring"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0813.40",
+      "description": "Other dried fruit",
+      "chapter": 8,
+      "section": 2,
+      "category": "Dried Fruit",
+      "keywords": [
+        "dried fruit",
+        "dried mango",
+        "dried pineapple"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0813.50",
+      "description": "Mixtures of nuts or dried fruits",
+      "chapter": 8,
+      "section": 2,
+      "category": "Dried Fruit",
+      "keywords": [
+        "dried fruit mix",
+        "trail mix",
+        "nut mix"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0814.00",
+      "description": "Peel of citrus fruit or melons, fresh, frozen, dried",
+      "chapter": 8,
+      "section": 2,
+      "category": "Nuts & Fruits",
+      "keywords": [
+        "citrus peel",
+        "melon peel",
+        "orange peel"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0901.11",
+      "description": "Coffee, roasted, not decaffeinated",
+      "chapter": 9,
+      "section": 2,
+      "category": "Coffee",
+      "keywords": [
+        "coffee",
+        "roasted coffee",
+        "coffee bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0901.12",
+      "description": "Coffee, roasted, decaffeinated",
+      "chapter": 9,
+      "section": 2,
+      "category": "Coffee",
+      "keywords": [
+        "coffee",
+        "decaf coffee",
+        "decaffeinated coffee"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0901.21",
+      "description": "Coffee, not roasted, not decaffeinated",
+      "chapter": 9,
+      "section": 2,
+      "category": "Coffee",
+      "keywords": [
+        "green coffee",
+        "raw coffee",
+        "coffee bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "0901.22",
+      "description": "Coffee, not roasted, decaffeinated",
+      "chapter": 9,
+      "section": 2,
+      "category": "Coffee",
+      "keywords": [
+        "decaf green coffee"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "0901.30",
+      "description": "Coffee husks, skins, substitutes containing coffee",
+      "chapter": 9,
+      "section": 2,
+      "category": "Coffee",
+      "keywords": [
+        "coffee husk",
+        "coffee skin",
+        "chicory coffee"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0901.90",
+      "description": "Coffee extracts, essences, concentrates",
+      "chapter": 9,
+      "section": 2,
+      "category": "Coffee",
+      "keywords": [
+        "coffee extract",
+        "instant coffee",
+        "coffee concentrate"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0902.10",
+      "description": "Green tea, not fermented, in immediate packings ≤3 kg",
+      "chapter": 9,
+      "section": 2,
+      "category": "Tea",
+      "keywords": [
+        "green tea",
+        "tea",
+        "loose green tea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0902.20",
+      "description": "Green tea, not fermented, in packings >3 kg",
+      "chapter": 9,
+      "section": 2,
+      "category": "Tea",
+      "keywords": [
+        "green tea",
+        "bulk green tea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0902.30",
+      "description": "Black tea (fermented), in immediate packings ≤3 kg",
+      "chapter": 9,
+      "section": 2,
+      "category": "Tea",
+      "keywords": [
+        "black tea",
+        "tea",
+        "loose black tea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0902.40",
+      "description": "Black tea (fermented), in packings >3 kg",
+      "chapter": 9,
+      "section": 2,
+      "category": "Tea",
+      "keywords": [
+        "black tea",
+        "bulk black tea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0903.00",
+      "description": "Maté, in immediate packings",
+      "chapter": 9,
+      "section": 2,
+      "category": "Tea",
+      "keywords": [
+        "mate",
+        "yerba mate"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "0904.11",
+      "description": "Pepper, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "pepper",
+        "black pepper",
+        "white pepper",
+        "peppercorn"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0904.12",
+      "description": "Pepper, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "pepper",
+        "ground pepper",
+        "pepper powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0904.21",
+      "description": "Paprika, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "paprika",
+        "capsicum",
+        "chilli pepper"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0904.22",
+      "description": "Paprika, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "paprika powder",
+        "ground paprika"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0904.30",
+      "description": "Fruits of genus Capsicum or Pimenta, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "capsicum",
+        "pimenta",
+        "allspice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0905.00",
+      "description": "Vanilla",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "vanilla",
+        "vanilla bean",
+        "vanilla pod"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0906.10",
+      "description": "Cinnamon and cinnamon-tree flowers, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "cinnamon",
+        "cinnamon bark",
+        "cassia"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0906.20",
+      "description": "Cinnamon, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground cinnamon",
+        "cinnamon powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0907.00",
+      "description": "Cloves (whole fruit, cloves and stems)",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "clove",
+        "whole clove"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0908.11",
+      "description": "Nutmeg, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "nutmeg",
+        "whole nutmeg"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0908.12",
+      "description": "Nutmeg, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground nutmeg",
+        "nutmeg powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0908.21",
+      "description": "Mace, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "mace",
+        "whole mace"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0908.22",
+      "description": "Mace, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground mace"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0908.31",
+      "description": "Cardamoms, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "cardamom",
+        "whole cardamom",
+        "green cardamom"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0908.32",
+      "description": "Cardamoms, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground cardamom"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.11",
+      "description": "Seeds of anise or badian, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "anise seed",
+        "badian",
+        "star anise seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.12",
+      "description": "Seeds of anise or badian, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground anise",
+        "anise powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.21",
+      "description": "Seeds of coriander, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "coriander seed",
+        "whole coriander"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.22",
+      "description": "Seeds of coriander, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground coriander",
+        "coriander powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.31",
+      "description": "Seeds of cumin, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "cumin seed",
+        "whole cumin"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.32",
+      "description": "Seeds of cumin, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground cumin",
+        "cumin powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.41",
+      "description": "Seeds of caraway, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "caraway seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.42",
+      "description": "Seeds of caraway, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground caraway"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.50",
+      "description": "Seeds of fennel, juniper berries",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "fennel seed",
+        "juniper berry"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0909.61",
+      "description": "Seeds of anise, fennel, coriander, cumin, caraway (other)",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "anise",
+        "fennel",
+        "spice seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.11",
+      "description": "Ginger, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ginger",
+        "whole ginger",
+        "fresh ginger"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.12",
+      "description": "Ginger, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground ginger",
+        "ginger powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.20",
+      "description": "Saffron",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "saffron"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.30",
+      "description": "Turmeric (Curcuma)",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "turmeric",
+        "curcuma"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.40",
+      "description": "Thyme, bay leaves",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "thyme",
+        "bay leaf"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.50",
+      "description": "Curry, curry powder",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "curry",
+        "curry powder",
+        "curry mix"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.61",
+      "description": "Spices, mixed, neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "spice mix",
+        "whole spice mix"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.62",
+      "description": "Spices, mixed, crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground spice mix",
+        "spice blend"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.69",
+      "description": "Spices (other), neither crushed nor ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "spice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.70",
+      "description": "Spice seeds (other), crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground spice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.91",
+      "description": "Mixtures of spices and seeds (other)",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "spice mix"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0910.99",
+      "description": "Spices (other), crushed or ground",
+      "chapter": 9,
+      "section": 2,
+      "category": "Spices",
+      "keywords": [
+        "ground spice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1001.11",
+      "description": "Durum wheat, seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "durum wheat",
+        "wheat seed",
+        "seed wheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1001.19",
+      "description": "Durum wheat (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "durum wheat",
+        "wheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1001.91",
+      "description": "Wheat (other), seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "wheat seed",
+        "seed wheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1001.99",
+      "description": "Wheat (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "wheat",
+        "common wheat",
+        "bread wheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1002.10",
+      "description": "Rye, seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "rye seed",
+        "seed rye"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1002.90",
+      "description": "Rye (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "rye",
+        "cereal rye"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1003.10",
+      "description": "Barley, seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "barley seed",
+        "seed barley"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1003.90",
+      "description": "Barley (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "barley",
+        "malting barley"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1004.10",
+      "description": "Oats, seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "oat seed",
+        "seed oat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1004.90",
+      "description": "Oats (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "oat",
+        "oats"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1005.10",
+      "description": "Maize (corn), seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "maize seed",
+        "corn seed",
+        "seed corn"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1005.90",
+      "description": "Maize (corn) (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "maize",
+        "corn",
+        "yellow corn"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1006.10",
+      "description": "Rice in the husk (paddy or rough rice)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "paddy rice",
+        "rough rice",
+        "rice paddy"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.20",
+      "description": "Husked (brown) rice",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "brown rice",
+        "husked rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.30",
+      "description": "Semi-milled or wholly milled rice, whether or not polished or glazed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "white rice",
+        "milled rice",
+        "polished rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.31",
+      "description": "Semi-milled or wholly milled rice, long grain",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "long grain rice",
+        "white rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.32",
+      "description": "Semi-milled or wholly milled rice, medium grain",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "medium grain rice",
+        "white rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.33",
+      "description": "Semi-milled or wholly milled rice, short grain",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "short grain rice",
+        "white rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.34",
+      "description": "Semi-milled or wholly milled rice (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "milled rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1006.40",
+      "description": "Broken rice",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "broken rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1007.10",
+      "description": "Grain sorghum, seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "sorghum seed",
+        "seed sorghum"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1007.90",
+      "description": "Grain sorghum (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "sorghum",
+        "grain sorghum"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.10",
+      "description": "Buckwheat",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "buckwheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.21",
+      "description": "Millet, seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "millet seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.29",
+      "description": "Millet (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "millet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.30",
+      "description": "Canary seed",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "canary seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.40",
+      "description": "Quinoa",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "quinoa"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.50",
+      "description": "Triticale",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "triticale"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.60",
+      "description": "Spelt (Triticum spelta)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "spelt"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1008.90",
+      "description": "Cereals (other)",
+      "chapter": 10,
+      "section": 2,
+      "category": "Cereals",
+      "keywords": [
+        "cereal",
+        "fonio",
+        "teff"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1101.00",
+      "description": "Wheat or meslin flour",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "wheat flour",
+        "flour"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1102.20",
+      "description": "Maize (corn) flour",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "maize flour",
+        "corn flour",
+        "cornmeal"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1102.90",
+      "description": "Cereal flour (other)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "rye flour",
+        "rice flour",
+        "oat flour"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1103.11",
+      "description": "Groats and meal of wheat",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "wheat groats",
+        "wheat meal",
+        "semolina"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1103.13",
+      "description": "Groats and meal of maize (corn)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "maize meal",
+        "corn meal",
+        "polenta"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1103.19",
+      "description": "Groats and meal (other)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "groats",
+        "meal"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1103.20",
+      "description": "Pellets of flour, groats or meal",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "flour pellet",
+        "cereal pellet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.11",
+      "description": "Rolled or flaked grains of wheat",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "wheat flake",
+        "rolled wheat",
+        "flaked wheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.12",
+      "description": "Rolled or flaked grains of oats",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "oat flake",
+        "rolled oat",
+        "flaked oat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.19",
+      "description": "Rolled or flaked grains (other)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "cereal flake",
+        "rolled grain"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.21",
+      "description": "Worked or kibbled maize (corn)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "kibbled maize",
+        "worked maize"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.22",
+      "description": "Worked or kibbled wheat",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "kibbled wheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.23",
+      "description": "Worked or kibbled rice",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "kibbled rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.29",
+      "description": "Worked or kibbled cereals (other)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "kibbled cereal"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.30",
+      "description": "Germ of cereals, whole, rolled, flaked or ground",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "wheat germ",
+        "cereal germ"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1105.10",
+      "description": "Flour, meal, powder of potatoes",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "potato flour",
+        "potato powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1105.20",
+      "description": "Flakes, granules and pellets of potatoes",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "potato flake",
+        "potato granule",
+        "potato pellet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1106.10",
+      "description": "Flour, meal, powder of dried legumes",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "legume flour",
+        "chickpea flour",
+        "lentil flour"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1106.20",
+      "description": "Flour, meal, powder of sago or of roots or tubers",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "tapioca flour",
+        "cassava flour",
+        "sago flour"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1106.30",
+      "description": "Flour, meal, powder of fruit",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "banana flour",
+        "fruit flour"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1107.10",
+      "description": "Malt, not roasted",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "malt",
+        "barley malt",
+        "unroasted malt"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1107.20",
+      "description": "Malt, roasted",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "roasted malt",
+        "malt",
+        "black malt"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1108.11",
+      "description": "Wheat starch",
+      "chapter": 11,
+      "section": 2,
+      "category": "Starch",
+      "keywords": [
+        "wheat starch"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1108.12",
+      "description": "Maize (corn) starch",
+      "chapter": 11,
+      "section": 2,
+      "category": "Starch",
+      "keywords": [
+        "corn starch",
+        "maize starch"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1108.13",
+      "description": "Potato starch",
+      "chapter": 11,
+      "section": 2,
+      "category": "Starch",
+      "keywords": [
+        "potato starch"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1108.14",
+      "description": "Manioc (cassava) starch",
+      "chapter": 11,
+      "section": 2,
+      "category": "Starch",
+      "keywords": [
+        "cassava starch",
+        "tapioca starch"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1108.19",
+      "description": "Starches (other)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Starch",
+      "keywords": [
+        "starch",
+        "rice starch"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1108.20",
+      "description": "Inulin",
+      "chapter": 11,
+      "section": 2,
+      "category": "Starch",
+      "keywords": [
+        "inulin"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1109.00",
+      "description": "Wheat gluten, whether or not dried",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "wheat gluten",
+        "vital wheat gluten"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1201.00",
+      "description": "Soya beans, whether or not broken",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "soybean",
+        "soya bean",
+        "soy bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1202.10",
+      "description": "Groundnuts, in shell, raw",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "peanut",
+        "groundnut",
+        "in-shell peanut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1202.20",
+      "description": "Groundnuts, shelled, raw",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "peanut",
+        "shelled peanut",
+        "groundnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1202.30",
+      "description": "Groundnuts, in shell, roasted or otherwise cooked",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "roasted peanut",
+        "roasted groundnut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1202.40",
+      "description": "Groundnuts, shelled, roasted or otherwise cooked",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "roasted peanut",
+        "shelled roasted peanut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1203.00",
+      "description": "Copra",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "copra",
+        "dried coconut kernel"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1204.00",
+      "description": "Linseed, whether or not broken",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "linseed",
+        "flax seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1205.00",
+      "description": "Rapeseed or colza seed, whether or not broken",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "rapeseed",
+        "canola",
+        "colza seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1206.00",
+      "description": "Sunflower seeds, whether or not broken",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "sunflower seed",
+        "sunflower"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.10",
+      "description": "Palm nuts and kernels",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "palm nut",
+        "palm kernel"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.20",
+      "description": "Cotton seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "cotton seed",
+        "cottonseed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.30",
+      "description": "Castor oil seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "castor seed",
+        "castor bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.40",
+      "description": "Sesamum seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "sesame seed",
+        "sesame"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.50",
+      "description": "Mustard seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "mustard seed",
+        "mustard"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.60",
+      "description": "Safflower seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "safflower seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.70",
+      "description": "Melon seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "melon seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.91",
+      "description": "Poppy seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "poppy seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.92",
+      "description": "Hemp seeds",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "hemp seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.93",
+      "description": "Shea nuts (karite nuts)",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "shea nut",
+        "karite nut"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1207.99",
+      "description": "Other oil seeds and oleaginous fruits",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "oil seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1208.10",
+      "description": "Flour and meal of soya beans",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "soybean flour",
+        "soybean meal",
+        "soy flour"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1208.90",
+      "description": "Flour and meal of oil seeds or oleaginous fruits (other)",
+      "chapter": 12,
+      "section": 2,
+      "category": "Oil Seeds",
+      "keywords": [
+        "oil seed meal",
+        "peanut meal"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1209.11",
+      "description": "Sugar beet seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "sugar beet seed",
+        "beet seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.21",
+      "description": "Alfalfa seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "alfalfa seed",
+        "lucerne seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.22",
+      "description": "Clover seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "clover seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.23",
+      "description": "Fescue seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "fescue seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.24",
+      "description": "Kentucky blue grass seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "kentucky bluegrass seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.25",
+      "description": "Lolium multiflorum seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "ryegrass seed",
+        "italian ryegrass"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.26",
+      "description": "Lolium perenne seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "perennial ryegrass seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.29",
+      "description": "Other forage seed, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "forage seed",
+        "grass seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.30",
+      "description": "Seeds of aromatic or medicinal plants, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "herb seed",
+        "medicinal seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.91",
+      "description": "Vegetable seeds, for sowing (other)",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "vegetable seed",
+        "tomato seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1209.99",
+      "description": "Other seeds, for sowing",
+      "chapter": 12,
+      "section": 2,
+      "category": "Seeds",
+      "keywords": [
+        "seed",
+        "flower seed"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1210.10",
+      "description": "Hop cones, fresh or dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "hop",
+        "hop cone",
+        "hops"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1210.20",
+      "description": "Hop extract",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "hop extract"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1211.10",
+      "description": "Licorice roots, fresh or dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Medicinal Plants",
+      "keywords": [
+        "licorice root",
+        "liquorice root"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1211.20",
+      "description": "Ginseng roots, fresh or dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Medicinal Plants",
+      "keywords": [
+        "ginseng",
+        "ginseng root"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1211.30",
+      "description": "Coca leaf",
+      "chapter": 12,
+      "section": 2,
+      "category": "Medicinal Plants",
+      "keywords": [
+        "coca leaf"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1211.40",
+      "description": "Poppy straw",
+      "chapter": 12,
+      "section": 2,
+      "category": "Medicinal Plants",
+      "keywords": [
+        "poppy straw"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1211.50",
+      "description": "Pyrethrum, dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "pyrethrum"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1211.90",
+      "description": "Other plants, parts of plants, used primarily in perfumery, pharmacy, insecticides",
+      "chapter": 12,
+      "section": 2,
+      "category": "Medicinal Plants",
+      "keywords": [
+        "medicinal plant",
+        "herb",
+        "aloe"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1212.10",
+      "description": "Locust beans (carob), fresh or dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "locust bean",
+        "carob"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1212.20",
+      "description": "Seaweeds and other algae, fresh, chilled, frozen",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "seaweed",
+        "kelp",
+        "algae"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1212.30",
+      "description": "Apricot kernels, fresh or dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "apricot kernel"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1212.40",
+      "description": "Other fruit kernels, fresh or dried",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "fruit kernel"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1212.91",
+      "description": "Sugar beet seed (other)",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "sugar beet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1212.99",
+      "description": "Other plants and parts of plants",
+      "chapter": 12,
+      "section": 2,
+      "category": "Industrial Plants",
+      "keywords": [
+        "plant",
+        "plant part"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "1213.00",
+      "description": "Cereal straw and husks, unprepared",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "cereal straw",
+        "wheat straw",
+        "rice husk"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.10",
+      "description": "Swedes, mangolds, fodder roots, hay, lucerne (alfalfa), clover",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "fodder",
+        "hay",
+        "alfalfa hay",
+        "lucerne hay"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.90",
+      "description": "Other forage products",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "forage",
+        "fodder pellet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.91",
+      "description": "Lucerne (alfalfa) meal and pellets",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "alfalfa meal",
+        "alfalfa pellet",
+        "lucerne pellet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.92",
+      "description": "Other forage, in pellets",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "forage pellet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.93",
+      "description": "Lucerne (alfalfa), other",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "alfalfa",
+        "lucerne"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.94",
+      "description": "Clover and forage, other",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "clover hay"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    },
+    {
+      "hs": "1214.95",
+      "description": "Hay, other",
+      "chapter": 12,
+      "section": 2,
+      "category": "Fodder",
+      "keywords": [
+        "hay"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 0
+    }
+  ]
+}

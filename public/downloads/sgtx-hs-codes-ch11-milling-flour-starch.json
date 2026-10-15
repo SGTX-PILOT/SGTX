@@ -1,0 +1,390 @@
+{
+  "generated_at": "2026-10-15T13:08:38.572Z",
+  "source": "SGTX HS Code Database (WCO HS 2022)",
+  "chapter": 11,
+  "total_entries": 29,
+  "entries": [
+    {
+      "hs": "1101.00",
+      "description": "Wheat or meslin flour",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "wheat flour",
+        "flour"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1102.20",
+      "description": "Maize (corn) flour",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "maize flour",
+        "corn flour",
+        "cornmeal"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1102.90",
+      "description": "Cereal flour (other)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "rye flour",
+        "rice flour",
+        "oat flour"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1103.11",
+      "description": "Groats and meal of wheat",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "wheat groats",
+        "wheat meal",
+        "semolina"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1103.13",
+      "description": "Groats and meal of maize (corn)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "maize meal",
+        "corn meal",
+        "polenta"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1103.19",
+      "description": "Groats and meal (other)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "groats",
+        "meal"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1103.20",
+      "description": "Pellets of flour, groats or meal",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "flour pellet",
+        "cereal pellet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.11",
+      "description": "Rolled or flaked grains of wheat",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "wheat flake",
+        "rolled wheat",
+        "flaked wheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.12",
+      "description": "Rolled or flaked grains of oats",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "oat flake",
+        "rolled oat",
+        "flaked oat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.19",
+      "description": "Rolled or flaked grains (other)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "cereal flake",
+        "rolled grain"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.21",
+      "description": "Worked or kibbled maize (corn)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "kibbled maize",
+        "worked maize"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.22",
+      "description": "Worked or kibbled wheat",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "kibbled wheat"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.23",
+      "description": "Worked or kibbled rice",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "kibbled rice"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.29",
+      "description": "Worked or kibbled cereals (other)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "kibbled cereal"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1104.30",
+      "description": "Germ of cereals, whole, rolled, flaked or ground",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "wheat germ",
+        "cereal germ"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1105.10",
+      "description": "Flour, meal, powder of potatoes",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "potato flour",
+        "potato powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1105.20",
+      "description": "Flakes, granules and pellets of potatoes",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "potato flake",
+        "potato granule",
+        "potato pellet"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1106.10",
+      "description": "Flour, meal, powder of dried legumes",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "legume flour",
+        "chickpea flour",
+        "lentil flour"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1106.20",
+      "description": "Flour, meal, powder of sago or of roots or tubers",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "tapioca flour",
+        "cassava flour",
+        "sago flour"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1106.30",
+      "description": "Flour, meal, powder of fruit",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "banana flour",
+        "fruit flour"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1107.10",
+      "description": "Malt, not roasted",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "malt",
+        "barley malt",
+        "unroasted malt"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1107.20",
+      "description": "Malt, roasted",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "roasted malt",
+        "malt",
+        "black malt"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1108.11",
+      "description": "Wheat starch",
+      "chapter": 11,
+      "section": 2,
+      "category": "Starch",
+      "keywords": [
+        "wheat starch"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1108.12",
+      "description": "Maize (corn) starch",
+      "chapter": 11,
+      "section": 2,
+      "category": "Starch",
+      "keywords": [
+        "corn starch",
+        "maize starch"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1108.13",
+      "description": "Potato starch",
+      "chapter": 11,
+      "section": 2,
+      "category": "Starch",
+      "keywords": [
+        "potato starch"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1108.14",
+      "description": "Manioc (cassava) starch",
+      "chapter": 11,
+      "section": 2,
+      "category": "Starch",
+      "keywords": [
+        "cassava starch",
+        "tapioca starch"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1108.19",
+      "description": "Starches (other)",
+      "chapter": 11,
+      "section": 2,
+      "category": "Starch",
+      "keywords": [
+        "starch",
+        "rice starch"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1108.20",
+      "description": "Inulin",
+      "chapter": 11,
+      "section": 2,
+      "category": "Starch",
+      "keywords": [
+        "inulin"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    },
+    {
+      "hs": "1109.00",
+      "description": "Wheat gluten, whether or not dried",
+      "chapter": 11,
+      "section": 2,
+      "category": "Milling Products",
+      "keywords": [
+        "wheat gluten",
+        "vital wheat gluten"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 10
+    }
+  ]
+}

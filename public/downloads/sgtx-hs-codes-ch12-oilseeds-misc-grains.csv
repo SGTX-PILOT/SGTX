@@ -1,0 +1,56 @@
+hs_code,description,chapter,section,category,keywords,unit,duty_rate_general_pct
+1201.00,"Soya beans, whether or not broken",12,2,Oil Seeds,soybean; soya bean; soy bean,kg,0
+1202.10,"Groundnuts, in shell, raw",12,2,Oil Seeds,peanut; groundnut; in-shell peanut,kg,5
+1202.20,"Groundnuts, shelled, raw",12,2,Oil Seeds,peanut; shelled peanut; groundnut,kg,5
+1202.30,"Groundnuts, in shell, roasted or otherwise cooked",12,2,Oil Seeds,roasted peanut; roasted groundnut,kg,5
+1202.40,"Groundnuts, shelled, roasted or otherwise cooked",12,2,Oil Seeds,roasted peanut; shelled roasted peanut,kg,5
+1203.00,Copra,12,2,Oil Seeds,copra; dried coconut kernel,kg,5
+1204.00,"Linseed, whether or not broken",12,2,Oil Seeds,linseed; flax seed,kg,5
+1205.00,"Rapeseed or colza seed, whether or not broken",12,2,Oil Seeds,rapeseed; canola; colza seed,kg,5
+1206.00,"Sunflower seeds, whether or not broken",12,2,Oil Seeds,sunflower seed; sunflower,kg,5
+1207.10,Palm nuts and kernels,12,2,Oil Seeds,palm nut; palm kernel,kg,5
+1207.20,Cotton seeds,12,2,Oil Seeds,cotton seed; cottonseed,kg,5
+1207.30,Castor oil seeds,12,2,Oil Seeds,castor seed; castor bean,kg,5
+1207.40,Sesamum seeds,12,2,Oil Seeds,sesame seed; sesame,kg,5
+1207.50,Mustard seeds,12,2,Oil Seeds,mustard seed; mustard,kg,5
+1207.60,Safflower seeds,12,2,Oil Seeds,safflower seed,kg,5
+1207.70,Melon seeds,12,2,Oil Seeds,melon seed,kg,5
+1207.91,Poppy seeds,12,2,Oil Seeds,poppy seed,kg,5
+1207.92,Hemp seeds,12,2,Oil Seeds,hemp seed,kg,5
+1207.93,Shea nuts (karite nuts),12,2,Oil Seeds,shea nut; karite nut,kg,5
+1207.99,Other oil seeds and oleaginous fruits,12,2,Oil Seeds,oil seed,kg,5
+1208.10,Flour and meal of soya beans,12,2,Oil Seeds,soybean flour; soybean meal; soy flour,kg,5
+1208.90,Flour and meal of oil seeds or oleaginous fruits (other),12,2,Oil Seeds,oil seed meal; peanut meal,kg,5
+1209.11,"Sugar beet seed, for sowing",12,2,Seeds,sugar beet seed; beet seed,kg,0
+1209.21,"Alfalfa seed, for sowing",12,2,Seeds,alfalfa seed; lucerne seed,kg,0
+1209.22,"Clover seed, for sowing",12,2,Seeds,clover seed,kg,0
+1209.23,"Fescue seed, for sowing",12,2,Seeds,fescue seed,kg,0
+1209.24,"Kentucky blue grass seed, for sowing",12,2,Seeds,kentucky bluegrass seed,kg,0
+1209.25,"Lolium multiflorum seed, for sowing",12,2,Seeds,ryegrass seed; italian ryegrass,kg,0
+1209.26,"Lolium perenne seed, for sowing",12,2,Seeds,perennial ryegrass seed,kg,0
+1209.29,"Other forage seed, for sowing",12,2,Seeds,forage seed; grass seed,kg,0
+1209.30,"Seeds of aromatic or medicinal plants, for sowing",12,2,Seeds,herb seed; medicinal seed,kg,0
+1209.91,"Vegetable seeds, for sowing (other)",12,2,Seeds,vegetable seed; tomato seed,kg,0
+1209.99,"Other seeds, for sowing",12,2,Seeds,seed; flower seed,kg,0
+1210.10,"Hop cones, fresh or dried",12,2,Industrial Plants,hop; hop cone; hops,kg,0
+1210.20,Hop extract,12,2,Industrial Plants,hop extract,kg,0
+1211.10,"Licorice roots, fresh or dried",12,2,Medicinal Plants,licorice root; liquorice root,kg,0
+1211.20,"Ginseng roots, fresh or dried",12,2,Medicinal Plants,ginseng; ginseng root,kg,0
+1211.30,Coca leaf,12,2,Medicinal Plants,coca leaf,kg,0
+1211.40,Poppy straw,12,2,Medicinal Plants,poppy straw,kg,0
+1211.50,"Pyrethrum, dried",12,2,Industrial Plants,pyrethrum,kg,0
+1211.90,"Other plants, parts of plants, used primarily in perfumery, pharmacy, insecticides",12,2,Medicinal Plants,medicinal plant; herb; aloe,kg,0
+1212.10,"Locust beans (carob), fresh or dried",12,2,Industrial Plants,locust bean; carob,kg,5
+1212.20,"Seaweeds and other algae, fresh, chilled, frozen",12,2,Industrial Plants,seaweed; kelp; algae,kg,5
+1212.30,"Apricot kernels, fresh or dried",12,2,Industrial Plants,apricot kernel,kg,5
+1212.40,"Other fruit kernels, fresh or dried",12,2,Industrial Plants,fruit kernel,kg,5
+1212.91,Sugar beet seed (other),12,2,Industrial Plants,sugar beet,kg,5
+1212.99,Other plants and parts of plants,12,2,Industrial Plants,plant; plant part,kg,5
+1213.00,"Cereal straw and husks, unprepared",12,2,Fodder,cereal straw; wheat straw; rice husk,kg,0
+1214.10,"Swedes, mangolds, fodder roots, hay, lucerne (alfalfa), clover",12,2,Fodder,fodder; hay; alfalfa hay; lucerne hay,kg,0
+1214.90,Other forage products,12,2,Fodder,forage; fodder pellet,kg,0
+1214.91,Lucerne (alfalfa) meal and pellets,12,2,Fodder,alfalfa meal; alfalfa pellet; lucerne pellet,kg,0
+1214.92,"Other forage, in pellets",12,2,Fodder,forage pellet,kg,0
+1214.93,"Lucerne (alfalfa), other",12,2,Fodder,alfalfa; lucerne,kg,0
+1214.94,"Clover and forage, other",12,2,Fodder,clover hay,kg,0
+1214.95,"Hay, other",12,2,Fodder,hay,kg,0

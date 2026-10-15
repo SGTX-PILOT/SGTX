@@ -1,0 +1,31 @@
+hs_code,description,chapter,section,category,keywords,unit,duty_rate_general_pct
+1001.11,"Durum wheat, seed",10,2,Cereals,durum wheat; wheat seed; seed wheat,kg,0
+1001.19,Durum wheat (other),10,2,Cereals,durum wheat; wheat,kg,0
+1001.91,"Wheat (other), seed",10,2,Cereals,wheat seed; seed wheat,kg,0
+1001.99,Wheat (other),10,2,Cereals,wheat; common wheat; bread wheat,kg,0
+1002.10,"Rye, seed",10,2,Cereals,rye seed; seed rye,kg,0
+1002.90,Rye (other),10,2,Cereals,rye; cereal rye,kg,0
+1003.10,"Barley, seed",10,2,Cereals,barley seed; seed barley,kg,0
+1003.90,Barley (other),10,2,Cereals,barley; malting barley,kg,0
+1004.10,"Oats, seed",10,2,Cereals,oat seed; seed oat,kg,0
+1004.90,Oats (other),10,2,Cereals,oat; oats,kg,0
+1005.10,"Maize (corn), seed",10,2,Cereals,maize seed; corn seed; seed corn,kg,0
+1005.90,Maize (corn) (other),10,2,Cereals,maize; corn; yellow corn,kg,0
+1006.10,Rice in the husk (paddy or rough rice),10,2,Cereals,paddy rice; rough rice; rice paddy,kg,5
+1006.20,Husked (brown) rice,10,2,Cereals,brown rice; husked rice,kg,5
+1006.30,"Semi-milled or wholly milled rice, whether or not polished or glazed",10,2,Cereals,white rice; milled rice; polished rice,kg,5
+1006.31,"Semi-milled or wholly milled rice, long grain",10,2,Cereals,long grain rice; white rice,kg,5
+1006.32,"Semi-milled or wholly milled rice, medium grain",10,2,Cereals,medium grain rice; white rice,kg,5
+1006.33,"Semi-milled or wholly milled rice, short grain",10,2,Cereals,short grain rice; white rice,kg,5
+1006.34,Semi-milled or wholly milled rice (other),10,2,Cereals,milled rice,kg,5
+1006.40,Broken rice,10,2,Cereals,broken rice,kg,5
+1007.10,"Grain sorghum, seed",10,2,Cereals,sorghum seed; seed sorghum,kg,0
+1007.90,Grain sorghum (other),10,2,Cereals,sorghum; grain sorghum,kg,0
+1008.10,Buckwheat,10,2,Cereals,buckwheat,kg,0
+1008.21,"Millet, seed",10,2,Cereals,millet seed,kg,0
+1008.29,Millet (other),10,2,Cereals,millet,kg,0
+1008.30,Canary seed,10,2,Cereals,canary seed,kg,0
+1008.40,Quinoa,10,2,Cereals,quinoa,kg,0
+1008.50,Triticale,10,2,Cereals,triticale,kg,0
+1008.60,Spelt (Triticum spelta),10,2,Cereals,spelt,kg,0
+1008.90,Cereals (other),10,2,Cereals,cereal; fonio; teff,kg,0

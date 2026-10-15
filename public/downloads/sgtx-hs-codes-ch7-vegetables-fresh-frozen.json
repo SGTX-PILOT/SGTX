@@ -1,0 +1,977 @@
+{
+  "generated_at": "2026-10-15T13:08:38.571Z",
+  "source": "SGTX HS Code Database (WCO HS 2022)",
+  "chapter": 7,
+  "total_entries": 72,
+  "entries": [
+    {
+      "hs": "0701.10",
+      "description": "Seed potatoes, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "seed potato",
+        "potato seed",
+        "seed tuber"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0701.90",
+      "description": "Potatoes, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "potato",
+        "fresh potato",
+        "table potato"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0702.00",
+      "description": "Tomatoes, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "tomato",
+        "fresh tomato"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0703.10",
+      "description": "Onions and shallots, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "onion",
+        "shallot",
+        "fresh onion"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0703.20",
+      "description": "Garlic, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "garlic",
+        "fresh garlic"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0704.10",
+      "description": "Cauliflowers and headed broccoli, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "cauliflower",
+        "broccoli",
+        "fresh cauliflower"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0704.20",
+      "description": "Brussels sprouts, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "brussels sprout"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0704.30",
+      "description": "Cabbages, kohlrabi, kale, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "cabbage",
+        "kale",
+        "fresh cabbage"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0704.90",
+      "description": "Brassicas (other), fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "brassica",
+        "bok choy",
+        "collard"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0705.11",
+      "description": "Lettuce, fresh or chilled, cabbage lettuce",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "lettuce",
+        "iceberg lettuce",
+        "cabbage lettuce"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0705.19",
+      "description": "Lettuce, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "lettuce",
+        "romaine",
+        "leaf lettuce"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0705.21",
+      "description": "Chicory, fresh or chilled, witloof",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "chicory",
+        "witloof",
+        "belgian endive"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0705.29",
+      "description": "Chicory, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "chicory",
+        "endive",
+        "radicchio"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0706.10",
+      "description": "Carrots and turnips, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "carrot",
+        "turnip",
+        "fresh carrot"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0706.90",
+      "description": "Roots, tubers, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "root vegetable",
+        "salisify",
+        "celeriac"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0707.00",
+      "description": "Cucumbers and gherkins, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "cucumber",
+        "gherkin",
+        "fresh cucumber"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0708.10",
+      "description": "Peas, shelled or unshelled, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "pea",
+        "garden pea",
+        "fresh pea",
+        "green pea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0708.20",
+      "description": "Beans, shelled or unshelled, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "bean",
+        "green bean",
+        "fresh bean",
+        "string bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0708.90",
+      "description": "Leguminous vegetables, shelled, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "legume",
+        "shelled bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.21",
+      "description": "Beans, fresh or chilled, with pods",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "bean",
+        "green bean",
+        "bean pod"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.31",
+      "description": "Spinach, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "spinach",
+        "fresh spinach"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.39",
+      "description": "Leaf vegetables, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "leaf vegetable",
+        "chard",
+        "leafy green"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.40",
+      "description": "Sweet corn, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "sweet corn",
+        "corn on cob",
+        "fresh corn"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.51",
+      "description": "Mushrooms, fresh or chilled, genus Agaricus",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "mushroom",
+        "button mushroom",
+        "agaricus"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.52",
+      "description": "Mushrooms, fresh or chilled, wood ear",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "wood ear mushroom",
+        "black fungus mushroom"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.59",
+      "description": "Mushrooms, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "mushroom",
+        "shiitake",
+        "oyster mushroom"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.61",
+      "description": "Chillies and peppers, sweet, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "sweet pepper",
+        "bell pepper",
+        "capsicum"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.62",
+      "description": "Chillies and peppers (other), fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "chilli",
+        "hot pepper",
+        "habanero",
+        "jalapeno"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.70",
+      "description": "Spinach, New Zealand spinach, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "spinach",
+        "new zealand spinach"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.93",
+      "description": "Pumpkins, squash, gourds, fresh or chilled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "pumpkin",
+        "squash",
+        "gourd",
+        "butternut squash"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0709.99",
+      "description": "Vegetables, fresh or chilled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Vegetables",
+      "keywords": [
+        "fresh vegetable",
+        "okra",
+        "artichoke"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.10",
+      "description": "Potatoes, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen potato",
+        "frozen potato product"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.21",
+      "description": "Peas, frozen, shelled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen pea",
+        "frozen green pea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.22",
+      "description": "Beans, frozen, shelled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen bean",
+        "frozen shelled bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.29",
+      "description": "Leguminous vegetables, frozen, shelled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen legume"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.31",
+      "description": "Spinach, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen spinach"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.39",
+      "description": "Vegetables, frozen (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen vegetable",
+        "frozen mixed vegetable"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.40",
+      "description": "Sweet corn, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen corn",
+        "frozen sweet corn"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.80",
+      "description": "Vegetables, frozen (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen vegetable"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0710.90",
+      "description": "Mixtures of vegetables, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Frozen Vegetables",
+      "keywords": [
+        "frozen vegetable mix",
+        "frozen mixed vegetable"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.20",
+      "description": "Olives, provisionally preserved",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "olive",
+        "provisional olive",
+        "brined olive"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.31",
+      "description": "Capers, provisionally preserved",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "caper",
+        "pickled caper"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.40",
+      "description": "Cucumbers and gherkins, provisionally preserved",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "gherkin",
+        "pickled gherkin",
+        "pickled cucumber"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.51",
+      "description": "Mushrooms, provisionally preserved, genus Agaricus",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "preserved mushroom",
+        "brined mushroom"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.59",
+      "description": "Mushrooms, provisionally preserved (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "preserved mushroom"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.80",
+      "description": "Vegetables, provisionally preserved (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "preserved vegetable",
+        "brined vegetable"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0711.90",
+      "description": "Vegetables, mixtures, provisionally preserved",
+      "chapter": 7,
+      "section": 2,
+      "category": "Preserved Vegetables",
+      "keywords": [
+        "preserved vegetable mix"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0712.20",
+      "description": "Dried mushrooms, whole, cut, sliced, broken or in powder",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Vegetables",
+      "keywords": [
+        "dried mushroom",
+        "dried shiitake",
+        "porcini"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0712.31",
+      "description": "Dried potatoes, whole, cut, sliced",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Vegetables",
+      "keywords": [
+        "dried potato",
+        "potato flake"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0712.32",
+      "description": "Dried onions",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Vegetables",
+      "keywords": [
+        "dried onion",
+        "onion powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0712.33",
+      "description": "Dried garlic",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Vegetables",
+      "keywords": [
+        "dried garlic",
+        "garlic powder"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0712.39",
+      "description": "Dried vegetables, whole, cut, sliced (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Vegetables",
+      "keywords": [
+        "dried vegetable"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0712.90",
+      "description": "Dried vegetables, mixtures",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Vegetables",
+      "keywords": [
+        "dried vegetable mix"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.10",
+      "description": "Peas, dried, shelled, seed",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "dried pea",
+        "split pea",
+        "seed pea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.20",
+      "description": "Chickpeas (garbanzos), dried, shelled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "chickpea",
+        "garbanzo",
+        "dried chickpea"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.31",
+      "description": "Beans, dried, shelled, small white",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "dried bean",
+        "white bean",
+        "navy bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.32",
+      "description": "Beans, dried, shelled, small red",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "dried bean",
+        "kidney bean",
+        "red bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.33",
+      "description": "Beans, dried, shelled, black",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "dried bean",
+        "black bean",
+        "black turtle bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.34",
+      "description": "Beans, dried, shelled, mung",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "mung bean",
+        "green gram",
+        "dried mung bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.35",
+      "description": "Beans, dried, shelled, adzuki",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "adzuki bean",
+        "adzuki"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.39",
+      "description": "Beans, dried, shelled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "dried bean",
+        "pinto bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.40",
+      "description": "Lentils, dried, shelled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "lentil",
+        "dried lentil",
+        "red lentil"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.50",
+      "description": "Broad beans (Vicia faba), dried, shelled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "broad bean",
+        "fava bean",
+        "dried broad bean"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.60",
+      "description": "Pigeon peas, dried, shelled",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "pigeon pea",
+        "toor dal"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.70",
+      "description": "Lentils, dried, shelled (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "lentil"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0713.90",
+      "description": "Dried legumes (other)",
+      "chapter": 7,
+      "section": 2,
+      "category": "Dried Legumes",
+      "keywords": [
+        "dried legume"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0714.10",
+      "description": "Manioc (cassava), fresh, dried, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Roots & Tubers",
+      "keywords": [
+        "cassava",
+        "manioc",
+        "yuca",
+        "tapioca root"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0714.20",
+      "description": "Sweet potatoes, fresh, dried, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Roots & Tubers",
+      "keywords": [
+        "sweet potato",
+        "yam",
+        "fresh sweet potato"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0714.30",
+      "description": "Yams, fresh, dried, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Roots & Tubers",
+      "keywords": [
+        "yam",
+        "fresh yam"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0714.40",
+      "description": "Taro, fresh, dried, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Roots & Tubers",
+      "keywords": [
+        "taro",
+        "dasheen",
+        "eddoe"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0714.50",
+      "description": "Jerusalem artichokes, fresh, dried, frozen",
+      "chapter": 7,
+      "section": 2,
+      "category": "Roots & Tubers",
+      "keywords": [
+        "jerusalem artichoke",
+        "sunchoke"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    },
+    {
+      "hs": "0714.90",
+      "description": "Roots and tubers (other), fresh, dried",
+      "chapter": 7,
+      "section": 2,
+      "category": "Roots & Tubers",
+      "keywords": [
+        "root",
+        "tuber"
+      ],
+      "unit": "kg",
+      "dutyRateGeneral": 5
+    }
+  ]
+}

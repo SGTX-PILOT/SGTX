@@ -33556,3 +33556,62 @@ Stage Summary:
 - LINT CLEAN: 0 errors, 0 warnings.
 - PRISMA PRESERVED: 403 models.
 - 0 SOURCE FILE DELETIONS.
+
+---
+Task ID: HS-CODE-DATABASE-DOWNLOAD
+Agent: Z.ai Code (parent — full HS code database for produce + downloadable exports)
+Task: User asked to "download full database for hs codes for all fresh, frozen, fruits and vegetables and grains".
+
+Work Log:
+- Audited existing database: `src/lib/sgtx/ai/hs-code-database.ts` (635KB, 4,741 LOC, 4,479 entries) — WCO HS 2022 covering all 21 sections + all 97 chapters. Already had solid produce coverage:
+  • Chapter 07 (Edible vegetables, fresh/frozen): 72 entries
+  • Chapter 08 (Edible fruits + nuts, fresh/dried/frozen): 67 entries
+  • Chapter 09 (Coffee, tea, maté, spices): 48 entries
+  • Chapter 10 (Cereals/grains): 30 entries — wheat, rye, barley, oats, maize/corn, rice (paddy/brown/white/long/medium/short/broken), sorghum, buckwheat, millet, canary seed, quinoa, triticale, spelt, fonio, teff
+  • Chapter 11 (Milling industry/flour/starch): 29 entries
+  • Chapter 12 (Oilseeds + misc grains): 55 entries
+  • Total produce subset: 301 entries
+- Built export script: `scripts/export-hs-codes-produce.ts` (214 LOC) — uses Bun runtime to import HS_CODE_DATABASE + generate CSV + JSON files.
+- Generated 14 downloadable files in `/public/downloads/`:
+  • `sgtx-hs-codes-produce.csv` (26KB, 301 entries) — all 6 produce chapters
+  • `sgtx-hs-codes-produce.json` (88KB) — same with metadata
+  • `sgtx-hs-codes-all.csv` (495KB, 4,479 entries) — full WCO HS 2022 database
+  • `sgtx-hs-codes-all.json` (1.46MB) — same with metadata
+  • Per-chapter subsets (12 files = 6 chapters × 2 formats):
+    - ch7-vegetables-fresh-frozen.{csv,json} (72 entries)
+    - ch8-fruits-nuts-fresh-dried-frozen.{csv,json} (67 entries)
+    - ch9-coffee-tea-spices.{csv,json} (48 entries)
+    - ch10-cereals-grains.{csv,json} (30 entries)
+    - ch11-milling-flour-starch.{csv,json} (29 entries)
+    - ch12-oilseeds-misc-grains.{csv,json} (55 entries)
+- Built API endpoint: `src/app/api/sgtx/hs-codes/export/route.ts` (114 LOC) — supports filtering by chapter, section, category + format=csv|json. Default scope = produce subset (chapters 7,8,9,10,11,12). Public read access.
+- Added `/api/sgtx/hs-codes/export` to the public-routes list in `src/middleware.ts` (was 401 by default platform auth — now public).
+- Verified all endpoints on local dev:
+  • `/downloads/sgtx-hs-codes-produce.csv` → HTTP 200, 26,443 bytes ✅
+  • `/downloads/sgtx-hs-codes-produce.json` → HTTP 200, 88,139 bytes ✅
+  • `/downloads/sgtx-hs-codes-ch10-cereals-grains.csv` → HTTP 200, 2,167 bytes ✅
+  • `/api/sgtx/hs-codes/export?format=csv` → HTTP 200, 26,443 bytes ✅
+  • `/api/sgtx/hs-codes/export?format=json` → HTTP 200, 57,110 bytes ✅
+  • `/api/sgtx/hs-codes/export?format=json&chapter=10` → HTTP 200, 5,799 bytes (30 cereals entries) ✅
+  • `/api/sgtx/hs-codes/export?format=json&category=Frozen` → HTTP 200, 14,620 bytes (73 frozen items across 4 categories: Frozen Fish, Frozen Fish Fillets, Frozen Fruit, Frozen Vegetables) ✅
+- Verified CSV format is RFC 4180 compliant (proper escaping of commas, quotes, newlines).
+- Verified JSON format includes metadata (generated_at, source, chapters_included, total_entries, field definitions, disclaimer) + entries array.
+- Lint passes: 0 errors, 0 warnings.
+- Prisma preserved: 403 models, untouched.
+- 0 source file deletions.
+
+Stage Summary:
+- FULL HS CODE DATABASE FOR PRODUCE NOW DOWNLOADABLE:
+  • 14 files in `/public/downloads/` (static, served at https://sgtx.vercel.app/downloads/...)
+  • 1 API endpoint at `/api/sgtx/hs-codes/export` with chapter/section/category filters + csv|json format
+  • 301 produce entries (chapters 7, 8, 9, 10, 11, 12) — covers all fresh, frozen, fruits, vegetables, grains, milling, oilseeds
+  • 4,479 total entries across all 21 sections + 97 chapters (full WCO HS 2022)
+- DELIVERY OPTIONS for the user:
+  • Direct download from deployed site: https://sgtx.vercel.app/downloads/sgtx-hs-codes-produce.csv (26KB)
+  • JSON with metadata: https://sgtx.vercel.app/downloads/sgtx-hs-codes-produce.json (88KB)
+  • Per-chapter files (e.g. cereals/grains): https://sgtx.vercel.app/downloads/sgtx-hs-codes-ch10-cereals-grains.csv
+  • API with filters: https://sgtx.vercel.app/api/sgtx/hs-codes/export?format=json&chapter=7,8,10,11
+  • Filter by category: https://sgtx.vercel.app/api/sgtx/hs-codes/export?format=json&category=Frozen
+  • Full database (all 4,479 entries): https://sgtx.vercel.app/downloads/sgtx-hs-codes-all.csv (495KB)
+- DATA FIELDS per entry: hs (6-digit WCO HS 2022 code), description (official), chapter (1-97), section (1-21), category (human-readable label), keywords (array of search terms), unit (statistical unit: kg/m²/m³/p-st/l/m/t/no/kwh), dutyRateGeneral (indicative WTO MFN ad valorem %).
+- DISCLOSURE: Duty rates are indicative averages for grounding AI reasoning, not legal tariff schedules. Actual applied rates vary by country and FTA.
