@@ -1,10 +1,9 @@
 "use client";
 
-import { motion, useScroll, useTransform, useSpring } from "framer-motion";
-import { useRef, useEffect, useState } from "react";
-import { ArrowRight, Play, Shield, Lock, Scale, Activity } from "lucide-react";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { useRef } from "react";
+import { ArrowRight, Play, Shield, Lock, Scale, Activity, Fingerprint, Barcode } from "lucide-react";
 import { CountUp } from "../ui-ext/count-up";
-import { SovereignSigil } from "./sovereign-sigil";
 
 interface HeroProps {
   onExplorePortals: () => void;
@@ -33,22 +32,6 @@ export function CinematicHero({ onExplorePortals, onNavigate }: HeroProps) {
   const y = useTransform(scrollYProgress, [0, 1], [0, 200]);
   const opacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
   const scale = useTransform(scrollYProgress, [0, 1], [1, 0.92]);
-
-  // 3D sigil rotation follows pointer (subtle)
-  const sigilRef = useRef<HTMLDivElement>(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const sx = useSpring(tilt.x, { stiffness: 120, damping: 18 });
-  const sy = useSpring(tilt.y, { stiffness: 120, damping: 18 });
-
-  useEffect(() => {
-    const onMove = (e: MouseEvent) => {
-      const cx = (e.clientX / window.innerWidth - 0.5) * 2;
-      const cy = (e.clientY / window.innerHeight - 0.5) * 2;
-      setTilt({ x: cy * 8, y: -cx * 12 });
-    };
-    window.addEventListener("mousemove", onMove);
-    return () => window.removeEventListener("mousemove", onMove);
-  }, []);
 
   return (
     <section ref={ref} className="relative min-h-[100svh] flex flex-col justify-center px-5 lg:px-8 pt-16 lg:pt-0">
@@ -136,19 +119,14 @@ export function CinematicHero({ onExplorePortals, onNavigate }: HeroProps) {
             </motion.div>
           </div>
 
-          {/* Right: Brand icon — the actual uploaded crystalline sigil, pixel-perfect */}
+          {/* Right: Identity Panel — GTID + USTN canonical identifiers (replaces heavy SovereignSigil SVG) */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
             className="hidden lg:flex relative w-full h-[480px] items-center justify-center flex-shrink-0"
           >
-            <motion.div ref={sigilRef} style={{ rotateX: sx, rotateY: sy, transformStyle: "preserve-3d" }}
-              className="relative w-[420px] h-[420px]">
-              <HeroBrandIcon />
-            </motion.div>
-            {/* Legacy static-image hero icon removed. The HeroBrandIcon now renders
-                the cinematic animated SovereignSigil SVG (7 layers, fully scalable). */}
+            <IdentityPanel />
           </motion.div>
         </div>
       </motion.div>
@@ -197,38 +175,170 @@ export function CinematicHero({ onExplorePortals, onNavigate }: HeroProps) {
   );
 }
 
-/** Hero brand icon — wraps the cinematic animated SovereignSigil SVG with the
- *  ambient halo layers + floating data-tag pills (preserved from the original
- *  hero). The static PNG image has been retired in favour of the 7-layer
- *  animated SVG sigil — fully scalable, infinitely smoother, and feels alive. */
-function HeroBrandIcon() {
+// ═══════════════════════════════════════════════════════════════════════════════
+// IDENTITY PANEL — Static, performant, surfaces GTID + USTN canonical identifiers
+// ═══════════════════════════════════════════════════════════════════════════════
+// Replaces the heavy SovereignSigil SVG (7 animated layers, ~10KB SVG markup,
+// infinite framer-motion rotation/pulsing loops causing slowness on lower-end
+// devices). This panel is pure static markup — no infinite animations — so it
+// renders instantly and uses zero main-thread compute.
+//
+// Surfaces the 2 canonical identifiers per v18 blueprint §4.1 (GTID) + §5 (USTN):
+//   • GTID:  SGTX-{COUNTRY}-{ENTITY_TYPE}-{SEQUENCE}-{CHECKSUM}
+//            e.g. SGTX-EG-TRD-002139-7F3A  (23 chars, CRC32-ISO-HDLC checksum)
+//   • USTN:  SGTX-{COUNTRY}-{YEAR}-{TRADER}-{SEQ}
+//            e.g. SGTX-EG-26-F3A-1  (15-22 chars, minted at FeeLock ACTIVE)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// GTID breakdown — visual component legend
+const GTID_PARTS = [
+  { value: "SGTX", label: "Platform", color: "#34d399" },
+  { value: "EG", label: "Country", color: "#06b6d4" },
+  { value: "TRD", label: "Entity Type", color: "#a78bfa" },
+  { value: "002139", label: "Sequence", color: "#fbbf24" },
+  { value: "7F3A", label: "Checksum (CRC32)", color: "#fb7185" },
+] as const;
+
+// USTN breakdown — visual component legend
+const USTN_PARTS = [
+  { value: "SGTX", label: "Platform", color: "#34d399" },
+  { value: "EG", label: "Country", color: "#06b6d4" },
+  { value: "26", label: "Year", color: "#a78bfa" },
+  { value: "F3A", label: "Trader (from GTID checksum)", color: "#fbbf24" },
+  { value: "1", label: "Sequence", color: "#fb7185" },
+] as const;
+
+function IdentityPanel() {
   return (
-    <div className="relative w-full h-full" style={{ transformStyle: "preserve-3d" }}>
-      {/* Large ambient halo extending beyond the sigil — emerald/cyan/violet blend
-          matching the cinematic palette (NO blue/indigo as primary). */}
-      <div className="absolute inset-[-15%] rounded-full blur-3xl opacity-70"
-        style={{ background: "radial-gradient(circle, rgba(16,185,129,0.30) 0%, rgba(139,92,246,0.20) 40%, rgba(34,211,238,0.10) 60%, transparent 75%)" }}
-        aria-hidden />
-      {/* Secondary cyan halo */}
-      <div className="absolute inset-[-10%] rounded-full blur-2xl opacity-50"
-        style={{ background: "radial-gradient(circle at 60% 40%, rgba(34,211,238,0.40) 0%, transparent 55%)" }}
-        aria-hidden />
-      {/* Tertiary emerald halo (offset to lower-left for asymmetric drama) */}
-      <div className="absolute inset-[-5%] rounded-full blur-xl opacity-40"
-        style={{ background: "radial-gradient(circle at 35% 70%, rgba(52,211,153,0.35) 0%, transparent 50%)" }}
-        aria-hidden />
+    <div className="relative w-full max-w-[440px]">
+      {/* Ambient halo — pure CSS, no JS animation */}
+      <div
+        className="absolute inset-[-10%] rounded-full blur-3xl opacity-50 pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(16,185,129,0.20) 0%, rgba(6,182,212,0.15) 40%, rgba(139,92,246,0.10) 60%, transparent 75%)",
+        }}
+        aria-hidden
+      />
 
-      {/* The cinematic animated sigil — replaces the static PNG */}
-      <SovereignSigil size="100%" showWordmark className="absolute inset-0 m-auto" />
+      {/* Panel card */}
+      <div className="relative rounded-2xl border border-white/[0.08] bg-gradient-to-br from-white/[0.04] to-white/[0.01] backdrop-blur-xl overflow-hidden shadow-2xl">
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Fingerprint className="w-4 h-4 text-emerald-400" />
+            <div>
+              <h3 className="text-[12px] font-bold text-white leading-none">Canonical SGTX Identifiers</h3>
+              <p className="text-[9px] text-slate-500 mt-0.5 leading-none">Per v18 §4.1 (GTID) + §5 (USTN)</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20">
+            <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full" />
+            <span className="text-[9px] font-mono text-emerald-300 uppercase tracking-wider">Live</span>
+          </div>
+        </div>
 
-      {/* Floating data tags around the sigil — high-contrast pills */}
-      <div className="absolute top-[8%] left-[-6%] px-2.5 py-1.5 rounded-lg border border-cyan-400/30 bg-[#050816]/90 backdrop-blur-md text-[10px] font-mono font-semibold text-cyan-300 shadow-lg" style={{ transform: "translateZ(50px)" }}>G1·G7</div>
-      <div className="absolute top-[42%] right-[-10%] px-2.5 py-1.5 rounded-lg border border-violet-400/30 bg-[#050816]/90 backdrop-blur-md text-[10px] font-mono font-semibold text-violet-300 shadow-lg" style={{ transform: "translateZ(40px)" }}>
-        <CountUp end={42} prefix="USTN-" trigger="mount" duration={1500} />
+        {/* GTID card */}
+        <div className="p-5 border-b border-white/[0.04]">
+          <div className="flex items-baseline justify-between mb-3">
+            <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-wider">GTID</span>
+            <span className="text-[9px] text-slate-500">Global Trade Entity ID · 23 chars</span>
+          </div>
+
+          {/* GTID value with color-coded parts */}
+          <div className="font-mono text-[18px] font-bold leading-tight mb-3 flex flex-wrap items-baseline gap-[1px]">
+            {GTID_PARTS.map((p, i) => (
+              <span key={i} className="inline-flex items-baseline">
+                {i > 0 && <span className="text-slate-600 mx-[1px]">-</span>}
+                <span style={{ color: p.color }}>{p.value}</span>
+              </span>
+            ))}
+          </div>
+
+          {/* GTID part legend */}
+          <div className="grid grid-cols-5 gap-1">
+            {GTID_PARTS.map((p, i) => (
+              <div key={i} className="text-center">
+                <div
+                  className="w-1.5 h-1.5 rounded-full mx-auto mb-1"
+                  style={{ background: p.color }}
+                />
+                <div className="text-[8px] text-slate-500 leading-tight">{p.label}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* GTID footer note */}
+          <p className="text-[9px] text-slate-500 mt-3 leading-snug">
+            Cryptographically verifiable. Issued at onboarding. Permanent identifier for all actions, documents, and relationships.
+          </p>
+        </div>
+
+        {/* USTN card */}
+        <div className="p-5">
+          <div className="flex items-baseline justify-between mb-3">
+            <span className="text-[10px] font-mono text-violet-400 uppercase tracking-wider">USTN</span>
+            <span className="text-[9px] text-slate-500">Universal Shipment Tracking Number · 15-22 chars</span>
+          </div>
+
+          {/* USTN value with color-coded parts */}
+          <div className="font-mono text-[18px] font-bold leading-tight mb-3 flex flex-wrap items-baseline gap-[1px]">
+            {USTN_PARTS.map((p, i) => (
+              <span key={i} className="inline-flex items-baseline">
+                {i > 0 && <span className="text-slate-600 mx-[1px]">-</span>}
+                <span style={{ color: p.color }}>{p.value}</span>
+              </span>
+            ))}
+          </div>
+
+          {/* USTN part legend */}
+          <div className="grid grid-cols-5 gap-1">
+            {USTN_PARTS.map((p, i) => (
+              <div key={i} className="text-center">
+                <div
+                  className="w-1.5 h-1.5 rounded-full mx-auto mb-1"
+                  style={{ background: p.color }}
+                />
+                <div className="text-[8px] text-slate-500 leading-tight">{p.label}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* USTN footer note */}
+          <p className="text-[9px] text-slate-500 mt-3 leading-snug">
+            Minted at FeeLock ACTIVE. Printed on B/L, e-Invoice, ACID, phytosanitary. Used as payment narrative.
+          </p>
+        </div>
+
+        {/* Live metric strip at bottom */}
+        <div className="px-5 py-3 border-t border-white/[0.06] bg-black/20 grid grid-cols-3 gap-3 text-center">
+          <div>
+            <div className="text-[16px] font-bold text-emerald-300 tabular-nums">
+              <CountUp end={0.144} decimals={3} suffix="%" trigger="mount" duration={1500} />
+            </div>
+            <div className="text-[8px] text-slate-500 uppercase tracking-wider mt-0.5">Fee rate</div>
+          </div>
+          <div>
+            <div className="text-[16px] font-bold text-cyan-300 tabular-nums">
+              G1·G7
+            </div>
+            <div className="text-[8px] text-slate-500 uppercase tracking-wider mt-0.5">Gates</div>
+          </div>
+          <div>
+            <div className="text-[16px] font-bold text-violet-300 tabular-nums">
+              <CountUp end={38} trigger="mount" duration={1500} />
+            </div>
+            <div className="text-[8px] text-slate-500 uppercase tracking-wider mt-0.5">Const. pts</div>
+          </div>
+        </div>
       </div>
-      <div className="absolute bottom-[14%] left-[-2%] px-2.5 py-1.5 rounded-lg border border-emerald-400/30 bg-[#050816]/90 backdrop-blur-md text-[10px] font-mono font-semibold text-emerald-300 shadow-lg" style={{ transform: "translateZ(60px)" }}>
-        <CountUp end={0.144} decimals={3} suffix="%" trigger="mount" duration={1500} />
-      </div>
+
+      {/* Subtle bottom shadow */}
+      <div
+        className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-[80%] h-6 blur-xl opacity-40 pointer-events-none"
+        style={{ background: "radial-gradient(ellipse, rgba(16,185,129,0.4) 0%, transparent 70%)" }}
+        aria-hidden
+      />
     </div>
   );
 }
