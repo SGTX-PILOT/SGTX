@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/financing/pre-clearance/execute
 // v17 §7 — CFR Phase B: convert an ISSUED CFR into a formal Financing
 // Request after the contract is locked.

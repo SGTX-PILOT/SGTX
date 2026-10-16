@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import { disputeRootCause } from "@/lib/sgtx/ai/orchestrator";
 

@@ -1,4 +1,5 @@
 // SGTX Tier 2 — UCP 600 Document Pre-Validation API.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // POST /api/sgtx/financing/lc/validate
 //   Body: { letterOfCreditId, documents: LcDocument[] }

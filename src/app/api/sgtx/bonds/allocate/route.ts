@@ -1,4 +1,5 @@
 // POST /api/sgtx/bonds/allocate — Allocate bond amount to a USTN
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   bondId          (required)

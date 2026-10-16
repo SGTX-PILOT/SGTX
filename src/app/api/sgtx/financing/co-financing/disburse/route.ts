@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // ═══════════════════════════════════════════════════════════════════════════════
 // SGTX v17 §10.23-10.24 — Co-financing: disburse via PSP split (0.25% fee per leg).
 // POST /api/sgtx/financing/co-financing/disburse
@@ -44,6 +45,7 @@ function normalizeCurrency(pref: string | null | undefined): string {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.financing.co-financing.disburse", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const coFinancingId = body?.co_financing_id || body?.coFinancingId;
     const actorGtid = body?.actor_gtid || body?.actorGtid || req.headers.get("x-tenant-gtid") || "";
 

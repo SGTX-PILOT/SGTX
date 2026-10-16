@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/roro/[id]/bl — create a Bill of Lading for a RoRo shipment (Art 72).
 //
 // Body (any subset):
@@ -34,6 +35,7 @@ export async function POST(
       );
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "roro.id.bl", actorGtid: body.actorGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "Invalid body" }, { status: 400 });
     }

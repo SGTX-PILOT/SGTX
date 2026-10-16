@@ -1,4 +1,5 @@
 // 3B.5.1 — Financing Request Initiation + 3B.5.2 Credit Intelligence + 3B.5.3 RFQ Broadcast
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
@@ -13,6 +14,7 @@ import {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.financing.request", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { borrowerGtid, tradeId, shipmentSeq, amountUsd, financingType, tenorDays, preferredSettlement, preferredCurrency, collateralType, specialInstructions, traderMode, biddingWindowHours } = body;
     if (!borrowerGtid || !tradeId || !amountUsd || !financingType || !tenorDays) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });

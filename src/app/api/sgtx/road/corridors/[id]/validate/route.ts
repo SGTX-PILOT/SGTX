@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/road/corridors/{id}/validate — validate corridor
 import { NextRequest, NextResponse } from "next/server";
 import { validateCorridor } from "@/lib/sgtx/road-corridor";

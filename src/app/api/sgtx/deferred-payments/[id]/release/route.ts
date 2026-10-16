@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * POST /api/sgtx/deferred-payments/[id]/release
  *
@@ -22,6 +23,7 @@ export async function POST(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.deferred-payments.id.release", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { triggerMilestone } = body;
     if (!triggerMilestone) {
       return NextResponse.json(

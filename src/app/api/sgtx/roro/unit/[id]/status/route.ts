@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/roro/unit/[id]/status — transition a unit's status per Art 74.
 //
 // Body: { newStatus: string }
@@ -23,6 +24,7 @@ export async function POST(
       return NextResponse.json({ error: "Missing unit id" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "roro.unit.id.status", actorGtid: body.actorGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const newStatus = String(body?.newStatus || "").toUpperCase();
     if (!newStatus) {
       return NextResponse.json(

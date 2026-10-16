@@ -1,4 +1,5 @@
 // GET /api/sgtx/bonds/list — list bonds for a tenant
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //   ?tenantGtid=X         (required) — filter bonds by tenant GTID
 //   ?status=ACTIVE        (optional) — filter by status
 //   ?jurisdiction=EG      (optional) — filter by jurisdiction

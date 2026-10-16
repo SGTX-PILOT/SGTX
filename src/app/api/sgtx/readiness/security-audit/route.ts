@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §8 Security Audit — run the 11 security checks.
 // POST /api/sgtx/readiness/security-audit
 //      → runSecurityAudit() → returns SecurityAuditResult.

@@ -1,4 +1,5 @@
 // CERT-32 P0 FIX (F-05): Admin impersonation endpoint now requires:
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //   1. A valid session JWT (verified via the same `verifyTokenEdge` step
 //      used by the middleware — we re-derive the admin from the JWT,
 //      never from the request body).

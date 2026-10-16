@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/road/customs/operations/{id}/submit
 // Body: { declarationNumber?, country? }
 // Submits a draft customs operation — delegates to the jurisdiction adapter

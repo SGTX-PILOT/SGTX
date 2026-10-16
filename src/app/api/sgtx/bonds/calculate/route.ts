@@ -1,4 +1,5 @@
 // GET /api/sgtx/bonds/calculate — Calculate required bond amount
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //   ?dutyAmount=X       (required, number)
 //   ?jurisdiction=EG    (required: EG | EU | US | AE | SA | GB)
 //   ?aeoStatus=false    (optional, default false)

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air-cargo/[id]/status — record a milestone status event
 //
 // Body:
@@ -27,6 +28,7 @@ export async function POST(
       );
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "aircargo.id.status", actorGtid: body.actorGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const eventType = body?.eventType;
     if (!eventType) {
       return NextResponse.json(

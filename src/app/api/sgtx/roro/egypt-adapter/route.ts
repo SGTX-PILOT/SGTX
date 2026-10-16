@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/roro/egypt-adapter?ustn=USTN       — fetch the Egypt RoRo adapter config
 // POST /api/sgtx/roro/egypt-adapter                  — apply (or refresh) the adapter
 //
@@ -46,6 +47,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "roro.egypt-adapter", actorGtid: body.actorGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.ustn) {
       return NextResponse.json(
         { error: "ustn is required" },

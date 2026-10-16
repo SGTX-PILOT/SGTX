@@ -1,4 +1,5 @@
 // GET /api/sgtx/bonds/status — Get bond status for a USTN
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //   ?ustn=X             (required) — USTN to query
 //
 // Returns all bonds that have an allocation against this USTN, plus the

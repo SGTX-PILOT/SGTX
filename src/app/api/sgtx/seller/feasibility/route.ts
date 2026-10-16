@@ -1,4 +1,5 @@
 // POST /api/sgtx/seller/feasibility — Seller feasibility check
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Evaluates whether the seller can fulfill the buyer's request across 10 dimensions
 
 import { NextRequest, NextResponse } from "next/server";

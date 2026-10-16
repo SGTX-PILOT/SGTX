@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §14.2 — Generate MicroUSTN + create MicroContract
 //
 // POST /api/sgtx/distressed/micro-ustn/generate
@@ -16,6 +17,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "distressed.micro-ustn.generate", actorGtid: body.actorGtid || body.declaredByGtid || body.acceptedByGtid || body.assessedByGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const { parent_ustn, distressed_sale_amount, country_factor } = body ?? {};
 
     if (!parent_ustn) {

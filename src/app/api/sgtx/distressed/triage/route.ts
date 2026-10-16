@@ -1,4 +1,5 @@
 // 3B.8.5 — Triage Path Selection
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { selectTriagePath } from "@/lib/sgtx/distressed";

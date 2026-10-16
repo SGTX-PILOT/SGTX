@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v13.1 — REC-P0 / Recommendation #1 — Quote v2 migrate endpoint
 //
 // POST /api/sgtx/quote-v2/migrate

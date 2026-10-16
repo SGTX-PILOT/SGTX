@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/financing/pre-clearance/review
 // v17 §7 — CFR Phase A step 2: Financier reviews a CFR request.
 //

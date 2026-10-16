@@ -1,4 +1,5 @@
 // GET  /api/sgtx/ai/providers         — return per-provider health + config snapshot
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/ai/providers?health=true — include live probe of every provider
 // POST /api/sgtx/ai/providers         — test a single provider with a custom prompt
 //

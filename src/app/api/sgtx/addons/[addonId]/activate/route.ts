@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { activateAddon } from "@/lib/sgtx/addons";
 
 // POST /api/sgtx/addons/{addonId}/activate

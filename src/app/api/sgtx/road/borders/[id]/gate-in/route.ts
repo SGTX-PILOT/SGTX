@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/road/borders/{id}/gate-in
 // Body: {} (borderId in URL)
 // Records border gate-in. Updates corridor status to BORDER_GATE_IN.

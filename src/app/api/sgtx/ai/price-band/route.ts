@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { generatePriceBand } from "@/lib/sgtx/ai/orchestrator";
 
 // POST /api/sgtx/ai/price-band  { commodity, hsCode, originCountry, destCountry }

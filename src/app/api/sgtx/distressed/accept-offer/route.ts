@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { generateMicroUSTN } from "@/lib/sgtx/ustn";
@@ -19,6 +20,7 @@ import { generateMicroUSTN } from "@/lib/sgtx/ustn";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "distressed.accept-offer", actorGtid: body.actorGtid || body.declaredByGtid || body.acceptedByGtid || body.assessedByGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const { offerId } = body;
     if (!offerId) {
       return NextResponse.json({ error: "offerId required" }, { status: 400 });

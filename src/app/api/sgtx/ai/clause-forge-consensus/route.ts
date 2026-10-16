@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import { clauseForgeConsensus } from "@/lib/sgtx/ai/orchestrator";
 
@@ -7,6 +8,7 @@ import { clauseForgeConsensus } from "@/lib/sgtx/ai/orchestrator";
 // Two models draft the clause independently; longer/more detailed one is selected.
 export async function POST(req: NextRequest) {
   const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.ai.clause-forge-consensus", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const { article, ustn } = body;
   if (!article || !ustn) {
     return NextResponse.json({ error: "article + ustn required" }, { status: 400 });

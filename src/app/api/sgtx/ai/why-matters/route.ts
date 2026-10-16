@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { generateWhyItMatters } from "@/lib/sgtx/ai/orchestrator";
 
 // POST /api/sgtx/ai/why-matters  { label: string, context: string }

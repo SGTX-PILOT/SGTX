@@ -1,4 +1,5 @@
 // POST /api/sgtx/security/incident — Report a new maritime security incident
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   {
@@ -29,6 +30,7 @@ const VALID_SEVERITIES = new Set(["LOW", "MEDIUM", "HIGH", "CRITICAL"]);
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.security.incident", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const {
       incidentType,
       latitude,

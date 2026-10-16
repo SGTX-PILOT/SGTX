@@ -1,4 +1,5 @@
 // GET  /api/sgtx/worldwide-routes/cron — return the daily-sync status.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/worldwide-routes/cron — trigger an immediate sync.
 //
 // The scheduler itself is NOT auto-started on import; it is initialised by

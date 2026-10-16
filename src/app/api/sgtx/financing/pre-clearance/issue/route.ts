@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/financing/pre-clearance/issue
 // v17 §7 — CFR Phase A step 3: Financier issues a Conditional Financing
 // Reference (CFR) — a conditional, time-bounded (90-day) approval.

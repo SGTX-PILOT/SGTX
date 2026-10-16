@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/road/borders/{id}/release
 // Body: { releaseReference }
 // Records border release + updates the linked CustomsOperation row.
@@ -18,6 +19,7 @@ export async function POST(
       return NextResponse.json({ error: "border id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.road.borders.id.release", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.releaseReference) {
       return NextResponse.json(
         { error: "releaseReference required" },

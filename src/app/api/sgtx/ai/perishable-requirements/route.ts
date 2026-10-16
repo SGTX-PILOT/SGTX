@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { getPerishableRequirements, PERISHABLE_DB, getAllCategories, getAllCommodities, searchPerishableDB } from "@/lib/sgtx/ai/perishable-requirements";
 
 // POST /api/sgtx/ai/perishable-requirements — get temperature/humidity/air circulation for fruits & vegetables
@@ -6,6 +7,7 @@ import { getPerishableRequirements, PERISHABLE_DB, getAllCategories, getAllCommo
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.ai.perishable-requirements", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const commodity = (body?.commodity || "").toString().trim();
     const hsCode = body?.hs_code || body?.hsCode;
 

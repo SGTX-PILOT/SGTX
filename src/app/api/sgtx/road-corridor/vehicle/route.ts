@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/road-corridor/vehicle — list vehicles (filter by ownerGtid)
 // POST /api/sgtx/road-corridor/vehicle — register a vehicle
 //

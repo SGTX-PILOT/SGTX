@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §14.2 — Dynamic distressed cargo pricing (XGBoost simulated)
 //
 // POST /api/sgtx/distressed/dynamic-price
@@ -21,6 +22,7 @@ const VALID_DEMANDS: MarketDemand[] = ["LOW", "MEDIUM", "HIGH"];
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "distressed.dynamic-price", actorGtid: body.actorGtid || body.declaredByGtid || body.acceptedByGtid || body.assessedByGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const {
       original_value_usd,
       condition_score,

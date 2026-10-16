@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/roro/voyage      — list RoRo voyages (filter by ?status=, ?vesselImo=, ?originPort=)
 // POST /api/sgtx/roro/voyage      — create a new RoRoVoyage (Art 60)
 //
@@ -43,6 +44,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "roro.voyage", actorGtid: body.actorGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.vesselName) {
       return NextResponse.json(
         { error: "vesselName is required" },

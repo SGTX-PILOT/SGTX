@@ -1,4 +1,5 @@
 // GET  /api/sgtx/seller/contract-readiness?ustn=X — calculate Contract Readiness
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/seller/contract-readiness — calculate with explicit input
 import { NextRequest, NextResponse } from "next/server";
 import { calculateContractReadiness } from "@/lib/sgtx/seller/contract-readiness";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.seller.contract-readiness", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const result = calculateContractReadiness(body);
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {

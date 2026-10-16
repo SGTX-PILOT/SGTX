@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §7 Admin Gap Center — verify every non-connected catalog entry is correctly categorized.
 // POST /api/sgtx/readiness/gap-center
 //      → verifyAdminGapCenter() → returns GapCenterResult.

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §2 Multimodal Tests — run all 10 transport-mode combinations.
 // POST /api/sgtx/readiness/multimodal-tests
 //      → runMultimodalTests() → returns MultimodalTestResult[] (length 10).

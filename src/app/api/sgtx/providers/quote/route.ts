@@ -1,4 +1,5 @@
 // 9.6 — Send Quote (unified for all provider types)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { sendQuote } from "@/lib/sgtx/providers";
@@ -7,6 +8,7 @@ import { db } from "@/lib/db";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.providers.quote", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, tradeId, providerGtid, providerType, serviceType, feeUsd, currency, validityDays, notes, description, vessel, voyage, etd, eta, sampleInstructions, inspectionDate, inspectionLocation, shipQuoteRequestId, thcUsd, freeDays } = body;
     if (!providerGtid || !providerType || !serviceType || feeUsd === undefined) return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     const result = await sendQuote({ ustn, tradeId, providerGtid, providerType, serviceType, feeUsd: +feeUsd, currency, validityDays, notes, description, vessel, voyage, etd: etd ? new Date(etd) : undefined, eta: eta ? new Date(eta) : undefined, sampleInstructions, inspectionDate, inspectionLocation });

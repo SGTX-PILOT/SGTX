@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/roro/[id]/unit — list units in a RoRo shipment
 // POST /api/sgtx/roro/[id]/unit — add a RoRo unit (VIN-level) to a shipment
 //
@@ -58,6 +59,7 @@ export async function POST(
       return NextResponse.json({ error: "Missing shipment id" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "roro.id.unit", actorGtid: body.actorGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "Invalid body" }, { status: 400 });
     }

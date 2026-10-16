@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // ═══════════════════════════════════════════════════════════════════════════════
 // SGTX v17 §10.23-10.24 — Co-financing: borrower accepts multiple bids.
 // POST /api/sgtx/financing/co-financing/accept
@@ -28,6 +29,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.financing.co-financing.accept", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const financingRequestId = body?.financing_request_id || body?.financingRequestId;
     const acceptedBidIds: string[] = body?.accepted_bid_ids || body?.acceptedBidIds || [];
     const borrowerGtid =

@@ -1,4 +1,5 @@
 // POST /api/sgtx/seller/quote/submit — Submit seller quote to buyer
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.seller.quote.submit", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { tradeRequestId, sellerGtid, quoteData, quoteExpiry } = body;
 
     if (!tradeRequestId || !sellerGtid) {

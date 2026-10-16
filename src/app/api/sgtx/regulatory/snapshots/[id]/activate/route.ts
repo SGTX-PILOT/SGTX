@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §5 Snapshot Versions — POST activate version (mark ACTIVE + supersede previous)
 // POST /api/sgtx/regulatory/snapshots/[id]/activate
 import { NextResponse } from "next/server";

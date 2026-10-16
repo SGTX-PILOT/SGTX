@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §5 Snapshot Versions — POST archive version (status=ARCHIVED)
 // POST /api/sgtx/regulatory/snapshots/[id]/archive
 import { NextResponse } from "next/server";

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §5 Snapshot Versions — POST lock trade to version (writes [RSV-LOCK:RSV-…] marker)
 // POST /api/sgtx/regulatory/snapshots/lock-trade  body: { ustn, versionId }
 //
@@ -23,6 +24,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.regulatory.snapshots.lock-trade", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "invalid body" }, { status: 400 });
     }

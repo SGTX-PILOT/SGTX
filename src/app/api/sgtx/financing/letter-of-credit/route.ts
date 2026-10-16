@@ -1,4 +1,5 @@
 // SGTX Tier 2 — Letter of Credit CRUD (replaces Invoice-stub implementation).
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // POST /api/sgtx/financing/letter-of-credit
 //   Body: { ustn, tradeId?, lcNumber, lcType, issuanceDate, expiryDate,

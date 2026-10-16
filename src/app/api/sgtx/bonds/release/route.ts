@@ -1,4 +1,5 @@
 // POST /api/sgtx/bonds/release — Release a bond allocation
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Marks the BondAllocation as RELEASED and (if appropriate) transitions the
 // parent CustomsBond status back toward ACTIVE.

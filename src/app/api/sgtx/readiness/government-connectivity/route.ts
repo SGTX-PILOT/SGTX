@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §4 Government Connectivity — verify all active connectors (11 checks each).
 // POST /api/sgtx/readiness/government-connectivity
 //      → verifyGovernmentConnectivity() → returns GovConnectivityResult[].

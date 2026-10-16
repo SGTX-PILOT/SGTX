@@ -1,4 +1,5 @@
 // 3B.8.10 — Microcontract: accept offer + create + lock
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { acceptOfferAndCreateMicrocontract, lockMicrocontract } from "@/lib/sgtx/distressed";
@@ -6,6 +7,7 @@ import { acceptOfferAndCreateMicrocontract, lockMicrocontract } from "@/lib/sgtx
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "distressed.microcontract", actorGtid: body.actorGtid || body.declaredByGtid || body.acceptedByGtid || body.assessedByGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const { action, listingId, offerId, sellerGtid, microContractId } = body;
     if (action === "accept") {
       if (!listingId || !offerId || !sellerGtid) return NextResponse.json({ error: "Missing required fields" }, { status: 400 });

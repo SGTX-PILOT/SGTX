@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { HS_CODE_DATABASE, getAllChapters, getAllCategories } from "@/lib/sgtx/ai/hs-code-database";
 
 // POST /api/sgtx/ai/hs-code/search — search the comprehensive HS code database (1900+ codes)
@@ -6,6 +7,7 @@ import { HS_CODE_DATABASE, getAllChapters, getAllCategories } from "@/lib/sgtx/a
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.ai.hs-code.search", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const query = (body?.query || "").toString().toLowerCase().trim();
     const limit = Math.min(Math.max(parseInt(body?.limit) || 20, 1), 200);
     const chapter = body?.chapter ? parseInt(body.chapter) : undefined;

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/road-corridor/shipment/[id]/border-crossing — record a border crossing event
 //
 // Blueprint v13.1 FINAL — Articles 43 + 44. A border crossing represents the

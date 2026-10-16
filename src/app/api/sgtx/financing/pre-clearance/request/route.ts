@@ -1,4 +1,5 @@
 // POST /api/sgtx/financing/pre-clearance/request
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // v16.1 Patch 2 (M5): Two-Phase Financing Pre-Clearance (CFR)
 // Borrower requests a Conditional Financing Reference from a financier.
 // The system compiles a privacy-preserving Trade Digest and sends it to
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.financing.pre-clearance.request", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { tradeRequestId, borrowerGtid, financierGtid, financierType } = body;
 
     if (!borrowerGtid || !financierGtid) {

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §13 Final USTN Closure Test — the closure gate (Phase 7 + Phase 10 e2e).
 // POST /api/sgtx/readiness/ustn-closure-test   body: { ustn }
 //      → runFinalUstnClosureTest(ustn) → returns UstnClosureTestResult
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.readiness.ustn-closure-test", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "invalid body" }, { status: 400 });
     }

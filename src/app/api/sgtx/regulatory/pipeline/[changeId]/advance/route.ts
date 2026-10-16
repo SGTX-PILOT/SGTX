@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §4 Change Approval Pipeline — POST advance pipeline (one step forward)
 // POST /api/sgtx/regulatory/pipeline/[changeId]/advance  body: { actor, notes? }
 import { NextResponse } from "next/server";

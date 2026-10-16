@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { resolveDocumentsByPortPair } from "@/lib/sgtx/trade-request/doc-rules-v2";
 
 // POST /api/sgtx/ai/document-requirements — AI document requirement resolver by commodity + ports
@@ -6,6 +7,7 @@ import { resolveDocumentsByPortPair } from "@/lib/sgtx/trade-request/doc-rules-v
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.ai.document-requirements", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const commodity = (body?.commodity || "").toString().trim();
     const hsCode = body?.hs_code || body?.hsCode;
     const originPort = (body?.origin_port || body?.originPort || "").toString().toUpperCase();

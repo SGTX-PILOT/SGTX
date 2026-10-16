@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { estimateFreightPricing, CONTAINER_TYPES, searchFreightDB } from "@/lib/sgtx/ai/freight-pricing";
 
 // POST /api/sgtx/ai/freight-pricing — AI-powered freight pricing (sea freight, THC, daily reefer power)
@@ -6,6 +7,7 @@ import { estimateFreightPricing, CONTAINER_TYPES, searchFreightDB } from "@/lib/
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.ai.freight-pricing", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const originPort = (body?.origin_port || body?.originPort || "").toString().toUpperCase();
     const destinationPort = (body?.destination_port || body?.destinationPort || "").toString().toUpperCase();
     const shippingLine = body?.shipping_line || body?.shippingLine;

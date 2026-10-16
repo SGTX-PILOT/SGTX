@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // ═══════════════════════════════════════════════════════════════════════════════
 // SGTX v17 §24 Phase 4 — Deploy a new sovereign node (simulated)
 // ═══════════════════════════════════════════════════════════════════════════════

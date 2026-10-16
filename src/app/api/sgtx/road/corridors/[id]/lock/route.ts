@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/road/corridors/{id}/lock — lock corridor (immutable after lock)
 import { NextRequest, NextResponse } from "next/server";
 import { lockCorridor } from "@/lib/sgtx/road-corridor";

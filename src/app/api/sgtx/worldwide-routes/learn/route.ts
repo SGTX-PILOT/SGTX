@@ -1,4 +1,5 @@
 // POST /api/sgtx/worldwide-routes/learn — feed an actual outcome back to
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // the worldwide-routes learner.
 //
 // Body: { routeId: string, actualPriceUsd: number, actualTransitDays: number }

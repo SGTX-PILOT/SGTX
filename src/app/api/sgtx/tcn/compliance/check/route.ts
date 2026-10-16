@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { runAllGates } from "@/lib/sgtx/tcn/compliance-gates";
 import { featureGateResponse } from "@/lib/sgtx/platform/feature-check";
 

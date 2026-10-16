@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/road/borders/{id}/gate-out
 // Body: {} (borderId in URL)
 // Records border gate-out. Auto-selects next state (TRANSIT_ACTIVE or DESTINATION_CUSTOMS).

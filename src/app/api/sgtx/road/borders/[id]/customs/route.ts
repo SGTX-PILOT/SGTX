@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/road/borders/{id}/customs
 // Body: { declarationNumber }
 // Records customs presentation at the border.
@@ -18,6 +19,7 @@ export async function POST(
       return NextResponse.json({ error: "border id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.road.borders.id.customs", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.declarationNumber) {
       return NextResponse.json(
         { error: "declarationNumber required" },

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 2 §4 — Origin Engine determine API
 //   POST /api/sgtx/regulatory/origin/determine
 //   Body: { hs6, originCountry, jurisdictionCode, agreementId?,
@@ -20,6 +21,7 @@ function toNum(v: any): number | undefined {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.regulatory.origin.determine", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json(
         { error: "request body required" },

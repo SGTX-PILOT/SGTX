@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/road-corridor/shipment/[id]/gps — list GPS pings for a shipment
 // POST /api/sgtx/road-corridor/shipment/[id]/gps — record a GPS ping (lat/lon/speed/heading)
 //

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { generateLoadingGuide } from "@/lib/sgtx/ai/orchestrator";
 
 // POST /api/sgtx/ai/loading-guide  { commodity, containerCount, coldChain }

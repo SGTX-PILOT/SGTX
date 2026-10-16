@@ -1,4 +1,5 @@
 // POST /api/sgtx/bonds/sufficiency-check — check bond sufficiency for a given duty amount
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   {
@@ -30,6 +31,7 @@ import { logger } from "@/lib/sgtx/logger";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.bonds.sufficiency-check", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { bondId, ustn, dutyAmount, coveragePercentage } = body || {};
 
     const missing: string[] = [];

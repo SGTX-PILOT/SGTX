@@ -1,4 +1,5 @@
 // SGTX Readiness Cron — AI-weighted scoring via Brain's calculateTradeReadinessScore
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // ============================================================================
 // Replaces the previous inline rule-based scoring (kybTier≥2 + sanctionsCleared
 // + bankSwift + tradeCount) with a Brain-driven 6-component weighted score.

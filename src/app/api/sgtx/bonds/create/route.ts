@@ -1,4 +1,5 @@
 // POST /api/sgtx/bonds/create — Create a new customs bond
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/bonds/create — route info
 //
 // Body:

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * SGTX v18 §9.27 — Dynamic Fee Engine — VALIDATE route (Fee Sanity Gate)
  * ============================================================================

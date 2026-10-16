@@ -1,4 +1,5 @@
 // POST /api/sgtx/bonds/renew — Renew a bond (extends validity)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   bondId           (required)

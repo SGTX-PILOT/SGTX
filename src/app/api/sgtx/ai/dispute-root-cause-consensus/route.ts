@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { disputeRootCauseConsensus } from "@/lib/sgtx/ai/orchestrator";
@@ -8,6 +9,7 @@ import { disputeRootCauseConsensus } from "@/lib/sgtx/ai/orchestrator";
 // Three models analyze independently; root causes merged; agreement score computed.
 export async function POST(req: NextRequest) {
   const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.ai.dispute-root-cause-consensus", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const { disputeId, ustn, disputeType, summary, evidence } = body;
   if (!disputeId || !disputeType) {
     return NextResponse.json({ error: "disputeId + disputeType required" }, { status: 400 });

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §10 Loom Traceability — verify the 9-step traceability chain (Trade → USTN_CLOSED).
 // POST /api/sgtx/readiness/loom-traceability   body: { ustn? }
 //      → verifyLoomTraceability(ustn) → returns LoomVerificationResult.
@@ -13,6 +14,7 @@ export async function POST(req: Request) {
     let ustn: string | undefined;
     try {
       const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.readiness.loom-traceability", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
       if (body && typeof body === "object" && typeof body.ustn === "string") {
         ustn = body.ustn;
       }

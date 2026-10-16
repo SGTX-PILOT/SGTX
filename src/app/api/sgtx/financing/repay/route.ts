@@ -1,4 +1,5 @@
 // 3B.5.11 — Repayment Monitoring (zero clicks — automated)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
@@ -6,6 +7,7 @@ import { db } from "@/lib/db";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "financing.repay", actorGtid: body.actorGtid || body.payerGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const { requestId, annexId, financierGtid, amountUsd, method, txReference, detectedVia } = body;
     if (!requestId || !financierGtid || !amountUsd) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });

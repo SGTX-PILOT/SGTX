@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
 // POST /api/sgtx/trust-passport/revoke  (Part 2.10.4 — Step 4: Revoke Access)
@@ -12,6 +13,7 @@ import { db } from "@/lib/db";
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.trust-passport.revoke", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const { token, reason, revokedBy } = body;
   if (!token) return NextResponse.json({ error: "token required" }, { status: 400 });
 

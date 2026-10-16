@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §1 Country Activation — POST cancel workflow (terminal CANCELLED)
 // POST /api/sgtx/regulatory/activation/[id]/cancel  body: { reason }
 import { NextResponse } from "next/server";

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { estimateTransitTime, TRANSIT_TIME_DB, getAllShippingLines, getAllPorts, searchTransitDB } from "@/lib/sgtx/ai/transit-time";
 
 // POST /api/sgtx/ai/transit-time — estimate transit time between ports for a shipping line
@@ -6,6 +7,7 @@ import { estimateTransitTime, TRANSIT_TIME_DB, getAllShippingLines, getAllPorts,
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.ai.transit-time", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const originPort = (body?.origin_port || body?.originPort || "").toString().toUpperCase();
     const destinationPort = (body?.destination_port || body?.destinationPort || "").toString().toUpperCase();
     const shippingLine = body?.shipping_line || body?.shippingLine;

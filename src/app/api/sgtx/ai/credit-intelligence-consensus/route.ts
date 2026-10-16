@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { creditIntelligenceRiskSummary } from "@/lib/sgtx/ai/orchestrator";
 
@@ -7,6 +8,7 @@ import { creditIntelligenceRiskSummary } from "@/lib/sgtx/ai/orchestrator";
 // Two models generate independent risk summaries; more conservative one selected.
 export async function POST(req: NextRequest) {
   const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.ai.credit-intelligence-consensus", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const { borrowerName, creditScore, defaultProbability, recommendedLtv, signals } = body;
   if (!borrowerName || creditScore === undefined) {
     return NextResponse.json({ error: "borrowerName + creditScore required" }, { status: 400 });

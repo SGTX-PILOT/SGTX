@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/air-cargo/airport — list airports
 // POST /api/sgtx/air-cargo/airport — register / update an airport
 //

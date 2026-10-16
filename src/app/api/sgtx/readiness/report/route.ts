@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §11-§12 Production Readiness Report — list (GET) + generate (POST).
 //
 // GET  /api/sgtx/readiness/report?limit=N  → listReadinessReports(limit)
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
     let generatedBy: string | undefined;
     try {
       const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.readiness.report", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
       if (body && typeof body === "object" && typeof body.generatedBy === "string") {
         generatedBy = body.generatedBy;
       }

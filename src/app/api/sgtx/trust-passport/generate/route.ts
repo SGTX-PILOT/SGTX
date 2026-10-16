@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { generateTrustPassport } from "@/lib/sgtx/identity";
 
 // POST /api/sgtx/trust-passport/generate  { tenantGtid }

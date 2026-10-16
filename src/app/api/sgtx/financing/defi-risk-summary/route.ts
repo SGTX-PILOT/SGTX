@@ -1,4 +1,5 @@
 // 3B.5.7 — DeFi Plain-Language Risk Summary (5 bullets, AI)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { defiRiskSummary } from "@/lib/sgtx/ai/orchestrator";
 
@@ -34,6 +35,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.financing.defi-risk-summary", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { bidId, financierGtid, language, protocol, stablecoin } = body;
     // In production this would persist `defi_risk_acknowledged_at` on the Employee record.
     // For demo: we just return the acknowledgment timestamp; the bid-submission endpoint

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET /api/sgtx/roro/unit/[id] — fetch a RoRo unit with yard, inspections, gate events.
 //
 // Returns:

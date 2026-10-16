@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { trackVessel, getAllVessels, searchVessel } from "@/lib/sgtx/ai/vessel-tracking";
 
 // POST /api/sgtx/ai/vessel-tracking — AI vessel tracking with ETA prediction + late/early notifications
@@ -6,6 +7,7 @@ import { trackVessel, getAllVessels, searchVessel } from "@/lib/sgtx/ai/vessel-t
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.ai.vessel-tracking", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const vesselName = (body?.vessel_name || body?.vesselName || "").toString().trim();
     const originPort = body?.origin_port || body?.originPort;
     const destinationPort = body?.destination_port || body?.destinationPort;

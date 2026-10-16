@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { ecologicalPackagingAdvisor } from "@/lib/sgtx/ai/orchestrator";
 export async function POST(req: NextRequest) {
   const { commodity, currentPackaging, containerCount } = await req.json();

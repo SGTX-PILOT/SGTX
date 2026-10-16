@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/road/seals/{id}/broken
 // Body: { reason }
 // Reports a broken seal — triggers a SealTampering RoadIncident (§18).
@@ -18,6 +19,7 @@ export async function POST(
       return NextResponse.json({ error: "seal id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.road.seals.id.broken", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.reason) {
       return NextResponse.json({ error: "reason required" }, { status: 400 });
     }

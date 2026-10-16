@@ -1,4 +1,5 @@
 // POST /api/sgtx/bonds/verify — Verify a bond with its issuer
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Marks the bond as verified and transitions it to ACTIVE (or stays in
 // PARTIALLY_UTILISED / FULLY_UTILISED if those are already set due to live

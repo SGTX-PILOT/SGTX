@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/road/tir/{id}/discharge
 // Body: { dischargeOffice?, dischargeNotes? }
 // Discharges a TIR carnet — sets dischargeStatus = DISCHARGED on the

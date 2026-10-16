@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air-cargo/[id]/waybill — create a MAWB / HAWB for a booking
 //
 // Body:
@@ -29,6 +30,7 @@ export async function POST(
       );
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "aircargo.id.waybill", actorGtid: body.actorGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const waybillType = body?.waybillType;
     if (!waybillType) {
       return NextResponse.json(

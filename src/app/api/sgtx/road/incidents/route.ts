@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/road/incidents
 // Body: { ustn, corridorId?, incidentType, description?, lat?, lng?, vehicleId?,
 //         driverId?, severity?, photoHashes?, iotData?, governmentReferences?,
@@ -28,6 +29,7 @@ const VALID_TYPES = new Set([
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.road.incidents", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.ustn || !body?.incidentType) {
       return NextResponse.json(
         { error: "ustn and incidentType required" },

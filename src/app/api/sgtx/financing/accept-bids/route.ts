@@ -1,4 +1,5 @@
 // 3B.5.8 — Borrower Accepts Bids (Co-Financing) + 3B.5.9 Agreement Assembly
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
@@ -13,6 +14,7 @@ import {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.financing.accept-bids", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { requestId, borrowerGtid, selectedBidIds } = body;
     if (!requestId || !borrowerGtid || !Array.isArray(selectedBidIds) || selectedBidIds.length === 0) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });

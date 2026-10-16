@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { calculateCustomsPricing, VAT_RATES, COUNTRY_FEES } from "@/lib/sgtx/ai/customs-pricing";
 
 // POST /api/sgtx/ai/customs-pricing — AI customs pricing for port of discharge (buyer reference)
@@ -6,6 +7,7 @@ import { calculateCustomsPricing, VAT_RATES, COUNTRY_FEES } from "@/lib/sgtx/ai/
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.ai.customs-pricing", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const destinationPort = (body?.destination_port || body?.destinationPort || "").toString().toUpperCase();
     const commodity = (body?.commodity || "").toString().trim();
     const hsCode = (body?.hs_code || body?.hsCode || "").toString().trim();

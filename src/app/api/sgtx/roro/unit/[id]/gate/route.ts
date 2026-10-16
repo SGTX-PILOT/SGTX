@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/roro/unit/[id]/gate — record a gate-in / gate-out event (Art 65).
 //
 // Body:
@@ -28,6 +29,7 @@ export async function POST(
       return NextResponse.json({ error: "Missing unit id" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "roro.unit.id.gate", actorGtid: body.actorGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "Invalid body" }, { status: 400 });
     }

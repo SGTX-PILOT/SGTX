@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §6 Data Reconciliation — verify the 9 link-integrity checks (+ orphan check).
 // POST /api/sgtx/readiness/data-reconciliation   body: { ustn? }
 //      → verifyDataReconciliation(ustn) → returns DataReconResult.
@@ -13,6 +14,7 @@ export async function POST(req: Request) {
     let ustn: string | undefined;
     try {
       const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.readiness.data-reconciliation", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
       if (body && typeof body === "object" && typeof body.ustn === "string") {
         ustn = body.ustn;
       }

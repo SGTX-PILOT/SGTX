@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/rail/train — list train services (filter: ?operatorGtid= | ?status= | ?originTerminal= | ?destinationTerminal= | ?limit=)
 // POST /api/sgtx/rail/train — register a new train service
 

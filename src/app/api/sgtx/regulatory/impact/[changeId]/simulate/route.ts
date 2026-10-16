@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §3 Impact Engine — POST simulate change (IMPACTED → SIMULATED)
 // POST /api/sgtx/regulatory/impact/[changeId]/simulate  → simulateChange
 import { NextResponse } from "next/server";

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // ═══════════════════════════════════════════════════════════════════════════════
 // SGTX v17 §10.23-10.24 — Co-financing: assemble master + annexes agreement.
 // POST /api/sgtx/financing/co-financing/agreement
@@ -35,6 +36,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.financing.co-financing.agreement", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const coFinancingId = body?.co_financing_id || body?.coFinancingId;
     if (!coFinancingId) {
       return NextResponse.json(

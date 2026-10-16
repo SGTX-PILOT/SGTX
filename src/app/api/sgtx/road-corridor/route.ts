@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/road-corridor        — list road corridors (filter by status/origin/dest)
 // POST /api/sgtx/road-corridor        — create a new road corridor with optional legs
 //

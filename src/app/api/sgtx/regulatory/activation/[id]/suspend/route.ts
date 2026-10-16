@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §1 Country Activation — POST suspend workflow (IN_PROGRESS → SUSPENDED)
 // POST /api/sgtx/regulatory/activation/[id]/suspend  body: { reason }
 import { NextResponse } from "next/server";

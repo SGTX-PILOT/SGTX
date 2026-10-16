@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { seedTCN } from "@/lib/sgtx/tcn/seed";
 import { featureGateResponse } from "@/lib/sgtx/platform/feature-check";
 

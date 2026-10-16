@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { generateTenantMessage } from "@/lib/sgtx/ai/orchestrator";
 
 // POST /api/sgtx/ai/tenant-message  { action, verdict, conditions: string[] }

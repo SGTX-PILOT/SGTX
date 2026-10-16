@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §14.2 — AI condition assessment (HF ViT simulated)
 //
 // POST /api/sgtx/distressed/assess-condition
@@ -20,6 +21,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "distressed.assess-condition", actorGtid: body.actorGtid || body.declaredByGtid || body.acceptedByGtid || body.assessedByGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, photos, sensor_data } = body ?? {};
 
     if (!ustn) {

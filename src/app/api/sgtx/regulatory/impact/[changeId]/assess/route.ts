@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §3 Impact Engine — POST assess impact (VERIFIED → IMPACTED)
 // POST /api/sgtx/regulatory/impact/[changeId]/assess  → assessImpact
 import { NextResponse } from "next/server";

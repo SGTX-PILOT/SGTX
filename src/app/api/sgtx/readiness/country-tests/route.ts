@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §3 Country Readiness Tests — per-jurisdiction readiness + activation flag.
 // POST /api/sgtx/readiness/country-tests
 //      → runCountryReadinessTests() → returns CountryReadinessTest[] (Egypt-first if activated).
