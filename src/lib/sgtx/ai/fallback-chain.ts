@@ -62,7 +62,7 @@ const STATIC_TEMPLATES: Record<string, string> = {
 
 // ── z-ai provider (primary) ───────────────────────────────────────────────
 async function callZAi(prompt: string, authorityLevel: AiAuthorityLevel, timeoutMs: number): Promise<string> {
-  const ZAI = (await import("z-ai-web-dev-sdk")).default;
+  const ZAI = (await import("@/lib/sgtx/ai/zai-compat")).default;
   const zai = await ZAI.create();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

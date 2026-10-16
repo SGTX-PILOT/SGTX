@@ -111,7 +111,7 @@ async function getZaiClient(): Promise<ZaiClient> {
   if (zaiClientPromise) return zaiClientPromise;
   zaiClientPromise = (async () => {
     try {
-      const mod = (await import("z-ai-web-dev-sdk")) as unknown as {
+      const mod = (await import("@/lib/sgtx/ai/zai-compat")) as unknown as {
         default?: { create: () => Promise<ZaiClient> };
         create?: () => Promise<ZaiClient>;
       };
