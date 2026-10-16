@@ -101,7 +101,7 @@ Task: Gap analysis + AI implementation across all portals (Groq key invalid → 
 
 Work Log:
 - GAP ANALYSIS: Audited all portals vs blueprint. Found 0 real AI calls (all "🧠 A1" labels were cosmetic). Missing: Smart Inbox AI Summary, TCC why-matters, Health Score AI narrative, Trade Room assistant, Quote Builder price band, Governor pre-screen, Clause Forge, Dispute root-cause, Customer Care chatbot, ai_inference_records logging.
-- AI KEYS: Tested Groq key gsk_74KJMWq... → HTTP 403 Forbidden on all endpoints (models list + chat with llama-3.3-70b + llama-3.1-8b-instant). Key is definitively invalid/revoked. HF token hf_uYklbQeg... is valid (user: mohamed eltonsy). z-ai-web-dev-sdk (glm-4-plus) works perfectly.
+- AI KEYS: Tested Groq key gsk_<REDACTED>... → HTTP 403 Forbidden on all endpoints (models list + chat with llama-3.3-70b + llama-3.1-8b-instant). Key is definitively invalid/revoked. HF token hf_<REDACTED>... is valid (user: mohamed eltonsy). z-ai-web-dev-sdk (glm-4-plus) works perfectly.
 - DECISION: Per blueprint "Zero-Cost, open-source" principle, used z-ai-web-dev-sdk as primary A1/A2/A3 provider, HF Mixtral as A2/A3 secondary, static templates as final fallback. All 9 agents route through a unified AI Orchestrator with authority-ladder routing + inference logging.
 - BUILT AI ORCHESTRATOR (src/lib/sgtx/ai/orchestrator.ts): runAI() routes by authority (A1→zai, A2/A3→zai→HF→static), logs every inference to in-memory ai_inference_records (agent_name, authority_level, provider, model, latency_ms, fallback_used, input_context, success/error). 9 convenience agents: generateInboxSummary, generateHealthSummary, generateWhyItMatters, chatWithAssistant, tradeRoomAssistant, generatePriceBand, governorPrescreen (returns verdict+conditions JSON), disputeRootCause, generateTenantMessage, clauseForge, generateLoadingGuide.
 - BUILT 12 AI API ROUTES: /api/sgtx/ai/{inbox-summary,chat,health-summary,why-matters,trade-room,price-band,governor-prescreen,dispute-root-cause,clause-forge,loading-guide,tenant-message,inference-log}.
@@ -9047,8 +9047,8 @@ The SGTX Brain AI is now the single top-layer orchestrator for ALL AI operations
 ## API Keys Configured (.env)
 - **GEMINI_API_KEY**: `[REDACTED]` (Google AI Studio — gemini-2.0-flash model)
 - **OPENROUTER_API_KEY**: `or_pat_qYwX5ftn...` (OpenRouter — routes to 100+ models: GPT-4o, Claude 3.5, Gemini Flash, Mistral Large)
-- **HUGGINGFACE_API_KEY**: `hf_ajDapyzID...` (HuggingFace Inference API — Llama 3.1 70B, Qwen 2.5 72B)
-- **GROQ_API_KEY**: `gsk_cjCnL1z1...` (Groq — Llama 3.3 70B, Llama 3.1 8B instant)
+- **HUGGINGFACE_API_KEY**: `hf_<REDACTED>...` (HuggingFace Inference API — Llama 3.1 70B, Qwen 2.5 72B)
+- **GROQ_API_KEY**: `gsk_<REDACTED>...` (Groq — Llama 3.3 70B, Llama 3.1 8B instant)
 
 ## Architecture: Brain AI as Top-Layer Orchestrator
 
@@ -10974,7 +10974,7 @@ Work Log:
 - Updated .env (gitignored) with all new keys: DATABASE_URL→Turso libsql, TURSO_AUTH_TOKEN, AIS_STREAM_API_KEY, HUGGINGFACE_API_KEY, GEMINI_API_KEY, GROQ_API_KEY, + 4 auth secrets (SGTX_SESSION_SECRET, SGTX_REFRESH_SECRET, CRON_SECRET, SGTX_PLATFORM_KEY).
 - Discovered Turso remote DB had all 222 tables but was EMPTY. Delegated data migration to subagent (TURSO-DATA-MIGRATION): 13,468 rows migrated from local SQLite to Turso (WorldwidePortRoute 13,448 + ShippingSchedule 16 + WorldwideRoutesSyncLog 4), 0 errors.
 - Restarted dev server to read from Turso — verified 13,448 routes + 32,676 schedules served from Turso via /api/sgtx/worldwide-routes/stats.
-- GitHub push: added remote origin (SGTX-PILOT/SGTX), fetched, merged unrelated histories (brought in README.md + LICENSE). GitHub push protection blocked on old rotated API keys in worklog history. Installed git-filter-repo, scrubbed 2 old tokens (hf_uYklbQeg...→[REDACTED-ROTATED-HF-TOKEN], gsk_74KJMWq...→[REDACTED-ROTATED-GROQ-TOKEN]) across all 139 commits in 3 seconds. Force-pushed rewritten history. Re-enabled push protection.
+- GitHub push: added remote origin (SGTX-PILOT/SGTX), fetched, merged unrelated histories (brought in README.md + LICENSE). GitHub push protection blocked on old rotated API keys in worklog history. Installed git-filter-repo, scrubbed 2 old tokens (hf_<REDACTED>...→[REDACTED-ROTATED-HF-TOKEN], gsk_<REDACTED>...→[REDACTED-ROTATED-GROQ-TOKEN]) across all 139 commits in 3 seconds. Force-pushed rewritten history. Re-enabled push protection.
 - Vercel deploy: token is team-scoped (team_bVAdJfvsNGW6Os3KxkhvHoq8), project "sgtx" (prj_baEkTUszg2IijJzO5bEWsHFFmTgF) already exists and is git-linked to SGTX-PILOT/SGTX main branch. Set 10 env vars via Vercel API (6 app keys + 4 auth secrets, all encrypted, all 3 targets: production/preview/development).
 - Build failures diagnosed and fixed:
   (1) vercel.json had 21 cron jobs (Hobby plan limit: 2, each ≤1/day) → reduced to 2 daily crons (governor/audit-cron + logistics/quote/expire). Also removed invalid _cron_note field (schema validation).
@@ -18125,7 +18125,7 @@ Work Log:
   - Turso token + DATABASE_URL (libsql://sgtx-fortleem.aws-us-east-1.turso.io)
   - Vercel token: [REDACTED:vercel_token]
   - AIS Stream API key: [REDACTED:ais_key]
-  - HuggingFace API key: [REDACTED:hf_key]
+  - HuggingFace API key: [REDACTED:hf_<REDACTED>]
   - Gemini API key: [REDACTED:gemini_key]
   - Groq API key: [REDACTED:groq_key]
 
@@ -34202,12 +34202,12 @@ Task: User asked to implement a multi-AI consensus using Groq + OpenRouter + NVI
 
 Work Log:
 - Updated .env with all 6 API keys:
-  * GROQ_API_KEY (gsk_...)
-  * OPENROUTER_API_KEY (sk-or-v1-...)
+  * GROQ_API_KEY (gsk_<REDACTED>...)
+  * OPENROUTER_API_KEY (sk-or-v1-<REDACTED>...)
   * NVIDIA_API_KEY (nvapi-...)
-  * GEMINI_API_KEY (AQ.Ab8...)
-  * HUGGINGFACE_API_KEY (hf_ajD...)
-  * HUGGINGFACE_JUSTICEOS_API_KEY (hf_qKz...)
+  * GEMINI_API_KEY (AQ.<REDACTED>...)
+  * HUGGINGFACE_API_KEY (hf_<REDACTED>...)
+  * HUGGINGFACE_JUSTICEOS_API_KEY (hf_<REDACTED>...)
 - REWROTE src/lib/sgtx/ai/multi-provider.ts (the core AI consensus engine):
   * REMOVED all z-ai-web-dev-sdk imports + getZaiClient + callZAI functions
   * ADDED callNVIDIA function — NVIDIA NIM API (nvidia/llama-3.1-nemotron-70b-instruct) via OpenAI-compatible endpoint at integrate.api.nvidia.com
@@ -34253,3 +34253,34 @@ Stage Summary:
 - TRUE CONSENSUS (not just fallback): A1=single, A2=2-model parallel race, A3=5-model parallel longest-wins
 - API keys configured in .env for all 5 providers + 2 HuggingFace keys (primary + JusticeOS)
 - LINT CLEAN, PRISMA PRESERVED, 0 DELETIONS.
+
+---
+Task ID: VERCEL-ENV-VARS-SET-AUTOMATICALLY
+Agent: Z.ai Code (parent — set all AI env vars on Vercel using token)
+Task: User provided Vercel domain (sgtx.vercel.app) + Vercel token. Set all 6 AI API keys + model names as Vercel env vars.
+
+Work Log:
+- Used Vercel REST API (https://api.vercel.com/v9/projects/sgtx/env) with the provided token to set all env vars automatically.
+- UPDATED 3 existing env vars (deleted old value + recreated with new value + added preview target):
+  * GROQ_API_KEY → gsk_<REDACTED> (production + preview)
+  * GEMINI_API_KEY → AQ.<REDACTED> (production + preview)
+  * HUGGINGFACE_API_KEY → hf_<REDACTED> (production + preview)
+- SET 8 new env vars:
+  * OPENROUTER_API_KEY → sk-or-v1-<REDACTED> (production + preview)
+  * NVIDIA_API_KEY → nvapi-<REDACTED> (production + preview)
+  * HUGGINGFACE_JUSTICEOS_API_KEY → hf_<REDACTED> (production + preview)
+  * GROQ_MODEL → llama-3.3-70b-versatile (production + preview)
+  * OPENROUTER_MODEL → anthropic/claude-3.5-sonnet (production + preview)
+  * NVIDIA_MODEL → nvidia/llama-3.1-nemotron-70b-instruct (production + preview)
+  * GEMINI_MODEL → gemini-1.5-pro (production + preview)
+  * HUGGINGFACE_MODEL → meta-llama/Llama-3.1-70B-Instruct (production + preview)
+- All 11 AI env vars now configured on Vercel (production + preview targets).
+- Triggering Vercel redeploy via git push to main (auto-deploys + picks up new env vars).
+
+Stage Summary:
+- 11 AI ENV VARS SET ON VERCEL automatically via REST API:
+  * 3 UPDATED (GROQ_API_KEY, GEMINI_API_KEY, HUGGINGFACE_API_KEY — old values replaced with new keys from user)
+  * 8 NEW (OPENROUTER_API_KEY, NVIDIA_API_KEY, HUGGINGFACE_JUSTICEOS_API_KEY, GROQ_MODEL, OPENROUTER_MODEL, NVIDIA_MODEL, GEMINI_MODEL, HUGGINGFACE_MODEL)
+- All env vars target both production + preview environments
+- The 5-provider AI consensus system (Groq + NVIDIA + Gemini + OpenRouter + HuggingFace) is now fully configured on Vercel production
+- Redeploy triggered to pick up the new env vars
