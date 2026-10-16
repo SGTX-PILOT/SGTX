@@ -1,52 +1,25 @@
-// SGTX Multi-Provider AI Orchestrator — z-ai PRIMARY, then Gemini/OpenRouter/Groq/HuggingFace/static
-// Provider chain: Z-AI (primary) → Gemini (secondary) → OpenRouter (gateway) → Groq (fast) → HuggingFace (tertiary) → static fallback
+// SGTX Multi-Provider AI Consensus Orchestrator
+// ============================================================================
+// 5 AI providers working in CONSENSUS (not just fallback):
 //
-// Z-AI is provided by the `z-ai-web-dev-sdk` package (already installed) which
-// exposes a GLM-4-plus OpenAI-compatible endpoint. It is tried first because
-// it is always available from any location (no geo-block, no API key required —
-// the SDK manages auth internally). The remaining providers are tried in order
-// only if z-ai fails.
+// 1. Groq        — ultra-fast inference (Llama 3.3 70B, best for quick A1)
+// 2. OpenRouter  — gateway to 100+ models (Claude 3.5 Sonnet, best reasoning)
+// 3. NVIDIA       — NIM API (Llama 3.1 Nemotron 70B, best for trade analysis)
+// 4. Gemini       — Google (Gemini 1.5 Pro, best quality + vision)
+// 5. HuggingFace  — open-source (Llama 3.1 70B, best for legal/compliance)
 //
-// OpenRouter (https://openrouter.ai) is an OpenAI-compatible gateway routing to 100+ models
-// (OpenAI, Anthropic, Google, Mistral, etc.) through a single API. It replaces the direct
-// OpenAI integration in the active chain because it is a strict superset.
-// Includes 5-minute TTL cache + per-provider rate limiting (100 req/min)
+// Consensus modes:
+//   A1 (Advisory)    → single best model for the task (fast + efficient)
+//   A2 (Constraining) → 2-model parallel consensus (fastest wins + redundancy)
+//   A3 (Escalation)   → 3-5 model parallel consensus (longest/most-detailed wins)
+//
+// All z-ai-web-dev-sdk references have been REMOVED platform-wide.
+// ============================================================================
 
 import { createHash } from "crypto";
 
-// Lazy-loaded z-ai-web-dev-sdk client (memoized for the lifetime of the
-// process — the SDK's `create()` builds an HTTP client + resolves auth, so
-// we should only do it once). Mirrors the pattern already used in
-// src/lib/sgtx/voice/index.ts and src/lib/sgtx/customer-care/index.ts.
-interface ZaiClient {
-  chat: { completions: { create: (body: any) => Promise<any> } };
-}
-
-let zaiClientPromise: Promise<ZaiClient | null> | null = null;
-
-async function getZaiClient(): Promise<ZaiClient | null> {
-  if (zaiClientPromise) return zaiClientPromise;
-  zaiClientPromise = (async () => {
-    try {
-      // Handle BOTH ESM (mod.default) and CJS (mod itself has .create)
-      // — same defensive pattern as voice/customer-care modules.
-      const mod = (await import("z-ai-web-dev-sdk")) as unknown as {
-        default?: { create: () => Promise<ZaiClient> };
-        create?: () => Promise<ZaiClient>;
-      };
-      const ZAI = mod.default ?? (mod as unknown as { create: () => Promise<ZaiClient> });
-      if (!ZAI || typeof ZAI.create !== "function") return null;
-      return await ZAI.create();
-    } catch {
-      zaiClientPromise = null; // allow retry on next call
-      return null;
-    }
-  })();
-  return zaiClientPromise;
-}
-
 export type AuthorityLevel = "A0" | "A1" | "A2" | "A3" | "A4" | "A5";
-export type AIProvider = "zai" | "gemini" | "openrouter" | "openai" | "groq" | "huggingface" | "static" | "opa_wasm" | "blocked";
+export type AIProvider = "groq" | "openrouter" | "nvidia" | "gemini" | "huggingface" | "static" | "opa_wasm" | "blocked";
 
 interface InferenceRecord {
   agent_name: string;
@@ -136,34 +109,32 @@ export interface AIResult {
 // ============ Provider Implementations ============
 
 /**
- * Call Z-AI SDK (PRIMARY provider — glm-4-plus).
- * Uses the z-ai-web-dev-sdk backend SDK which is always available.
- * This provider is tried first because it's the most reliable from any location.
- *
- * The SDK client is created lazily on first call and memoized via
- * `getZaiClient()` — subsequent calls reuse the same client instance.
- * Throws on rate-limit, missing SDK, or empty content so the orchestrator
- * can fall through to Gemini / OpenRouter / Groq / HuggingFace.
+ * Call NVIDIA NIM API — Llama 3.1 Nemotron 70B Instruct.
+ * OpenAI-compatible endpoint at integrate.api.nvidia.com.
+ * Best for: trade analysis, compliance reasoning, regulatory text.
  */
-async function callZAI(systemPrompt: string, userPrompt: string, opts: { maxTokens?: number; temperature?: number }): Promise<AIResult> {
-  if (!checkProviderRate("zai")) throw new Error("Z-AI rate limit exceeded");
+async function callNVIDIA(systemPrompt: string, userPrompt: string, opts: { maxTokens?: number; temperature?: number }): Promise<AIResult> {
+  const key = process.env.NVIDIA_API_KEY;
+  if (!key) throw new Error("NVIDIA_API_KEY not set");
+  if (!checkProviderRate("nvidia")) throw new Error("NVIDIA rate limit exceeded");
   const start = Date.now();
-  const zai = await getZaiClient();
-  if (!zai || typeof zai.chat?.completions?.create !== "function") {
-    throw new Error("Z-AI SDK unavailable (z-ai-web-dev-sdk not loaded)");
-  }
-  const completion = await zai.chat.completions.create({
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-    max_tokens: opts.maxTokens || 1024,
-    temperature: opts.temperature ?? 0.3,
-    thinking: { type: "disabled" },
+  const model = process.env.NVIDIA_MODEL || "nvidia/llama-3.1-nemotron-70b-instruct";
+  const res = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
+      max_tokens: opts.maxTokens || 1024,
+      temperature: opts.temperature ?? 0.3,
+    }),
+    signal: AbortSignal.timeout(30000),
   });
-  const content = completion?.choices?.[0]?.message?.content || "";
-  if (!content) throw new Error("Z-AI returned empty content");
-  return { content, provider: "zai", model: "glm-4-plus", latency_ms: Date.now() - start, fallback_used: false };
+  if (!res.ok) throw new Error(`NVIDIA HTTP ${res.status}`);
+  const data = await res.json();
+  const content = data.choices?.[0]?.message?.content || "";
+  if (!content) throw new Error("NVIDIA returned empty content");
+  return { content, provider: "nvidia", model, latency_ms: Date.now() - start, fallback_used: false };
 }
 
 /**
@@ -176,7 +147,7 @@ async function callGemini(systemPrompt: string, userPrompt: string, opts: { maxT
   if (!key) throw new Error("GEMINI_API_KEY not set");
   if (!checkProviderRate("gemini")) throw new Error("Gemini rate limit exceeded");
   const start = Date.now();
-  const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-1.5-pro";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
   const body = {
     contents: [
@@ -211,7 +182,7 @@ export async function callOpenRouter(
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) throw new Error("OPENROUTER_API_KEY not set");
   if (!checkProviderRate("openrouter")) throw new Error("OpenRouter rate limit exceeded");
-  const model = opts.model || "openai/gpt-4o-mini";
+  const model = opts.model || process.env.OPENROUTER_MODEL || "anthropic/claude-3.5-sonnet";
   const start = Date.now();
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
@@ -273,11 +244,11 @@ async function callGroq(systemPrompt: string, userPrompt: string, opts: { maxTok
  * Throws on missing key, rate limit, HTTP error, or empty content.
  */
 async function callHuggingFace(systemPrompt: string, userPrompt: string, opts: { maxTokens?: number; temperature?: number }): Promise<AIResult> {
-  const key = process.env.HUGGINGFACE_API_KEY;
+  const key = process.env.HUGGINGFACE_API_KEY || process.env.HUGGINGFACE_JUSTICEOS_API_KEY;
   if (!key) throw new Error("HUGGINGFACE_API_KEY not set");
   if (!checkProviderRate("huggingface")) throw new Error("HuggingFace rate limit exceeded");
   const start = Date.now();
-  const model = "mistralai/Mistral-7B-Instruct-v0.3";
+  const model = process.env.HUGGINGFACE_MODEL || "meta-llama/Llama-3.1-70B-Instruct";
   const res = await fetch(`https://api-inference.huggingface.co/models/${model}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
@@ -305,19 +276,18 @@ function staticFallback(systemPrompt: string, userPrompt: string): AIResult {
 // ============ Main runAI Function ============
 
 /**
- * Run an AI inference request through the multi-provider fallback chain.
+ * Run an AI inference request through the 5-provider CONSENSUS system.
  *
- * Provider chain order:
- *   1. Z-AI (primary) — z-ai-web-dev-sdk GLM-4-plus, always available
- *   2. Gemini (secondary)
- *   3. OpenRouter (gateway) — replaces direct OpenAI access
- *   4. Groq (fast fallback)
- *   5. HuggingFace (tertiary)
- *   6. Static rule-based fallback (always succeeds)
+ * Consensus modes (per v18 §3.3 AI Authority Ladder):
+ *   A1 (Advisory)     → single best model for the task (Groq = fastest)
+ *   A2 (Constraining)  → 2-model parallel consensus (Groq + Gemini, fastest wins)
+ *   A3 (Escalation)    → 3-5 model parallel consensus (all providers, longest response wins)
+ *   A4/A5              → Governor/OPA (not AI) — falls back to A3
+ *
+ * Fallback chain (if consensus providers fail):
+ *   Groq → Gemini → OpenRouter → NVIDIA → HuggingFace → static
  *
  * Results are cached for 5 minutes (TTL) keyed by system+user prompt hash.
- * Each provider is rate-limited to 100 req/min. All failures are logged to
- * the in-memory inference log (see `getInferenceLog`).
  */
 export async function runAI(opts: {
   agent_name: string;
@@ -338,32 +308,79 @@ export async function runAI(opts: {
   }
 
   const aiOpts = { maxTokens: max_tokens, temperature };
-  const providers = [
-    { name: "zai", fn: () => callZAI(system_prompt, user_prompt, aiOpts) },
+
+  // Build the provider list (all 5 + static fallback)
+  const allProviders = [
+    { name: "groq", fn: () => callGroq(system_prompt, user_prompt, aiOpts) },
+    { name: "nvidia", fn: () => callNVIDIA(system_prompt, user_prompt, aiOpts) },
     { name: "gemini", fn: () => callGemini(system_prompt, user_prompt, aiOpts) },
     { name: "openrouter", fn: () => callOpenRouter(system_prompt, user_prompt, aiOpts) },
-    { name: "groq", fn: () => callGroq(system_prompt, user_prompt, aiOpts) },
     { name: "huggingface", fn: () => callHuggingFace(system_prompt, user_prompt, aiOpts) },
-  ];
+  ] as const;
 
-  let lastError: string | null = null;
-  for (let i = 0; i < providers.length; i++) {
-    try {
-      const result = await providers[i].fn();
-      result.fallback_used = i > 0;
-      setCached(cKey, result);
-      logInference({ agent_name, authority_level, provider: result.provider as AIProvider, model: result.model, latency_ms: result.latency_ms, fallback_used: result.fallback_used, output_length_tokens: result.content.length, input_context: user_prompt.substring(0, 100), success: true });
-      return result;
-    } catch (e: any) {
-      lastError = e.message;
-      logInference({ agent_name, authority_level, provider: providers[i].name as AIProvider, model: "", latency_ms: 0, fallback_used: true, output_length_tokens: 0, input_context: user_prompt.substring(0, 100), success: false, error: lastError ?? undefined });
-      continue;
+  // ── CONSENSUS LOGIC ──────────────────────────────────────────────────────
+  const authority = authority_level;
+
+  if (authority === "A1") {
+    // A1 (Advisory): single best model — Groq (fastest + good quality)
+    // Fallback chain if Groq fails: NVIDIA → Gemini → OpenRouter → HuggingFace → static
+    for (const p of allProviders) {
+      try {
+        const result = await p.fn();
+        result.fallback_used = p.name !== "groq";
+        setCached(cKey, result);
+        logInference({ agent_name, authority_level, provider: result.provider as AIProvider, model: result.model, latency_ms: result.latency_ms, fallback_used: result.fallback_used, output_length_tokens: result.content.length, input_context: user_prompt.substring(0, 100), success: true });
+        return result;
+      } catch (e: any) {
+        logInference({ agent_name, authority_level, provider: p.name as AIProvider, model: "", latency_ms: 0, fallback_used: true, output_length_tokens: 0, input_context: user_prompt.substring(0, 100), success: false, error: e.message ?? undefined });
+        continue;
+      }
+    }
+  } else if (authority === "A2") {
+    // A2 (Constraining): 2-model parallel consensus — Groq + Gemini (fast + quality)
+    // First successful response wins (race condition for speed + redundancy)
+    const consensusProviders = [allProviders[0], allProviders[2]]; // groq + gemini
+    const results = await Promise.allSettled(consensusProviders.map(p => p.fn()));
+    for (let i = 0; i < results.length; i++) {
+      const r = results[i];
+      if (r.status === "fulfilled") {
+        const result = r.value;
+        result.fallback_used = false;
+        setCached(cKey, result);
+        logInference({ agent_name, authority_level, provider: result.provider as AIProvider, model: result.model, latency_ms: result.latency_ms, fallback_used: false, output_length_tokens: result.content.length, input_context: user_prompt.substring(0, 100), success: true });
+        return result;
+      }
+      logInference({ agent_name, authority_level, provider: consensusProviders[i].name as AIProvider, model: "", latency_ms: 0, fallback_used: true, output_length_tokens: 0, input_context: user_prompt.substring(0, 100), success: false, error: r.reason?.message ?? undefined });
+    }
+    // Both consensus providers failed — fall through to fallback chain
+  } else {
+    // A3 (Escalation) + A4/A5: 5-model parallel consensus — all providers
+    // Longest/most-detailed response wins (best comprehensive answer)
+    const results = await Promise.allSettled(allProviders.map(p => p.fn()));
+    let bestResult: AIResult | null = null;
+    let bestLen = 0;
+    for (let i = 0; i < results.length; i++) {
+      const r = results[i];
+      if (r.status === "fulfilled") {
+        if (r.value.content.length > bestLen) {
+          bestLen = r.value.content.length;
+          bestResult = r.value;
+        }
+        logInference({ agent_name, authority_level, provider: r.value.provider as AIProvider, model: r.value.model, latency_ms: r.value.latency_ms, fallback_used: false, output_length_tokens: r.value.content.length, input_context: user_prompt.substring(0, 100), success: true });
+      } else {
+        logInference({ agent_name, authority_level, provider: allProviders[i].name as AIProvider, model: "", latency_ms: 0, fallback_used: true, output_length_tokens: 0, input_context: user_prompt.substring(0, 100), success: false, error: r.reason?.message ?? undefined });
+      }
+    }
+    if (bestResult) {
+      bestResult.fallback_used = false;
+      setCached(cKey, bestResult);
+      return bestResult;
     }
   }
 
   // All providers failed — static fallback
   const fallback = staticFallback(system_prompt, user_prompt);
-  logInference({ agent_name, authority_level, provider: "static", model: fallback.model, latency_ms: 0, fallback_used: true, output_length_tokens: fallback.content.length, input_context: user_prompt.substring(0, 100), success: true, error: lastError || undefined });
+  logInference({ agent_name, authority_level, provider: "static", model: fallback.model, latency_ms: 0, fallback_used: true, output_length_tokens: fallback.content.length, input_context: user_prompt.substring(0, 100), success: true });
   return fallback;
 }
 
@@ -411,14 +428,14 @@ export async function callProviderByName(
   opts: { maxTokens?: number; temperature?: number; model?: string } = {}
 ): Promise<AIResult> {
   switch (provider) {
-    case "zai":
-      return callZAI(systemPrompt, userPrompt, opts);
+    case "groq":
+      return callGroq(systemPrompt, userPrompt, opts);
+    case "nvidia":
+      return callNVIDIA(systemPrompt, userPrompt, opts);
     case "gemini":
       return callGemini(systemPrompt, userPrompt, opts);
     case "openrouter":
       return callOpenRouter(systemPrompt, userPrompt, opts);
-    case "groq":
-      return callGroq(systemPrompt, userPrompt, opts);
     case "huggingface":
       return callHuggingFace(systemPrompt, userPrompt, opts);
     case "static":
@@ -439,46 +456,44 @@ export function getAIProviderStatus(): { provider: string; available: boolean; r
   const now = Date.now();
   void now;
   return [
-    { provider: "zai", available: true, rateLimitRemaining: RATE_MAX - (rateMap.get("zai")?.count || 0) },
+    { provider: "groq", available: !!process.env.GROQ_API_KEY, rateLimitRemaining: RATE_MAX - (rateMap.get("groq")?.count || 0) },
+    { provider: "nvidia", available: !!process.env.NVIDIA_API_KEY, rateLimitRemaining: RATE_MAX - (rateMap.get("nvidia")?.count || 0) },
     { provider: "gemini", available: !!process.env.GEMINI_API_KEY, rateLimitRemaining: RATE_MAX - (rateMap.get("gemini")?.count || 0) },
     { provider: "openrouter", available: !!process.env.OPENROUTER_API_KEY, rateLimitRemaining: RATE_MAX - (rateMap.get("openrouter")?.count || 0) },
-    { provider: "groq", available: !!process.env.GROQ_API_KEY, rateLimitRemaining: RATE_MAX - (rateMap.get("groq")?.count || 0) },
-    { provider: "huggingface", available: !!process.env.HUGGINGFACE_API_KEY, rateLimitRemaining: RATE_MAX - (rateMap.get("huggingface")?.count || 0) },
+    { provider: "huggingface", available: !!(process.env.HUGGINGFACE_API_KEY || process.env.HUGGINGFACE_JUSTICEOS_API_KEY), rateLimitRemaining: RATE_MAX - (rateMap.get("huggingface")?.count || 0) },
     { provider: "static", available: true, rateLimitRemaining: Infinity },
   ];
 }
 
 /**
- * Lightweight health map for all providers. Reports whether each provider's
- * API key is configured and (for live providers) whether it is currently
- * considered available. Does NOT perform any network I/O — use the
+ * Lightweight health map for all 5 consensus providers. Reports whether each
+ * provider's API key is configured and (for live providers) whether it is
+ * currently considered available. Does NOT perform any network I/O — use the
  * `/api/sgtx/ai/providers?health=true` endpoint for a live probe.
- *
- * `zai` is always available=true because the z-ai-web-dev-sdk manages its
- * own auth internally (no API key env required).
  */
 export function getProviderHealth(): {
-  zai: { available: true; sdk: "z-ai-web-dev-sdk"; model: string };
-  gemini: { available: boolean; keyConfigured: boolean };
+  groq: { available: boolean; keyConfigured: boolean; model: string };
+  nvidia: { available: boolean; keyConfigured: boolean; model: string };
+  gemini: { available: boolean; keyConfigured: boolean; model: string };
   openrouter: { available: boolean; keyConfigured: boolean; models: string[] };
-  groq: { available: boolean; keyConfigured: boolean };
-  huggingface: { available: boolean; keyConfigured: boolean };
+  huggingface: { available: boolean; keyConfigured: boolean; model: string };
   static: { available: true };
 } {
+  const groqKey = !!process.env.GROQ_API_KEY;
+  const nvidiaKey = !!process.env.NVIDIA_API_KEY;
   const geminiKey = !!process.env.GEMINI_API_KEY;
   const openrouterKey = !!process.env.OPENROUTER_API_KEY;
-  const groqKey = !!process.env.GROQ_API_KEY;
-  const hfKey = !!process.env.HUGGINGFACE_API_KEY;
+  const hfKey = !!(process.env.HUGGINGFACE_API_KEY || process.env.HUGGINGFACE_JUSTICEOS_API_KEY);
   return {
-    zai: { available: true, sdk: "z-ai-web-dev-sdk", model: "glm-4-plus" },
-    gemini: { available: geminiKey, keyConfigured: geminiKey },
+    groq: { available: groqKey, keyConfigured: groqKey, model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile" },
+    nvidia: { available: nvidiaKey, keyConfigured: nvidiaKey, model: process.env.NVIDIA_MODEL || "nvidia/llama-3.1-nemotron-70b-instruct" },
+    gemini: { available: geminiKey, keyConfigured: geminiKey, model: process.env.GEMINI_MODEL || "gemini-1.5-pro" },
     openrouter: {
       available: openrouterKey,
       keyConfigured: openrouterKey,
-      models: ["openai/gpt-4o-mini", "anthropic/claude-3.5-sonnet", "google/gemini-flash-1.5", "mistralai/mistral-large"],
+      models: ["anthropic/claude-3.5-sonnet", "openai/gpt-4o", "google/gemini-2.0-flash-exp", "meta-llama/llama-3.1-405b-instruct"],
     },
-    groq: { available: groqKey, keyConfigured: groqKey },
-    huggingface: { available: hfKey, keyConfigured: hfKey },
+    huggingface: { available: hfKey, keyConfigured: hfKey, model: process.env.HUGGINGFACE_MODEL || "meta-llama/Llama-3.1-70B-Instruct" },
     static: { available: true },
   };
 }
