@@ -107,34 +107,42 @@ export interface AIResult {
 }
 
 // ============ Provider Implementations ============
+// Each provider tries its PRIMARY model first. If the primary model fails
+// (HTTP error, rate limit, empty content), it falls back to a SECONDARY model
+// within the same provider before throwing — so the consensus chain only
+// moves to the next PROVIDER if both models in the current provider fail.
+
+// ── Model fallback lists (primary → secondary) ───────────────────────────
+const GROQ_MODELS = [process.env.GROQ_MODEL || "llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+const NVIDIA_MODELS = [process.env.NVIDIA_MODEL || "nvidia/llama-3.1-nemotron-70b-instruct", "meta/llama-3.1-405b-instruct"];
+const GEMINI_MODELS = [process.env.GEMINI_MODEL || "gemini-1.5-pro", "gemini-2.0-flash"];
+const OPENROUTER_MODELS = [process.env.OPENROUTER_MODEL || "anthropic/claude-3.5-sonnet", "openai/gpt-4o"];
+const HUGGINGFACE_MODELS = [process.env.HUGGINGFACE_MODEL || "meta-llama/Llama-3.1-70B-Instruct", "mistralai/Mistral-7B-Instruct-v0.3"];
 
 /**
- * Call NVIDIA NIM API — Llama 3.1 Nemotron 70B Instruct.
- * OpenAI-compatible endpoint at integrate.api.nvidia.com.
- * Best for: trade analysis, compliance reasoning, regulatory text.
+ * Call NVIDIA NIM API — tries primary model, falls back to secondary.
  */
 async function callNVIDIA(systemPrompt: string, userPrompt: string, opts: { maxTokens?: number; temperature?: number }): Promise<AIResult> {
   const key = process.env.NVIDIA_API_KEY;
   if (!key) throw new Error("NVIDIA_API_KEY not set");
   if (!checkProviderRate("nvidia")) throw new Error("NVIDIA rate limit exceeded");
-  const start = Date.now();
-  const model = process.env.NVIDIA_MODEL || "nvidia/llama-3.1-nemotron-70b-instruct";
-  const res = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
-    body: JSON.stringify({
-      model,
-      messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
-      max_tokens: opts.maxTokens || 1024,
-      temperature: opts.temperature ?? 0.3,
-    }),
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!res.ok) throw new Error(`NVIDIA HTTP ${res.status}`);
-  const data = await res.json();
-  const content = data.choices?.[0]?.message?.content || "";
-  if (!content) throw new Error("NVIDIA returned empty content");
-  return { content, provider: "nvidia", model, latency_ms: Date.now() - start, fallback_used: false };
+  for (const model of NVIDIA_MODELS) {
+    const start = Date.now();
+    try {
+      const res = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
+        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], max_tokens: opts.maxTokens || 1024, temperature: opts.temperature ?? 0.3 }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!res.ok) continue; // try next model
+      const data = await res.json();
+      const content = data.choices?.[0]?.message?.content || "";
+      if (!content) continue;
+      return { content, provider: "nvidia", model, latency_ms: Date.now() - start, fallback_used: model !== NVIDIA_MODELS[0] };
+    } catch { continue; }
+  }
+  throw new Error("NVIDIA: all models failed");
 }
 
 /**
@@ -146,26 +154,24 @@ async function callGemini(systemPrompt: string, userPrompt: string, opts: { maxT
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY not set");
   if (!checkProviderRate("gemini")) throw new Error("Gemini rate limit exceeded");
-  const start = Date.now();
-  const model = process.env.GEMINI_MODEL || "gemini-1.5-pro";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
-  const body = {
-    contents: [
-      { role: "user", parts: [{ text: systemPrompt + "\n\n" + userPrompt }] },
-    ],
-    generationConfig: { maxOutputTokens: opts.maxTokens || 1024, temperature: opts.temperature ?? 0.3 },
-  };
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}: ${await res.text().catch(() => "")}`);
-  const data = await res.json();
-  const content = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  if (!content) throw new Error("Gemini returned empty content");
-  return { content, provider: "gemini", model, latency_ms: Date.now() - start, fallback_used: false };
+  for (const model of GEMINI_MODELS) {
+    const start = Date.now();
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: systemPrompt + "\n\n" + userPrompt }] }], generationConfig: { maxOutputTokens: opts.maxTokens || 1024, temperature: opts.temperature ?? 0.3 } }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const content = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      if (!content) continue;
+      return { content, provider: "gemini", model, latency_ms: Date.now() - start, fallback_used: model !== GEMINI_MODELS[0] };
+    } catch { continue; }
+  }
+  throw new Error("Gemini: all models failed");
 }
 
 /**
@@ -182,32 +188,24 @@ export async function callOpenRouter(
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) throw new Error("OPENROUTER_API_KEY not set");
   if (!checkProviderRate("openrouter")) throw new Error("OpenRouter rate limit exceeded");
-  const model = opts.model || process.env.OPENROUTER_MODEL || "anthropic/claude-3.5-sonnet";
-  const start = Date.now();
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${key}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://sgtx.io",
-      "X-Title": "SGTX Brain AI",
-    },
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-      max_tokens: opts.maxTokens || 1024,
-      temperature: opts.temperature ?? 0.3,
-    }),
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!res.ok) throw new Error(`OpenRouter HTTP ${res.status}: ${await res.text().catch(() => "")}`);
-  const data: any = await res.json();
-  const content = data.choices?.[0]?.message?.content || "";
-  if (!content) throw new Error("OpenRouter returned empty content");
-  return { content, provider: "openrouter", model, latency_ms: Date.now() - start, fallback_used: false };
+  const models = opts.model ? [opts.model, ...OPENROUTER_MODELS] : OPENROUTER_MODELS;
+  for (const model of models) {
+    const start = Date.now();
+    try {
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json", "HTTP-Referer": "https://sgtx.io", "X-Title": "SGTX Brain AI" },
+        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], max_tokens: opts.maxTokens || 1024, temperature: opts.temperature ?? 0.3 }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!res.ok) continue;
+      const data: any = await res.json();
+      const content = data.choices?.[0]?.message?.content || "";
+      if (!content) continue;
+      return { content, provider: "openrouter", model, latency_ms: Date.now() - start, fallback_used: model !== models[0] };
+    } catch { continue; }
+  }
+  throw new Error("OpenRouter: all models failed");
 }
 
 /**
@@ -219,23 +217,23 @@ async function callGroq(systemPrompt: string, userPrompt: string, opts: { maxTok
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new Error("GROQ_API_KEY not set");
   if (!checkProviderRate("groq")) throw new Error("Groq rate limit exceeded");
-  const start = Date.now();
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
-    body: JSON.stringify({
-      model: "llama-3.3-70b-versatile",
-      messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
-      max_tokens: opts.maxTokens || 1024,
-      temperature: opts.temperature ?? 0.3,
-    }),
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!res.ok) throw new Error(`Groq HTTP ${res.status}`);
-  const data = await res.json();
-  const content = data.choices?.[0]?.message?.content || "";
-  if (!content) throw new Error("Groq returned empty content");
-  return { content, provider: "groq", model: "llama-3.3-70b-versatile", latency_ms: Date.now() - start, fallback_used: false };
+  for (const model of GROQ_MODELS) {
+    const start = Date.now();
+    try {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
+        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], max_tokens: opts.maxTokens || 1024, temperature: opts.temperature ?? 0.3 }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const content = data.choices?.[0]?.message?.content || "";
+      if (!content) continue;
+      return { content, provider: "groq", model, latency_ms: Date.now() - start, fallback_used: model !== GROQ_MODELS[0] };
+    } catch { continue; }
+  }
+  throw new Error("Groq: all models failed");
 }
 
 /**
@@ -247,19 +245,23 @@ async function callHuggingFace(systemPrompt: string, userPrompt: string, opts: {
   const key = process.env.HUGGINGFACE_API_KEY || process.env.HUGGINGFACE_JUSTICEOS_API_KEY;
   if (!key) throw new Error("HUGGINGFACE_API_KEY not set");
   if (!checkProviderRate("huggingface")) throw new Error("HuggingFace rate limit exceeded");
-  const start = Date.now();
-  const model = process.env.HUGGINGFACE_MODEL || "meta-llama/Llama-3.1-70B-Instruct";
-  const res = await fetch(`https://api-inference.huggingface.co/models/${model}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
-    body: JSON.stringify({ inputs: systemPrompt + "\n\n" + userPrompt, parameters: { max_new_tokens: opts.maxTokens || 1024, temperature: opts.temperature ?? 0.3, return_full_text: false } }),
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!res.ok) throw new Error(`HuggingFace HTTP ${res.status}`);
-  const data = await res.json();
-  const content = Array.isArray(data) ? data[0]?.generated_text || "" : data?.generated_text || "";
-  if (!content) throw new Error("HuggingFace returned empty content");
-  return { content, provider: "huggingface", model, latency_ms: Date.now() - start, fallback_used: false };
+  for (const model of HUGGINGFACE_MODELS) {
+    const start = Date.now();
+    try {
+      const res = await fetch(`https://api-inference.huggingface.co/models/${model}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
+        body: JSON.stringify({ inputs: systemPrompt + "\n\n" + userPrompt, parameters: { max_new_tokens: opts.maxTokens || 1024, temperature: opts.temperature ?? 0.3, return_full_text: false } }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const content = Array.isArray(data) ? data[0]?.generated_text || "" : data?.generated_text || "";
+      if (!content) continue;
+      return { content, provider: "huggingface", model, latency_ms: Date.now() - start, fallback_used: model !== HUGGINGFACE_MODELS[0] };
+    } catch { continue; }
+  }
+  throw new Error("HuggingFace: all models failed");
 }
 
 /**
