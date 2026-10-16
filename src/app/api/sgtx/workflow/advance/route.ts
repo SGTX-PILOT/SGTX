@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 
 // POST /api/sgtx/workflow/advance - Convenience endpoint that advances a trade to the next phase.
 // Body: { ustn, action, ...action-specific fields }
@@ -39,6 +40,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { ustn, action } = body;
+    const govResult = await requireGovernor(req, { action: `workflow.${action}`, actorGtid: body.actorGtid, resourceUstn: ustn, payload: body }); if (govResult) return govResult;
 
     if (!action) {
       return NextResponse.json({ error: "action required" }, { status: 400 });

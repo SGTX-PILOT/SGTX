@@ -3,6 +3,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { predictDisputeRisk } from "@/lib/sgtx/ai/dispute-risk";
 import { eventBus } from "@/lib/sgtx/brain-os";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,7 @@ const MILESTONE_PHASE = 5;
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "milestone.confirm", actorGtid: confirmedByGtid, resourceUstn: ustn, payload: body }); if (govResult) return govResult;
     const { ustn, milestone, confirmedByGtid, metadata } = body as {
       ustn?: string; milestone?: string; confirmedByGtid?: string; metadata?: Record<string, unknown> | null;
     };

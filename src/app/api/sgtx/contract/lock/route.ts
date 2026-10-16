@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { generateUSTN } from "@/lib/sgtx/ustn";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 
 // POST /api/sgtx/contract/lock — Phase 3 Contract Lock (Part 3.10-3.13)
 // §III: USTN is generated HERE (at contract lock), NOT at trade creation.
@@ -11,6 +12,7 @@ import { generateUSTN } from "@/lib/sgtx/ustn";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "contract.lock", actorGtid: body.signerGtid || body.buyerGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const {
       tradeId,
       ustn: existingUstn, // optional — may be null if trade was created after §III fix
