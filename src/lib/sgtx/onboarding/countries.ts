@@ -64,12 +64,21 @@ export function flagEmoji(code: string): string {
 // ============================================================
 // Default documents (universal across most countries)
 // ============================================================
+// Per jurisdiction analysis:
+//   - Commercial Register + Tax ID: truly mandatory everywhere (proof of legal existence + tax registration)
+//   - UBO Declaration: ONLY mandatory in EU (AMLD5) and US (FinCEN BOI) — NOT required in Egypt, SA, NG, etc.
+//   - Sanctions Self-Declaration: handled by the PLATFORM's sanctions screening engine (OFAC/EU/UN lists)
+//     — NOT a user-uploaded document. Made optional for user awareness only.
+//   - Articles of Association: typically already submitted during commercial registration — made optional
+//     to avoid redundant re-upload. Still recommended.
+//   - Bank Reference: always optional (good practice, not legally required)
+// ============================================================
 const DEFAULT_DOCS: CountryRequiredDocument[] = [
   { key: "commercial_register", label: "Commercial Register Certificate", description: "Official company registration extract", mandatory: true },
   { key: "tax_id", label: "Tax Identification Number", description: "National tax ID (VAT/TIN)", mandatory: true },
-  { key: "ubo_declaration", label: "UBO Declaration", description: "Ultimate Beneficial Owner declaration", mandatory: true },
-  { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "Sanctions & AML compliance declaration", mandatory: true },
-  { key: "articles_of_association", label: "Articles of Association", description: "Company charter / bylaws", mandatory: true },
+  { key: "ubo_declaration", label: "UBO Declaration", description: "Ultimate Beneficial Owner declaration (recommended)", mandatory: false },
+  { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "Sanctions & AML compliance declaration (platform screens automatically)", mandatory: false },
+  { key: "articles_of_association", label: "Articles of Association", description: "Company charter / bylaws (recommended)", mandatory: false },
   { key: "bank_reference", label: "Bank Reference Letter", description: "Reference letter from your bank", mandatory: false },
 ];
 
@@ -90,9 +99,9 @@ const AFRICA: CountryRegistrationData[] = [
       { key: "commercial_register", label: "Commercial Registry Extract", description: "From the Companies Registry (GAFI)", mandatory: true },
       { key: "tax_card", label: "Tax Card (البطاقة الضريبية)", description: "Egyptian Tax Authority card", mandatory: true },
       { key: "import_card", label: "Import Card (بطاقة مستورد)", description: "Required for traders (GOEIC)", mandatory: false },
-      { key: "ubo_declaration", label: "UBO Declaration", description: "Ultimate Beneficial Owner", mandatory: true },
+      { key: "ubo_declaration", label: "UBO Declaration", description: "Ultimate Beneficial Owner", mandatory: false },
       { key: "articles_of_association", label: "Articles of Association", description: "Company contract (Arabic or bilingual)", mandatory: true },
-      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "AML/sanctions compliance", mandatory: true },
+      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "AML/sanctions compliance", mandatory: false },
       { key: "bank_reference", label: "Bank Reference Letter", description: "From an Egyptian or international bank", mandatory: false },
     ],
   },
@@ -273,9 +282,9 @@ const AFRICA: CountryRegistrationData[] = [
 const EU_DEFAULT_DOCS: CountryRequiredDocument[] = [
   { key: "commercial_register", label: "Commercial Register Extract", description: "From national companies registry", mandatory: true },
   { key: "vat_id", label: "VAT Identification Number", description: "EU VAT number (VIES-validated)", mandatory: true },
-  { key: "ubo_declaration", label: "UBO Declaration", description: "Ultimate Beneficial Owner (per EU AMLD5)", mandatory: true },
-  { key: "articles_of_association", label: "Articles of Association", description: "Company statutes", mandatory: true },
-  { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "EU/UN sanctions compliance", mandatory: true },
+  { key: "ubo_declaration", label: "UBO Declaration", description: "Ultimate Beneficial Owner (mandatory per EU AMLD5)", mandatory: true },
+  { key: "articles_of_association", label: "Articles of Association", description: "Company statutes (recommended)", mandatory: false },
+  { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "EU/UN sanctions compliance (platform screens automatically)", mandatory: false },
   { key: "bank_reference", label: "Bank Reference Letter", description: "From EU-regulated bank", mandatory: false },
   { key: "gdpr_compliance", label: "GDPR Compliance Statement", description: "Data protection compliance", mandatory: false },
 ];
@@ -382,7 +391,7 @@ const EUROPE: CountryRegistrationData[] = [
       { key: "vat_id", label: "VAT Registration Number", description: "HMRC VAT (optional below £90k threshold)", mandatory: false },
       { key: "ubo_declaration", label: "PSC Register (People with Significant Control)", description: "UBO declaration per UK Companies Act", mandatory: true },
       { key: "articles_of_association", label: "Memorandum & Articles of Association", description: "Company constitution", mandatory: true },
-      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "UK OFSI sanctions compliance", mandatory: true },
+      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "UK OFSI sanctions compliance", mandatory: false },
       { key: "bank_reference", label: "Bank Reference Letter", description: "From FCA-regulated bank", mandatory: false },
     ],
   },
@@ -617,7 +626,7 @@ const MIDDLE_EAST: CountryRegistrationData[] = [
       { key: "esi", label: "Establishment Card / E-Signature Card", description: "Immigration/labour establishment card", mandatory: true },
       { key: "tax_id", label: "Tax Registration Number (TRN)", description: "FTA-issued VAT TRN (if registered)", mandatory: false },
       { key: "ubo_declaration", label: "UBO Declaration", description: "Ultimate Beneficial Owner (Corporate Registry)", mandatory: true },
-      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "UAE sanctions compliance", mandatory: true },
+      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "UAE sanctions compliance", mandatory: false },
       { key: "bank_reference", label: "Bank Reference Letter", description: "From a UAE-licensed bank", mandatory: false },
     ],
   },
@@ -636,8 +645,8 @@ const MIDDLE_EAST: CountryRegistrationData[] = [
       { key: "misa", label: "MISA License", description: "Foreign investment license (if applicable)", mandatory: false },
       { key: "vat", label: "VAT Certificate", description: "ZATCA-issued VAT (if registered)", mandatory: false },
       { key: "articles_of_association", label: "Articles of Association", description: "Company bylaws", mandatory: true },
-      { key: "ubo_declaration", label: "UBO Declaration", description: "Beneficial owner disclosure", mandatory: true },
-      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "Saudi sanctions compliance", mandatory: true },
+      { key: "ubo_declaration", label: "UBO Declaration", description: "Beneficial owner disclosure", mandatory: false },
+      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "Saudi sanctions compliance", mandatory: false },
       { key: "bank_reference", label: "Bank Reference Letter", description: "From SAMA-licensed bank", mandatory: false },
     ],
   },
@@ -653,8 +662,8 @@ const MIDDLE_EAST: CountryRegistrationData[] = [
     requiredDocuments: [
       { key: "cr", label: "Commercial Registration (CR)", description: "From Ministry of Commerce & Industry", mandatory: true },
       { key: "articles_of_association", label: "Articles of Association", description: "MoA / AoA", mandatory: true },
-      { key: "ubo_declaration", label: "UBO Declaration", description: "Beneficial owner", mandatory: true },
-      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "Qatar sanctions compliance", mandatory: true },
+      { key: "ubo_declaration", label: "UBO Declaration", description: "Beneficial owner", mandatory: false },
+      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "Qatar sanctions compliance", mandatory: false },
       { key: "bank_reference", label: "Bank Reference Letter", description: "From QCB-licensed bank", mandatory: false },
     ],
   },
@@ -754,8 +763,8 @@ const ASIA: CountryRegistrationData[] = [
       { key: "foreign_cert", label: "Foreign Investment Certificate (FIC)", description: "If FIE — post-2020 reporting", mandatory: false },
       { key: "tax_id", label: "Tax Registration Certificate", description: "Unified Social Credit Code", mandatory: true },
       { key: "articles_of_association", label: "Articles of Association (公司章程)", description: "Company charter", mandatory: true },
-      { key: "ubo_declaration", label: "UBO Declaration", description: "Beneficial owner", mandatory: true },
-      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "MOFCOM compliance", mandatory: true },
+      { key: "ubo_declaration", label: "UBO Declaration", description: "Beneficial owner", mandatory: false },
+      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "MOFCOM compliance", mandatory: false },
       { key: "bank_reference", label: "Bank Reference Letter", description: "From PRC-licensed bank", mandatory: false },
     ],
   },
@@ -778,7 +787,7 @@ const ASIA: CountryRegistrationData[] = [
       { key: "din", label: "DIN of Directors", description: "Director Identification Number", mandatory: true },
       { key: "moa_aoa", label: "MoA & AoA", description: "Memorandum & Articles of Association", mandatory: true },
       { key: "ubo_declaration", label: "UBO Declaration", description: "Beneficial owner (SBO under Companies Act)", mandatory: true },
-      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "Indian sanctions compliance", mandatory: true },
+      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "Indian sanctions compliance", mandatory: false },
       { key: "bank_reference", label: "Bank Reference Letter", description: "From RBI-licensed bank", mandatory: false },
     ],
   },
@@ -796,8 +805,8 @@ const ASIA: CountryRegistrationData[] = [
       { key: "commercial_register", label: "Certificate of Registered Matters (登記簿謄本)", description: "From Legal Affairs Bureau", mandatory: true },
       { key: "articles_of_association", label: "Articles of Incorporation (定款)", description: "Company charter (notarized)", mandatory: true },
       { key: "tax_id", label: "Corporate Number (法人番号)", description: "National Tax Agency", mandatory: true },
-      { key: "ubo_declaration", label: "UBO Declaration", description: "Beneficial owner", mandatory: true },
-      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "METI/MOF sanctions compliance", mandatory: true },
+      { key: "ubo_declaration", label: "UBO Declaration", description: "Beneficial owner", mandatory: false },
+      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "METI/MOF sanctions compliance", mandatory: false },
       { key: "bank_reference", label: "Bank Reference Letter", description: "From Japanese bank", mandatory: false },
     ],
   },
@@ -829,8 +838,8 @@ const ASIA: CountryRegistrationData[] = [
       { key: "irc", label: "Investment Registration Certificate (IRC)", description: "For FIEs only", mandatory: false },
       { key: "tax_id", label: "Tax Identification Number (MST)", description: "GDT-issued", mandatory: true },
       { key: "articles_of_association", label: "Company Charter (Điều lệ)", description: "AoA", mandatory: true },
-      { key: "ubo_declaration", label: "UBO Declaration", description: "Beneficial owner", mandatory: true },
-      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "Vietnamese compliance", mandatory: true },
+      { key: "ubo_declaration", label: "UBO Declaration", description: "Beneficial owner", mandatory: false },
+      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "Vietnamese compliance", mandatory: false },
       { key: "bank_reference", label: "Bank Reference Letter", description: "From SBV-licensed bank", mandatory: false },
     ],
   },
@@ -862,7 +871,7 @@ const ASIA: CountryRegistrationData[] = [
       { key: "uen", label: "UEN (Unique Entity Number)", description: "ACRA registration number", mandatory: true },
       { key: "constitution", label: "Constitution (formerly MoA&AoA)", description: "Company charter", mandatory: true },
       { key: "ubo_declaration", label: "UBO Declaration (Register of Registrable Controllers)", description: "ACRA-mandated", mandatory: true },
-      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "MAS sanctions compliance", mandatory: true },
+      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "MAS sanctions compliance", mandatory: false },
       { key: "bank_reference", label: "Bank Reference Letter", description: "From MAS-licensed bank", mandatory: false },
     ],
   },
@@ -997,8 +1006,8 @@ const AMERICAS: CountryRegistrationData[] = [
       { key: "formation_cert", label: "Certificate of Formation / Incorporation", description: "From Secretary of State", mandatory: true },
       { key: "ein", label: "EIN (Employer Identification Number)", description: "IRS-issued", mandatory: true },
       { key: "ubo_declaration", label: "UBO Declaration (FinCEN BOI Report)", description: "Beneficial Ownership Information (FinCEN)", mandatory: true },
-      { key: "operating_agreement", label: "Operating Agreement / Bylaws", description: "Internal governance document", mandatory: true },
-      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "OFAC compliance", mandatory: true },
+      { key: "operating_agreement", label: "Operating Agreement / Bylaws", description: "Internal governance document", mandatory: false },
+      { key: "sanctions_self_declaration", label: "Sanctions Self-Declaration", description: "OFAC compliance", mandatory: false },
       { key: "bank_reference", label: "Bank Reference Letter", description: "From US bank", mandatory: false },
     ],
   },
