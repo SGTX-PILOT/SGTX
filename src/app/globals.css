@@ -2603,3 +2603,52 @@ button:focus-visible,
     scroll-behavior: auto !important;
   }
 }
+
+/* ── 6. SGTX aurora orbs — GPU-accelerated CSS @keyframes (zero main-thread compute) ──
+   These replace the 3 framer-motion infinite loops (14s/18s/16s) that were
+   constantly repainting large gradient layers on the main thread, causing
+   slowness. CSS @keyframes animations are composited on the GPU's compositor
+   thread, so they don't block the main thread even when the user is scrolling
+   or interacting with the page. The `will-change: transform, opacity` hint
+   tells the browser to promote these layers to GPU compositing.
+   ──────────────────────────────────────────────────────────────────────── */
+.sgtx-aurora-1 {
+  will-change: transform, opacity;
+  animation: sgtx-aurora-drift-1 14s ease-in-out infinite;
+}
+.sgtx-aurora-2 {
+  will-change: transform, opacity;
+  animation: sgtx-aurora-drift-2 18s ease-in-out infinite;
+  animation-delay: 2s;
+}
+.sgtx-aurora-3 {
+  will-change: transform, opacity;
+  animation: sgtx-aurora-drift-3 16s ease-in-out infinite;
+  animation-delay: 4s;
+}
+@keyframes sgtx-aurora-drift-1 {
+  0%, 100% { transform: scale(1) translateX(0); opacity: 0.55; }
+  50% { transform: scale(1.08) translateX(-20px); opacity: 0.7; }
+}
+@keyframes sgtx-aurora-drift-2 {
+  0%, 100% { transform: scale(1) translateX(0); opacity: 0.4; }
+  50% { transform: scale(1.15) translateX(20px); opacity: 0.6; }
+}
+@keyframes sgtx-aurora-drift-3 {
+  0%, 100% { transform: scale(1) translateX(0); opacity: 0.35; }
+  50% { transform: scale(1.12) translateX(-15px); opacity: 0.55; }
+}
+
+/* ── 7. SGTX live ticker — GPU-accelerated CSS horizontal scroll ──────────
+   Replaces the framer-motion `animate={{ x: ["0%", "-50%"] }}` with
+   `transition={{ duration: 38, repeat: Infinity }}` that was continuously
+   running on the main thread. CSS transform animations are GPU-accelerated.
+   ──────────────────────────────────────────────────────────────────────── */
+.sgtx-ticker-scroll {
+  will-change: transform;
+  animation: sgtx-ticker-scroll 38s linear infinite;
+}
+@keyframes sgtx-ticker-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}

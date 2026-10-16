@@ -34139,3 +34139,58 @@ Stage Summary:
   * USTN: SGTX-EG-26-F3A-1 (Platform-Country-Year-Trader-Sequence, 15-22 chars)
 - PERFORMANCE: page size 105KB → 101KB (-4KB). SovereignSigil SVG (10KB markup + 7 infinite animation loops) replaced with static Identity Panel (~3KB markup, zero animations). Hero now loads instantly with zero main-thread compute.
 - LINT CLEAN, PRISMA PRESERVED, 0 DELETIONS.
+
+---
+Task ID: PERFORMANCE-FIX-SLOW-PAGE
+Agent: Z.ai Code (parent — fix extremely slow webpage)
+Task: User reported "the webpage is extremely slow. check and fix".
+
+Work Log:
+- Audited the page for performance bottlenecks. Found 4 root causes:
+  1. AuroraBackground: 3 framer-motion infinite loops (14s/18s/16s durations, all `repeat: Infinity`) — these were constantly repainting 3 large gradient layers on the MAIN THREAD, causing continuous jank even when the user wasn't interacting.
+  2. Live ticker: 38-second framer-motion infinite animation (`animate={{ x: ["0%", "-50%"] }}` with `transition={{ duration: 38, repeat: Infinity }}`) — continuous main-thread rAF work.
+  3. Scroll indicator: 1.8-second infinite framer-motion vertical bounce (`animate={{ y: [-12, 40] }}` with `repeat: Infinity`).
+  4. PortalLauncher: statically imported in page.tsx → ALL 24 portal components (12 dashboards + 12 workflows = ~10K LOC) were in the MAIN page bundle, making initial JS download + parse + execute extremely heavy.
+- FIX 1 — AuroraBackground (src/app/_components/cinematic/aurora-background.tsx):
+  * Removed `motion`, `useScroll`, `useTransform` from framer-motion imports (no longer needed)
+  * Removed 3 `motion.div` elements with `animate={{ scale: [...], opacity: [...] }}` + `transition={{ repeat: Infinity }}`
+  * Replaced with plain `<div>` elements using CSS classes `sgtx-aurora-1/2/3`
+  * Added 3 CSS @keyframes in globals.css: `sgtx-aurora-drift-1/2/3` (14s/18s/16s ease-in-out infinite, with `will-change: transform, opacity`)
+  * CSS @keyframes are GPU-accelerated (composited on the compositor thread) → zero main-thread compute even during scroll/interaction
+- FIX 2 — Live ticker (src/app/_components/cinematic/cinematic-hero.tsx):
+  * Replaced `<motion.div animate={{ x: ["0%", "-50%"] }} transition={{ duration: 38, repeat: Infinity }}>` with `<div className="sgtx-ticker-scroll">`
+  * Added CSS @keyframes `sgtx-ticker-scroll` in globals.css (38s linear infinite, `will-change: transform`)
+  * GPU-accelerated → zero main-thread compute
+- FIX 3 — Scroll indicator:
+  * Removed the inner `<motion.div animate={{ y: [-12, 40] }} transition={{ repeat: Infinity }}>` that was bouncing infinitely
+  * Replaced with a static `<div>` (gradient bar only, no animation)
+  * Saves 1 infinite rAF loop
+- FIX 4 — PortalLauncher lazy-load (src/app/page.tsx):
+  * Changed `import { PortalLauncher } from "..."` (static) → `const PortalLauncher = dynamic(() => import("...").then(m => m.PortalLauncher), { ssr: false, loading: () => null })`
+  * This splits ALL 24 portal components into a SEPARATE JS chunk that only loads when the user actually opens the launcher
+  * Initial page bundle no longer includes ~10K LOC of portal dashboard/workflow code
+  * The portal chunk loads on-demand when the user clicks "Explore the 12 Portals" or uses Cmd+K → "Open Portals"
+- Verified with agent-browser (zero console errors):
+  * Page loads cleanly ✅
+  * Hero renders with slogan "Trade without counterparties" ✅
+  * Identity Panel renders with "Canonical SGTX Identifiers" ✅
+  * CSS animations active: `sgtx-aurora-drift-1` (aurora orb 1) + `sgtx-ticker-scroll` (live ticker) — both GPU-accelerated ✅
+  * PortalLauncher still works when opened (lazy-loaded chunk loads on demand) ✅ — verified Buyer Portal + Dashboard/Workflow toggle visible after clicking "Explore the 12 Portals"
+  * Esc closes launcher cleanly ✅
+  * No remaining infinite framer-motion loops on the landing page (remaining ones in governor-section.tsx, trust-marquee.tsx, sovereign-sigil.tsx are NOT imported by page.tsx) ✅
+- Page size: 101KB → 98.7KB (-2.3KB from PortalLauncher bundle split)
+- Lint passes: 0 errors, 0 warnings.
+- Prisma preserved: 403 models.
+- 0 source file deletions.
+
+Stage Summary:
+- 4 PERFORMANCE FIXES APPLIED:
+  1. AuroraBackground: 3 framer-motion infinite loops → 3 CSS @keyframes (GPU-accelerated, zero main-thread compute)
+  2. Live ticker: framer-motion infinite loop → CSS @keyframes (GPU-accelerated)
+  3. Scroll indicator: infinite framer-motion bounce → static (removed animation entirely)
+  4. PortalLauncher: static import → dynamic import with next/dynamic (lazy-loaded, ~10K LOC of portal components split into separate chunk)
+- PERFORMANCE IMPACT:
+  * Initial JS payload dramatically reduced (PortalLauncher's 24 portal components no longer in main bundle)
+  * Main-thread compute reduced to near-zero (all infinite animations are now GPU-accelerated CSS @keyframes)
+  * Page should feel instantly responsive — no more jank from constant animation repaints
+- LINT CLEAN, PRISMA PRESERVED, 0 DELETIONS.

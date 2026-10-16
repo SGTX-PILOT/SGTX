@@ -131,17 +131,14 @@ export function CinematicHero({ onExplorePortals, onNavigate }: HeroProps) {
         </div>
       </motion.div>
 
-      {/* Live ticker bar at bottom — with fade edges */}
+      {/* Live ticker bar at bottom — with fade edges (CSS animation, GPU-accelerated) */}
       <div className="absolute bottom-0 left-0 right-0 border-t border-white/[0.06] bg-[rgba(3,6,15,0.6)] backdrop-blur-md overflow-hidden">
         <div className="flex items-center h-9">
           <div className="flex-shrink-0 px-3 h-full flex items-center gap-1.5 text-[10px] font-semibold text-emerald-400 uppercase tracking-widest border-r border-white/[0.06] relative z-10 bg-[rgba(3,6,15,0.8)]">
             <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" /> Live
           </div>
           <div className="relative flex-1 overflow-hidden h-full" style={{ maskImage: "linear-gradient(to right, transparent, black 4%, black 96%, transparent)" }}>
-            <motion.div className="flex items-center h-full whitespace-nowrap"
-              animate={{ x: ["0%", "-50%"] }}
-              transition={{ duration: 38, repeat: Infinity, ease: "linear" }}
-            >
+            <div className="flex items-center h-full whitespace-nowrap sgtx-ticker-scroll">
               {[...LIVE_TICKER, ...LIVE_TICKER].map((t, i) => (
                 <span key={i} className="inline-flex items-center gap-2 px-5 text-[11px] font-mono text-slate-300">
                   <span className="text-slate-500">{t.gtid}</span>
@@ -151,12 +148,12 @@ export function CinematicHero({ onExplorePortals, onNavigate }: HeroProps) {
                   <span className="text-slate-700 ml-2">◆</span>
                 </span>
               ))}
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Scroll indicator */}
+      {/* Scroll indicator — static (removed infinite framer-motion animation that was consuming main thread) */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -164,12 +161,7 @@ export function CinematicHero({ onExplorePortals, onNavigate }: HeroProps) {
         className="absolute bottom-14 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 pointer-events-none z-20"
       >
         <span className="text-[10px] uppercase tracking-[0.3em] text-slate-300 font-medium">Scroll</span>
-        <div className="w-px h-10 bg-gradient-to-b from-slate-400/40 to-transparent relative overflow-hidden">
-          <motion.div className="absolute top-0 left-0 w-full h-3 bg-white/80"
-            animate={{ y: [-12, 40] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-          />
-        </div>
+        <div className="w-px h-10 bg-gradient-to-b from-slate-400/40 to-transparent" />
       </motion.div>
     </section>
   );

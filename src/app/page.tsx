@@ -23,6 +23,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -41,8 +42,22 @@ import { AuroraBackground } from "./_components/cinematic/aurora-background";
 import { CinematicNav } from "./_components/cinematic/cinematic-nav";
 import { CinematicHero } from "./_components/cinematic/cinematic-hero";
 import { CinematicFooter } from "./_components/cinematic/cinematic-footer";
-import { PortalLauncher } from "./_components/cinematic/portal-launcher";
 import { CountUp } from "./_components/ui-ext/count-up";
+
+// ── PERFORMANCE: Lazy-load PortalLauncher ─────────────────────────────────
+// PortalLauncher statically imports ALL 24 portal components (12 dashboards +
+// 12 workflows = ~10K LOC). Loading this in the main page bundle makes the
+// initial page load extremely slow. By lazy-loading it with `next/dynamic`,
+// the portal bundle is split into a separate chunk that only loads when the
+// user actually opens the launcher (clicks "Explore the 12 Portals" or uses
+// Cmd+K → "Open Portals"). This reduces the initial JS payload dramatically.
+const PortalLauncher = dynamic(
+  () => import("./_components/cinematic/portal-launcher").then((m) => m.PortalLauncher),
+  {
+    ssr: false,
+    loading: () => null, // No loading state needed — the launcher is invisible until opened
+  }
+);
 
 // ── SECTION 2 DATA: Pain Points + SGTX Advantages ─────────────────────────────
 const PAIN_POINTS = [
