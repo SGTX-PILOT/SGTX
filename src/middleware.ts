@@ -118,27 +118,18 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/trade-finance/document",
   "/api/sgtx/trade-finance/documents",
   "/api/sgtx/trade-finance/verify",
-  "/api/sgtx/back-to-back-lc/create",
   "/api/sgtx/back-to-back-lc/list",
-  "/api/sgtx/back-to-back-lc/confirm",
   "/api/sgtx/force-majeure/events",
-  "/api/sgtx/force-majeure/claim",
   "/api/sgtx/force-majeure/claims",
-  "/api/sgtx/shippers-declaration/create",
   "/api/sgtx/shippers-declaration/list",
-  "/api/sgtx/shippers-declaration/sign",
   "/api/sgtx/terminal/integrations",
   "/api/sgtx/terminal/event",
   "/api/sgtx/terminal/events",
-  "/api/sgtx/payment-guarantee/create",
-  "/api/sgtx/payment-guarantee/confirm",
   "/api/sgtx/payment-guarantee/status",
-  "/api/sgtx/demurrage-dispute/create",
   "/api/sgtx/demurrage-dispute/list",
   "/api/sgtx/bonds/sufficiency-check",
   // Part 32 — Add-On 10: Broker Liability & Insurance
   "/api/sgtx/broker-liability/list",
-  "/api/sgtx/broker-liability/create",
   "/api/sgtx/broker-liability/verify",
   "/api/sgtx/broker-liability/performance",
   // Part 32 — Add-On 11: Customs Valuation Intelligence
@@ -220,18 +211,14 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/grire/fta-preference",
   "/api/sgtx/grire/full-report",
   "/api/sgtx/grire/discover",
-  // CCL-006 / Part 31: Bond Management — tenant-scoped by query param (same
-  // pattern as seller routes; the demo login has no session cookie so these
-  // must be public for the portal shell to render). See PUBLIC_ROUTES note above.
-  "/api/sgtx/bonds/create",
+  // CCL-006 / Part 31: Bond Management — READ-ONLY endpoints public for demo portal.
+  // MUTATION endpoints (create, allocate, release, renew, [id]) are NO LONGER public —
+  // they require authenticated sessions. P0 SECURITY FIX: removed mutation endpoints
+  // from PUBLIC_ROUTES to prevent unauthenticated operations.
   "/api/sgtx/bonds/list",
   "/api/sgtx/bonds/verify",
-  "/api/sgtx/bonds/allocate",
-  "/api/sgtx/bonds/release",
   "/api/sgtx/bonds/calculate",
   "/api/sgtx/bonds/status",
-  "/api/sgtx/bonds/renew",
-  "/api/sgtx/bonds/[id]",
   // CCL-009: Trade Cost Engine + Payment Evidence + Reefer Power + Trade Events
   // (Parts XI-XVI) — tenant-scoped by query param/body (same pattern as the
   // demurrage + bond routes above; demo portal has no session cookie so these

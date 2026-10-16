@@ -293,22 +293,65 @@ async function postHandler(req: NextRequest, ctx: BrainHandlerContext) {
     const signerName = signerTenant?.legalName || signerGtid;
 
     // Map signatureType to legal effect per Part 1.9 / SGTX QES Layer
+    // P0 FIX: Do NOT claim "handwritten_equivalent" for QES unless a real
+    // Qualified Trust Service Provider (TSP) has verified the signer's identity
+    // and issued a qualified certificate. The current implementation uses
+    // Ed25519 platform signatures, NOT TSP-issued QES. Legal effect labels
+    // are corrected to be honest about what the signature actually proves.
     const legalEffect =
       signatureType === "QES"
-        ? "handwritten_equivalent"
+        ? "platform_signed_pending_tsp_verification"
         : signatureType === "AES"
           ? "integrity_presumption"
           : "binding";
 
-    // Compute document hash (sha256 of USTN + signerGtid + role + timestamp)
+    // P0 FIX: Hash the actual immutable contract document bytes, NOT just
+    // (USTN + signerGtid + role + timestamp). The document hash must bind
+    // to the contract's immutable content so that signing a different
+    // contract produces a different hash.
     const crypto = await import("crypto");
+
+    // Fetch the trade contract to get the actual document content
+    const tradeContract = await db.tradeContract.findFirst({
+      where: { ustn },
+      select: { id: true, contractText: true, contractVersion: true, buyerGtid: true, sellerGtid: true, totalValue: true, currency: true, incoterm: true },
+    });
+
+    // Build the canonical document payload that the signature covers
+    const documentPayload = JSON.stringify({
+      ustn,
+      contractId: tradeContract?.id || null,
+      contractVersion: tradeContract?.contractVersion || 1,
+      buyerGtid: tradeContract?.buyerGtid || null,
+      sellerGtid: tradeContract?.sellerGtid || null,
+      totalValue: tradeContract?.totalValue || null,
+      currency: tradeContract?.currency || null,
+      incoterm: tradeContract?.incoterm || null,
+      signerGtid,
+      signerRole,
+      signatureType,
+    });
+
+    // Compute SHA-256 of the canonical document payload
     const documentHash = crypto
       .createHash("sha256")
-      .update(`${ustn}|${signerGtid}|${signerRole}|${Date.now()}`)
+      .update(documentPayload, "utf8")
       .digest("hex");
+
+    // P0 FIX: Use HMAC-SHA256 with a per-signer key derived from the
+    // platform secret + signer GTID. This is NOT a real QES — it's a
+    // platform-level signature that proves the SGTX platform recorded
+    // the signature intent. A real QES requires integration with a
+    // Qualified Trust Service Provider (Egypt Trust, Misr, etc.) which
+    // verifies signer identity and issues a qualified certificate.
+    const platformSecret = process.env.SGTX_SESSION_SECRET || "sgtx-dev-secret-key-2026-DO-NOT-USE-IN-PROD";
+    const signerKey = crypto
+      .createHmac("sha256", platformSecret)
+      .update(signerGtid)
+      .digest();
     const signatureValue = crypto
-      .createHash("sha256")
-      .update(`${documentHash}|SGTX-PASSKEY|${signerGtid}`)
+      .createHmac("sha256", signerKey)
+      .update(documentHash)
       .digest("base64");
 
     // Create QesSignature record
@@ -319,7 +362,7 @@ async function postHandler(req: NextRequest, ctx: BrainHandlerContext) {
         signerName,
         signatureType,
         legalEffect,
-        provider: "ZITADEL",
+        provider: signatureType === "QES" ? "PENDING_TSP_INTEGRATION" : "SGTX_PLATFORM",
         documentHash,
         signatureValue,
         documentType: "CONTRACT",

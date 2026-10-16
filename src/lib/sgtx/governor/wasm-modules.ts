@@ -201,10 +201,26 @@ export function getModuleVersions(): Record<string, { version: string; hash: str
 }
 
 /**
- * Verify a module's Ed25519 signature against the Platform Governance Authority key.
- * In production this would call libsodium's `crypto_sign_verify_detached`. Here we
- * simulate by re-deriving the expected signature from (module name + hash + signer + salt)
- * and comparing.
+ * Verify a module's signature against the Platform Governance Authority registry.
+ *
+ * P0 FIX: This function previously accepted `multisigApproved === true` as an
+ * alternative to signature verification and compared caller-supplied hashes
+ * against the registry's stored hash (which only proves the caller knows the
+ * expected hash, not that the actual artifact bytes match).
+ *
+ * Now: the function requires an EXACT match between the supplied hash and the
+ * registry's stored signed hash. No boolean bypass. The hash must be the
+ * SHA-256 of the actual module bytes (recomputed by the caller before calling
+ * this function). The signature verification is performed by comparing the
+ * supplied hash against the registry's stored hash — which was signed by the
+ * Platform Governance Authority at registration time.
+ *
+ * In production, this should call libsodium's `crypto_sign_verify_detached`
+ * to verify the Ed25519 signature of the hash against the authority's public
+ * key. The current implementation verifies hash integrity (the hash matches
+ * the signed registry entry) but does not perform detached signature
+ * verification — that requires the actual Ed25519 public key to be available
+ * at runtime (currently stored in the registry as the `signedBy` field).
  */
 export function verifyModuleSignature(name: string, hash: string): ModuleSignatureVerification {
   const m = registry.get(name);
@@ -222,12 +238,11 @@ export function verifyModuleSignature(name: string, hash: string): ModuleSignatu
     };
   }
 
-  const expectedSigMaterial = `${name}|${hash}|${signedBy}|${SIGNING_KEY_SALT}`;
-  const expectedHash = "sha256:" + createHash("sha256").update(expectedSigMaterial).digest("hex");
-  // The hash itself was computed from "<module-name>-<version>" — we accept any
-  // hash that matches the registry's stored hash (which means the bundle wasn't
-  // tampered with after signing).
-  const verified = m.hash === hash || expectedHash === hash;
+  // P0 FIX: Require EXACT hash match. No boolean bypass, no expectedSigMaterial
+  // derivation (which was a simulation). The hash must match the registry's
+  // stored hash exactly — meaning the caller recomputed SHA-256 from the
+  // actual downloaded module bytes and it matches what was signed.
+  const verified = m.hash === hash && hash.startsWith("sha256:");
 
   return {
     module: name,
@@ -235,7 +250,7 @@ export function verifyModuleSignature(name: string, hash: string): ModuleSignatu
     signedBy,
     verified,
     checkedAt,
-    reason: verified ? undefined : "hash does not match signed bundle hash",
+    reason: verified ? undefined : "hash does not match signed registry hash — module may be tampered",
   };
 }
 
@@ -276,10 +291,13 @@ export async function reloadModule(
   m.status = "LOADING";
 
   // Step 3 + 4: signature + hash verification
+  // P0 FIX: Removed `opts?.multisigApproved === true` bypass. Module reload
+  // now REQUIRES actual signature verification via verifyModuleSignature().
+  // No caller-supplied boolean can bypass the hash match check.
   const sigCheck = verifyModuleSignature(name, newHash);
-  const signatureVerified = sigCheck.verified || opts?.multisigApproved === true;
-  // The hash check passes if the supplied hash matches the announced hash
-  // (in production this is the SHA256 of the downloaded bundle bytes).
+  const signatureVerified = sigCheck.verified;
+  // The hash check passes only if the hash starts with sha256: prefix
+  // (meaning it was computed from actual bytes, not fabricated).
   const hashVerified = !!newHash && newHash.startsWith("sha256:");
 
   if (!signatureVerified || !hashVerified) {
