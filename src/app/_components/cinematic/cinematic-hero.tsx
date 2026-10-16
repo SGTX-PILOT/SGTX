@@ -21,7 +21,11 @@ const LIVE_TICKER = [
   { gtid: "SGTX-IT-26-LAB-0088", action: "MRL Validation", status: "PASS", color: "#34d399" },
 ];
 
-const headlineWords = ["Sovereign", "Operating", "System", "for", "Global", "Trade"];
+const headlineLines = [
+  { words: ["Trade", "without", "counterparties."], accent: false },
+  { words: ["Settle", "without", "custody."], accent: true },
+  { words: ["Govern", "without", "doubt."], accent: false },
+];
 
 export function CinematicHero({ onExplorePortals, onNavigate }: HeroProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -65,22 +69,26 @@ export function CinematicHero({ onExplorePortals, onNavigate }: HeroProps) {
 
         {/* 3D Sigil + Headline grid — equal columns for dramatic split */}
         <div className="grid grid-cols-1 lg:grid-cols-[1fr,1fr] gap-8 lg:gap-6 items-center">
-          {/* Left: Headline */}
+          {/* Left: Headline — 3-line slogan */}
           <div>
             <motion.h1
-              className="text-[clamp(2.5rem,6.5vw,5rem)] font-bold leading-[0.95] tracking-[-0.03em] text-white"
+              className="text-[clamp(2.25rem,6vw,4.75rem)] font-bold leading-[1.02] tracking-[-0.03em] text-white"
             >
-              {headlineWords.map((word, i) => (
-                <motion.span
-                  key={i}
-                  initial={{ opacity: 0, y: 40, filter: "blur(8px)" }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  transition={{ duration: 0.7, delay: 0.3 + i * 0.09, ease: [0.16, 1, 0.3, 1] }}
-                  className={`inline-block mr-[0.25em] ${i === 0 ? "bg-clip-text text-transparent" : ""}`}
-                  style={i === 0 ? { backgroundImage: "linear-gradient(120deg, #60a5fa 0%, #a78bfa 50%, #22d3ee 100%)" } : undefined}
-                >
-                  {word}
-                </motion.span>
+              {headlineLines.map((line, lineIdx) => (
+                <span key={lineIdx} className="block">
+                  {line.words.map((word, i) => (
+                    <motion.span
+                      key={i}
+                      initial={{ opacity: 0, y: 40, filter: "blur(8px)" }}
+                      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                      transition={{ duration: 0.7, delay: 0.3 + (lineIdx * 3 + i) * 0.07, ease: [0.16, 1, 0.3, 1] }}
+                      className={`inline-block mr-[0.2em] ${line.accent && i === 1 ? "bg-clip-text text-transparent" : ""}`}
+                      style={line.accent && i === 1 ? { backgroundImage: "linear-gradient(120deg, #10b981 0%, #06b6d4 50%, #a78bfa 100%)" } : undefined}
+                    >
+                      {word}
+                    </motion.span>
+                  ))}
+                </span>
               ))}
             </motion.h1>
 
@@ -88,11 +96,10 @@ export function CinematicHero({ onExplorePortals, onNavigate }: HeroProps) {
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.95 }}
-              className="mt-7 max-w-[44rem] text-[16px] lg:text-[18px] text-slate-300 leading-[1.65]"
+              className="mt-7 max-w-[40rem] text-[15px] lg:text-[17px] text-slate-300 leading-[1.6]"
             >
-              Not a marketplace. Not a broker. SGTX is the constitutional operating system
-              that turns commercial intent into a governed, machine-readable, regulation-aware
-              execution graph — direct bank-to-bank, zero custody, every action audited on the Loom.
+              The constitutional operating system for sovereign global trade —
+              direct bank-to-bank, zero custody, every action governed and audited on the Loom.
             </motion.p>
 
             {/* CTAs */}
@@ -103,8 +110,8 @@ export function CinematicHero({ onExplorePortals, onNavigate }: HeroProps) {
               className="mt-8 flex flex-wrap items-center gap-3"
             >
               <button onClick={() => onNavigate("/join")}
-                className="group inline-flex items-center gap-2 px-6 py-3.5 text-[14px] font-semibold text-white rounded-full transition-all hover:shadow-2xl hover:shadow-blue-500/40 hover:-translate-y-0.5"
-                style={{ background: "linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)" }}>
+                className="group inline-flex items-center gap-2 px-6 py-3.5 text-[14px] font-semibold text-white rounded-full transition-all hover:shadow-2xl hover:-translate-y-0.5"
+                style={{ background: "linear-gradient(135deg, #10b981 0%, #06b6d4 50%, #8b5cf6 100%)" }}>
                 Request Access
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </button>

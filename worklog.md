@@ -34029,3 +34029,63 @@ Stage Summary:
   * Inline style="background:#020617" preserves dark cinematic background
   * Mobile viewport test: bodyH=431 > viewportH=400 → canScroll=true → scroll down 600 → scrollY=59 (was scrollY=0 before fix)
 - LINT CLEAN, PRISMA PRESERVED, 0 DELETIONS.
+
+---
+Task ID: CONCISE-LANDING-PAGE-REBUILD
+Agent: Z.ai Code (parent — full home landing page rebuild, concise slogan-driven design)
+Task: User asked to "rebuild the full home landing page from scratch and make it concise with the main advantage and needs and slogan so it's easy to understand with creative out of box concise way".
+
+Work Log:
+- Audited current landing page (8 sections, 168KB): CinematicHero + TrustMarquee + ThreePillars + PortalsShowcase + TransportModesSection + CanonicalEvidenceSection + KeyMetricsStrip + FinalCTA. Information-dense but overwhelming for first-time visitors.
+- Designed new concise 4-section landing page with a punchy 3-line slogan + problem→solution structure:
+  1. HERO — slogan "Trade without counterparties. / Settle without custody. / Govern without doubt." (replaces old 6-word "Sovereign Operating System for Global Trade" headline) + SovereignSigil (kept) + dual CTA + live ticker (kept)
+  2. WHY (PROBLEM → SOLUTION) — 4 pain points (Custodial risk / Opaque matching / Jurisdictional chaos / Reconciliation gaps) → arrow → 4 SGTX advantages (Non-custodial by structure / Governor-governed / Jurisdiction-aware / USTN canonical tracking) with CountUp stats
+  3. HOW IT WORKS — 3-step canonical flow (Trade Intent → Governed Execution → Bank Settlement) with detail badges + compact stat strip (12 portals / 5 freight modes / 35 jurisdictions / 0 funds / 4,479 HS codes / 249 country flags) + "Explore all 12 portals" inline launcher
+  4. ACCESS (FINAL CTA) — slogan restated + Request Access button + Explore Portals button + CountUp metrics ($24B / 212 / 12 / 0) + "Air-gap capable · Open-source · Self-hostable · 3-of-5 multisig governed" trust line
+- MODIFIED src/app/_components/cinematic/cinematic-hero.tsx:
+  * Replaced `headlineWords` (6-word array) with `headlineLines` (3-line structure, each with words + accent flag)
+  * Updated headline rendering to render 3 lines (block spans), each word animating with blur-in
+  * Middle line ("Settle without custody.") gets the gradient accent (emerald→cyan→violet, NO blue/indigo as primary)
+  * Tightened paragraph from 2 lines to 1 sentence: "The constitutional operating system for sovereign global trade — direct bank-to-bank, zero custody, every action governed and audited on the Loom."
+  * Updated CTA button gradient from blue→purple to emerald→cyan→violet (matches cinematic palette)
+- REWROTE src/app/page.tsx (277 LOC → ~440 LOC, but page bundle is SMALLER because removed 4 heavy section imports):
+  * Removed imports: TrustMarquee, PortalsShowcase, TransportModesSection, CanonicalEvidenceSection, FinalCTA
+  * Kept imports: AuroraBackground, CinematicNav, CinematicHero, CinematicFooter, PortalLauncher, CountUp
+  * Removed inline: ThreePillars + KeyMetricsStrip functions
+  * Added inline: ProblemSolution + HowItWorks + FinalCTAConcise functions
+  * Page size: 168KB → 105KB (-63KB, 37% smaller, much more concise)
+- MODIFIED src/app/_components/cinematic/cinematic-nav.tsx:
+  * Updated NAV_LINKS from 5 entries (Pillars/Portals/Freight/Canonical/Scale) → 3 entries (Why/How/Access)
+  * Smooth-scroll still works (scrollTo function unchanged)
+- Verified with agent-browser (zero console errors):
+  * Slogan renders in hero: "Trade without counterparties." / "Settle without custody." / "Govern without doubt." ✅
+  * 3 section anchors present: #why, #how, #access ✅
+  * SovereignSigil SVG renders (10,852 bytes) ✅
+  * All 4 pain points in #why: Custodial risk, Opaque matching, Jurisdictional chaos, Reconciliation gaps ✅
+  * All 4 SGTX advantages in #why: Non-custodial by structure, Governor-governed, Jurisdiction-aware, USTN canonical tracking ✅
+  * All 3 steps in #how: Trade Intent (Request UUID → Contract ID), Governed Execution (USTN minted at contract lock), Bank Settlement (ISO 20022 pain.001) ✅
+  * Compact stat strip in #how renders all 6 metrics: 12 portals / 5 freight modes / 35 jurisdictions / 0 funds / 4,479 HS codes / 249 country flags ✅
+  * "Explore all 12 portals" button in #how ✅
+  * Final metrics in #access: $24B / 212 / 12 / 0 (CountUp animated) ✅
+  * Slogan repeats in #access section ✅
+  * Nav has 3 links: Why / How / Access + Request Access button ✅
+  * PortalLauncher still opens via "Explore the 12 Portals" button (modal count 0→1→2) ✅
+  * PortalLauncher shows Buyer Portal + Dashboard/Workflow toggle ✅
+  * Esc closes launcher cleanly (modal count drops back) ✅
+- Lint passes: 0 errors, 0 warnings.
+- Prisma preserved: 403 models, untouched.
+- 0 source file deletions.
+
+Stage Summary:
+- LANDING PAGE REBUILT FROM SCRATCH — 8 sections → 4 concise sections (37% smaller bundle, 168KB → 105KB)
+- NEW SLOGAN: "Trade without counterparties. / Settle without custody. / Govern without doubt." — concise, captures the 3 main advantages (non-custodial + non-marketplace + governor-governed), memorable
+- NEW PROBLEM→SOLUTION STRUCTURE in #why section: 4 pain points (left) → arrow → 4 SGTX advantages (right, with CountUp stats)
+- NEW 3-STEP CANONICAL FLOW in #how section: Trade Intent → Governed Execution → Bank Settlement + compact stat strip (12 portals / 5 modes / 35 jurisdictions / 0 custody / 4,479 HS codes / 249 country flags)
+- FINAL CTA in #access: slogan restated + Request Access + Explore Portals + CountUp metrics + trust line
+- ALL DEEPER FEATURES STILL ACCESSIBLE via:
+  * PortalLauncher modal (via "Explore the 12 Portals" button in hero or #how section, or via Cmd+K)
+  * Command Palette (Cmd+K) — 25 commands across 4 groups (Navigate / Open Portals / Open Surfaces / Actions)
+  * 4 cinematic surface modals (Air / RoRo / Multi-Modal / Reverse-Trade / Canonical) — accessible via Cmd+K "Open Surfaces"
+  * 3 public API endpoints (hs-codes / ports / shipping export) + 22 static download files in /downloads/
+- BROWSER-VERIFIED: page loads with zero console errors, slogan renders, all 4 sections present, SovereignSigil animates, launcher opens, Command Palette opens, CountUp animates on scroll-into-view
+- LINT CLEAN, PRISMA PRESERVED, 0 DELETIONS.

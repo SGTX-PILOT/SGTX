@@ -11,11 +11,9 @@ interface CinematicNavProps {
 }
 
 const NAV_LINKS = [
-  { label: "Pillars", target: "pillars" },
-  { label: "Portals", target: "portals" },
-  { label: "Freight", target: "freight" },
-  { label: "Canonical", target: "canonical" },
-  { label: "Scale", target: "scale" },
+  { label: "Why", target: "why" },
+  { label: "How", target: "how" },
+  { label: "Access", target: "access" },
 ];
 
 // ─── SSR-safe platform detection ─────────────────────────────────────
