@@ -2652,3 +2652,13 @@ button:focus-visible,
   0% { transform: translateX(0); }
   100% { transform: translateX(-50%); }
 }
+
+/* ── 8. SGTX container 3D rotation — GPU-accelerated CSS (replaces setInterval) ── */
+.sgtx-rotate-y {
+  will-change: transform;
+  animation: sgtx-rotate-y 12s linear infinite;
+}
+@keyframes sgtx-rotate-y {
+  from { transform: rotateY(-25deg) rotateX(15deg); }
+  to { transform: rotateY(335deg) rotateX(15deg); }
+}

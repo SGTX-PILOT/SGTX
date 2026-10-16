@@ -119,15 +119,9 @@ export function EXWPriceIntelligence() {
 export function ContainerPackingVisualizer() {
   const data = CONTAINER_PACKING;
   const containerRef = useRef<HTMLDivElement>(null);
-  const [rotY, setRotY] = useState(-25);
-  const [rotX, setRotX] = useState(15);
+  
+  
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setRotY(prev => prev + 0.3);
-    }, 50);
-    return () => clearInterval(interval);
-  }, []);
 
   // Scale pallets to fit in 200px width view
   const scale = 16;
@@ -148,7 +142,7 @@ export function ContainerPackingVisualizer() {
         <div className="flex items-start gap-3 mb-3">
           {/* 3D Container visualization */}
           <div style={{ perspective: "800px" }} className="flex-shrink-0">
-            <div ref={containerRef} style={{ width: contW, height: contH, transformStyle: "preserve-3d", transform: `rotateX(${rotX}deg) rotateY(${rotY}deg)`, transition: "transform 0.1s linear" }}>
+            <div ref={containerRef} className="sgtx-rotate-y" style={{ width: contW, height: contH, transformStyle: "preserve-3d" }}>
               {/* Container frame (wireframe box) */}
               <div className="absolute inset-0 border border-violet-500/30" style={{ transformStyle: "preserve-3d" }} />
               {/* Floor */}
