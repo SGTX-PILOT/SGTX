@@ -55,9 +55,19 @@ const PortalLauncher = dynamic(
   () => import("./_components/cinematic/portal-launcher").then((m) => m.PortalLauncher),
   {
     ssr: false,
-    loading: () => null, // No loading state needed — the launcher is invisible until opened
+    loading: () => null,
   }
 );
+
+// ── PERFORMANCE: Lazy-load the 5 cinematic surface modals ──────────────────
+// Each surface modal is a large component (600-1600 LOC). Lazy-loading them
+// keeps the main page bundle small. They load on-demand when the user opens
+// a surface via Cmd+K → "Open Surfaces" or via custom events.
+const AirFreightSurface = dynamic(() => import("./_components/cinematic/air-freight-surface").then((m) => m.AirFreightSurface), { ssr: false, loading: () => null });
+const RoRoSurface = dynamic(() => import("./_components/cinematic/roro-surface").then((m) => m.RoRoSurface), { ssr: false, loading: () => null });
+const MultiModalSurface = dynamic(() => import("./_components/cinematic/multimodal-surface").then((m) => m.MultiModalSurface), { ssr: false, loading: () => null });
+const ReverseTradeSurface = dynamic(() => import("./_components/cinematic/reverse-trade-surface").then((m) => m.ReverseTradeSurface), { ssr: false, loading: () => null });
+const CanonicalArchitectureSurface = dynamic(() => import("./_components/cinematic/canonical-architecture-surface").then((m) => m.CanonicalArchitectureSurface), { ssr: false, loading: () => null });
 
 // ── SECTION 2 DATA: Pain Points + SGTX Advantages ─────────────────────────────
 const PAIN_POINTS = [
@@ -163,6 +173,9 @@ export default function LandingPage() {
 
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [activePortal, setActivePortal] = useState<number>(1);
+  const [openSurface, setOpenSurface] = useState<
+    "air" | "roro" | "multimodal" | "reverse-trade" | "canonical" | null
+  >(null);
 
   const openPortal = useCallback((n: number) => {
     setActivePortal(n);
@@ -183,6 +196,18 @@ export default function LandingPage() {
     window.addEventListener("sgtx:open-portal", handler);
     return () => window.removeEventListener("sgtx:open-portal", handler);
   }, [openPortal]);
+
+  // Listen for sgtx:open-surface custom events from the Command Palette (Cmd+K)
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      if (detail === "air" || detail === "roro" || detail === "multimodal" || detail === "reverse-trade" || detail === "canonical") {
+        setOpenSurface(detail);
+      }
+    };
+    window.addEventListener("sgtx:open-surface", handler);
+    return () => window.removeEventListener("sgtx:open-surface", handler);
+  }, []);
 
   return (
     <div
@@ -224,6 +249,13 @@ export default function LandingPage() {
         onSelectPortal={setActivePortal}
         onClose={() => setLauncherOpen(false)}
       />
+
+      {/* 5 Cinematic surface modals (lazy-loaded, accessible via Cmd+K → "Open Surfaces") */}
+      <AirFreightSurface open={openSurface === "air"} onClose={() => setOpenSurface(null)} />
+      <RoRoSurface open={openSurface === "roro"} onClose={() => setOpenSurface(null)} />
+      <MultiModalSurface open={openSurface === "multimodal"} onClose={() => setOpenSurface(null)} />
+      <ReverseTradeSurface open={openSurface === "reverse-trade"} onClose={() => setOpenSurface(null)} />
+      <CanonicalArchitectureSurface open={openSurface === "canonical"} onClose={() => setOpenSurface(null)} />
     </div>
   );
 }
