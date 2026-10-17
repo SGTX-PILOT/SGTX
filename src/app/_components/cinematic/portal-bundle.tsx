@@ -11,6 +11,14 @@
 // When the user selects "Buyer Portal", only portal-dashboard-buyer.tsx loads.
 // The other 23 components stay unloaded until their portals are selected.
 // Once loaded, React caches the component so switching back is instant.
+//
+// CRITICAL FIX (2026-10-17): Each portal component uses a NAMED export, not a
+// default export. The previous `lazy(() => import(...))` form expected a
+// default export, so React received `undefined` and the PortalLauncher
+// crashed with "Element type is invalid. Received a promise that returns
+// something other than a class or function." We now wrap each import in a
+// `.then(m => ({ default: m.NamedExport }))` so React's lazy loader sees a
+// valid default-exported component. This unblocks all 12 portals.
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import dynamic from "next/dynamic";
@@ -26,8 +34,15 @@ const PortalLoading = () => (
   </div>
 );
 
-const lazy = (loader: () => Promise<{ default: ComponentType }>) =>
-  dynamic(loader, { ssr: false, loading: () => <PortalLoading /> });
+// `lazy` now accepts a loader that resolves to a module with a NAMED export,
+// then re-shapes it into the { default: Component } shape that next/dynamic
+// expects. This is the minimum change needed to support named-export modules
+// without touching all 24 portal files.
+const lazy = <T,>(loader: () => Promise<any>, named: string): ComponentType =>
+  dynamic(() => loader().then((m) => ({ default: m[named] as ComponentType })), {
+    ssr: false,
+    loading: () => <PortalLoading />,
+  });
 
 export interface PortalBundleEntry {
   dashboard: ComponentType;
@@ -36,51 +51,51 @@ export interface PortalBundleEntry {
 
 export const PORTAL_BUNDLE: Record<number, PortalBundleEntry> = {
   1: {
-    dashboard: lazy(() => import("../landing/portal-dashboard-buyer")),
-    workflow: lazy(() => import("../landing/portal-workflow-buyer")),
+    dashboard: lazy(() => import("../landing/portal-dashboard-buyer"), "BuyerPortalDashboard"),
+    workflow: lazy(() => import("../landing/portal-workflow-buyer"), "BuyerPortalWorkflow"),
   },
   2: {
-    dashboard: lazy(() => import("../landing/portal-dashboard-seller")),
-    workflow: lazy(() => import("../landing/portal-workflow-seller")),
+    dashboard: lazy(() => import("../landing/portal-dashboard-seller"), "SellerPortalDashboard"),
+    workflow: lazy(() => import("../landing/portal-workflow-seller"), "SellerPortalWorkflow"),
   },
   3: {
-    dashboard: lazy(() => import("../landing/portal-dashboard-lsp")),
-    workflow: lazy(() => import("../landing/portal-workflow-lsp")),
+    dashboard: lazy(() => import("../landing/portal-dashboard-lsp"), "LspPortalDashboard"),
+    workflow: lazy(() => import("../landing/portal-workflow-lsp"), "LspPortalWorkflow"),
   },
   4: {
-    dashboard: lazy(() => import("../landing/portal-dashboard-ship")),
-    workflow: lazy(() => import("../landing/portal-workflow-ship")),
+    dashboard: lazy(() => import("../landing/portal-dashboard-ship"), "ShipPortalDashboard"),
+    workflow: lazy(() => import("../landing/portal-workflow-ship"), "ShipPortalWorkflow"),
   },
   5: {
-    dashboard: lazy(() => import("../landing/portal-dashboard-lab")),
-    workflow: lazy(() => import("../landing/portal-workflow-lab")),
+    dashboard: lazy(() => import("../landing/portal-dashboard-lab"), "LabPortalDashboard"),
+    workflow: lazy(() => import("../landing/portal-workflow-lab"), "LabPortalWorkflow"),
   },
   6: {
-    dashboard: lazy(() => import("../landing/portal-dashboard-qc")),
-    workflow: lazy(() => import("../landing/portal-workflow-qc")),
+    dashboard: lazy(() => import("../landing/portal-dashboard-qc"), "QcPortalDashboard"),
+    workflow: lazy(() => import("../landing/portal-workflow-qc"), "QcPortalWorkflow"),
   },
   7: {
-    dashboard: lazy(() => import("../landing/portal-dashboard-cbr")),
-    workflow: lazy(() => import("../landing/portal-workflow-cbr")),
+    dashboard: lazy(() => import("../landing/portal-dashboard-cbr"), "CbrPortalDashboard"),
+    workflow: lazy(() => import("../landing/portal-workflow-cbr"), "CbrPortalWorkflow"),
   },
   8: {
-    dashboard: lazy(() => import("../landing/portal-dashboard-fin")),
-    workflow: lazy(() => import("../landing/portal-workflow-fin")),
+    dashboard: lazy(() => import("../landing/portal-dashboard-fin"), "FinPortalDashboard"),
+    workflow: lazy(() => import("../landing/portal-workflow-fin"), "FinPortalWorkflow"),
   },
   9: {
-    dashboard: lazy(() => import("../landing/portal-dashboard-pfi")),
-    workflow: lazy(() => import("../landing/portal-workflow-pfi")),
+    dashboard: lazy(() => import("../landing/portal-dashboard-pfi"), "PfiPortalDashboard"),
+    workflow: lazy(() => import("../landing/portal-workflow-pfi"), "PfiPortalWorkflow"),
   },
   10: {
-    dashboard: lazy(() => import("../landing/portal-dashboard-gov")),
-    workflow: lazy(() => import("../landing/portal-workflow-gov")),
+    dashboard: lazy(() => import("../landing/portal-dashboard-gov"), "GovPortalDashboard"),
+    workflow: lazy(() => import("../landing/portal-workflow-gov"), "GovPortalWorkflow"),
   },
   11: {
-    dashboard: lazy(() => import("../landing/portal-dashboard-adm")),
-    workflow: lazy(() => import("../landing/portal-workflow-adm")),
+    dashboard: lazy(() => import("../landing/portal-dashboard-adm"), "AdmPortalDashboard"),
+    workflow: lazy(() => import("../landing/portal-workflow-adm"), "AdmPortalWorkflow"),
   },
   12: {
-    dashboard: lazy(() => import("../landing/portal-dashboard-mp")),
-    workflow: lazy(() => import("../landing/portal-workflow-mp")),
+    dashboard: lazy(() => import("../landing/portal-dashboard-mp"), "MpPortalDashboard"),
+    workflow: lazy(() => import("../landing/portal-workflow-mp"), "MpPortalWorkflow"),
   },
 };

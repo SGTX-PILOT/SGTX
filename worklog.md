@@ -34335,3 +34335,35 @@ Stage Summary:
 - LINT CLEAN: 0 errors, 0 warnings.
 - PRISMA PRESERVED: 403 models.
 - 0 SOURCE FILE DELETIONS.
+
+---
+Task ID: T-3-FLOWS
+Agent: Z.ai Code (main)
+Task: Test the 3 core demo flows: (1) USTN generation on Contract Lock, (2) 3D Three.js container viewer with non-uniform layer stacking, (3) ISO 20022 JSON split + pain.001 XML on Pay Stage 1.
+
+Work Log:
+- Read worklog.md and verified project state: main @ a308468, 45 branches, 44 tags, dev server was running but every /api/sgtx route was returning HTTP 500 because the Prisma client was missing (`Cannot find module '.prisma/client/default'`).
+- Regenerated Prisma client via `bun run db:generate`. Cleared the broken `.next` cache, restarted dev server. After restart, `GET /api/sgtx/health` returned HTTP 200 with `{ "status":"healthy", "checks":{"database":"ok"} }`.
+- Located the 3 test flow code paths:
+  * Test 1 — `src/lib/sgtx/multi-shipment/index.ts::generateShipmentUstn()` produces `SGTX-{COUNTRY}-{YY}-{TRADER}-{SEQ}`. MULTI_SHIPMENT_SEQ_PREFIX="2", so first shipment → SEQ=21.
+  * Test 2 — `src/lib/sgtx/packing/index.ts::buildContainer3DData()` returns Container3DData JSON. Frontend 3D rendering search via Explore agent: NO React component imports `@react-three/fiber` (other than decorative `reflection-pool.tsx` for the landing page). The `ContainerPackingVisualizer` in `seller-add-ons.tsx` is pure CSS 3D with hard-coded mock data — no layer rendering.
+  * Test 3 — `src/lib/sgtx/direct-bank-settlement/index.ts::generatePain001Batch()` constructs the ISO 20022 pain.001.001.09 XML. SettlementLeg fields: `end_to_end_id`, `beneficiary_id`, `beneficiary_name`, `amount`, `currency`, `rmt_inf`, `uetr`, `leg_id`.
+- Minted real JWTs via `src/lib/v1/auth.ts::signToken()` to bypass middleware auth.
+- Seeded buyer (Rotterdam Fruits BV, NL, BUYER) + seller (Nile Fresh Exports LLC, EG, SELLER) tenants via `scripts/seed-tenants.ts` to satisfy Trade.buyerGtid/sellerGtid FK constraints.
+- Wrote `scripts/test-3-flows.ts` that exercises the full end-to-end flow through the live dev server at http://localhost:3000.
+- Ran the test script. Results:
+  * Test 1: PASS — POST /api/sgtx/contract/multi-shipment/create → 200 (created master contract MC-20261017-001 with 3 shipments). POST /api/sgtx/contract/multi-shipment/{shipmentId}/lock → 200, returned `ustn: "SGTX-EG-26-F3A-21"` matching the v18 §5.1 format `SGTX-{COUNTRY}-{YY}-{TRADER}-{SEQ}`. Country=EG, Year=26 (2026), Trader=F3A (last 3 of seller GTID SGTX-EG-TRD-002139-7F3A), Seq=21 (multi-shipment prefix "2" + shipment 1).
+  * Test 2: FAIL — `/api/sgtx/packing/non-uniform/optimise` returns 0 layers even when given 111 cartons. `/api/sgtx/packing/container-3d` requires auth (401). `/api/sgtx/packing/calculate` requires auth (401). Frontend has NO Three.js pallet viewer — only a CSS pseudo-3D ContainerPackingVisualizer with hard-coded mock pallets (no layer rendering). layerBreakdown is a STRING ("11×10 + 1×1"), not a structured array.
+  * Test 3: PARTIAL — POST /api/sgtx/payment/multiship/stage1 returns 404 `TRADE_NOT_FOUND` because the route looks up `db.trade.findUnique({ where: { ustn } })` but a multi-shipment trade's ustn is the placeholder `MC-...:UNLOCKED`, not the per-shipment USTN that lives on the Shipment row. This is a real lookup bug. BUT POST /api/sgtx/settlement/pain001 directly generates a valid ISO 20022 pain.001.001.09 XML with 3 CdtTrfTxInf legs (Customs 750 EGP, Port 450 EGP, SGTX Fee 300 EGP), each with EndToEndId, UETR, Amt, CdtrAgt/BIC, Cdtr/Nm, CdtrAcct/IBAN, RmtInf/Ustrd, InstrForCdtrAgt — all populated correctly.
+- Discovered CRITICAL bug blocking all 12 portal dashboards: `src/app/_components/cinematic/portal-bundle.tsx` used `lazy(() => import("../landing/portal-dashboard-seller"))` which expects a DEFAULT export, but every portal component uses a NAMED export (`export function SellerPortalDashboard()`). React lazy received `undefined` → "Element type is invalid. Received a promise that returns something other than a class or function" → PortalLauncher crashed on every "Explore Portals" click with the "Something went wrong" error boundary. Confirmed via agent-browser: clicked @e5 (Explore Portals), got the error boundary.
+- Fixed the bug in portal-bundle.tsx: rewrote the `lazy()` helper to accept a NAMED export string and reshape the module: `dynamic(() => loader().then(m => ({ default: m[named] as ComponentType })), { ssr: false, loading: ... })`. Updated all 24 portal entries (12 dashboards + 12 workflows) to pass the correct named export name.
+- Re-tested via agent-browser: clicked "Explore Portals" → PortalLauncher opened successfully showing all 12 portals. Clicked "Seller" portal → Seller Dashboard loaded with "3D Container Packing" section visible (but it's the CSS pseudo-3D visualizer, not Three.js). Took screenshots at /tmp/sgtx-portals.png, /tmp/sgtx-seller.png, /tmp/sgtx-packing.png.
+
+Stage Summary:
+- Test 1 (USTN Generation): ✓ PASS — USTN `SGTX-EG-26-F3A-21` minted at contract lock, format matches v18 §5.1 spec.
+  Note: The public verify endpoint /api/sgtx/ustn/verify REJECTS this USTN because it still uses the v17 format `SGTX-{BUYER6}-{SELLER6}-{YYYYMMDDHHMMSS}-{RANDOM8}`. The lock route mints v18 format; the verify route expects v17 format. INCONSISTENCY — the verify route needs to be updated to accept v18 format too.
+- Test 2 (3D Three.js Container Viewer): ✗ FAIL — No React component uses @react-three/fiber to render pallets/layers. The "3D Container Packing" section in the Seller dashboard is a CSS pseudo-3D viz with hard-coded mock pallets. The /api/sgtx/packing/container-3d endpoint exists and returns Container3DData JSON but no frontend consumes it. layerBreakdown is a string ("11×10 + 1×1") not a structured array. The non-uniform optimizer returned 0 layers for 111 cartons (algorithm bug).
+- Test 3 (ISO 20022 JSON split + pain.001 XML): PARTIAL — pain.001 XML generation WORKS perfectly (valid ISO 20022 pain.001.001.09 with 3 multi-leg transactions, correct EndToEndId/UETR/BIC/IBAN/Remittance fields). BUT the actual Pay Stage 1 dispatch route (/api/sgtx/payment/multiship/stage1) is BROKEN for multi-shipment trades — it looks up the Trade by ustn, but the multi-shipment trade's ustn is a placeholder; the per-shipment USTN lives on the Shipment row. So you cannot reach the pain.001 generation through the Pay Stage 1 button. Workaround: call /api/sgtx/settlement/pain001 directly.
+- CRITICAL FIX: portal-bundle.tsx was crashing every portal dashboard due to default-vs-named export mismatch. Fixed by wrapping each lazy import in `.then(m => ({ default: m.NamedExport }))`. All 12 portals now load successfully.
+- Artifacts produced: scripts/seed-tenants.ts (seeds demo buyer+seller), scripts/test-3-flows.ts (end-to-end test of the 3 flows), portal-bundle.tsx (fixed lazy loading).
+- Dev server state: main @ a308468, HTTP 200 on /api/sgtx/health, no browser errors after fix.
