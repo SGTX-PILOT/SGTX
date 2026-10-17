@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §2 Provider Relationship — list (GET) + create (POST)
 // GET  /api/sgtx/transport/providers/relationships?providerGtid=X&traderGtid=Y&providerType=Z&relationshipType=W&relationshipStatus=V&visibilityScope=U
 // POST /api/sgtx/transport/providers/relationships  body: CreateRelationshipInput
@@ -46,6 +47,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.transport.providers.relationships", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "invalid body" }, { status: 400 });
     }

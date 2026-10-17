@@ -1,4 +1,5 @@
 // POST /api/sgtx/terminal/event — receive a terminal event (EDI / API webhook)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   {
@@ -20,6 +21,7 @@ import { receiveTerminalEvent } from "@/lib/sgtx/terminal";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.terminal.event", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, terminalIntegrationId, eventType, eventData, skipProcessing } = body || {};
 
     if (!eventType) {

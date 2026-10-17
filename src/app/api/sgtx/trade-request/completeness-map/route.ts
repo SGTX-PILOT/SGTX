@@ -1,4 +1,5 @@
 // GET  /api/sgtx/trade-request/completeness-map — get docs
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/trade-request/completeness-map — calculate completeness map
 //
 // CCL-004: Buyer Request Completeness Map.
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.trade-request.completeness-map", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const result = calculateCompletenessMap(body);
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {

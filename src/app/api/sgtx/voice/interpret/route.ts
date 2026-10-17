@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §16.6 — Voice Command API · interpret endpoint
 // POST /api/sgtx/voice/interpret
 //   body: { text: string, userGtid, role?, currentScreen?, sessionUstn? }

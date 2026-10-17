@@ -1,4 +1,5 @@
 // GET  /api/sgtx/compliance/fx-rates/sync — return last sync logs
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/compliance/fx-rates/sync — trigger FX sync
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";

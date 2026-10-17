@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 4 §2 + §7 admin — Government Connectors API
 //   GET  /api/sgtx/government/connectors          — list GovConnector rows
 //        Query: ?jurisdictionCode=&authority=&systemName=&status=&systemType=
@@ -45,6 +46,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.government.connectors", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json(
         { error: "request body required" },

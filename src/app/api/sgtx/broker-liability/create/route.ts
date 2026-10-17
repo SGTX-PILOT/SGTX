@@ -1,4 +1,5 @@
 // POST /api/sgtx/broker-liability/create
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Create a new broker liability insurance policy record.
 //
@@ -20,6 +21,7 @@ import { createPolicy } from "@/lib/sgtx/broker-liability";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.broker-liability.create", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { brokerGtid, insurer, policyNumber, coverageAmount } = body || {};
 
     const missing: string[] = [];

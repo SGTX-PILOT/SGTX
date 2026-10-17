@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air/dg/validate
 // Body: { unNumber, dgClass, division?, packingGroup?, quantity, unit,
 //         packageType?, aircraftType?, airline?, origin, destination }
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.air.dg.validate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.unNumber || !body?.dgClass) {
       return NextResponse.json(
         { error: "unNumber and dgClass required" },

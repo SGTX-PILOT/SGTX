@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §5 Transport Documents — amend a document (ISSUED → AMENDED).
 // POST /api/sgtx/transport/documents/[id]/amend  body: { amendments }
 //
@@ -20,6 +21,7 @@ export async function POST(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.transport.documents.id.amend", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || !body.amendments) {
       return NextResponse.json(
         { error: "amendments required" },

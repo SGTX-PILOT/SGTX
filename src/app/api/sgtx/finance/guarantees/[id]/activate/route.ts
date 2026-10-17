@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §5 Guarantees — activate (ISSUED → ACTIVE)
 // POST /api/sgtx/finance/guarantees/[id]/activate
 import { NextResponse } from "next/server";

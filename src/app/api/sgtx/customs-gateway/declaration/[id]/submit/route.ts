@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * SGTX Customs Gateway — Submit declaration API
  * ===========================================================================

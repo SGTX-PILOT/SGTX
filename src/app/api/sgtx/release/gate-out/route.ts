@@ -1,4 +1,5 @@
 // 8.7 Step 6 — Gate-Out Event (terminal confirms container exited)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Transitions the authorisation from AUTHORISED → USED (Part 8.7).
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";

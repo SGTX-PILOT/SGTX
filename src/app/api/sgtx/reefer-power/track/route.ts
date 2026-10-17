@@ -1,4 +1,5 @@
 // POST /api/sgtx/reefer-power/track — Create a ReeferPowerTracking record.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   {
@@ -28,6 +29,7 @@ import { DEFAULT_REEFER_DAILY_TARIFF } from "@/lib/sgtx/trade-cost";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.reefer-power.track", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const {
       ustn,
       containerNumber,

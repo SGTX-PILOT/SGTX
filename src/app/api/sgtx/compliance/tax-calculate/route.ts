@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * G-18 — Cross-Border Tax Engine API route
  * GET /api/sgtx/compliance/tax-calculate?type=VAT&amount=1000&country=DE
@@ -99,6 +100,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.compliance.tax-calculate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json(
         { ok: false, error: "invalid body — JSON object expected" },

@@ -1,4 +1,5 @@
 // GET  /api/sgtx/fine-tuning/jobs    — list fine-tuning jobs.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/fine-tuning/jobs    — create a new fine-tuning job.
 //
 // GET query: status, framework, limit (default 50, max 500), offset (default 0)

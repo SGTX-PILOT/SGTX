@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/rail/[id]/status — record a tracking milestone (status event)
 // against a rail booking.
 //

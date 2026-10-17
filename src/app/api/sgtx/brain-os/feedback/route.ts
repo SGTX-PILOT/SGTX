@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { getFeedbackLoop } from "@/lib/sgtx/brain-os";
 import { bootstrapBrainOS } from "@/lib/sgtx/brain-os/bootstrap";

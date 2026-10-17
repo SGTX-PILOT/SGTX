@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 const prefs = new Map<string, any>();
 export async function GET(req: NextRequest) {
   const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");

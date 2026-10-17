@@ -1,4 +1,5 @@
 // GET  /api/sgtx/compliance/wto-tariff/sync — return last sync logs + cache stats
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/compliance/wto-tariff/sync — trigger WTO tariff sync (operator-only)
 //
 // POST is protected by CRON_SECRET (when set). GET is open.

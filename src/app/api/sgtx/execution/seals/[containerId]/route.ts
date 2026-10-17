@@ -1,4 +1,5 @@
 /**
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
  * GET  /api/sgtx/execution/seals/[containerId]
  *   Fetch seal info for a specific container.
  *

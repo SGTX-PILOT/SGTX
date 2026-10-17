@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { verifyDilithium3 } from "@/lib/sgtx/addons";
 
 // POST /api/sgtx/pqc/verify

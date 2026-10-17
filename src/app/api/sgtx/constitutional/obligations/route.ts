@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §66 Obligation Graph — create obligation (POST) + list by USTN (GET)
 // POST /api/sgtx/constitutional/obligations  body: full CreateObligationInput
 // GET  /api/sgtx/constitutional/obligations?ustn=X

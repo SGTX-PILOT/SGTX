@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §68-73 Exception Engine — raise a new exception + list exceptions for a USTN
 // POST /api/sgtx/constitutional/exceptions        body: full RaiseExceptionInput
 // GET  /api/sgtx/constitutional/exceptions?ustn=X&status=OPEN&category=OPERATIONAL&minSeverity=3

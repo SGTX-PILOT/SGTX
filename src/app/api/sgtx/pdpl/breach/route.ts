@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Platform — Part 18: Egyptian PDPL Compliance — Data Breach Reporting
 // POST /api/sgtx/pdpl/breach
 // Body: { severity, description, affectedCount }

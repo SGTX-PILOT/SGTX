@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §6 Insurance — close lifecycle
 // POST /api/sgtx/finance/insurance/[id]/close
 import { NextResponse } from "next/server";

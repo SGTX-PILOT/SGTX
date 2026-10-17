@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §12.5 — Conditional QC: action plan route
 //
 // POST /api/sgtx/qc-inspections/[id]/action-plan
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const { id } = await params;
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.qc-inspections.id.action-plan", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { deficiencies, deadlineOverride, createdByGtid } = body ?? {};
     if (!Array.isArray(deficiencies) || deficiencies.length === 0) {
       return NextResponse.json(
@@ -116,6 +118,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   try {
     const { id } = await params;
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.qc-inspections.id.action-plan", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { actionCode, evidence, verifiedBy, actionPlanId } = body ?? {};
     if (!actionCode || !verifiedBy) {
       return NextResponse.json(

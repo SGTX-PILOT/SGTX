@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §63 Financial Exposure — update exposure fields
 // POST /api/sgtx/constitutional/exposure/update  body: { ustn, updates }
 import { NextResponse } from "next/server";

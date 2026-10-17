@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §16.8.12 — LSP Driver App · offline sync endpoint
 // POST /api/sgtx/mobile/driver/sync
 //   body: { driverGtid: string, queuedActions: QueuedAction[] }

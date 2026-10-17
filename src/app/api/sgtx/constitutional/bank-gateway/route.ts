@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §37 Bank Settlement Gateway — create gateway instruction (POST) + list by USTN (GET)
 // POST /api/sgtx/constitutional/bank-gateway  body: full CreateGatewayInstructionInput
 // GET  /api/sgtx/constitutional/bank-gateway?ustn=X

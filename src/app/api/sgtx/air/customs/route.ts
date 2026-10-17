@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air/customs
 // Body: { shipmentId, ustn?, country, airport?, operationType, declarationNumber?,
 //         brokerGtid?, mawbNumber?, hawbNumbers?, manifestReference? }
@@ -22,6 +23,7 @@ const VALID_OP_TYPES = new Set([
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.air.customs", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.shipmentId && !body?.ustn) {
       return NextResponse.json(
         { error: "shipmentId or ustn required" },

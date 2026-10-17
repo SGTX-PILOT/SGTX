@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/compliance/us-ace
 // Body: { "form": "ISF" | "CBP_3461" | "CBP_7501", "data": { ... } }
 //

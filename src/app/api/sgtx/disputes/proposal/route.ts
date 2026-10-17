@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { generateSettlementProposal, acceptSettlementProposal } from "@/lib/sgtx/dispute";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.disputes.proposal", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (body.action === "accept") {
       const result = await acceptSettlementProposal(body);
       if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 400 });

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/compliance/sanctions-screen
 // Body: { "name": "...", "type": "person|company|vessel|country", "aliases"?: [...], "imo"?: "..." }
 //

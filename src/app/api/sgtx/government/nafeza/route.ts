@@ -1,4 +1,5 @@
 // 7.2 — Nafeza: submit declaration, request certificate, certify
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { submitNafezaDeclaration, requestNafezaCertificate, certifyNafezaDeclaration } from "@/lib/sgtx/government";
@@ -6,6 +7,7 @@ import { submitNafezaDeclaration, requestNafezaCertificate, certifyNafezaDeclara
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.government.nafeza", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { action } = body;
     if (action === "certificate") {
       const result = await requestNafezaCertificate({ declarationId: body.declarationId, type: body.type, labReportRef: body.labReportRef, ustn: body.ustn });

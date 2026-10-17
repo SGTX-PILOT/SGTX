@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air/bookings/{id}/cancel
 // Cancels a booking. Body: { reason? }
 // Allowed from: REQUESTED | QUOTED | HELD | CONFIRMED | WAITLISTED.

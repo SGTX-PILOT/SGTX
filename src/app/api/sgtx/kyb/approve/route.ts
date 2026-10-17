@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { screenForSanctions } from "@/lib/sgtx/compliance/sanctions";
@@ -23,6 +24,7 @@ import { screenForSanctions } from "@/lib/sgtx/compliance/sanctions";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.kyb.approve", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { tenantGtid, kybTier, notes } = body;
 
     if (!tenantGtid) return NextResponse.json({ error: "tenantGtid required" }, { status: 400 });

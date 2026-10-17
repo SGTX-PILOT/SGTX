@@ -1,4 +1,5 @@
 // POST /api/sgtx/platform/features/seed
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Idempotently seeds all default platform feature toggles (active by default).
 // Safe to call multiple times — existing rows are preserved.
 import { NextResponse } from "next/server";

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 2 §7 ADMIN — Trade Agreements API
 //   GET    /api/sgtx/regulatory/agreements/[id] — fetch a single agreement
 //          (includes tariffRules + originRules children).

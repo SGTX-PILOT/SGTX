@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §1 Delivery Acceptance — add evidence. Body: { evidence }
 // POST /api/sgtx/completion/deliveries/[id]/evidence
 import { NextResponse } from "next/server";
@@ -17,6 +18,7 @@ export async function POST(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.completion.deliveries.id.evidence", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "invalid body" }, { status: 400 });
     }

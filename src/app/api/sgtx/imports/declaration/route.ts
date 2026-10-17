@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * SGTX v17 §24 — Imports Workflow: create import declaration
  * ============================================================================
@@ -26,6 +27,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.imports.declaration", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body) {
       return NextResponse.json({ ok: false, error: "Body is required" }, { status: 400 });
     }

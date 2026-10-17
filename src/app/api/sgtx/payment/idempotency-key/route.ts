@@ -1,4 +1,5 @@
 // GET /api/sgtx/payment/idempotency-key?body=...
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/payment/idempotency-key — body: { body }
 // Verifies the Idempotency Key Standard format (Part 6.12):
 //   SHA256(canonical_body + utc_second_truncated)
@@ -10,6 +11,7 @@ import { verifyIdempotencyKeyFormat } from "@/lib/sgtx/payment/retry";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.payment.idempotency-key", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { body: payload } = body;
     if (payload === undefined || payload === null) {
       return NextResponse.json({ error: "body required" }, { status: 400 });

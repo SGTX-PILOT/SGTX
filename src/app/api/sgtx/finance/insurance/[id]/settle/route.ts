@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §6 Insurance — settle claim. Body: { settlementAmountUsd }
 // POST /api/sgtx/finance/insurance/[id]/settle
 import { NextResponse } from "next/server";
@@ -17,6 +18,7 @@ export async function POST(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.finance.insurance.id.settle", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!(Number(body?.settlementAmountUsd) >= 0)) {
       return NextResponse.json(
         { error: "settlementAmountUsd must be non-negative" },

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §16.6 — Voice Command API · biometric verify endpoint
 // POST /api/sgtx/voice/biometric/verify
 //   body: {

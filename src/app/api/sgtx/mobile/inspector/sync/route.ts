@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §16.8.12 — QC Inspector App · offline sync endpoint
 // POST /api/sgtx/mobile/inspector/sync
 //   body: { inspectorGtid: string, queuedActions: QueuedAction[] }

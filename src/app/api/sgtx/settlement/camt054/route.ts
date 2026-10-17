@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * POST /api/sgtx/settlement/camt054
  *
@@ -19,6 +20,7 @@ import { ingestCamt054 } from "@/lib/sgtx/direct-bank-settlement";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.settlement.camt054", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { camt054Xml } = body;
     if (!camt054Xml || typeof camt054Xml !== "string") {
       return NextResponse.json(

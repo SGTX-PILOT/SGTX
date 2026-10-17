@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air/cutoff/check
 // Body: { flightDeparture, documentCutoffMins, customsCutoffMins,
 //         securityCutoffMins, airlineCutoffMins, acceptanceCutoffMins,
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.air.cutoff.check", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.flightDeparture) {
       return NextResponse.json({ error: "flightDeparture required" }, { status: 400 });
     }

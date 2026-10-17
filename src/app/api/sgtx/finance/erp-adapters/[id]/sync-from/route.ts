@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §8 ERP Adapters — sync from ERP. Body: { categories? }
 // POST /api/sgtx/finance/erp-adapters/[id]/sync-from
 import { NextResponse } from "next/server";

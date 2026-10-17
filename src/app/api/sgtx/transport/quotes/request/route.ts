@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §3 Logistics Quote V2 — trader REQUESTS a quote (explicit provider
 // selection — SGTX is non-marketplace, never broadcasts RFQs).
 // POST /api/sgtx/transport/quotes/request  body: RequestQuoteInput
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.transport.quotes.request", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "invalid body" }, { status: 400 });
     }

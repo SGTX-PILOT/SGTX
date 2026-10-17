@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §16.6 — Voice Command API · transcribe endpoint
 // POST /api/sgtx/voice/transcribe
 //   body: { audioBase64: string, language?: "en"|"ar"|... , userGtid, role?, currentScreen? }

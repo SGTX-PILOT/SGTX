@@ -1,4 +1,5 @@
 // POST /api/sgtx/payment/late-fees/cron
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Daily late-fee calculator cron (Part 6.9.2).
 // Checks fee_payment_requests where status='PENDING' and due_date < NOW().
 // Accrues 0.1%/day late fee (capped at 100%), persists LateFeeEvent, sends Smart Inbox reminders.

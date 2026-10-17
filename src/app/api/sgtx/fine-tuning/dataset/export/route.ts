@@ -1,4 +1,5 @@
 // POST /api/sgtx/fine-tuning/dataset/export — export the dataset as JSONL
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // or as a framework-specific training config.
 //
 // Body:

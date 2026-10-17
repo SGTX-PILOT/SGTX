@@ -1,4 +1,5 @@
 // EU Pesticides MRL Compliance Check API
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/eu-pesticides/mrl-check
 // Body: { pesticide: "Acephate", productCode: "0110010", detectedLevelMgKg: 0.05 }
 // Returns: compliant/non-compliant verdict + MRL value + exceedance factor
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.eu-pesticides.mrl-check", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { pesticide, productCode, detectedLevelMgKg } = body;
 
     if (!pesticide || !productCode || typeof detectedLevelMgKg !== "number") {

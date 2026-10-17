@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §16.8.12 — LSP Driver App · milestone confirm endpoint
 // POST /api/sgtx/mobile/driver/milestone
 //   body: {

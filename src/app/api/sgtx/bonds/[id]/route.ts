@@ -1,4 +1,5 @@
 // GET /api/sgtx/bonds/[id] — Get bond details by id
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //   Returns the bond record with active allocations and utilisation summary.
 //
 // PATCH /api/sgtx/bonds/[id] — Update mutable fields on a bond

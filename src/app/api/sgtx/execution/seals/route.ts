@@ -1,4 +1,5 @@
 /**
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
  * POST /api/sgtx/execution/seals
  *   Record container seal numbers (anti-pilferage chain of custody).
  *   Body: { containerId, sealNumber1, sealNumber2?, verifiedBy? }

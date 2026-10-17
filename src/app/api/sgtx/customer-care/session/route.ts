@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §16.7 — Customer Care Chatbot · session collection endpoint
 // POST /api/sgtx/customer-care/session          → start a chat session
 // GET  /api/sgtx/customer-care/session           → list user/agent sessions

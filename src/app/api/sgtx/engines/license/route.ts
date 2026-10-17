@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * SGTX v17 §20 — License Engine API
  * GET /api/sgtx/engines/license

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v18 §16.8.8 — QC Mobile App Integration & Offline Inspection
 //
 // GET  /api/sgtx/mobile/inspector/devices?inspectorGtid=<gtid>

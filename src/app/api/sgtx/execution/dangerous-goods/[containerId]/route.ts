@@ -1,4 +1,5 @@
 /**
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
  * GET  /api/sgtx/execution/dangerous-goods/[containerId]
  *   Fetch the latest DG declaration for a container + denormalised DG fields.
  *

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 4 §3 — Single Window API
 //   POST /api/sgtx/government/mappings/translate — translate canonical → national
 //   Body: { canonicalData, jurisdictionCode, authority?, systemName?, mappingType? }
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.government.mappings.translate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json(
         { error: "request body required" },

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/rail/[id]/consignment — create a CIM/SMGS consignment note
 // against a rail booking.
 //

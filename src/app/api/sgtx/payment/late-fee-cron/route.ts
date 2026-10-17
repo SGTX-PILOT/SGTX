@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * SGTX v18 §13.4.12 — Late Fee Calculator cron endpoint (CRON_SECRET-protected)
  * ============================================================================

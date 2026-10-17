@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
 // POST /api/sgtx/inbox/dismiss — Dismiss a Smart Inbox item (blueprint 12A.1.1.5)

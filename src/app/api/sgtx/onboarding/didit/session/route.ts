@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { createKybSession } from "@/lib/sgtx/onboarding/didit";
 
@@ -8,6 +9,7 @@ import { createKybSession } from "@/lib/sgtx/onboarding/didit";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.onboarding.didit.session", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { tenantGtid, legalName } = body;
 
     if (!tenantGtid) {

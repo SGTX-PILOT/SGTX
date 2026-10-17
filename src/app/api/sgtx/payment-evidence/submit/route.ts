@@ -1,4 +1,5 @@
 // POST /api/sgtx/payment-evidence/submit — Submit a new PaymentEvidence row
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // (typically accompanying a PaymentEvent that has been previously recorded).
 //
 // Body:
@@ -30,6 +31,7 @@ import { validatePaymentEvidence } from "@/lib/sgtx/payment-evidence";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.payment-evidence.submit", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const {
       ustn,
       paymentEventId,

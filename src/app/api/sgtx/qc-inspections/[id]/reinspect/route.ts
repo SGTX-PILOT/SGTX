@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §12.5 — Conditional QC: re-inspection route
 //
 // POST /api/sgtx/qc-inspections/[id]/reinspect
@@ -25,6 +26,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const { id } = await params;
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.qc-inspections.id.reinspect", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { actionPlanId, scheduledAt, requestedByGtid } = body ?? {};
 
     let resolvedActionPlanId = actionPlanId;
@@ -79,6 +81,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   try {
     const { id: _id } = await params;
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.qc-inspections.id.reinspect", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { reinspectionId, result, defectCount, notes, newDeficiencies, inspectorGtid } = body ?? {};
     if (!reinspectionId) {
       return NextResponse.json({ error: "reinspectionId is required" }, { status: 400 });

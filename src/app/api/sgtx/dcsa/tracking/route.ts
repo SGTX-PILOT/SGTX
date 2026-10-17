@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // DCSA Track & Trace API — record and query tracking events
 import { NextRequest, NextResponse } from "next/server";
 import { recordTrackingEvent, getTrackingEvents } from "@/lib/sgtx/dcsa";
@@ -31,6 +32,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.dcsa.tracking", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const event = await recordTrackingEvent(body);
     return NextResponse.json({ ok: true, event });
   } catch (err: any) {

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v13.1 Art 129 — Stage 2: Sales Orders (by id)
 // GET   /api/sgtx/orders/sales-order/[id]   — fetch SO
 // PATCH /api/sgtx/orders/sales-order/[id]   — lifecycle transition
@@ -51,6 +52,7 @@ export async function PATCH(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.orders.sales-order.id", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "invalid body" }, { status: 400 });
     }

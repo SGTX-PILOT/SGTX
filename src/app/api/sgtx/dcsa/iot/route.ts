@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // DCSA IoT API — record and query container telemetry
 import { NextRequest, NextResponse } from "next/server";
 import { recordIoTReading, getIoTReadings } from "@/lib/sgtx/dcsa";
@@ -29,6 +30,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.dcsa.iot", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const reading = await recordIoTReading(body);
     return NextResponse.json({ ok: true, reading });
   } catch (err: any) {

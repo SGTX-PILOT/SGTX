@@ -1,4 +1,5 @@
 // 6.2 — Stage 2 Payment (Post-departure)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { generateStage2Split } from "@/lib/sgtx/payment-orchestration";

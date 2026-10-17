@@ -1,4 +1,5 @@
 // POST /api/sgtx/tri/cron — recalculate TRI for every TRD tenant.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Returns { processed, errors }.
 // Intended to be invoked by a daily scheduler (e.g. system cron, Vercel Cron,
 // or the Admin "Recalculate TRI" button). Safe to call repeatedly — each call

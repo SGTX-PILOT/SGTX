@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { runCausalAnalysis } from "@/lib/sgtx/dispute";
 import { db } from "@/lib/db";
 

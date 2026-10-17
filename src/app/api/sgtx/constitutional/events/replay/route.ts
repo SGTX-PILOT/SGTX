@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §86 Event Spine — replay mode: reconstruct state from event history
 // POST /api/sgtx/constitutional/events/replay?ustn=X
 import { NextResponse } from "next/server";

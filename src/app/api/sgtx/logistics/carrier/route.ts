@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * G-13 — Carrier API route
  * GET /api/sgtx/logistics/carrier?action=schedules&origin=X&destination=Y&date=Z
@@ -120,6 +121,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.logistics.carrier", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const action = (body?.action || "list").toLowerCase();
 
     if (action === "schedules") {

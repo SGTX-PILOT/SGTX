@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §5 Evidence Packages — archive (SEALED → ARCHIVED, read-only retention). No body.
 // POST /api/sgtx/completion/evidence-packages/[id]/archive
 import { NextResponse } from "next/server";

@@ -1,4 +1,5 @@
 // SGTX Container Tracking API — collection endpoint
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/container-tracking
 //   Body (optional): { ustn?: string, simulateOnly?: boolean }
 //   Pulls live Terminal49 tracking for every shipment's container under

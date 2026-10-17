@@ -1,4 +1,5 @@
 // POST /api/sgtx/logistics/quote/[quoteId]/surcharge
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Add a surcharge (known / conditional / excluded) and recalc totals.
 //
 // Body: { type, amount, description?, isConditional?, condition?, isExcluded? }
@@ -25,6 +26,7 @@ export async function POST(
     }
     const { quoteId } = await ctx.params;
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.logistics.quote.quoteId.surcharge", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body.type) {
       return NextResponse.json({ error: "type required" }, { status: 400 });
     }

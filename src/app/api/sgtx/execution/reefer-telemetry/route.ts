@@ -1,4 +1,5 @@
 // SGTX Reefer Telemetry API — collection + query endpoint
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST  /api/sgtx/execution/reefer-telemetry         — record a single reading
 // GET   /api/sgtx/execution/reefer-telemetry         — query by shipmentId (with optional from/to/limit)
 //

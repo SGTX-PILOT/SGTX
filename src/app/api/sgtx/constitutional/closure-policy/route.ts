@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §11 Closure Policy — get active (GET) + create new (POST)
 // GET  /api/sgtx/constitutional/closure-policy
 // POST /api/sgtx/constitutional/closure-policy  body: full CreateClosurePolicyInput

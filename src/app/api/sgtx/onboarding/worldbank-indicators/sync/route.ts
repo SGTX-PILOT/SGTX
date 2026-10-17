@@ -1,4 +1,5 @@
 // GET  /api/sgtx/onboarding/worldbank-indicators/sync
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //   Returns the current cache size + supported indicator codes.
 //
 // POST /api/sgtx/onboarding/worldbank-indicators/sync

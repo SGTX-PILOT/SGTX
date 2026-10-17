@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §8 ERP Adapters — GET single adapter + DELETE
 // GET    /api/sgtx/finance/erp-adapters/[id]
 // DELETE /api/sgtx/finance/erp-adapters/[id]?hard=true

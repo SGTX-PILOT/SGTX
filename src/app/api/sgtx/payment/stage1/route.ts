@@ -1,4 +1,5 @@
 // 6.1 — Stage 1 Payment (Pre-shipment, One-Click)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { orchestrateStage1Payment } from "@/lib/sgtx/payment-orchestration";

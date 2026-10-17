@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 3 §1 — License Engine API
 //   POST /api/sgtx/compliance/licenses/determine
 //   Body: { hs6?, productName?, jurisdictionCode, originCountry, destCountry,
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.compliance.licenses.determine", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json(
         { error: "request body required" },

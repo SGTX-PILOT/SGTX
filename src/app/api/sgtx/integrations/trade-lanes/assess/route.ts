@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §9 Trade Lane Readiness — POST assess a lane (runs discovery + upserts TradeLaneReadiness)
 // POST /api/sgtx/integrations/trade-lanes/assess  body: LaneInput
 import { NextResponse } from "next/server";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.integrations.trade-lanes.assess", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "invalid body" }, { status: 400 });
     }

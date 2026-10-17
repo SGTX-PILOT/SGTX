@@ -1,4 +1,5 @@
 // GET  /api/sgtx/compliance/imf-indicators/sync — return last sync logs + cache stats
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/compliance/imf-indicators/sync — trigger IMF indicators sync (operator-only)
 //
 // POST is protected by CRON_SECRET (when set). GET is open.

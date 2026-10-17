@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air/pod
 // Body: { shipmentId, ustn?, signedBy, signatureHash?, location?, timestamp?,
 //         photoHashes?, notes?, receiverName?, receiverContact? }
@@ -16,6 +17,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.air.pod", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.signedBy) {
       return NextResponse.json({ error: "signedBy required" }, { status: 400 });
     }

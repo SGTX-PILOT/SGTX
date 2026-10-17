@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §3 Logistics Quote V2 — trader EXPLICITLY selects a quote.
 // POST /api/sgtx/transport/quotes/[id]/select  body: { selectedByGtid }
 //
@@ -20,6 +21,7 @@ export async function POST(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.transport.quotes.id.select", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.selectedByGtid) {
       return NextResponse.json(
         { error: "selectedByGtid required" },

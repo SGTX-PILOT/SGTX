@@ -1,4 +1,5 @@
 // POST /api/sgtx/trade-finance/verify — verify a trade finance document
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   {
@@ -22,6 +23,7 @@ const ALLOWED_NEW_STATUS = new Set(["VERIFIED", "REJECTED"]);
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.trade-finance.verify", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { documentId, newStatus, note } = body || {};
 
     if (!documentId) {

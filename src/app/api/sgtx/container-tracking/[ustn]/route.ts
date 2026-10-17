@@ -1,4 +1,5 @@
 // SGTX Container Tracking API — single-shipment detail
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET /api/sgtx/container-tracking/[ustn]
 // Returns the Terminal49 container tracking picture for every container
 // attached to the shipments under the given USTN.

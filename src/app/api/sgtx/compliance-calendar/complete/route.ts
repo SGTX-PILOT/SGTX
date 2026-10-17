@@ -1,4 +1,5 @@
 // POST /api/sgtx/compliance-calendar/complete — Mark an event as completed
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   { eventId: string, completedAt?: string (ISO) }
@@ -15,6 +16,7 @@ import { markEventCompleted } from "@/lib/sgtx/compliance-calendar";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.compliance-calendar.complete", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { eventId, completedAt } = body || {};
 
     if (!eventId) {

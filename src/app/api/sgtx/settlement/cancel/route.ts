@@ -1,4 +1,5 @@
 // 3B.7.3 — Cancel auto-payment (within cancel window)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { cancelSettlement } from "@/lib/sgtx/settlement";
@@ -6,6 +7,7 @@ import { cancelSettlement } from "@/lib/sgtx/settlement";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.settlement.cancel", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { instructionId, buyerGtid } = body;
     if (!instructionId || !buyerGtid) return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     const result = await cancelSettlement({ instructionId, buyerGtid });

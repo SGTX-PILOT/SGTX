@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §12-18 Event Spine — POST (appendEvent) + GET (getEventHistory)
 // POST /api/sgtx/constitutional/events        body: full AppendEventInput
 // GET  /api/sgtx/constitutional/events?ustn=X

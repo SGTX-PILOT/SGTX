@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §7.2 State Vector — update a single domain
 // POST /api/sgtx/constitutional/state-vector/update  body: { ustn, domain, value, reason? }
 import { NextResponse } from "next/server";

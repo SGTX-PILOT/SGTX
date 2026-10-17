@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { submitShipment } from "@/lib/sgtx/gov";
@@ -29,6 +30,7 @@ import { submitShipment } from "@/lib/sgtx/gov";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.gov.cargox.shipment", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, envelope } = body || {};
 
     if (!ustn || typeof ustn !== "string") {

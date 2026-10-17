@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §8 ERP Adapters — connect (NOT_CONFIGURED/CONFIGURED → CONNECTED)
 // POST /api/sgtx/finance/erp-adapters/[id]/connect
 import { NextResponse } from "next/server";

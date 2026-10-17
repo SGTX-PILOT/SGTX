@@ -1,4 +1,5 @@
 import { logger } from "@/lib/sgtx/logger";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Part 5.6 — Automated Invoice Generation.
 //
 // POST /api/sgtx/invoice/generate
@@ -25,6 +26,7 @@ import { generateUblXml } from "@/lib/sgtx/gov/eta";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.invoice.generate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, tradeId } = body as { ustn?: string; tradeId?: string };
 
     if (!ustn) {

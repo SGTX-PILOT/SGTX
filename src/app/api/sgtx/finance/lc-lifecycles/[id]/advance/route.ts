@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §3 LC Lifecycle — advance step. Body: { stepData? }
 // POST /api/sgtx/finance/lc-lifecycles/[id]/advance
 import { NextResponse } from "next/server";

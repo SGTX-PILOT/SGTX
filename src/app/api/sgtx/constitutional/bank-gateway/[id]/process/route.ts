@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §62 Bank Settlement Gateway — process a gateway instruction through the 6-stage pipeline
 // POST /api/sgtx/constitutional/bank-gateway/[id]/process
 import { NextResponse } from "next/server";

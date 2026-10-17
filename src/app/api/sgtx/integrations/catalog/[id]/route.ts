@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §1-3 Integration Catalog — GET by DB id + DELETE by connectorId
 // GET    /api/sgtx/integrations/catalog/[id]        → getCatalogEntry
 // DELETE /api/sgtx/integrations/catalog/[connectorId]  → deleteCatalogEntry (soft by default, ?hard=true to hard-delete)

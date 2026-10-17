@@ -1,4 +1,5 @@
 // 7.5 — Bank Settlement: generate instruction, list, confirm
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { generateBankSettlementInstruction, getBankSettlementInstructions, confirmBankSettlement } from "@/lib/sgtx/government";
@@ -13,6 +14,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.government.bank-settlement", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (body.action === "confirm") {
       const result = await confirmBankSettlement(body);
       if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 400 });

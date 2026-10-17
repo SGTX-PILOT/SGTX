@@ -1,4 +1,5 @@
 // Codex Alimentarius Pesticides Daily Sync Cron
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Runs daily to fetch the latest Codex MRL data from FAO/WHO.
 // Also pushes to the SGTX Brain AI (multi-source orchestrator).
 

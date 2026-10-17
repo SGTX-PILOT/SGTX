@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §90 Dispute Packet — assemble a dispute packet for a USTN
 // POST /api/sgtx/constitutional/dispute-packets/assemble  body: { ustn }
 import { NextResponse } from "next/server";

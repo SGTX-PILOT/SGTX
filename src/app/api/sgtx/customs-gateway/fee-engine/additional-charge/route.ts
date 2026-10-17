@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * SGTX Customs Gateway — Additional Charge Request API (§16)
  * ===========================================================================
@@ -58,6 +59,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.customs-gateway.fee-engine.additional-charge", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.ustn) {
       return NextResponse.json(
         { ok: false, error: "ustn is required" },
@@ -111,6 +113,7 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.customs-gateway.fee-engine.additional-charge", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { requestId, traderGtid, decision, note } = body || {};
     if (!requestId) {
       return NextResponse.json(

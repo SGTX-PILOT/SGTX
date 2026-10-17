@@ -1,4 +1,5 @@
 // POST /api/sgtx/platform/break-glass/[eventId]/extend
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Body: { extendedBy, additionalHours, reason }
 // Extends an ACTIVE break-glass event's expiresAt by `additionalHours` (1..168).
 import { NextRequest, NextResponse } from "next/server";

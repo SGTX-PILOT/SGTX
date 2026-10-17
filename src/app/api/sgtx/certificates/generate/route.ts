@@ -1,4 +1,5 @@
 // SGTX Tier 2 — Certificate of Origin generation + persistence.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // POST /api/sgtx/certificates/generate
 //   Body: { ustn, tradeId?, originCountry, destinationCountry, commodity,

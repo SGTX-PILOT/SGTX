@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
 // GET /api/sgtx/onboarding/state?gtid=...  (Part 2.2 + 2.11 — TenantOnboardingState)
@@ -54,6 +55,7 @@ export async function GET(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.onboarding.state", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const gtid = (body.gtid || "").trim().toUpperCase();
   if (!gtid) return NextResponse.json({ error: "gtid required" }, { status: 400 });
 

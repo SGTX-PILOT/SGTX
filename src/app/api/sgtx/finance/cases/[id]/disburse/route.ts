@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §2 Trade Finance — disburse. Body: { amountUsd }
 // POST /api/sgtx/finance/cases/[id]/disburse
 import { NextResponse } from "next/server";
@@ -17,6 +18,7 @@ export async function POST(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.finance.cases.id.disburse", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!(Number(body?.amountUsd) > 0)) {
       return NextResponse.json(
         { error: "amountUsd must be positive" },

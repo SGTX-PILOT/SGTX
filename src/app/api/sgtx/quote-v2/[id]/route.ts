@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { getQuote, sendQuote, acceptQuote, rejectQuote } from "@/lib/sgtx/quote";
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export async function PATCH(req: NextRequest, { params }: Promise<{ params: { id
   try {
     const { id } = await params;
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.quote-v2.id", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const action = body.action;
     let q;
     if (action === "send") q = await sendQuote(id);

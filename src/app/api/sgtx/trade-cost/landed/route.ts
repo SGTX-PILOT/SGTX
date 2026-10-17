@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v13.1 Art 24 — True Landed Cost Calculator
 // POST /api/sgtx/trade-cost/landed
 //

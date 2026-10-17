@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { calculateCarbonFootprint, generateCbamXml } from "@/lib/sgtx/documents/carbon-footprint";
 
 export async function POST(req: NextRequest) {

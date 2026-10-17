@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §16.8.12 — CBR Document Receipt App · declaration submit + sync endpoint
 // POST /api/sgtx/mobile/broker/sync
 //   body (action=submit_declaration): {

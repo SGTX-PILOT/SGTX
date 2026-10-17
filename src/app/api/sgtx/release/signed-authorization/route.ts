@@ -1,4 +1,5 @@
 import { logger } from "@/lib/sgtx/logger";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Part 8.5 — Signed Authorization Pipeline API
 //
 // POST /api/sgtx/release/signed-authorization
@@ -33,6 +34,7 @@ import { queryReleaseAuthorisation } from "@/lib/sgtx/release";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.release.signed-authorization", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
 
     // Mode 1 — caller-supplied payload.
     if (body?.payload && typeof body.payload === "object") {

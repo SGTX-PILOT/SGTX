@@ -1,4 +1,5 @@
 // GET  /api/sgtx/trade-request/priority-profile — get profile docs
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/trade-request/priority-profile — validate + apply preset
 // PUT  /api/sgtx/trade-request/priority-profile — save profile to Trade (requires tradeId)
 //
@@ -35,6 +36,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.trade-request.priority-profile", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { action } = body;
 
     if (action === "apply-preset") {
@@ -83,6 +85,7 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.trade-request.priority-profile", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { tradeId, profile } = body;
 
     if (!tradeId || !profile) {

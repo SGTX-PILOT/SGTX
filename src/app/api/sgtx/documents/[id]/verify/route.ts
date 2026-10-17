@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { freshDb as db } from "@/lib/db-fresh";
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {

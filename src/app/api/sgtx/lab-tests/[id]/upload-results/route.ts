@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { freshDb as db } from "@/lib/db-fresh";
 import { batchMrlCheck } from "@/lib/sgtx/compliance/eu-pesticides-capability";
 import { batchMultiSourceCheck } from "@/lib/sgtx/compliance/multi-source-pesticides";

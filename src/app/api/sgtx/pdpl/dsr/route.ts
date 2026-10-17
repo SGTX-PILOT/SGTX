@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Platform — Part 18: Egyptian PDPL Compliance — Data Subject Rights
 // GET  /api/sgtx/pdpl/dsr?tenantGtid=... | ?status=...   → list DSR requests
 // POST /api/sgtx/pdpl/dsr                                → submit a new DSR request

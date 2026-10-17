@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §69 Exception Engine — causal impact analysis for an event type
 // POST /api/sgtx/constitutional/exceptions/causal-impact  body: { eventType, ustn? }
 import { NextResponse } from "next/server";

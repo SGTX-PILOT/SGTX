@@ -1,4 +1,5 @@
 // CERT-3 / Section 28: Canonical event emission endpoint.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // This endpoint is the single fire-and-forget ingestion point for canonical
 // events emitted by the client (e.g. PORTAL_TAB_RESOLUTION_FAILED when the

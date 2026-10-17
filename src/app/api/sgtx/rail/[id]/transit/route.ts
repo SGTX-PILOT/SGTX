@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/rail/[id]/transit — create a transit segment with customs
 // guarantee against a rail booking.
 //

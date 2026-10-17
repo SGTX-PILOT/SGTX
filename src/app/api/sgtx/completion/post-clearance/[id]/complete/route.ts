@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §4 Post-Clearance — complete (any non-terminal → COMPLETED). Body: { notes }
 // POST /api/sgtx/completion/post-clearance/[id]/complete
 import { NextResponse } from "next/server";

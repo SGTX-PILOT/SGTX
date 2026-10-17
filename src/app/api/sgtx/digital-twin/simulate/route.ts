@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { simulateScenario, SCENARIO_TYPES, type ScenarioType } from "@/lib/sgtx/digital-twin";
 
@@ -14,6 +15,7 @@ import { simulateScenario, SCENARIO_TYPES, type ScenarioType } from "@/lib/sgtx/
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.digital-twin.simulate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { scenario_type, tenant_gtid, ustn, parameters } = body;
 
     if (!scenario_type || !tenant_gtid || !parameters) {

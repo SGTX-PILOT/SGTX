@@ -1,4 +1,5 @@
 // 5.11 — Label Print Workflow (ZPL + PDF)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { generateZplLabel, generateLabelPdf, requestLabelReprint } from "@/lib/sgtx/packing";
@@ -6,6 +7,7 @@ import { generateZplLabel, generateLabelPdf, requestLabelReprint } from "@/lib/s
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.packing.label-zpl", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { action, sscc, palletId, productName, netWeightKg, grossWeightKg, ustn, lotNumber, coldTreatmentCert, language, template, reason, requestedBy } = body;
 
     if (action === "reprint") {

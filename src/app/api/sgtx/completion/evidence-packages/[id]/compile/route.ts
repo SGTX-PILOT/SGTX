@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §5 Evidence Packages — compile (load all 26 sections). No body.
 // POST /api/sgtx/completion/evidence-packages/[id]/compile
 import { NextResponse } from "next/server";

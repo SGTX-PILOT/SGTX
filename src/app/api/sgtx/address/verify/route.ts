@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAddressMapbox, reverseGeocodeMapbox, getTradeRoute } from "@/lib/sgtx/geo/mapbox";
 
@@ -9,6 +10,7 @@ import { verifyAddressMapbox, reverseGeocodeMapbox, getTradeRoute } from "@/lib/
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.address.verify", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
 
     // Reverse geocoding mode
     if (typeof body.lat === "number" && typeof body.lon === "number") {

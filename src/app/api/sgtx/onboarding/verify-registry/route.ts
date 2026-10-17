@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { verifyCompany } from "@/lib/sgtx/onboarding/open-registry";
@@ -10,6 +11,7 @@ import { verifyCompany } from "@/lib/sgtx/onboarding/open-registry";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.onboarding.verify-registry", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { gtid, companyName, registrationNumber, country, vatNumber, lei } = body;
     if (!country) {
       return NextResponse.json({ error: "country is required (ISO 3166-1 alpha-2)" }, { status: 400 });

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §140 Settlement Orchestration — update a payment leg's state
 // POST /api/sgtx/constitutional/settlement/legs/[legId]/state  body: { newState, metadata? }
 import { NextResponse } from "next/server";

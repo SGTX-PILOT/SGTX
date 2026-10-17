@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * SGTX Customs Gateway — Fee Dispute list + create API
  * ===========================================================================
@@ -57,6 +58,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.customs-gateway.fee-dispute", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.ustn || !body?.brokerGtid || !body?.violationType) {
       return NextResponse.json(
         { ok: false, error: "ustn, brokerGtid, and violationType are required" },

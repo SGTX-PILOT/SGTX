@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air/uld/breakdown
 // Body: { uldId, operatorId?, location? }
 // Marks the ULD as broken down (BREAKDOWN_COMPLETE), releases the cargo pieces.
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.air.uld.breakdown", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.uldId) {
       return NextResponse.json({ error: "uldId required" }, { status: 400 });
     }

@@ -1,4 +1,5 @@
 // GET   /api/sgtx/fine-tuning/jobs/[id]  — get a single fine-tuning job.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // PATCH /api/sgtx/fine-tuning/jobs/[id]  — update a job's status/metrics.
 //
 // PATCH body: { status?, metrics?, notes?, modelVersion? }

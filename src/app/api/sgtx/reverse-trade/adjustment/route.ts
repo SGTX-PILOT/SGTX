@@ -1,4 +1,5 @@
 // SGTX v18 §G-06 — Reverse-Trade Financial Adjustment API
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/reverse-trade/adjustment
 //
 // Records a financial adjustment linked to a lineage node. Per §G-06 a

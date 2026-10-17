@@ -1,4 +1,5 @@
 // POST /api/sgtx/payment/psp/select — A2 PSP Router (select optimal PSP)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Body: { payerCountry: string, amount: number, currency: string }
 // Returns: { psp, reason, fallbackChain, mode }
 import { NextRequest, NextResponse } from "next/server";

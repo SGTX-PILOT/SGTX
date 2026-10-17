@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * POST /api/sgtx/trade-request/compliance-check  (FIX-10)
  * =======================================================

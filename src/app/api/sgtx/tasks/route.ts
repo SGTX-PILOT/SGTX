@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
 // GET /api/sgtx/tasks — List tasks for a tenant (blueprint 12A.10)
@@ -23,6 +24,7 @@ export async function GET(req: NextRequest) {
 //   Body without action        : create new task
 export async function POST(req: NextRequest) {
   const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.tasks", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const action = body.action;
 
   if (action === "complete") {

@@ -1,4 +1,5 @@
 // GET  /api/sgtx/onboarding/restcountries        — return last sync logs
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/onboarding/restcountries        — trigger REST Countries + World Bank sync
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";

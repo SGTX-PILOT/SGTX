@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // ═══════════════════════════════════════════════════════════════════════════════
 // SGTX v17 §20.6 — Jurisdiction Fabric conflict resolution
 // ═══════════════════════════════════════════════════════════════════════════════

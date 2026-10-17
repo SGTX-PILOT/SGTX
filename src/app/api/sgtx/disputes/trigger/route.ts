@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { triggerAdvisoryDispute } from "@/lib/sgtx/dispute";
@@ -11,6 +12,7 @@ import { triggerAdvisoryDispute } from "@/lib/sgtx/dispute";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.disputes.trigger", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const result = await triggerAdvisoryDispute(body);
     if (!result.ok) return NextResponse.json({ error: result.reason, code: result?.code }, { status: 400 });
     return NextResponse.json(result);

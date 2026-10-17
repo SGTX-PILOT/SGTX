@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §89 Transaction Twin — GET (getTransactionTwin) + POST (getOrCreateTransactionTwin)
 // GET  /api/sgtx/constitutional/twin?ustn=X
 // POST /api/sgtx/constitutional/twin  body: { ustn }

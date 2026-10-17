@@ -1,4 +1,5 @@
 // 3B.6.4.2 — QC Conditional Pass with Action Plan
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
@@ -8,6 +9,7 @@ import { defectDetection } from "@/lib/sgtx/ai/orchestrator";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.execution.qc.conditional-pass", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { inspectionId, ustn, shipmentId, actionPlan, deadlineHours, escalationTerms, inspectorGtid, commodity, inspectionType, photoCount, inspectorNotes } = body;
     if (!inspectionId || !ustn || !shipmentId || !actionPlan || !deadlineHours || !inspectorGtid) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });

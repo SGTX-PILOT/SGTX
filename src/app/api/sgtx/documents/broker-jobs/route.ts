@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v18 §16.8.9 — CBR Physical Document Jobs & Storage
 //
 // GET  /api/sgtx/documents/broker-jobs?brokerGtid=<gtid>&kind=physical|storage

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §16.7 — Customer Care Chatbot · VoIP escalation endpoint
 // POST /api/sgtx/customer-care/session/<id>/voip
 //   body: { userGtid: string }

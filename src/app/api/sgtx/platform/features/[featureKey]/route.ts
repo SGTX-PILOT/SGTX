@@ -1,4 +1,5 @@
 // GET /api/sgtx/platform/features/[featureKey] — single feature status
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // PATCH /api/sgtx/platform/features/[featureKey] — set isActive true/false (Platform Admin)
 //   Body: { isActive: boolean, adminGtid?: string, reason?: string }
 import { NextRequest, NextResponse } from "next/server";

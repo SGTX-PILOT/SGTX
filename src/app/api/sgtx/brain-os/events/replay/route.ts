@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { eventBus } from "@/lib/sgtx/brain-os/core/event-bus";
 import type { BrainEventType } from "@/lib/sgtx/brain-os/core/types";

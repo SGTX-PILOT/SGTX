@@ -1,4 +1,5 @@
 // 7.4 — ETA: submit e-Invoice, get UUID + QR
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { submitEtaInvoice } from "@/lib/sgtx/government";

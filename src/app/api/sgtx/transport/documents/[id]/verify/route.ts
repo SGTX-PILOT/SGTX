@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §5 Transport Documents — verify a document's integrity (SHA-256 hash recompute).
 // POST /api/sgtx/transport/documents/[id]/verify  body: { verifiedBy }
 //

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §6-8 State Vector — GET (getStateVector) + POST (getOrCreateStateVector)
 // GET  /api/sgtx/constitutional/state-vector?ustn=X
 // POST /api/sgtx/constitutional/state-vector  body: { ustn }

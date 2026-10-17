@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §91 Recovery Vault — store entry (POST) + list entries by USTN (GET)
 // POST /api/sgtx/constitutional/recovery-vault  body: { ustn?, entryType, content, options? }
 // GET  /api/sgtx/constitutional/recovery-vault?ustn=X

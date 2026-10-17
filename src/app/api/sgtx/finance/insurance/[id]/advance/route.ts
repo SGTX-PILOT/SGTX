@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §6 Insurance — advance step. Body: { stepData? }
 // POST /api/sgtx/finance/insurance/[id]/advance
 import { NextResponse } from "next/server";

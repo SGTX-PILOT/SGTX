@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air/dg/declaration
 // Body: { shipmentId, ustn?, unNumber, properShippingName?, dgClass, division?,
 //         packingGroup?, quantity, unit, netQuantity?, packageType?,
@@ -18,6 +19,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.air.dg.declaration", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.shipmentId && !body?.ustn) {
       return NextResponse.json(
         { error: "shipmentId or ustn required" },

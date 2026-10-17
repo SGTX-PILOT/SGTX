@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §5 Transport Documents — surrender a document (ISSUED → SURRENDERED).
 // POST /api/sgtx/transport/documents/[id]/surrender
 import { NextResponse } from "next/server";

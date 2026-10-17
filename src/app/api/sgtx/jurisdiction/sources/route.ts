@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/jurisdiction/sources
 // Body: {
 //   jurisdictionCode?: string,   // links source to a jurisdiction by code
@@ -34,6 +35,7 @@ function parseDate(v: any): Date | null {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.jurisdiction.sources", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.sourceType || !body?.title) {
       return NextResponse.json(
         { error: "sourceType and title required" },

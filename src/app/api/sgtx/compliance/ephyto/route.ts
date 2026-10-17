@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/compliance/ephyto                 — generate a phytosanitary certificate (ISPM 12 XML)
 // GET  /api/sgtx/compliance/ephyto?verify=NUMBER   — verify against IPPC ePhyto Hub
 import { NextRequest, NextResponse } from "next/server";

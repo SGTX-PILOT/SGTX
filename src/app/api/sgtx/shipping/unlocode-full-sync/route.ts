@@ -1,4 +1,5 @@
 // SGTX UN/LOCODE Full-World Sync — single-country tick + batch trigger
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // ============================================================================
 // Routes:
 //   GET  /api/sgtx/shipping/unlocode-full-sync

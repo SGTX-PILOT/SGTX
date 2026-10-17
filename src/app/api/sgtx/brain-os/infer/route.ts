@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { brainOrchestrator } from "@/lib/sgtx/brain-os/core/orchestrator";
 import type { AuthorityLevel, InferenceRequest } from "@/lib/sgtx/brain-os/core/types";

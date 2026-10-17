@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 4 §2 + §7 admin — Government Connectors API
 //   GET    /api/sgtx/government/connectors/[id] — fetch a single GovConnector
 //   DELETE /api/sgtx/government/connectors/[id] — soft-delete (calls deleteGovConnector(id, false))

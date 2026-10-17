@@ -1,4 +1,5 @@
 /**
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
  * POST /api/sgtx/execution/dangerous-goods/segregation-check
  *   Check IMDG segregation for a set of containers on the same shipment/vessel.
  *   Body: { containerIds: string[] }

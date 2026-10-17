@@ -1,4 +1,5 @@
 // GET /api/sgtx/onboarding/countries/sync
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/onboarding/countries/sync
 //
 // Alias for /api/sgtx/onboarding/restcountries (kept for URL symmetry with

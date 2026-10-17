@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §67 Obligation Graph — add a dependency edge from [id] -> dependsOnId
 // POST /api/sgtx/constitutional/obligations/[id]/dependency  body: { dependsOnId, type? }
 import { NextResponse } from "next/server";

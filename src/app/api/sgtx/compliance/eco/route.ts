@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/compliance/eco                 — generate a Certificate of Origin (ICC WCF eCO XML)
 // GET  /api/sgtx/compliance/eco?verify=NUMBER&type=EUR1   — verify against ICC WCF eCO network
 import { NextRequest, NextResponse } from "next/server";

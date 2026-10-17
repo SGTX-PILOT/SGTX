@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * POST /api/sgtx/qc-hold-payments/freeze
  *
@@ -16,6 +17,7 @@ import { freezePaymentsOnQcHold } from "@/lib/sgtx/qc-hold-payments";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.qc-hold-payments.freeze", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, actionPlanId } = body;
     if (!ustn || !actionPlanId) {
       return NextResponse.json(

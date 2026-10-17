@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §89 Transaction Twin — update a single twin domain
 // POST /api/sgtx/constitutional/twin/update  body: { ustn, domain, data }
 import { NextResponse } from "next/server";

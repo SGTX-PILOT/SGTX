@@ -1,4 +1,5 @@
 // POST /api/sgtx/payment/psp/[provider]/webhook — receive + verify a PSP webhook
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Headers expected (per PSP):
 //   FAWRY:    Fawry-Signature: <HMAC-SHA256 hex>
 //   PAYMOB:   X-PAYMOB-SIG: <SHA-512 hex>

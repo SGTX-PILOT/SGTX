@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §2 Claims — close (terminal → closed). No body.
 // POST /api/sgtx/completion/claims/[id]/close
 import { NextResponse } from "next/server";

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/road-corridor/shipment/[id] — fetch a shipment with corridor + borders + gps
 // PATCH /api/sgtx/road-corridor/shipment/[id] — update shipment status
 //

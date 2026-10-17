@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §11 Closure Policy — can the trade be closed (boolean)?
 // POST /api/sgtx/constitutional/closure/can-close?ustn=X
 import { NextResponse } from "next/server";

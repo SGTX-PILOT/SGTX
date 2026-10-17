@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §2 Trade Finance — settle case
 // POST /api/sgtx/finance/cases/[id]/settle
 import { NextResponse } from "next/server";

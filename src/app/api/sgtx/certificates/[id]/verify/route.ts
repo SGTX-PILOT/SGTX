@@ -1,4 +1,5 @@
 // SGTX Tier 2 — Certificate of Origin verification endpoint (customs authority).
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // POST /api/sgtx/certificates/[id]/verify
 //   Body: { verifiedBy }

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §3 Logistics Quote V2 — expire a quote (typically after validUntil has passed).
 // POST /api/sgtx/transport/quotes/[id]/expire
 import { NextResponse } from "next/server";

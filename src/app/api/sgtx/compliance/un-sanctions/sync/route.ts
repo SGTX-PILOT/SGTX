@@ -1,4 +1,5 @@
 // GET  /api/sgtx/compliance/un-sanctions/sync
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/compliance/un-sanctions/sync
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";

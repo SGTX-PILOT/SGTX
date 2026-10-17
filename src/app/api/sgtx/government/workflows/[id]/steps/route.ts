@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 4 §5 — Multi-Agency Workflows API
 //   POST /api/sgtx/government/workflows/[id]/steps — add a step to a workflow
 //   Body: AddStepInput (without workflowId) — agency required.
@@ -30,6 +31,7 @@ export async function POST(
       );
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.government.workflows.id.steps", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json(
         { error: "request body required" },

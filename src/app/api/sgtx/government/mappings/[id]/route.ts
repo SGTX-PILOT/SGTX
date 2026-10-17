@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 4 §3 — Single Window API
 //   GET    /api/sgtx/government/mappings/[id] — fetch a single SingleWindowMapping
 //   DELETE /api/sgtx/government/mappings/[id] — soft delete (calls deleteMapping(id, false))

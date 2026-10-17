@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §4 Landed Cost — update a single cost component on a breakdown row.
 // POST /api/sgtx/transport/landed-cost/[id]/component  body: { component, amount, source? }
 import { NextResponse } from "next/server";
@@ -17,6 +18,7 @@ export async function POST(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.transport.landed-cost.id.component", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.component) {
       return NextResponse.json(
         { error: "component required" },

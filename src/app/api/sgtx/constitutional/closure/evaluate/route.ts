@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §11 Closure Policy — evaluate closure readiness (7-condition checklist)
 // POST /api/sgtx/constitutional/closure/evaluate?ustn=X
 import { NextResponse } from "next/server";

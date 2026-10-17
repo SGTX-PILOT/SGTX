@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { runDisputeTriage } from "@/lib/sgtx/dispute";
 
 export async function POST(req: NextRequest) {

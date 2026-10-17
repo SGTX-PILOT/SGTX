@@ -1,4 +1,5 @@
 import { logger } from "@/lib/sgtx/logger";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Part 6.9 — Late fee cron job.
 //
 // POST /api/sgtx/payment/late-fee/cron

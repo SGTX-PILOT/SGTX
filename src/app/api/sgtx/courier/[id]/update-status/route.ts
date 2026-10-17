@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { freshDb as db } from "@/lib/db-fresh";
 import { featureGateResponse } from "@/lib/sgtx/platform/feature-check";

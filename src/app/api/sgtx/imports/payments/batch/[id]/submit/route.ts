@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * SGTX v17 §24 — Imports Workflow: submit local payment batch to PSP
  * ============================================================================

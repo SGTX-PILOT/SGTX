@@ -1,4 +1,5 @@
 // POST /api/sgtx/contracts/generate
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Generates a full, court-ready international trade contract with 30 clauses
 // compliant with CISG, Incoterms® 2020, UCP 600, ISM Code, local laws and
 // international arbitration rules.
@@ -12,6 +13,7 @@ import { generateContract, type GenerateContractInput } from "@/lib/sgtx/contrac
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.contracts.generate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, governingLaw, arbitrationClause, arbitrationSeat, language } = body;
     if (!ustn || typeof ustn !== "string") {
       return NextResponse.json({ error: "ustn is required" }, { status: 400 });

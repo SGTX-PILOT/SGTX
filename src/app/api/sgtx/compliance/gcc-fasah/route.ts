@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/compliance/gcc-fasah
 // Body: { "form": "FASAH" | "SASO", "country": "AE" | "SA", "data": {...} }
 //

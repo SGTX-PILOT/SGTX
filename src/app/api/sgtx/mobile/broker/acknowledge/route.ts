@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §16.8.12 — CBR Document Receipt App · acknowledge endpoint
 // POST /api/sgtx/mobile/broker/acknowledge
 //   body: { docId: string, brokerGtid: string }

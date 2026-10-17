@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §3 Returns — complete (PROCESSED → COMPLETED). No body.
 // POST /api/sgtx/completion/returns/[id]/complete
 import { NextResponse } from "next/server";

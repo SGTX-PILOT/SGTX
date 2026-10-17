@@ -1,4 +1,5 @@
 // SGTX Tier 2 — Certificate of Origin single-record operations.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // GET   /api/sgtx/certificates/[id]
 //   Returns the certificate (or 404).

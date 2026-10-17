@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * POST /api/sgtx/settlement/bank/select
  *
@@ -13,6 +14,7 @@ import { selectBank } from "@/lib/sgtx/direct-bank-settlement";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.settlement.bank.select", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { currency, payeeCountries, amount } = body;
     if (!currency || (currency !== "EGP" && currency !== "USD")) {
       return NextResponse.json(

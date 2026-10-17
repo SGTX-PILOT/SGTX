@@ -1,4 +1,5 @@
 // POST /api/sgtx/payment-guarantee/confirm — confirm a payment guarantee
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   {
@@ -17,6 +18,7 @@ import { logger } from "@/lib/sgtx/logger";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.payment-guarantee.confirm", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { guaranteeId, confirmationMethod, confirmationReference } = body || {};
 
     if (!guaranteeId) {

@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // UBL 2.1 Invoice Generation + ETA Submission
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
@@ -8,6 +9,7 @@ import { generateUblInvoice, submitInvoiceToEta } from "@/lib/sgtx/packing";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.packing.generate-invoice", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { action, invoiceId, ustn, tradeId, sellerGtid, buyerGtid, invoiceNumber, goodsValueUsd, logisticsCostUsd, sgtxFeeUsd, serviceFeesUsd, carbonFootprintKg } = body;
 
     if (action === "submit-eta") {

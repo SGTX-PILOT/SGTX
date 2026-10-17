@@ -1,4 +1,5 @@
 // POST /api/sgtx/logistics/quote/expire
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Cron endpoint: find quotes past validUntil → EXPIRED; within 24h →
 // RECONFIRM_REQUIRED. Safe to call repeatedly (idempotent updateMany).
 

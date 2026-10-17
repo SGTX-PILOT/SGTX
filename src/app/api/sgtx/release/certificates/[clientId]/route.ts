@@ -1,4 +1,5 @@
 // Part 8.4 — Single-certificate management API
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // GET    /api/sgtx/release/certificates/[clientId]      → cert details + verify status
 // DELETE /api/sgtx/release/certificates/[clientId]      → revoke the cert (adds to CRL)

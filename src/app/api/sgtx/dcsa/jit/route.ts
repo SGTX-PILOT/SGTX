@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // DCSA JIT Port Call API
 import { NextRequest, NextResponse } from "next/server";
 import { createJitPortCall, updateJitPortCall } from "@/lib/sgtx/dcsa";
@@ -26,6 +27,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.dcsa.jit", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (body.action === "update") {
       const { id, ...update } = body;
       const jit = await updateJitPortCall(id, update);

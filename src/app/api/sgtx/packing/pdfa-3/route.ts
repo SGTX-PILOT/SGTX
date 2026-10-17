@@ -1,4 +1,5 @@
 // 5.13 — PDF/A-3 Archival Format Generation
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { generatePdfA3Document } from "@/lib/sgtx/packing";

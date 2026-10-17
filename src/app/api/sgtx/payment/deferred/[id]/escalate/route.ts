@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §13 — Deferred payment escalation route (single DeferredFee)
 //
 // POST /api/sgtx/payment/deferred/[id]/escalate

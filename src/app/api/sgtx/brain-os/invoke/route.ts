@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { brainOrchestrator } from "@/lib/sgtx/brain-os/core/orchestrator";
 export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {

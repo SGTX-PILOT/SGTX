@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { acknowledgeScenario, applyScenario } from "@/lib/sgtx/digital-twin";
@@ -13,6 +14,7 @@ import { acknowledgeScenario, applyScenario } from "@/lib/sgtx/digital-twin";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.digital-twin.apply", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { scenario_id, action } = body;
     if (!scenario_id || !action) {
       return NextResponse.json({ error: "scenario_id and action required" }, { status: 400 });

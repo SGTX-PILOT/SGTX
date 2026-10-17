@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
 // POST /api/sgtx/threats/mitigate — Mark a threat finding as mitigated (Part 24.3)

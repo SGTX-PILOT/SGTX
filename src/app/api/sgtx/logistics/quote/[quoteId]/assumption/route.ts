@@ -1,4 +1,5 @@
 // POST /api/sgtx/logistics/quote/[quoteId]/assumption
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Add an assumption or an exclusion.
 //
 // Body: { key, value, isExclusion?: boolean }
@@ -21,6 +22,7 @@ export async function POST(
     }
     const { quoteId } = await ctx.params;
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.logistics.quote.quoteId.assumption", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body.key || !body.value) {
       return NextResponse.json({ error: "key + value required" }, { status: 400 });
     }

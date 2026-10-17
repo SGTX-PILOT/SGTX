@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §62 Settlement Orchestration — submit instruction through Bank Settlement Gateway
 // POST /api/sgtx/constitutional/settlement/submit/[instructionId]
 import { NextResponse } from "next/server";

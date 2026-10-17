@@ -1,4 +1,5 @@
 // POST /api/sgtx/trade-request/express-parse — parse free-text trade request into structured fields
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // CCL-004: Express Mode formalization.
 // The buyer types a natural-language description; the AI parses it into

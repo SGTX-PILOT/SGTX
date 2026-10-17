@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { seedRiaData } from "@/lib/sgtx/ria";
 
 export async function POST() {

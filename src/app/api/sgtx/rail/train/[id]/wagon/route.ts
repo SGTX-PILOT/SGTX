@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/rail/train/[id]/wagon — add a wagon to a train.
 //
 // Body: { wagonNumber: "W-001", wagonType?: "FLAT"|"BOX"|"TANK"|"HOPPER"|"REFRIGERATED",

@@ -1,4 +1,5 @@
 // POST /api/sgtx/compliance-calendar/event — Create a compliance calendar event
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   {
@@ -25,6 +26,7 @@ const VALID_EVENT_TYPES = new Set([
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.compliance-calendar.event", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const {
       tenantGtid,
       eventType,

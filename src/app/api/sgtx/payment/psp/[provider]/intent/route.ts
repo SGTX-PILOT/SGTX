@@ -1,4 +1,5 @@
 import { logger } from "@/lib/sgtx/logger";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/payment/psp/[provider]/intent — create a payment intent at the PSP
 // Body: {
 //   ustn: string,

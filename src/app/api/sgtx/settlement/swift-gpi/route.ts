@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * POST /api/sgtx/settlement/swift-gpi
  *
@@ -16,6 +17,7 @@ import { ingestSwiftGpiUetr } from "@/lib/sgtx/direct-bank-settlement";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.settlement.swift-gpi", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { uetr, status } = body;
     if (!uetr || !status) {
       return NextResponse.json(

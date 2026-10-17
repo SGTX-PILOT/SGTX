@@ -1,4 +1,5 @@
 // 3B.6.4.2 — Mark action plan complete (seller) + verify (inspector/buyer) → release hold
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { completeActionPlan } from "@/lib/sgtx/execution";
@@ -6,6 +7,7 @@ import { completeActionPlan } from "@/lib/sgtx/execution";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.execution.qc.action-complete", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { actionPlanId, completedBy } = body;
     if (!actionPlanId || !completedBy) return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     const result = await completeActionPlan({ actionPlanId, completedBy });

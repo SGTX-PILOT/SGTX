@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §16.8.12 — QC Inspector App · submit endpoint
 // POST /api/sgtx/mobile/inspector/submit
 //   body: {

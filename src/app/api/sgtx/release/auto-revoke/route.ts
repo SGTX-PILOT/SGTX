@@ -1,4 +1,5 @@
 // 8.9.1 — Auto-Revoke on Event endpoint.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/release/auto-revoke
 // Body: { ustn, eventType }
 // eventType ∈ { DISPUTE_RAISED, PAYMENT_REVERSAL, CUSTOMS_HOLD, SANCTIONS_FLAG }
@@ -21,6 +22,7 @@ const ALLOWED_EVENTS: AutoRevokeEventType[] = [
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.release.auto-revoke", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, eventType } = body as { ustn?: string; eventType?: string };
 
     if (!ustn || !eventType) {

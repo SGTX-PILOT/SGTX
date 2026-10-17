@@ -1,4 +1,5 @@
 // POST /api/sgtx/payment/late-fees — body: { feePaymentRequestId } OR { ustn }
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //   Returns late fee calculation for one FPR (or all overdue FPRs for a USTN).
 // GET /api/sgtx/payment/late-fees?ustn=... — list all FPRs with late fee status for a USTN.
 import { NextRequest, NextResponse } from "next/server";
@@ -9,6 +10,7 @@ import { calculateLateFees, recalculateDueDateOnLoading, computeTotalDueWithLate
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.payment.late-fees", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { feePaymentRequestId, ustn, action } = body;
 
     // Special action: recalculate due date on loading confirmation

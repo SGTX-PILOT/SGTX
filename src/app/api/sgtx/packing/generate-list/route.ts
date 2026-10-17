@@ -1,4 +1,5 @@
 // Packing List Generation
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { generatePackingList } from "@/lib/sgtx/packing";

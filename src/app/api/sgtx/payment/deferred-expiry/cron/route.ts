@@ -1,4 +1,5 @@
 // POST /api/sgtx/payment/deferred-expiry/cron
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Runs the three-step deferred payment guarantee escalation (Part 6.8.2):
 //   Step 1 — Reminder (T-7d, priority 70)
 //   Step 2 — Alert     (T-1d, priority 90)

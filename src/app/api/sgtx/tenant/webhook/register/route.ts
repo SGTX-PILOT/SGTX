@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 export async function POST(req: NextRequest) {
   try {
     const { tenantGtid, url, events, secret } = await req.json();

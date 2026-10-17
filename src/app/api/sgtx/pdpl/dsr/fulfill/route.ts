@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Platform — Part 18: Egyptian PDPL Compliance — Fulfill a DSR request
 // POST /api/sgtx/pdpl/dsr/fulfill
 // Body: { dsrId, status: "FULFILLED" | "REJECTED" }

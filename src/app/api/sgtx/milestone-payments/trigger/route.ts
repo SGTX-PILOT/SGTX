@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * POST /api/sgtx/milestone-payments/trigger
  *
@@ -13,6 +14,7 @@ import { triggerMilestonePayments } from "@/lib/sgtx/milestone-payments";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.milestone-payments.trigger", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, milestone } = body;
     if (!ustn || !milestone) {
       return NextResponse.json(

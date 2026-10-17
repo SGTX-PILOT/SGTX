@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §5 Guarantees — call (draw on the guarantee). Body: { callAmountUsd, callReason }
 // POST /api/sgtx/finance/guarantees/[id]/call
 import { NextResponse } from "next/server";
@@ -17,6 +18,7 @@ export async function POST(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.finance.guarantees.id.call", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!(Number(body?.callAmountUsd) > 0)) {
       return NextResponse.json(
         { error: "callAmountUsd must be positive" },

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §1 Transport Leg — link leg to mode engine (ROAD_CORRIDOR / AIR_CARGO / etc.)
 // POST /api/sgtx/transport/legs/[legId]/link-mode-engine  body: { modeEngineRef, modeEngineType }
 import { NextResponse } from "next/server";
@@ -17,6 +18,7 @@ export async function POST(
       return NextResponse.json({ error: "legId required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.transport.legs.legId.link-mode-engine", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.modeEngineRef || !body?.modeEngineType) {
       return NextResponse.json(
         { error: "modeEngineRef and modeEngineType required" },

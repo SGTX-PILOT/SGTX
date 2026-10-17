@@ -1,4 +1,5 @@
 /**
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
  * GET  /api/sgtx/execution/vgm/[containerId]
  *   Fetch the latest VGM verification for a container + the container's
  *   denormalised vgm* fields.

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air/cargo-xml/send
 // Body: { ustn?, messageType, payload, recipientAirline?, awbNumber? }
 // Sends an IATA Cargo-XML message (XNB, FBR, FZL, CXM, etc.) via the airline adapter.
@@ -26,6 +27,7 @@ const VALID_MSG_TYPES = new Set([
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.air.cargo-xml.send", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.messageType) {
       return NextResponse.json({ error: "messageType required" }, { status: 400 });
     }

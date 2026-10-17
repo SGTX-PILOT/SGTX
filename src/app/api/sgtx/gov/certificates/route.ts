@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/gov/certificates — list mTLS certificate inventory + expiry
 // POST /api/sgtx/gov/certificates — rotate a certificate
 //   Body: { adapter: "NAFEZA" | "CARGOX" | "ETA" | "CBE", reason?: string }

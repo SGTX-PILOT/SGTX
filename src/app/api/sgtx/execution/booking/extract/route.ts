@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // 3B.6.1 — Booking Confirmation AI Extraction
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
@@ -8,6 +9,7 @@ import { extractBookingData } from "@/lib/sgtx/ai/orchestrator";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.execution.booking.extract", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { shipmentId, fileName, fileSizeKb, uploadedBy, carrierName } = body;
     if (!shipmentId || !fileName) return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
 

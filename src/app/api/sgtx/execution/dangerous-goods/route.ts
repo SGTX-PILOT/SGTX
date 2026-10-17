@@ -1,4 +1,5 @@
 /**
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
  * POST /api/sgtx/execution/dangerous-goods
  *   Create a Dangerous Goods Declaration (IMDG Code) for a container.
  *   Body: see DeclareDgInput in src/lib/sgtx/execution/dangerous-goods.ts.

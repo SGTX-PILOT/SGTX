@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §57 External Identifier Registry — link an identifier to a USTN
 // POST /api/sgtx/constitutional/identifiers/link  body: { type, value, ustn }
 import { NextResponse } from "next/server";

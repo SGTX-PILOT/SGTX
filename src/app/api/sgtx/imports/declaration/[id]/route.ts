@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * SGTX v17 §24 — Imports Workflow: get / amend declaration
  * ============================================================================
@@ -57,6 +58,7 @@ export async function PATCH(
       return NextResponse.json({ ok: false, error: "id is required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.imports.declaration.id", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body) {
       return NextResponse.json({ ok: false, error: "Body is required" }, { status: 400 });
     }

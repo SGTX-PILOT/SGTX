@@ -1,4 +1,5 @@
 // SGTX Tier 2 — Letter of Credit single-record operations.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // GET   /api/sgtx/financing/letter-of-credit/[id]
 //   Returns the L/C record (or 404).

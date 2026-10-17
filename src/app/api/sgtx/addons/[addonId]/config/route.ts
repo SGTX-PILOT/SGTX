@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { getAddonConfig, updateAddonConfig } from "@/lib/sgtx/addons";
 
 // GET /api/sgtx/addons/{addonId}/config

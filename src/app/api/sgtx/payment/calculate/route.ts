@@ -1,4 +1,5 @@
 // POST /api/sgtx/payment/calculate — body: { ustn }
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Returns Stage 1 + Stage 2 fee breakdown (Part 6.1.1 + 6.2)
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
@@ -7,6 +8,7 @@ import { calculateStage1Fees, calculateStage2Fees } from "@/lib/sgtx/payment/psp
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.payment.calculate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn } = body;
     if (!ustn) return NextResponse.json({ error: "ustn required" }, { status: 400 });
 

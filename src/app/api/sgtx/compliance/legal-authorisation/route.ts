@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * G-17 — Legal Authorisation Report API route
  * GET /api/sgtx/compliance/legal-authorisation?country=EG
@@ -40,6 +41,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.compliance.legal-authorisation", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (body?.country) {
       const status = getJurisdictionAuthorisationStatus(
         body.country.toUpperCase(),

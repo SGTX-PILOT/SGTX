@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
 type ScanType = "LOAD" | "GATE_OUT" | "ARRIVAL" | "DELIVERY";
@@ -17,6 +18,7 @@ const SCAN_TYPE_LABELS: Record<ScanType, string> = {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.barcodes.scan", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { sscc, ustn, scannedByGtid, scanLocation, scanType, metadata } = body as {
       sscc?: string;
       ustn?: string;

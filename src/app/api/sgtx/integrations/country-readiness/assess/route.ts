@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §8 Country Readiness — POST assess + upsert
 // POST /api/sgtx/integrations/country-readiness/assess?countryCode=X
 import { NextResponse } from "next/server";

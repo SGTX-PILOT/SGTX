@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 3 §8 — Compliance Orchestrator (single-subsystem runner)
 //   POST /api/sgtx/compliance/screen/[subsystem]
 //   URL param: subsystem ∈ license|permits|certificates|sps|tbt|controlled-goods|sanctions
@@ -45,6 +46,7 @@ export async function POST(
       String(subsystem).toUpperCase();
 
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.compliance.screen.subsystem", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json(
         { error: "request body required" },

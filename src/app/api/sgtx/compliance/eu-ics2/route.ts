@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/compliance/eu-ics2
 // Body: ENSData { transportMode, loadingPort, ..., carrier, consignor, consignee, goodsItems, ... }
 //

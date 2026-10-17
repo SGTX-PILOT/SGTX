@@ -1,4 +1,5 @@
 // POST /api/sgtx/currency-risk/exposure — Create a currency exposure record
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   {
@@ -27,6 +28,7 @@ import {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.currency-risk.exposure", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const {
       ustn,
       baseCurrency,

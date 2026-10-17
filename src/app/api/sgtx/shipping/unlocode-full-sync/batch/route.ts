@@ -1,4 +1,5 @@
 // SGTX UN/LOCODE Full-World Sync — 5-country batched tick (daily cron)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // ============================================================================
 // POST /api/sgtx/shipping/unlocode-full-sync/batch
 //

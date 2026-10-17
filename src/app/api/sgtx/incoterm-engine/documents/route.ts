@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * SGTX v17 Phase 2 — Incoterm Document Requirements API
  * GET /api/sgtx/incoterm-engine/documents

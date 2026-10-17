@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
 const DEFAULT_PARTNER_GTID = "SGTX-ZZ-MKT-000001-C3D4";

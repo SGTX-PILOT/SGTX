@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { isMicroUstnTransitionAllowed } from "@/lib/sgtx/ustn";
@@ -82,6 +83,7 @@ export async function GET(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.micro-contract", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { micro_ustn, next_status } = body;
     if (!micro_ustn || !next_status) {
       return NextResponse.json({ error: "micro_ustn and next_status required" }, { status: 400 });

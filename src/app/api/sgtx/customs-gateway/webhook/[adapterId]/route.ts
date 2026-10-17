@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * SGTX Customs Gateway — Webhook Receiver API
  * POST /api/sgtx/customs-gateway/webhook/<adapterId>

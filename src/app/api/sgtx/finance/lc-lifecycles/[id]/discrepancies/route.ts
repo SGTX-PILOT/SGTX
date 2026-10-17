@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §3 LC Lifecycle — record discrepancies. Body: { discrepancies }
 // POST /api/sgtx/finance/lc-lifecycles/[id]/discrepancies
 import { NextResponse } from "next/server";
@@ -17,6 +18,7 @@ export async function POST(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.finance.lc-lifecycles.id.discrepancies", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!Array.isArray(body?.discrepancies)) {
       return NextResponse.json(
         { error: "discrepancies must be an array" },

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { approveSpecialRate } from "@/lib/sgtx/special-rate-manager";
 import { logger } from "@/lib/sgtx/logger";

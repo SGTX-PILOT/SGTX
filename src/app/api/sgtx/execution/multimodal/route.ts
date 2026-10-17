@@ -1,4 +1,5 @@
 // SGTX Multimodal Shipment API — chain creation
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/execution/multimodal
 //
 // Creates a chain of `Shipment` legs (sea → rail → road, air → road, etc.)

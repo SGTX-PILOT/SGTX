@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §70 Exception Engine — re-evaluate the resolution action for an exception
 // POST /api/sgtx/constitutional/exceptions/[id]/evaluate
 import { NextResponse } from "next/server";

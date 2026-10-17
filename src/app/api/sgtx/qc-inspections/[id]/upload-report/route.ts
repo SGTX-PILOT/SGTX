@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { freshDb as db } from "@/lib/db-fresh";
 import { freezeFeeLock } from "@/lib/sgtx/payment/fealock";
 import { logger } from "@/lib/sgtx/logger";

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * GET /api/sgtx/feelock/[ustn]
  *   → Returns the FeeLock KV status (hydrates from Prisma on cold start).
@@ -44,6 +45,7 @@ export async function POST(
       return NextResponse.json({ error: "ustn required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.feelock.ustn", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (typeof body.feeUsd !== "number") {
       return NextResponse.json(
         { error: "feeUsd (number) required" },

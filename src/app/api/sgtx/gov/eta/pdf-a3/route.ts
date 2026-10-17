@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { generateInvoicePdfA3, generateUblXml, generateInvoiceQr, submitInvoice } from "@/lib/sgtx/gov";
 
@@ -31,6 +32,7 @@ import { generateInvoicePdfA3, generateUblXml, generateInvoiceQr, submitInvoice 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.gov.eta.pdf-a3", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, uuid, qrCode, invoiceData, submit } = body || {};
 
     if (!invoiceData || typeof invoiceData !== "object") {

@@ -1,4 +1,5 @@
 import { logger } from "@/lib/sgtx/logger";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Part 8.4 — Certificate rotation API
 //
 // POST /api/sgtx/release/certificates/[clientId]/rotate

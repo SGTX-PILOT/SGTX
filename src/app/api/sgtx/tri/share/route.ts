@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { grantTriSharingConsent, revokeTriSharingConsent } from "@/lib/sgtx/dispute";
 
@@ -10,6 +11,7 @@ import { grantTriSharingConsent, revokeTriSharingConsent } from "@/lib/sgtx/disp
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.tri.share", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (body.action === "revoke") {
       const result = await revokeTriSharingConsent({
         tenantGtid: body.tenantGtid,

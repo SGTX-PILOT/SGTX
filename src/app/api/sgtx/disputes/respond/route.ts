@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v18 §16.8.8 — Dispute Fast-Track · Respond
 //
 // POST /api/sgtx/disputes/respond

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 
@@ -6,6 +7,7 @@ import { db } from "@/lib/db";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.trade-request.draft", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { draftId, buyerGtid, sellerGtid, incoterm, parsedSpecs, multiShipmentSchedule, globalNotes } = body;
     if (!buyerGtid) return NextResponse.json({ error: "buyerGtid required" }, { status: 400 });
 

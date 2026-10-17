@@ -1,4 +1,5 @@
 // POST /api/sgtx/contracts/[contractId]/amend
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Creates an amended version (v2, v3, ...) of an existing contract.
 // Body: { governingLaw?, arbitrationClause?, arbitrationSeat?, language? }
 // Returns the new generated amended contract (persisted).

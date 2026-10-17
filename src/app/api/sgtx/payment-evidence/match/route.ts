@@ -1,4 +1,5 @@
 // POST /api/sgtx/payment-evidence/match — Match a PaymentEvent to a TradeCostObligation.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   {
@@ -30,6 +31,7 @@ import { matchPaymentToObligation } from "@/lib/sgtx/payment-evidence";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.payment-evidence.match", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { paymentEventId, obligationId, payment: paymentInline, obligation: obligationInline } = body || {};
 
     let payment: any = paymentInline;

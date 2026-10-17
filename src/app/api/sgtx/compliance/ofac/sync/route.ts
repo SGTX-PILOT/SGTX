@@ -1,4 +1,5 @@
 // GET  /api/sgtx/compliance/ofac/sync       — return last sync logs
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/compliance/ofac/sync       — trigger OFAC SDN sync (manual)
 //
 // Trigger is protected by CRON_SECRET (when set). Status fetch is open.

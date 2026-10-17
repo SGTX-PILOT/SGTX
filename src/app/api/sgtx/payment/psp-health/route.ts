@@ -1,4 +1,5 @@
 // GET /api/sgtx/payment/psp-health — returns current health snapshot for all PSPs
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/payment/psp-health — body: { provider, healthScore, latencyMs, errorRate }
 //   Records a health check (called by psp-health-monitor cron).
 import { NextRequest, NextResponse } from "next/server";
@@ -20,6 +21,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.payment.psp-health", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { provider, healthScore, latencyMs, errorRate } = body;
     if (!provider || healthScore === undefined || latencyMs === undefined) {
       return NextResponse.json({ error: "provider, healthScore, latencyMs required" }, { status: 400 });

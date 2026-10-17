@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §5 Guarantees — release (discharge obligation)
 // POST /api/sgtx/finance/guarantees/[id]/release
 import { NextResponse } from "next/server";

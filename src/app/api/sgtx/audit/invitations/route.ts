@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v18 §16.8.9 — CBR Audit Representation
 //
 // GET  /api/sgtx/audit/invitations?brokerGtid=<gtid>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { syncAllRegionalPesticides } from "@/lib/sgtx/compliance/regional-pesticides";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;

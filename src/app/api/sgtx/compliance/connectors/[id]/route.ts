@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 3 §8 — Compliance Connector Registry API
 //   GET    /api/sgtx/compliance/connectors/[id] — fetch a single ComplianceConnector.
 //   DELETE /api/sgtx/compliance/connectors/[id] — soft-delete (status → NOT_AVAILABLE).

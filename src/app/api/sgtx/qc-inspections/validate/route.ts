@@ -1,4 +1,5 @@
 // @ts-nocheck — defensive; Prisma schema drift handled at runtime.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // ═══════════════════════════════════════════════════════════════════════════════
 // POST /api/sgtx/qc-inspections/validate

@@ -1,4 +1,5 @@
 // POST /api/sgtx/valuation/calculate
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Calculate customs duty estimate + market price deviation analysis for a
 // (hsCode, originCountry, destinationCountry, declaredValue) tuple.
@@ -20,6 +21,7 @@ import { calculateValuation, persistValuation } from "@/lib/sgtx/valuation";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.valuation.calculate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const {
       hsCode,
       originCountry,

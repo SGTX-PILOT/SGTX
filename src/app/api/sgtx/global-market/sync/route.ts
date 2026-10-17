@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { syncGlobalMarketPrices } from "@/lib/sgtx/compliance/global-market-intelligence";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;

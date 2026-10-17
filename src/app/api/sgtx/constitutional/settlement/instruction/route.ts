@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §37-49 Settlement Orchestration — create a settlement instruction
 // POST /api/sgtx/constitutional/settlement/instruction  body: { ustn, legs, atomicity? }
 import { NextResponse } from "next/server";

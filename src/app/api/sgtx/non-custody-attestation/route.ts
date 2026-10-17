@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Part 93 + 124 — Technical Non-Custody Attestation
 // GET  /api/sgtx/non-custody-attestation                — generate a fresh attestation
 // POST /api/sgtx/non-custody-attestation  { attestationId }   — verify an existing attestation
@@ -21,6 +22,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.non-custody-attestation", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "invalid body" }, { status: 400 });
     }

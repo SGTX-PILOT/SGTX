@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §57 External Identifier Registry — register (POST) + list by USTN (GET)
 // POST /api/sgtx/constitutional/identifiers  body: full RegisterIdentifierInput
 // GET  /api/sgtx/constitutional/identifiers?ustn=X

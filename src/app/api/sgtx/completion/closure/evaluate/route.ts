@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §6 Trade Closure — evaluate readiness (returns the 7-condition checklist)
 // POST /api/sgtx/completion/closure/evaluate?ustn=X
 import { NextResponse } from "next/server";

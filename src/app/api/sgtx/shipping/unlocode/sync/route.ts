@@ -1,4 +1,5 @@
 // GET  /api/sgtx/shipping/unlocode/sync
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/shipping/unlocode/sync?countryCode=EG (single-country)
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";

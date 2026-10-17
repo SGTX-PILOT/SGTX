@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/rail/terminal — list rail terminals (filter: ?country= | ?operatorGtid= | ?hasCustoms= | ?hasInterchange= | ?hasWarehouse= | ?limit=)
 // POST /api/sgtx/rail/terminal — register a new rail terminal
 

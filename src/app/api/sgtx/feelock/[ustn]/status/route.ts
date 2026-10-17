@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * POST /api/sgtx/feelock/[ustn]/status
  *
@@ -27,6 +28,7 @@ export async function POST(
       return NextResponse.json({ error: "ustn required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.feelock.ustn.status", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { newStatus, evidence } = body;
     if (!newStatus) {
       return NextResponse.json(

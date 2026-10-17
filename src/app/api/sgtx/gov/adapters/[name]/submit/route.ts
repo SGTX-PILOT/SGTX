@@ -1,4 +1,5 @@
 import { logger } from "@/lib/sgtx/logger";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/gov/adapters/[name]/submit — submit a request to a gov adapter
 //   (with idempotency check + queueing + retry)
 //

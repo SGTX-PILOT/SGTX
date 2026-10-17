@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 4 §5 — Multi-Agency Workflows API
 //   GET    /api/sgtx/government/workflows/[id] — fetch a workflow (with steps)
 //   DELETE /api/sgtx/government/workflows/[id] — soft delete (calls deleteWorkflow(id, false))

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §10 Alerts — THE MAIN SCAN FUNCTION
 // POST /api/sgtx/integrations/alerts/scan  → checkAndGenerateAlerts
 // Returns the count of new alerts generated.

@@ -1,4 +1,5 @@
 import { logger } from "@/lib/sgtx/logger";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Part 11.3 — Trigger a chaos engineering experiment
 //
 // POST /api/sgtx/addons/self-healing/chaos-test
@@ -28,6 +29,7 @@ const ALLOWED_TYPES: ChaosTestType[] = [
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.addons.self-healing.chaos-test", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { testType, triggeredBy } = body as {
       testType?: ChaosTestType;
       triggeredBy?: string;

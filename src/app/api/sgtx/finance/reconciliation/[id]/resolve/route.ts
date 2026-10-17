@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §9 Reconciliation — resolve discrepancy. Body: { resolvedBy, notes }
 // POST /api/sgtx/finance/reconciliation/[id]/resolve
 import { NextResponse } from "next/server";
@@ -17,6 +18,7 @@ export async function POST(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.finance.reconciliation.id.resolve", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.resolvedBy) {
       return NextResponse.json(
         { error: "resolvedBy required" },

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { syncAllNowlunData } from "@/lib/sgtx/compliance/nowlun-integration";
 export const dynamic = "force-dynamic";
 

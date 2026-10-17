@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Vessel Tracking API — collection endpoint
 // POST  /api/sgtx/vessel-tracking         — update vessel positions for IN_TRANSIT shipments (simulates AIS pull)
 // GET   /api/sgtx/vessel-tracking         — list/search vessels in the curated DB + filter by carrier

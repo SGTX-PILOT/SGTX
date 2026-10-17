@@ -1,4 +1,5 @@
 // POST /api/sgtx/payment/psp/[provider]/confirm — confirm/capture a payment intent
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Body: { intentId: string }
 // Returns: { ok, confirmed, transactionId, mode }
 import { NextRequest, NextResponse } from "next/server";

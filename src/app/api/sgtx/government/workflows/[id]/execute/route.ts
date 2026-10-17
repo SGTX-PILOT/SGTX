@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 4 §5 — Multi-Agency Workflows API
 //   POST /api/sgtx/government/workflows/[id]/execute — execute the workflow
 //   Body: TradeContext — { jurisdictionCode, operationType, ustn?, tradeId?,
@@ -34,6 +35,7 @@ export async function POST(
       );
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.government.workflows.id.execute", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json(
         { error: "request body required (TradeContext)" },

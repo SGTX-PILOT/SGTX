@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air/customs/{id}/submit
 // Body: { declarationNumber?, manifestReference?, brokerGtid? }
 // Submits an AirCustomsOperation: transitions DRAFT -> SUBMITTED and records submissionTime.

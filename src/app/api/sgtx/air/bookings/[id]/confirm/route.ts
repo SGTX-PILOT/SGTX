@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air/bookings/{id}/confirm
 // Confirms a booking: transitions status REQUESTED -> CONFIRMED (or WAITLISTED -> CONFIRMED).
 // Generates a bookingReference if none is set. Records confirmedAt timestamp.

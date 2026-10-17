@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §3 LC Lifecycle — reimburse LC. Body: { amountUsd }
 // POST /api/sgtx/finance/lc-lifecycles/[id]/reimburse
 import { NextResponse } from "next/server";
@@ -17,6 +18,7 @@ export async function POST(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.finance.lc-lifecycles.id.reimburse", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!(Number(body?.amountUsd) > 0)) {
       return NextResponse.json(
         { error: "amountUsd must be positive" },

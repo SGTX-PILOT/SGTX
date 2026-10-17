@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §13 — Deferred payment expiry processing route
 //
 // POST /api/sgtx/payment/deferred/[id]/process-expiry

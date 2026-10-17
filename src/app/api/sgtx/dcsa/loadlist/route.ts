@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // DCSA Load List & Bay Plan API
 import { NextRequest, NextResponse } from "next/server";
 import { createLoadListBayPlan } from "@/lib/sgtx/dcsa";
@@ -24,6 +25,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.dcsa.loadlist", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const plan = await createLoadListBayPlan(body);
     return NextResponse.json({ ok: true, plan });
   } catch (err: any) {

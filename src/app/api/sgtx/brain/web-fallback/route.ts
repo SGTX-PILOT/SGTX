@@ -1,4 +1,5 @@
 // SGTX Brain OS — Web Fallback API
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // =============================================================================
 // Manual trigger + health check for the Brain's web search + web reader
 // fallback layer.

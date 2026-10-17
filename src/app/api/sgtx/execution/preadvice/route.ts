@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // 3B.6.2 — Container Release Pre-Advice
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
@@ -7,6 +8,7 @@ import { sendContainerReleasePreadvice } from "@/lib/sgtx/execution";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.execution.preadvice", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { shipmentId, terminalCode } = body;
     if (!shipmentId) return NextResponse.json({ error: "shipmentId required" }, { status: 400 });
     const result = await sendContainerReleasePreadvice({ shipmentId, terminalCode });

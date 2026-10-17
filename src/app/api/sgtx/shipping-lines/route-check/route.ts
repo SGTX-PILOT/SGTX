@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { checkRouteAvailability, getAveragePricing } from "@/lib/sgtx/shipping/shipping-lines-db";
 
 // GET /api/sgtx/shipping-lines/route-check?origin=EGALX&destination=DEHAM

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §65 Financial Exposure — reopen exposure after a reversal
 // POST /api/sgtx/constitutional/exposure/reopen  body: { ustn, amount, reason }
 import { NextResponse } from "next/server";

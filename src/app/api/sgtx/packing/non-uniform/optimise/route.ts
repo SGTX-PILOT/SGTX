@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §8.4 — Non-uniform stack optimisation API (ORTools CP-SAT simulated)
 //
 // POST /api/sgtx/packing/non-uniform/optimise
@@ -24,6 +25,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.packing.non-uniform.optimise", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { items, container } = body ?? {};
     if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json(

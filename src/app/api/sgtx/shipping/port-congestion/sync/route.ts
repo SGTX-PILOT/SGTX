@@ -1,4 +1,5 @@
 // GET  /api/sgtx/shipping/port-congestion/sync
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //   Returns the current cache size + known port list.
 //
 // POST /api/sgtx/shipping/port-congestion/sync

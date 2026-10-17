@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { generatePriceProof } from "@/lib/sgtx/addons";
 import { featureGateResponse } from "@/lib/sgtx/platform/feature-check";
 

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v18 — LAB portal sampling queue workflow
 //
 // POST /api/sgtx/lab-tests/[id]/start

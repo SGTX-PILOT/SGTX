@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §3 LC Lifecycle — accept LC (DISCREPANCY/ACCEPTANCE → ACCEPTED)
 // POST /api/sgtx/finance/lc-lifecycles/[id]/accept
 import { NextResponse } from "next/server";

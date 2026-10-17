@@ -1,4 +1,5 @@
 // GET  /api/sgtx/logistics/quote/[quoteId]   — fetch quote with all related data
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // PATCH /api/sgtx/logistics/quote/[quoteId]  — update quote (creates a new version,
 //                                              never overwrites; before/after JSON
 //                                              snapshot persisted in version row)
@@ -40,6 +41,7 @@ export async function PATCH(
     }
     const { quoteId } = await ctx.params;
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.logistics.quote.quoteId", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const updates = body.updates || {};
     const actorGtid = body.actorGtid || caller.tenantGtid;
     const reason = body.reason || "Updated via API";

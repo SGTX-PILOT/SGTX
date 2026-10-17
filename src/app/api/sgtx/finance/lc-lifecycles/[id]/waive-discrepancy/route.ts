@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §3 LC Lifecycle — waive discrepancy. Body: { discrepancyIndex, waivedBy }
 // POST /api/sgtx/finance/lc-lifecycles/[id]/waive-discrepancy
 import { NextResponse } from "next/server";
@@ -17,6 +18,7 @@ export async function POST(
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.finance.lc-lifecycles.id.waive-discrepancy", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (body?.discrepancyIndex == null) {
       return NextResponse.json(
         { error: "discrepancyIndex required" },

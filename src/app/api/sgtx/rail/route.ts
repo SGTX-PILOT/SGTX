@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/rail         — list rail bookings (filter: ?ustn= | ?carrierGtid= | ?status= | ?originTerminal= | ?destinationTerminal= | ?limit=)
 // POST /api/sgtx/rail         — create a rail booking (with optional initial consignment note)
 //

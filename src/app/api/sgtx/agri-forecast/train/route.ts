@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { getDailyTrainingData } from "@/lib/sgtx/compliance/agri-commodity-forecast";
 import { learningLoop } from "@/lib/sgtx/brain-os/learning/learning-loop";
 export const dynamic = "force-dynamic";

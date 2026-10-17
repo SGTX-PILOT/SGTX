@@ -1,4 +1,5 @@
 // GET  /api/sgtx/free-integrations/cron — return the scheduler status
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/free-integrations/cron — trigger an immediate sync run
 //
 // The scheduler itself is NOT auto-started on import; it must be initialised

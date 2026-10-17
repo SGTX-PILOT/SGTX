@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { eventBus } from "@/lib/sgtx/brain-os";
@@ -13,6 +14,7 @@ export async function POST(req: NextRequest) {
   const result = await withIdempotency(idempotencyKey, "quote.submit", async () => {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.quote.submit", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const {
       ustn, sellerGtid, exwPrice, priceUnit, loadingCountry, loadingPort,
       packingLayers, totalCartons, logisticsModeA, incoterm,

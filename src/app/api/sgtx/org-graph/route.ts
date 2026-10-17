@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
 // GET /api/sgtx/org-graph?tenant=GTID — internal tenant organization graph (Part 2.4)
@@ -18,6 +19,7 @@ export async function GET(req: NextRequest) {
 // POST /api/sgtx/org-graph — create org entity
 export async function POST(req: NextRequest) {
   const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.org-graph", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const { type, tenantGtid, name, ...rest } = body;
   if (!type || !tenantGtid || !name) return NextResponse.json({ error: "type + tenantGtid + name required" }, { status: 400 });
 

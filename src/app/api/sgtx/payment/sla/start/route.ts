@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { recordSlaStart, SLA_TARGETS, SlaType } from "@/lib/sgtx/payment-sla";
 import { logger } from "@/lib/sgtx/logger";

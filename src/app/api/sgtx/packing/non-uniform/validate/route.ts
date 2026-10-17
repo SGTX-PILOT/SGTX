@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX v17 §8.4 — Non-uniform layer validation API
 //
 // POST /api/sgtx/packing/non-uniform/validate
@@ -20,6 +21,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.packing.non-uniform.validate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { layers, container } = body ?? {};
     if (!Array.isArray(layers) || layers.length === 0) {
       return NextResponse.json(

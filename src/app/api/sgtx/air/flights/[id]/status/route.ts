@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // POST /api/sgtx/air/flights/{id}/status
 // Body: { status, estimatedDeparture?, estimatedArrival?, actualDeparture?,
 //         actualArrival?, aircraftType?, cargoCapacity? }
@@ -22,6 +23,7 @@ export async function POST(
       return NextResponse.json({ error: "flight id required" }, { status: 400 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.air.flights.id.status", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.status) {
       return NextResponse.json({ error: "status required" }, { status: 400 });
     }

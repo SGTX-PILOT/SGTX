@@ -1,4 +1,5 @@
 import { logger } from "@/lib/sgtx/logger";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Part 5.7 — Customs Declaration Generation.
 //
 // POST /api/sgtx/customs-declaration/generate
@@ -23,6 +24,7 @@ import { generateSadXml } from "@/lib/sgtx/gov/nafeza";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.customs-declaration.generate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, tradeId } = body as { ustn?: string; tradeId?: string };
 
     if (!ustn) {

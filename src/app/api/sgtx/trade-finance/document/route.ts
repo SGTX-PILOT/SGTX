@@ -1,4 +1,5 @@
 // POST /api/sgtx/trade-finance/document — create a trade finance document
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //
 // Body:
 //   {
@@ -23,6 +24,7 @@ import { logger } from "@/lib/sgtx/logger";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.trade-finance.document", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const {
       ustn,
       financingAgreementId,

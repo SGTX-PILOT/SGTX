@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { fileTriDispute } from "@/lib/sgtx/dispute";
@@ -9,6 +10,7 @@ import { fileTriDispute } from "@/lib/sgtx/dispute";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.tri.dispute", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const result = await fileTriDispute(body);
     if (!result.ok) return NextResponse.json({ error: result.reason, code: result?.code }, { status: 400 });
     return NextResponse.json(result);

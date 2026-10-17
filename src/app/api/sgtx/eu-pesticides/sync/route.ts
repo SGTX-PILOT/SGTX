@@ -1,4 +1,5 @@
 // SGTX EU Pesticides Daily Sync Cron
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Runs daily to fetch the latest EU Pesticide MRL data from ec.europa.eu
 // and pushes it to the SGTX Brain OS (knowledge graph + event bus).
 

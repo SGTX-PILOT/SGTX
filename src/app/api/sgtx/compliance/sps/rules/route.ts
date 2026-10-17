@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // SGTX Phase 3 §4 — SPS Engine API
 //   GET  /api/sgtx/compliance/sps/rules       — list SpsRequirement rows
 //        Query: ?spsCategory=&hs6=&originCountry=&destCountry=&jurisdictionId=&legalStatus=
@@ -46,6 +47,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.compliance.sps.rules", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json(
         { error: "request body required" },

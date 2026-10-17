@@ -1,4 +1,5 @@
 // POST /api/sgtx/payment-evidence/validate — Pure validation endpoint.
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Runs `validatePaymentEvidence()` against the supplied evidence payload
 // WITHOUT persisting anything. Useful for pre-flight checks before submit.
 //
@@ -15,6 +16,7 @@ import { validatePaymentEvidence } from "@/lib/sgtx/payment-evidence";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.payment-evidence.validate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const {
       evidenceType,
       evidenceHash,

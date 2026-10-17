@@ -1,4 +1,5 @@
 /**
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
  * POST /api/sgtx/execution/vgm
  *   Submit a SOLAS Verified Gross Mass for a packed container.
  *   Body: see SubmitVgmInput in src/lib/sgtx/execution/vgm.ts.

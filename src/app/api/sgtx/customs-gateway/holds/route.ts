@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 /**
  * SGTX Customs Gateway — Customs Hold Management API (§158)
  * ===========================================================================
@@ -69,6 +70,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.customs-gateway.holds", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.ustn || !body?.holdType || !body?.issuedBy || !body?.reason) {
       return NextResponse.json(
         { ok: false, error: "ustn, holdType, issuedBy, and reason are required", holdTypes: HOLD_TYPES },
@@ -100,6 +102,7 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.customs-gateway.holds", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.holdId || !body?.action) {
       return NextResponse.json(
         { ok: false, error: "holdId and action (release|escalate) are required" },

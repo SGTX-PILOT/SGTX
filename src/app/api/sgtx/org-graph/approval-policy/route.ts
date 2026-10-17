@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import { runAI } from "@/lib/sgtx/ai/orchestrator";
 
@@ -13,6 +14,7 @@ import { runAI } from "@/lib/sgtx/ai/orchestrator";
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.org-graph.approval-policy", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const mode = body.mode || "create";
   const tenantGtid = (body.tenantGtid || "").trim().toUpperCase();
   if (!tenantGtid) return NextResponse.json({ error: "tenantGtid required" }, { status: 400 });

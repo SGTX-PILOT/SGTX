@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // §1 Payments — submit (PENDING → SUBMITTED)
 // POST /api/sgtx/finance/payments/[id]/submit
 import { NextResponse } from "next/server";

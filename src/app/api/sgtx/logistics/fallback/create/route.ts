@@ -1,4 +1,5 @@
 // POST /api/sgtx/logistics/fallback/create
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // Create a fallback plan (primary + optional backup + optional emergency).
 //
 // Body: { ustn, serviceType, primaryQuoteId, backupQuoteId?, emergencyQuoteId? }
@@ -17,6 +18,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     }
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.logistics.fallback.create", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body.ustn || !body.serviceType || !body.primaryQuoteId) {
       return NextResponse.json(
         { error: "ustn, serviceType, primaryQuoteId required" },

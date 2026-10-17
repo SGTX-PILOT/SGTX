@@ -1,4 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // 3B.7.3 — Voice Settlement Approval (Vosk transcript → AI intent → execute)
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
@@ -9,6 +10,7 @@ import { approveSettlement, cancelSettlement } from "@/lib/sgtx/settlement";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const govResult = await requireGovernor(req, { action: "sgtx.settlement.voice-approve", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { transcript, buyerGtid } = body;
     if (!transcript || !buyerGtid) return NextResponse.json({ error: "Missing transcript or buyerGtid" }, { status: 400 });
 
