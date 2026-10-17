@@ -34512,3 +34512,40 @@ Stage Summary:
 - Test 3 (ISO 20022 JSON split + pain.001 XML): ✓ — Pay Stage 1 dispatches multi-leg settlement batch (with Governor gate passing), pain.001.001.09 XML generates with all 3 legs (Customs/Port/SGTX Fee) properly populated
 - Bonus fix: PortalLauncher no longer crashes (named-export wrapper in portal-bundle.tsx)
 - Artifacts: scripts/seed-tenants.ts, scripts/seed-packing-plan.ts, scripts/test-3-flows.ts, src/components/sgtx/Container3DViewer.tsx (new), src/app/_components/cinematic/portal-bundle.tsx, src/app/api/sgtx/payment/multiship/stage1/route.ts, src/app/api/sgtx/ustn/verify/route.ts, src/lib/sgtx/ustn/index.ts, src/lib/sgtx/packing/index.ts, src/lib/sgtx/packing/non-uniform-stacking.ts, src/lib/sgtx/direct-bank-settlement/index.ts, src/app/_components/landing/seller-add-ons.tsx (modified)
+
+---
+Task ID: T-3-FLOWS-FIX-2
+Agent: Z.ai Code (main)
+Task: Re-verify all fixes from T-3-FLOWS-FIX hold after a fresh dev server restart; fix remaining minor issue (HTML overlay labels not visible in 3D viewer).
+
+Work Log:
+- Investigated dev server state: `/api/sgtx/health` returned HTTP 500 due to Prisma client cache invalidation (same issue seen in T-3-FLOWS session). Regenerated Prisma client via `bun run db:generate`, killed old dev server, cleared `.next` cache, restarted dev. After restart, `/api/sgtx/health` returns HTTP 200 with `{status: "healthy", checks: {database: "ok"}}`.
+- Discovered the SQLite DB at `db/custom.db` had been wiped between sessions (Tenant count = 0, Shipment count = 0, PackingPlan count = 0). The DB file still exists (7.7MB, 403 tables intact via sqlite_master) but all rows were cleared — likely due to a schema reset or .next cache clearing side-effect during the previous session's restart.
+- Re-ran the seed scripts to restore the demo state:
+  • `scripts/seed-tenants.ts` — created buyer (Rotterdam Fruits BV, NL) + seller (Nile Fresh Exports LLC, EG) tenants to satisfy Trade FK constraints
+  • `scripts/test-3-flows.ts` (Test 1 only) — created the multi-shipment master contract MC-20261017-001 with 3 shipments, locked shipment #1 to mint USTN SGTX-EG-26-F3A-21
+  • `scripts/seed-packing-plan.ts` — created a PackingPlan + 2 PalletDetails for USTN SGTX-EG-26-F3A-21 with the layerPatterns = "11×10 + 1×1 centered" non-uniform pattern (111 cartons total)
+- Re-ran the full 3-flow test (`scripts/test-3-flows.ts`) — ALL 3 TESTS PASS:
+  • TEST 1: USTN minted at contract lock = SGTX-EG-26-F3A-21, format matches v18 §5.1, public verify endpoint returns {verified: true, format: "SGTX-V18-CANONICAL", shipment: {sequence: 1, status: "LOCKED"}}
+  • TEST 2: container-3d endpoint returns data with 2 pallets (P-001 with 11 layers, P-002 with 1 cap layer), 7% utilization; non-uniform optimizer returns "11×10 + 1×1 centered" with solver_status: OPTIMAL
+  • TEST 3: Pay Stage 1 dispatched successfully — {dispatched: true, batch_id: "BSI-S1-...", idempotency_key, bank_reference, feelock_status: "PENDING", governor_check: {passed: true, blocking_factors: []}}; pain.001.001.09 XML generated with all 3 legs (Customs/Port/SGTX Fee) populated correctly
+
+- Fixed the remaining minor issue: HTML overlay labels (P-EG-001, "11×10 + 1×1 centered") not visible in the 3D viewer:
+  Root cause: The drei `<Html>` component requires R3F v9's internal root to mount a portal div inside the canvas's parent. With React 19 + R3F v9, this triggers the "Attempted to synchronously unmount a root while React was already rendering" race condition intermittently (especially during Fast Refresh reloads). When the race triggers, the Html portal fails to mount, leaving the labels invisible.
+  Fix: Removed the drei `<Html>` component from inside the Canvas. Replaced with a sibling DOM overlay positioned absolutely over the canvas at top-left. The overlay renders one label per pallet showing palletId (violet), layer breakdown summary (amber), and total cartons (emerald) with a dark navy background and violet border.
+  File: src/components/sgtx/Container3DViewer.tsx — removed `Html` import from `@react-three/drei`; removed the `<Html>` block from `PalletMesh`; added a sibling `<div style={{position: absolute, top: 8, left: 8, right: 8, zIndex: 10}}>` after the `<Canvas>` that maps over `resolved.pallets` and renders one label div per pallet using the existing `summariseLayers()` helper.
+
+- Verified via Agent Browser + VLM:
+  • DOM eval confirms the overlay label IS rendered at (616, 354) inside the canvas area (canvas at 608, 346, 270×420) with bg=rgba(15, 23, 42, 0.9), border=rgba(167, 139, 250, 0.4), text="P-EG-001 11×10 + 1×1 centered 111 cartons"
+  • VLM on the canvas drawing buffer (toDataURL → PNG) confirms: "container wireframe outline (white lines), stacked blue layers (~11), amber cap layer on top, no text in canvas" — exactly as expected (labels are now sibling DOM, not in WebGL canvas)
+  • VLM on the screenshot confirms: "text label overlay at top-left of canvas contains 'P-EG-001' (left), '11×10 + 1×1 centered' (center), '111 cartons' (right)"
+
+Stage Summary:
+- Dev server: healthy (HTTP 200 on /api/sgtx/health), main @ a308468, no browser errors after reload
+- All 3 core demo flows verified passing end-to-end after fresh dev restart + DB re-seed:
+  • Test 1 (USTN Generation): ✓ PASS — Contract Lock mints valid v18 §5.1 USTN, public verify endpoint accepts v18 format
+  • Test 2 (3D Three.js Container Viewer): ✓ PASS — Real @react-three/fiber Canvas renders container wireframe + 11 blue layers (10 cartons each) + 1 amber cap layer (1 carton) + sibling DOM overlay label showing "P-EG-001 · 11×10 + 1×1 centered · 111 cartons"
+  • Test 3 (ISO 20022 JSON split + pain.001 XML): ✓ PASS — Pay Stage 1 dispatches multi-leg settlement batch (Governor gate passes), pain.001.001.09 XML generates with all 3 legs properly populated
+- Remaining issue fixed: HTML overlay labels now render reliably as sibling DOM (no longer depend on R3F + React 19 race-prone `<Html>` portal)
+- Lint: clean on modified files (Container3DViewer.tsx, seller-add-ons.tsx)
+- Worklog: appended to /home/z/my-project/worklog.md

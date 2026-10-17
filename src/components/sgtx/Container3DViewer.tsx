@@ -20,7 +20,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls, Html } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { Container3DData, PalletLayer3D } from "@/lib/sgtx/packing";
 
@@ -294,18 +294,13 @@ function PalletMesh({
         </mesh>
       )}
 
-      {/* HTML overlay label (no external fonts needed) */}
-      <Html
-        position={[posX, labelY, posZ]}
-        center
-        distanceFactor={22}
-        zIndexRange={[16, 0]}
-      >
-        <div className="px-2 py-0.5 rounded-md bg-slate-900/95 border border-slate-600/70 shadow-lg text-[10px] font-mono text-slate-100 whitespace-nowrap pointer-events-none select-none">
-          <span className="text-violet-300">{pallet.palletId}</span>
-          {summary && <span className="text-amber-300 ml-1.5">{summary}</span>}
-        </div>
-      </Html>
+      {/* NOTE: The drei <Html> overlay for pallet labels was removed because
+          R3F v9 + React 19 has a race condition where the Html portal's
+          internal root gets unmounted synchronously during parent renders
+          ("Attempted to synchronously unmount a root while React was
+          already rendering"). The pallet ID + layer summary is instead
+          rendered as a sibling DOM overlay OUTSIDE the Canvas — see the
+          main Container3DViewer return below — which is more reliable. */}
     </group>
   );
 }
@@ -516,28 +511,87 @@ export function Container3DViewer({
       {loading && <Spinner height={height} />}
       {error && !resolved && <ErrorState message={error} height={height} />}
       {resolved && camPos && canvasReady && (
-        <Canvas
-          // Stable key prevents R3F from re-creating the WebGL context
-          // when the parent re-renders (which would trigger the race).
-          key={`canvas-${resolved.containerDimensions.length}-${resolved.pallets.length}`}
-          camera={{
-            position: camPos,
-            fov: 45,
-            near: 0.1,
-            far: 5000,
-          }}
-          dpr={[1, 2]}
-          // Solid background so wireframe + pallets are visible without
-          // needing to overcome the dark slate-950 parent behind a
-          // transparent canvas.
-          gl={{ antialias: true, alpha: false, preserveDrawingBuffer: true }}
-          style={{ width: "100%", height: "100%", background: "#0b1220" }}
-          onCreated={({ gl }) => {
-            gl.setClearColor("#0b1220", 1);
-          }}
-        >
-          <Scene data={resolved} />
-        </Canvas>
+        <>
+          <Canvas
+            // Stable key prevents R3F from re-creating the WebGL context
+            // when the parent re-renders (which would trigger the race).
+            key={`canvas-${resolved.containerDimensions.length}-${resolved.pallets.length}`}
+            camera={{
+              position: camPos,
+              fov: 45,
+              near: 0.1,
+              far: 5000,
+            }}
+            dpr={[1, 2]}
+            // Solid background so wireframe + pallets are visible without
+            // needing to overcome the dark slate-950 parent behind a
+            // transparent canvas.
+            gl={{ antialias: true, alpha: false, preserveDrawingBuffer: true }}
+            style={{ width: "100%", height: "100%", background: "#0b1220" }}
+            onCreated={({ gl }) => {
+              gl.setClearColor("#0b1220", 1);
+            }}
+          >
+            <Scene data={resolved} />
+          </Canvas>
+          {/* Sibling DOM overlay showing pallet ID + layer breakdown.
+              Rendered OUTSIDE the Canvas to avoid the R3F v9 + React 19
+              race condition that prevented drei <Html> portals from
+              mounting reliably. Position: absolute top-left of the canvas
+              wrapper. */}
+          <div
+            style={{
+              position: "absolute",
+              top: 8,
+              left: 8,
+              right: 8,
+              display: "flex",
+              flexDirection: "column",
+              gap: 4,
+              pointerEvents: "none",
+              zIndex: 10,
+            }}
+          >
+            {resolved.pallets.map((p, i) => {
+              const summary =
+                p.layers && p.layers.length > 0
+                  ? summariseLayers(p.layers)
+                  : p.layerBreakdown ?? "";
+              const totalCartons =
+                p.layers?.reduce((s, l) => s + l.cartonsPerLayer, 0) ?? 0;
+              return (
+                <div
+                  key={p.palletId || i}
+                  style={{
+                    display: "inline-flex",
+                    alignSelf: "flex-start",
+                    padding: "4px 8px",
+                    borderRadius: 6,
+                    background: "rgba(15, 23, 42, 0.9)",
+                    border: "1px solid rgba(167, 139, 250, 0.4)",
+                    color: "#e2e8f0",
+                    fontFamily: "ui-monospace, monospace",
+                    fontSize: 11,
+                    fontWeight: 500,
+                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.4)",
+                  }}
+                >
+                  <span style={{ color: "#c4b5fd" }}>{p.palletId}</span>
+                  {summary && (
+                    <span style={{ color: "#fcd34d", marginLeft: 6 }}>
+                      {summary}
+                    </span>
+                  )}
+                  {totalCartons > 0 && (
+                    <span style={{ color: "#6ee7b7", marginLeft: 6 }}>
+                      {totalCartons} cartons
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
     </div>
   );
