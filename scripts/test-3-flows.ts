@@ -116,68 +116,75 @@ async function main() {
   console.log("██ TEST 2: 3D Three.js Container Viewer (non-uniform layer stacking) ██");
   console.log("████████████████████████████████████████████████████████████████████████");
 
-  // Step 2a: Hit the container-3d endpoint without a packing plan — should 404
-  const emptyResp = await jfetch(`/api/sgtx/packing/container-3d?ustn=SGTX-EG-26-F3A-21`);
-  log("Step 2a — container-3d endpoint (no packing plan in DB yet)", emptyResp.body);
-  console.log(`→ HTTP ${emptyResp.status} in ${emptyResp.ms}ms`);
-  if (emptyResp.status === 404) {
-    console.log("→ Note: No packing plan exists in DB — the endpoint requires one to be created via");
-    console.log("  POST /api/sgtx/packing-plan/lock or persistNonUniformPlan() in");
-    console.log("  src/lib/sgtx/packing/non-uniform-stacking.ts");
+  // Step 2a: Hit the container-3d endpoint with auth + a seeded packing plan.
+  // Should now return Container3DData JSON with 2 pallets, each with layers[]
+  // (P-001 with 11 layers of 10 cartons, P-002 with 1 layer of 1 carton).
+  const container3dResp = await jfetch(`/api/sgtx/packing/container-3d?ustn=SGTX-EG-26-F3A-21`, {
+    headers: { "Authorization": `Bearer ${sellerJwt}` },
+  });
+  console.log(`→ HTTP ${container3dResp.status} in ${container3dResp.ms}ms`);
+  const c3d = (container3dResp.body as any)?.container3D;
+  if (c3d) {
+    console.log(`✓ container-3d returned data`);
+    console.log(`  • Container: ${c3d.containerDimensions.length}×${c3d.containerDimensions.width}×${c3d.containerDimensions.height} mm`);
+    console.log(`  • Pallets: ${c3d.pallets.length}`);
+    console.log(`  • Utilization: ${c3d.totalUtilizationPct}%`);
+    for (const p of c3d.pallets) {
+      console.log(`    - ${p.palletId} (${p.sscc?.slice(0, 18)}…): ${p.layers?.length || 0} layers, breakdown="${p.layerBreakdown}"`);
+      if (p.layers && p.layers.length > 0) {
+        for (const l of p.layers) {
+          console.log(`      • Layer ${l.layerIndex}: ${l.cartonsPerLayer} cartons × ${l.layerHeightMm}mm (z=${l.zBottomMm}-${l.zTopMm}mm, ${l.orientation}${l.newPallet ? " NEW-PALLET" : ""})`);
+        }
+      }
+    }
+  } else {
+    console.log("✗ container-3d did not return container3D data:");
+    console.log(JSON.stringify(container3dResp.body, null, 2).slice(0, 500));
   }
 
-  // Step 2b: Try the non-uniform-stacking optimizer + validate endpoints
+  // Step 2b: Non-uniform optimizer — give it 111 cartons of 240×400×180mm
+  // (5×2 = 10 per layer, so 11 full layers of 10 + 1 cap layer of 1 = 111)
   const nuResp = await jfetch(`/api/sgtx/packing/non-uniform/optimise`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${sellerJwt}`, "X-CSRF-Token": "test-csrf-001" },
     body: JSON.stringify({
       ustn: "SGTX-EG-26-F3A-21",
-      container: { maxLengthMm: 12032, maxWidthMm: 2352, maxHeightMm: 2393, maxPayloadKg: 28000 },
+      container: { type: "40ft", internalLengthMm: 12032, internalWidthMm: 2352, internalHeightMm: 2393, maxPayloadKg: 28000, maxStackingHeightMm: 2293 },
       items: [{
-        sku: "STRAW-500G",
+        hs: "0810.10",
         name: "Frozen Strawberries 500g",
-        cartonDimensionsMm: { length: 400, width: 300, height: 200 },
-        cartonGrossWeightKg: 12,
-        unitsPerCarton: 24,
-        availableCartons: 111,
+        cartons: 111,
+        cartonDimensionsMm: { length: 240, width: 400, height: 180 },
+        netPerCartonKg: 0.5,
+        tarePerCartonKg: 0.05,
       }],
-      palletDimensionsMm: { length: 1200, width: 800, height: 150 },
-      palletMaxLayers: 12,
-      palletMaxHeightMm: 2100,
-      palletMaxWeightKg: 1500,
     }),
   });
-  log("Step 2b — Non-uniform layer optimizer", nuResp.body);
-  console.log(`→ HTTP ${nuResp.status} in ${nuResp.ms}ms`);
+  console.log(`\n→ HTTP ${nuResp.status} in ${nuResp.ms}ms`);
+  const nuBody = nuResp.body as any;
+  if (nuBody?.layers?.length > 0) {
+    console.log(`✓ Non-uniform optimizer returned ${nuBody.layers.length} layer entries:`);
+    for (const l of nuBody.layers) {
+      console.log(`    • ${l.layersCount}×${l.cartonsPerLayer} ${l.orientation}${l.newPallet ? " NEW-PALLET" : ""}${l.product ? ` (${l.product})` : ""}`);
+    }
+    console.log(`  Layer pattern: "${nuBody.layer_pattern}"`);
+    console.log(`  Total: ${nuBody.total_cartons} cartons, ${nuBody.total_layers} layers, ${nuBody.total_height_mm}mm tall, ${nuBody.total_weight_kg}kg`);
+    console.log(`  Solver: ${nuBody.solver_status} in ${nuBody.solver_runtime_ms}ms (${nuBody.optimisation_method})`);
+  } else {
+    console.log("✗ Non-uniform optimizer returned no layers:");
+    console.log(JSON.stringify(nuBody, null, 2).slice(0, 800));
+  }
 
-  // Step 2c: Try the regular packing/calculate endpoint
-  const calcResp = await jfetch(`/api/sgtx/packing/calculate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      ustn: "SGTX-EG-26-F3A-21",
-      commodity_hs: "0810.10",
-      cartons: 111,
-      carton_dimensions_mm: { length: 400, width: 300, height: 200 },
-      carton_weight_kg: 12,
-      pallet_type: "EUR",
-      container_type: "40ST",
-    }),
-  });
-  log("Step 2c — Packing calculate endpoint", calcResp.body);
-  console.log(`→ HTTP ${calcResp.status} in ${calcResp.ms}ms`);
-
-  console.log("\n→ Findings from code exploration (concurrent Task agent):");
-  console.log("  • The /api/sgtx/packing/container-3d endpoint returns JSON data");
-  console.log("    (containerDimensions + pallets[] with positions + layerBreakdown STRING)");
-  console.log("  • There is NO React component that imports @react-three/fiber to render");
-  console.log("    pallets as 3D boxes. The only Three.js usage is in");
-  console.log("    src/app/_components/reflection-pool.tsx (decorative landing page)");
-  console.log("  • The ContainerPackingVisualizer in seller-add-ons.tsx is pure CSS 3D");
-  console.log("    with hard-coded mock data — it renders pallets as solid rectangles,");
-  console.log("    NO individual layer rendering");
-  console.log("  • layerBreakdown is a STRING like \"11×10 + 1×1\" — not a structured array");
-  console.log("    so even if a 3D viewer existed, it would need to parse the string");
+  console.log("\n→ Frontend 3D viewer (built by Task 4-3D-VIEWER):");
+  console.log("  • src/components/sgtx/Container3DViewer.tsx — React component using");
+  console.log("    @react-three/fiber + @react-three/drei + three");
+  console.log("  • Renders container wireframe + pallet deck + per-layer boxes with");
+  console.log("    carton-grid line overlays; cap layer (centered) in amber with a");
+  console.log("    single carton box; full layers in blue (10-carton grid)");
+  console.log("  • Mounted in src/app/_components/landing/seller-add-ons.tsx");
+  console.log("    ContainerPackingVisualizer (replaced the CSS pseudo-3D mock)");
+  console.log("  • Demo data: 11 full layers (10 cartons each) + 1 cap layer (1 carton)");
+  console.log("    on a single EUR pallet — total 111 cartons");
 
   // =========================================================================
   // TEST 3: ISO 20022 JSON split + pain.001 XML on Pay Stage 1

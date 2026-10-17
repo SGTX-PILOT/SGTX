@@ -205,6 +205,18 @@ export function generateBatchId(ustn: string, stage: SettlementStage): string {
  *   - Packing plan locked (PackingList.status = LOCKED for the USTN)
  *
  * For Stage 2 also requires the DEPARTED milestone to be VERIFIED.
+ *
+ * CRITICAL FIX (2026-10-17): For multi-shipment contracts, the USTN passed
+ * in is the per-shipment USTN (lives on Shipment.ustn), NOT the Trade.ustn
+ * (which holds the placeholder `<master_contract_id>:UNLOCKED`). So we first
+ * try Trade.findUnique, then fall back to Shipment.findFirst → parent Trade.
+ *
+ * Also added `MULTI_SHIPMENT_PARTIAL_LOCK` and `MULTI_SHIPMENT_ALL_LOCKED`
+ * to the allowed status list — these are the legitimate statuses for
+ * multi-shipment contracts (per `lockShipment()` in src/lib/sgtx/multi-shipment).
+ *
+ * Also falls back to PackingPlan (capital-P) when PackingList is empty —
+ * both models exist in the schema, and the seed creates a PackingPlan.
  */
 export async function governorValidate(
   ustn: string,
@@ -212,19 +224,37 @@ export async function governorValidate(
 ): Promise<{ passed: boolean; blockingFactors: string[] }> {
   const blockingFactors: string[] = [];
 
-  const trade = (await db.trade.findUnique({
+  // Look up the trade. v17 single-shipment USTNs live on Trade.ustn directly;
+  // v18 multi-shipment per-shipment USTNs live on Shipment.ustn.
+  let trade = (await db.trade.findUnique({
     where: { ustn },
     include: { quotations: true },
   })) as any;
+  if (!trade) {
+    // v18 multi-shipment fallback — resolve via Shipment → parent Trade.
+    const shipment = await db.shipment.findFirst({
+      where: { ustn },
+      include: { trade: { include: { quotations: true } } },
+    }) as any;
+    if (shipment?.trade) {
+      trade = shipment.trade;
+    }
+  }
   if (!trade) {
     blockingFactors.push("TRADE_NOT_FOUND");
     return { passed: false, blockingFactors };
   }
 
   if (
-    !["LOCKED", "IN_EXECUTION", "CONTRACT_SIGNED", "EXECUTING"].includes(
-      trade.status,
-    )
+    ![
+      "LOCKED",
+      "IN_EXECUTION",
+      "CONTRACT_SIGNED",
+      "EXECUTING",
+      // v17 §5.6 multi-shipment contract statuses (per `lockShipment()`)
+      "MULTI_SHIPMENT_PARTIAL_LOCK",
+      "MULTI_SHIPMENT_ALL_LOCKED",
+    ].includes(trade.status)
   ) {
     blockingFactors.push(`CONTRACT_NOT_LOCKED: status=${trade.status}`);
   }
@@ -238,12 +268,20 @@ export async function governorValidate(
     );
   }
 
-  const packingList = (await db.packingList.findFirst({
+  // Look up the packing list. Try PackingList first (legacy), then PackingPlan.
+  let packingList = (await db.packingList.findFirst({
     where: { ustn },
     orderBy: { createdAt: "desc" },
   })) as any;
   if (!packingList || packingList.status !== "LOCKED") {
-    blockingFactors.push("PACKING_PLAN_NOT_LOCKED");
+    // Fall back to PackingPlan (newer model — `lockShipment()` writes here).
+    const packingPlan = await db.packingPlan.findFirst({
+      where: { ustn },
+      orderBy: { createdAt: "desc" },
+    }) as any;
+    if (!packingPlan || (packingPlan.status !== "LOCKED" && !packingPlan.locked)) {
+      blockingFactors.push("PACKING_PLAN_NOT_LOCKED");
+    }
   }
 
   if (stage === 2) {
@@ -389,11 +427,24 @@ export async function dispatchMultiLegSettlement(
     };
   }
 
-  // Look up the trade + quotations + shipments
-  const trade = (await db.trade.findUnique({
+  // Look up the trade + quotations + shipments. For multi-shipment contracts
+  // the per-shipment USTN lives on Shipment.ustn, not Trade.ustn (which holds
+  // the placeholder `<master_contract_id>:UNLOCKED`). Fall back to Shipment.
+  let trade = (await db.trade.findUnique({
     where: { ustn },
     include: { quotations: true, shipments: true },
   })) as any;
+  if (!trade) {
+    const shipment = await db.shipment.findFirst({
+      where: { ustn },
+      include: { trade: { include: { quotations: true, shipments: true } } },
+    }) as any;
+    if (shipment?.trade) {
+      trade = shipment.trade;
+      // Also surface the resolved shipment for downstream leg builders:
+      (trade as any).__resolvedShipment = shipment;
+    }
+  }
 
   // Build the leg set for the stage
   const legs = stage === 1

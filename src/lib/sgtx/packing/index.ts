@@ -828,6 +828,31 @@ export async function lockPackingPlanWithRaceCheck(planId: string, lockerGtid: s
 }
 
 // ============ 5.7: 3D Container Viewer Data + Capacity Heatmap ============
+
+/** A single physical layer on a pallet, for 3D rendering. Each layer is a
+ *  distinct visual stack entry (e.g. "11 layers of 10 + 1 layer of 1" → 12
+ *  entries; the first 11 with cartonsPerLayer=10, the 12th with =1). */
+export interface PalletLayer3D {
+  /** 1-based index from the bottom of the stack. */
+  layerIndex: number;
+  /** Cartons in this layer (10 for full layers, 1 for the partial cap). */
+  cartonsPerLayer: number;
+  /** Per-layer height in mm. */
+  layerHeightMm: number;
+  /** Cumulative Z (height) of this layer's TOP, measured from the pallet deck. */
+  zBottomMm: number;
+  zTopMm: number;
+  /** Orientation: standard | cross_stacked | rotated_90 | centered. */
+  orientation: string;
+  /** Commodity / SKU placed on this layer. */
+  product?: string;
+  /** Carton dimensions in mm (used to size each carton box in the 3D viewer). */
+  cartonDimensionsMm?: { length: number; width: number; height: number };
+  /** True if this layer starts a new pallet (cap that didn't fit on the
+   *  previous pallet). The 3D viewer renders it as a separate pallet. */
+  newPallet?: boolean;
+}
+
 export interface Container3DData {
   containerDimensions: { length: number; width: number; height: number }; // mm
   pallets: {
@@ -838,26 +863,118 @@ export interface Container3DData {
     commodity: string;
     weight: number;
     treatmentStatus?: string;
+    /** Human-readable layer summary (e.g. "11×10 + 1×1 centered"). Backward-compat. */
     layerBreakdown?: string;
+    /** NEW (2026-10-17): Structured per-layer breakdown for the 3D viewer.
+     * Each entry is one physical layer — the viewer renders a box per carton
+     * (or a single merged box per layer when carton-level detail isn't needed).
+     * When this array is populated, prefer it over `layerBreakdown` (string). */
+    layers?: PalletLayer3D[];
+    /** NEW (2026-10-17): Per-pallet footprint (mm) — defaults to EUR 1200×800. */
+    palletFootprintMm?: { length: number; width: number };
+    /** NEW (2026-10-17): Pallet deck height (mm) — defaults to 150. */
+    palletDeckHeightMm?: number;
   }[];
   totalUtilizationPct: number;
 }
 
+/** Build the Container3DData for a given packing plan.
+ *  Each pallet in the plan may have:
+ *    • `layerPatterns` (JSON string of Layer[]) — preferred; populates `layers[]`
+ *    • `cartonsPerLayer` + `totalLayersMm`/`totalHeightMm` — fallback; produces a single uniform `layers[]` entry
+ *  The function always populates `layers[]` when possible so the 3D viewer
+ *  can render per-layer boxes (showing "11 layers of 10 + 1 layer of 1").
+ */
 export function buildContainer3DData(plan: any): Container3DData {
   // 40ft container: 12,032 × 2,352 × 2,393 mm (internal)
   const containerDim = { length: 12032, width: 2352, height: 2393 };
+  const palletFootprintMm = { length: 1200, width: 800 };  // EUR pallet
+  const palletDeckHeightMm = 150;
   const pallets = (plan.pallets || []).map((p: any, i: number) => {
     const row = Math.floor(i / 2);
     const col = i % 2;
+    // Parse layer patterns (the non-uniform layer configuration) if present.
+    let parsedLayers: any[] = [];
+    if (p.layerPatterns) {
+      try {
+        parsedLayers = typeof p.layerPatterns === "string"
+          ? JSON.parse(p.layerPatterns)
+          : p.layerPatterns;
+      } catch {
+        parsedLayers = [];
+      }
+    }
+    // Build the structured PalletLayer3D[] from the parsed layers.
+    // Each "logical layer" entry (layersCount N) is expanded into N physical
+    // layers so the viewer can render each layer as a distinct stacked box.
+    const layers3d: PalletLayer3D[] = [];
+    let zBottomMm = palletDeckHeightMm;
+    let logicalIdx = 0;
+    for (const layer of parsedLayers) {
+      const layerHeightMm = Number(layer.layerHeightMm) || 200;
+      const cartonsPerLayer = Number(layer.cartonsPerLayer) || 0;
+      const layersCount = Number(layer.layersCount) || 1;
+      // If this layer starts a new pallet, reset the Z accumulator.
+      if (layer.newPallet) {
+        zBottomMm = palletDeckHeightMm;
+      }
+      for (let n = 0; n < layersCount; n++) {
+        logicalIdx++;
+        const zTopMm = zBottomMm + layerHeightMm;
+        layers3d.push({
+          layerIndex: logicalIdx,
+          cartonsPerLayer,
+          layerHeightMm,
+          zBottomMm,
+          zTopMm,
+          orientation: layer.orientation || "standard",
+          product: layer.product || p.commodityHs || undefined,
+          cartonDimensionsMm: p.cartonDimensionsMm || undefined,
+          newPallet: layer.newPallet && n === 0 ? true : undefined,
+        });
+        zBottomMm = zTopMm;
+        if (layer.newPallet && n === 0) {
+          // After the first layer of a new-pallet block, the next layer
+          // continues stacking on the same (new) pallet.
+        }
+      }
+    }
+    // Fallback: no parsed layers — emit a single uniform layer entry covering
+    // the whole pallet height.
+    if (layers3d.length === 0 && (p.totalHeightMm || p.totalLayersMm)) {
+      const totalHeight = Number(p.totalHeightMm || p.totalLayersMm) || 900;
+      const layersCount = Number(p.totalLayers) || 1;
+      const layerHeightMm = layersCount > 0 ? totalHeight / layersCount : totalHeight;
+      for (let n = 0; n < layersCount; n++) {
+        const zTopMm = zBottomMm + layerHeightMm;
+        layers3d.push({
+          layerIndex: n + 1,
+          cartonsPerLayer: Number(p.cartonsPerLayer) || 0,
+          layerHeightMm,
+          zBottomMm,
+          zTopMm,
+          orientation: "standard",
+          product: p.commodityHs || undefined,
+        });
+        zBottomMm = zTopMm;
+      }
+    }
     return {
       palletId: p.palletId,
       sscc: p.sscc,
       position: { x: col * 1200, y: row * 1000, z: 0 },
-      dimensions: { width: 800, length: 1200, height: p.totalHeightMm || 900 },
+      dimensions: {
+        width: 800,
+        length: 1200,
+        height: p.totalHeightMm || layers3d.length > 0 ? layers3d[layers3d.length - 1]?.zTopMm : 900,
+      },
       commodity: p.commodityHs || "Unknown",
       weight: p.totalWeightKg,
       treatmentStatus: p.coldTreatment || "none",
-      layerBreakdown: p.layerPatterns ? formatLayerSummary(JSON.parse(p.layerPatterns)) : null,
+      layerBreakdown: parsedLayers.length > 0 ? formatLayerSummary(parsedLayers) : null,
+      layers: layers3d.length > 0 ? layers3d : undefined,
+      palletFootprintMm,
+      palletDeckHeightMm,
     };
   });
   const palletArea = pallets.length * 800 * 1200;

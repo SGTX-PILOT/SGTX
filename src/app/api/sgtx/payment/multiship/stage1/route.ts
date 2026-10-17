@@ -189,50 +189,53 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // ── Validation 1: Trade is a multi-shipment contract ────────────────────
+  // ── Validation 1+2: Resolve the multi-shipment Trade via the Shipment ──
+  // CRITICAL FIX (2026-10-17): Previously this route did
+  //   `db.trade.findUnique({ where: { ustn } })` — but for multi-shipment
+  // contracts the Trade.ustn is the placeholder `<master_contract_id>:UNLOCKED`,
+  // NOT the per-shipment USTN. The per-shipment USTN lives on the Shipment
+  // row. So `findUnique` always returned null and the route 404'd with
+  // TRADE_NOT_FOUND — the "Pay Stage 1" button was completely broken.
+  //
+  // Fix: look up the Shipment by its ustn FIRST, then load its parent Trade
+  // via the shipment.tradeId FK. This is the canonical v18 §5.6 path.
+  let shipment: any = null;
   let trade: any = null;
   try {
-    trade = await db.trade.findUnique({
+    shipment = await db.shipment.findFirst({
       where: { ustn },
-      include: { shipments: true, quotations: true },
+      include: { trade: { include: { shipments: true, quotations: true } } },
     });
   } catch (e: any) {
-    logger.error("[payment/multiship/stage1] Trade lookup failed", { ustn, error: e?.message });
+    logger.error("[payment/multiship/stage1] Shipment lookup failed", { ustn, error: e?.message });
     return NextResponse.json(
-      { error: "Trade lookup failed", code: "DB_ERROR", detail: e?.message },
+      { error: "Shipment lookup failed", code: "DB_ERROR", detail: e?.message },
       { status: 500 },
     );
   }
+  if (!shipment) {
+    return NextResponse.json(
+      {
+        error: `No shipment found for USTN ${ustn}. Lock the shipment first via POST /api/sgtx/contract/multi-shipment/[shipmentId]/lock.`,
+        code: "SHIPMENT_NOT_FOUND",
+      },
+      { status: 404 },
+    );
+  }
+  trade = shipment.trade;
   if (!trade) {
     return NextResponse.json(
-      { error: `No trade found for USTN ${ustn}`, code: "TRADE_NOT_FOUND" },
+      { error: `Parent trade for shipment ${ustn} not found.`, code: "TRADE_NOT_FOUND" },
       { status: 404 },
     );
   }
   if (!trade.multiShipment) {
     return NextResponse.json(
       {
-        error: `Trade ${ustn} is not a multi-shipment contract (Trade.multiShipment = false). Use /api/sgtx/payment/stage1 for single-shipment trades.`,
+        error: `Trade for ${ustn} is not a multi-shipment contract (Trade.multiShipment = false). Use /api/sgtx/payment/stage1 for single-shipment trades.`,
         code: "NOT_MULTI_SHIPMENT",
       },
       { status: 400 },
-    );
-  }
-
-  // ── Validation 2: Shipment is LOCKED with a real per-shipment USTN ──────
-  // For multi-shipment contracts, the trade.ustn is the placeholder
-  // "<master_contract_id>:UNLOCKED". The per-shipment USTN is on a Shipment
-  // row. We find the Shipment whose ustn matches the request ustn.
-  const shipment = (trade.shipments || []).find(
-    (s: any) => s.ustn === ustn && !s.ustn.includes("#UNLOCKED-") && !s.ustn.endsWith(":UNLOCKED"),
-  );
-  if (!shipment) {
-    return NextResponse.json(
-      {
-        error: `Shipment with USTN ${ustn} is not LOCKED. Lock the shipment first via POST /api/sgtx/contract/multi-shipment/[shipmentId]/lock.`,
-        code: "SHIPMENT_NOT_LOCKED",
-      },
-      { status: 409 },
     );
   }
   if (shipment.status !== "LOCKED") {

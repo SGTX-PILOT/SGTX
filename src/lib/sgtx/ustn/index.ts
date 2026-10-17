@@ -25,8 +25,23 @@ export function generateUSTN(buyerGtid: string, sellerGtid: string): string {
 }
 
 export function validateUSTNFormat(ustn: string): boolean {
-  const regex = /^SGTX-[A-Z0-9]{6}-[A-Z0-9]{6}-\d{14}-[A-HJ-NP-Z2-9]{8}$/;
-  return regex.test(ustn);
+  // CRITICAL FIX (2026-10-17): Accept BOTH the v17 canonical format
+  //   SGTX-{BUYER6}-{SELLER6}-{YYYYMMDDHHMMSS}-{RANDOM8}
+  //   (e.g. SGTX-1397F3A-2345B6C-20260415120000-A1B2C3D4)
+  // AND the v18 §5.1 format
+  //   SGTX-{COUNTRY}-{YY}-{TRADER}-{SEQ}
+  //   (e.g. SGTX-EG-26-F3A-1, SGTX-EG-26-F3A-21)
+  // The v18 format is the canonical format going forward per v18 §5.1;
+  // the v17 format remains valid for historical USTNs already issued.
+  if (!ustn || typeof ustn !== "string") return false;
+  // v17 canonical format
+  const v17Regex = /^SGTX-[A-Z0-9]{6}-[A-Z0-9]{6}-\d{14}-[A-HJ-NP-Z2-9]{8}$/;
+  if (v17Regex.test(ustn)) return true;
+  // v18 §5.1 format — accepts 3 OR 4 char trader (4-char covers GTID
+  // checksums like "7F3A" where last 3 = "F3A" but full 4 is also valid)
+  const v18Regex = /^SGTX-([A-Z]{2})-(\d{2})-([A-Z0-9]{3,4})-(\d{1,6})$/;
+  if (v18Regex.test(ustn)) return true;
+  return false;
 }
 
 // ============ 3.2 USTN Lifecycle (16 statuses) ============
@@ -729,13 +744,17 @@ export function isTransitionAllowed(from: string, to: string): boolean {
   return (USTN_TRANSITIONS[from] || []).includes(to);
 }
 
-// STUB: added to fix build — implement fully in a follow-up
-// Returns the detected USTN format family. Conservative single-format stub.
+// Returns the detected USTN format family. Supports v17 canonical, v18 §5.1,
+// and corridor-suffixed variants. UNKNOWN for anything that doesn't match.
 export function detectUstnFormat(ustn: string): string {
   if (!ustn) return "UNKNOWN";
   if (ustn.includes("#")) return "SGTX-WITH-CORRIDOR-SUFFIX";
   if (/^SGTX-[A-Z0-9]{6}-[A-Z0-9]{6}-\d{14}-[A-HJ-NP-Z2-9]{8}$/.test(ustn)) {
-    return "SGTX-CANONICAL";
+    return "SGTX-CANONICAL-V17";
+  }
+  // v18 §5.1 — SGTX-{COUNTRY 2}-{YY 2}-{TRADER 3-4}-{SEQ 1-6}
+  if (/^SGTX-[A-Z]{2}-\d{2}-[A-Z0-9]{3,4}-\d{1,6}$/.test(ustn)) {
+    return "SGTX-V18-CANONICAL";
   }
   return "SGTX-LEGACY";
 }

@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
   }
   if (!validateUSTNFormat(ustn)) {
     return NextResponse.json(
-      { error: "Invalid USTN format. Expected: SGTX-{BUYER6}-{SELLER6}-{YYYYMMDDHHMMSS}-{RANDOM8} (e.g. SGTX-1397F3A-2345B6C-20260415120000-A1B2C3D4).", code: "INVALID_USTN_FORMAT" },
+      { error: "Invalid USTN format. Expected v17 SGTX-{BUYER6}-{SELLER6}-{YYYYMMDDHHMMSS}-{RANDOM8} OR v18 §5.1 SGTX-{COUNTRY}-{YY}-{TRADER}-{SEQ} (e.g. SGTX-EG-26-F3A-1).", code: "INVALID_USTN_FORMAT" },
       { status: 400 },
     );
   }
@@ -79,8 +79,10 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // Check the trade exists
-  const trade = await db.trade.findUnique({
+  // Resolve the trade. v17 USTNs are stored on Trade.ustn directly; v18
+  // per-shipment USTNs (multi-shipment contracts) are stored on Shipment.ustn.
+  // Try Trade first, then fall back to Shipment → parent Trade.
+  let trade = await db.trade.findUnique({
     where: { ustn },
     select: {
       id: true, ustn: true, status: true, commodity: true,
@@ -90,6 +92,33 @@ export async function GET(req: NextRequest) {
       seller: { select: { legalName: true, country: true } },
     },
     }) as any;
+
+  // v18 multi-shipment USTN — look up by Shipment.ustn then load parent Trade
+  if (!trade) {
+    const shipment = await db.shipment.findFirst({
+      where: { ustn },
+      include: {
+        trade: {
+          select: {
+            id: true, ustn: true, status: true, commodity: true,
+            buyerGtid: true, sellerGtid: true, createdAt: true,
+            shipments: { select: { vesselName: true, eta: true, departedAt: true, arrivedAt: true }, take: 1 },
+            buyer: { select: { legalName: true, country: true } },
+            seller: { select: { legalName: true, country: true } },
+          },
+        },
+      },
+    }) as any;
+    if (shipment?.trade) {
+      trade = shipment.trade;
+      // Surface the per-shipment USTN + sequence in the response so callers
+      // can distinguish between master trade USTN (placeholder) + shipment USTN.
+      (trade as any).__shipmentUstn = ustn;
+      (trade as any).__shipmentId = shipment.id;
+      (trade as any).__shipmentSequence = shipment.sequence;
+      (trade as any).__shipmentStatus = shipment.status;
+    }
+  }
   if (!trade) {
     return NextResponse.json(
       { error: "USTN does not exist or has been archived.", code: "USTN_NOT_FOUND" },
@@ -107,12 +136,22 @@ export async function GET(req: NextRequest) {
 
   // Build public response — minimal facts always included
   const response: any = {
-    ustn: trade.ustn,
+    ustn,
+    trade_ustn: trade.ustn, // For v18 multi-shipment, this is the placeholder master USTN
     status: trade.status,
     verified: true,
     format: detectUstnFormat(ustn),
     created_at: trade.createdAt,
   };
+  // For v18 multi-shipment USTNs, surface the per-shipment resolution context
+  if ((trade as any).__shipmentUstn) {
+    response.shipment = {
+      ustn: (trade as any).__shipmentUstn,
+      id: (trade as any).__shipmentId,
+      sequence: (trade as any).__shipmentSequence,
+      status: (trade as any).__shipmentStatus,
+    };
+  }
 
   // If a token is provided, validate it and return additional info
   if (token) {

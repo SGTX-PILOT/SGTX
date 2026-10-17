@@ -9,6 +9,60 @@ import {
 import {
   EXW_PRICE_INTELLIGENCE, CONTAINER_PACKING, LOGISTICS_COMPARATOR,
 } from "@/lib/sgtx/landing/portal-seller-data";
+import { Container3DViewer } from "@/components/sgtx/Container3DViewer";
+import type {
+  Container3DData,
+  PalletLayer3D,
+} from "@/lib/sgtx/packing";
+
+// ─── DEMO DATA — non-uniform layer pattern: 11 layers of 10 cartons + 1 cap
+//     layer of 1 carton (111 cartons total) on a single EUR pallet. ─────────
+//     Generated programmatically from the PalletLayer3D shape so the Three.js
+//     viewer can show every layer. The cap (12th) layer carries `newPallet:
+//     true` to demonstrate the second-pallet cap flag in the data shape.
+const DEMO_CONTAINER_3D: Container3DData = (() => {
+  const deckHeightMm = 150;
+  const layerHeightMm = 180;
+  const layers: PalletLayer3D[] = [];
+  for (let i = 0; i < 12; i++) {
+    const isCap = i === 11;
+    const zBottomMm = deckHeightMm + i * layerHeightMm;
+    const zTopMm = zBottomMm + layerHeightMm;
+    layers.push({
+      layerIndex: i + 1,
+      cartonsPerLayer: isCap ? 1 : 10,
+      layerHeightMm,
+      zBottomMm,
+      zTopMm,
+      orientation: isCap ? "centered" : "standard",
+      product: "0805.10",
+      cartonDimensionsMm: { length: 240, width: 400, height: layerHeightMm },
+      newPallet: isCap ? true : undefined,
+    });
+  }
+  return {
+    containerDimensions: { length: 12032, width: 2352, height: 2393 },
+    pallets: [
+      {
+        palletId: "P-EG-001",
+        sscc: "0001234567000000001",
+        position: { x: 0, y: 0, z: 0 },
+        dimensions: {
+          width: 800,
+          length: 1200,
+          height: deckHeightMm + 12 * layerHeightMm,
+        },
+        commodity: "0805.10 — Egyptian Citrus",
+        weight: 990,
+        layerBreakdown: "11×10 + 1×1 centered",
+        layers,
+        palletFootprintMm: { length: 1200, width: 800 },
+        palletDeckHeightMm: deckHeightMm,
+      },
+    ],
+    totalUtilizationPct: 8,
+  };
+})();
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // SELLER PORTAL — 3 STATE-OF-THE-ART ADD-ONS
@@ -116,18 +170,18 @@ export function EXWPriceIntelligence() {
 }
 
 // ─── ADD-ON 2: 3D CONTAINER PACKING VISUALIZER ─────────────────────────────
+//
+// NOTE: Previously this was a CSS pseudo-3D mock (transform: rotateY + per-
+// pallet absolutely-positioned divs) with hard-coded pallets that showed no
+// layer detail. It now renders the real Three.js scene via the
+// <Container3DViewer /> component (src/components/sgtx/Container3DViewer.tsx)
+// using @react-three/fiber + @react-three/drei. The hard-coded demo data
+// (DEMO_CONTAINER_3D above) models the canonical non-uniform packing pattern
+// the platform promises: 11 full layers of 10 cartons + 1 cap layer of 1
+// carton (111 cartons total) on a single EUR pallet — visible in 3D as 11
+// blue semi-transparent layers with carton grids + 1 amber cap layer.
 export function ContainerPackingVisualizer() {
-  const data = CONTAINER_PACKING;
-  const containerRef = useRef<HTMLDivElement>(null);
-  
-  
-
-
-  // Scale pallets to fit in 200px width view
-  const scale = 16;
-  const contW = data.containerDims.l * scale;
-  const contD = data.containerDims.w * scale;
-  const contH = data.containerDims.h * scale;
+  const meta = CONTAINER_PACKING; // container meta (type, payload, AI suggestion)
 
   return (
     <div className="rounded-2xl border border-violet-500/15 bg-gradient-to-br from-violet-950/15 to-transparent overflow-hidden">
@@ -135,74 +189,34 @@ export function ContainerPackingVisualizer() {
         <h3 className="text-[13px] font-bold text-white flex items-center gap-2">
           <Box className="w-4 h-4 text-violet-400" /> 3D Container Packing
         </h3>
-        <span className="text-[8px] font-mono text-slate-500">{data.containerType}</span>
+        <span className="text-[8px] font-mono text-slate-500">{meta.containerType} · Three.js</span>
       </div>
 
       <div className="p-4">
-        <div className="flex items-start gap-3 mb-3">
-          {/* 3D Container visualization */}
-          <div style={{ perspective: "800px" }} className="flex-shrink-0">
-            <div ref={containerRef} className="sgtx-rotate-y" style={{ width: contW, height: contH, transformStyle: "preserve-3d" }}>
-              {/* Container frame (wireframe box) */}
-              <div className="absolute inset-0 border border-violet-500/30" style={{ transformStyle: "preserve-3d" }} />
-              {/* Floor */}
-              <div className="absolute" style={{ width: contW, height: contD, transform: `rotateX(90deg) translateZ(-${contH/2}px)`, background: "rgba(167,139,250,0.04)", border: "1px solid rgba(167,139,250,0.15)" }} />
-              {/* Back wall */}
-              <div className="absolute" style={{ width: contW, height: contH, transform: `translateZ(-${contD/2}px)`, border: "1px solid rgba(167,139,250,0.1)" }} />
+        {/* Three.js 3D viewer — renders container wireframe + pallet stack */}
+        <div className="rounded-xl border border-violet-500/15 overflow-hidden bg-slate-950/60 mb-3">
+          <Container3DViewer data={DEMO_CONTAINER_3D} height={420} />
+        </div>
 
-              {/* Pallets */}
-              {data.pallets.map((p, i) => {
-                const px = p.x * scale;
-                const py = p.y * scale;
-                const pw = p.w * scale;
-                const ph = p.h * scale;
-                return (
-                  <motion.div key={p.id}
-                    initial={{ opacity: 0, scale: 0 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: i * 0.04, duration: 0.3 }}
-                    className="absolute"
-                    style={{
-                      left: px, top: contH - ph,
-                      width: pw, height: ph,
-                      transform: `translateZ(${contD/4}px)`,
-                      background: `linear-gradient(135deg, rgba(167,139,250,0.25), rgba(96,165,250,0.15))`,
-                      border: "1px solid rgba(167,139,250,0.3)",
-                      boxShadow: "inset 0 0 4px rgba(167,139,250,0.2)",
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Metrics */}
-          <div className="flex-1 min-w-0">
-            <div className="grid grid-cols-2 gap-1.5 mb-2">
-              <MetricBox label="Pallets" value={`${data.currentPallets}/${data.maxPallets}`} color="#a78bfa" />
-              <MetricBox label="Weight" value={`${(data.totalWeight/1000).toFixed(0)}T`} sub={`/${(data.maxPayload/1000).toFixed(0)}T`} color="#60a5fa" />
-              <MetricBox label="Volume" value={`${data.utilizationPercent}%`} color="#34d399" />
-              <MetricBox label="Container" value={data.containerType} color="#94a3b8" />
-            </div>
-            {/* Capacity gauge */}
-            <div className="mb-2">
-              <div className="flex items-center justify-between text-[9px] text-slate-500 mb-0.5">
-                <span>Volume Utilization</span>
-                <span className="font-mono text-violet-300">{data.utilizationPercent}%</span>
-              </div>
-              <div className="h-2 rounded-full bg-white/5 overflow-hidden">
-                <motion.div className="h-full rounded-full" style={{ background: "linear-gradient(to right, #a78bfa, #60a5fa)" }}
-                  initial={{ width: 0 }} animate={{ width: `${data.utilizationPercent}%` }} transition={{ duration: 1, delay: 0.5 }} />
-              </div>
-            </div>
-          </div>
+        {/* Compact metric strip + capacity gauge */}
+        <div className="flex items-center justify-between text-[9px] text-slate-400 mb-2">
+          <span className="font-mono">
+            <span className="text-violet-300">P-EG-001</span>
+            <span className="text-slate-600 mx-1.5">·</span>
+            <span className="text-amber-300">11×10 + 1×1 centered</span>
+            <span className="text-slate-600 mx-1.5">·</span>
+            <span className="text-emerald-300">111 cartons</span>
+          </span>
+          <span className="font-mono text-slate-500">
+            drag to rotate · scroll to zoom
+          </span>
         </div>
 
         {/* AI suggestion */}
         <div className="p-2.5 rounded-lg border border-amber-500/15 bg-amber-950/10">
           <div className="flex items-start gap-1.5">
             <Brain className="w-3 h-3 text-amber-400 flex-shrink-0 mt-0.5" />
-            <p className="text-[9px] text-amber-200/90 leading-snug">{data.aiSuggestion}</p>
+            <p className="text-[9px] text-amber-200/90 leading-snug">{meta.aiSuggestion}</p>
           </div>
           <div className="text-[7px] font-mono text-amber-500/60 mt-1">A2 Constraining · may produce CONDITIONAL</div>
         </div>

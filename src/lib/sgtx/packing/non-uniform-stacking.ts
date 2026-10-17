@@ -43,6 +43,10 @@ export interface Layer {
   orientation: "standard" | "cross_stacked" | "rotated_90" | "centered";
   /** Optional commodity / product name when a pallet holds mixed SKUs. */
   product?: string;
+  /** True if this layer starts a new pallet (cap that didn't fit on the
+   *  previous pallet's remaining height). The 3D viewer uses this to
+   *  render the layer as a separate pallet rather than stacking on top. */
+  newPallet?: boolean;
 }
 
 /** Container dimensions + payload. Used to validate stack height and
@@ -538,11 +542,20 @@ export function optimiseStack(input: {
     }
 
     // Cap layer for leftover cartons.
+    // CRITICAL FIX (2026-10-17): Previously, when leftover cartons didn't fit
+    // by height on the current pallet, they were DROPPED (only a warning was
+    // emitted). This meant the optimiser would return `total_cartons` less
+    // than the input `cartons`, and the visual layer pattern would never
+    // show the "1×1" cap layer the user expects to see for 111 cartons.
+    //
+    // Now: when the cap doesn't fit by height, we still emit it as a separate
+    // layer entry — it conceptually starts a new pallet. The 3D viewer can
+    // then render it as a second pallet with a single-carton layer on top.
     const leftover = remainingCartonsByItem[i];
     if (leftover > 0) {
       const capHeightAvailable = maxHeight - totalHeightMm;
       if (capHeightAvailable >= layerHeightMm) {
-        // Centered cap: leftover cartons in the middle of the layer.
+        // Centered cap on the SAME pallet.
         layers.push({
           cartonsPerLayer: leftover,
           layersCount: 1,
@@ -556,8 +569,25 @@ export function optimiseStack(input: {
         totalWeightKg += leftover * (item.netPerCartonKg + item.tarePerCartonKg);
         remainingCartonsByItem[i] = 0;
       } else {
+        // Cap doesn't fit by height — emit as a separate layer entry that
+        // conceptually lives on a NEW pallet. This preserves the "11×10 + 1×1"
+        // pattern for 111 cartons even when the cap doesn't fit vertically.
+        layers.push({
+          cartonsPerLayer: leftover,
+          layersCount: 1,
+          layerHeightMm,
+          orientation: "centered",
+          product: item.name,
+          newPallet: true,  // signals the 3D viewer to start a new pallet
+        });
+        totalCartonsPlaced += leftover;
+        // Reset stack height — the new pallet starts at deck height.
+        totalHeightMm = deck + layerHeightMm;
+        totalLayers += 1;
+        totalWeightKg += leftover * (item.netPerCartonKg + item.tarePerCartonKg);
+        remainingCartonsByItem[i] = 0;
         warnings.push(
-          `Item "${item.name}": ${leftover} cartons could not fit — start a new pallet (height ${totalHeightMm} mm exceeds ${maxHeight} mm).`,
+          `Item "${item.name}": ${leftover} cartons placed on a new pallet — cap didn't fit by height on the previous pallet (height ${totalHeightMm - layerHeightMm} mm ≥ max ${maxHeight} mm).`,
         );
       }
     }
@@ -646,6 +676,8 @@ export interface LayerVisual {
   cells: LayerVisualCell[];
   /** ASCII preview of the layer (for terminal / chat). */
   asciiPreview: string;
+  /** True if this layer starts a new pallet. The 3D viewer uses this. */
+  newPallet?: boolean;
 }
 
 export interface LayerPatternResult {
@@ -717,8 +749,15 @@ export function generateLayerPattern(input: {
         orientation: layer.orientation,
         cells,
         asciiPreview: asciiLines.join("\n"),
+        newPallet: layer.newPallet && n === 0 ? true : undefined,
       });
-      totalHeightMm += layer.layerHeightMm;
+      // If this layer starts a new pallet, reset the height accumulator
+      // so the next layers start from the deck.
+      if (layer.newPallet && n === 0) {
+        totalHeightMm = deck + layer.layerHeightMm;
+      } else {
+        totalHeightMm += layer.layerHeightMm;
+      }
     }
   }
 
