@@ -71,6 +71,8 @@ const REFERENCE_CATALOG = [
   { db: "codex-mrl",       table: "codexMrl",                        label: "Codex MRL (Maximum Residue Limits)", desc: "Pesticide × commodity residue limits (mg/kg)",                                    queryField: "pesticideId-commodityCmCode" },
   { db: "jurisdictions",   table: "jurisdiction",                    label: "Jurisdictions",                   desc: "Country-as-jurisdiction with DeFi + PSP policy flags",                               queryField: "countryCode" },
   { db: "reg-profiles",   table: "countryRegulatoryProfile",         label: "Country Regulatory Profiles",      desc: "Per-country regulatory profiles (CBAM, sanctions, data localization, etc.)",         queryField: "countryCode" },
+  { db: "country-docs",   table: "countryRequiredDocument",          label: "Country Required Import Documents", desc: "Per-country required import/export documents (commercial invoice, CO, phytosanitary, B/L, etc.)", queryField: "countryCode-documentType" },
+  { db: "port-congestion", table: "portCongestionPrediction",         label: "Port Congestion Predictions",       desc: "Real-time-ish port congestion predictions for major container ports",               queryField: "portUnlocode" },
 ];
 
 export async function GET(req: NextRequest) {

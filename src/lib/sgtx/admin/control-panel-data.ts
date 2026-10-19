@@ -411,6 +411,7 @@ export const ADMIN_TABS: AdminTab[] = [
   { id: "multisig", label: "Multisig", icon: KeyRound, badge: "3/5" },
   { id: "config", label: "Config", icon: Settings },
   { id: "diagnostics", label: "Diagnostics", icon: Server },
+  { id: "world-reference", label: "World Reference", icon: Database, badge: "1.6K" },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────

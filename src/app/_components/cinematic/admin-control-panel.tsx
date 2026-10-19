@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity, Server, Database, Cpu, ShieldCheck, Users, Globe2,
@@ -9,7 +9,11 @@ import {
   Brain, Lock, FileText, TrendingUp, TrendingDown,
   Search, X, ChevronRight, Bell, Cpu as CpuIcon,
   Building2, Banknote, Atom, CircuitBoard, Cloud, HardDrive,
+  Anchor, Plane, BarChart3, Handshake, FlaskConical, Ban,
+  Leaf, MapPin, RefreshCw, ExternalLink, ChevronDown,
+  Loader2,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import {
   SYSTEM_KPIs, SYSTEM_HEALTH, LIVE_GOVERNOR_FEED, TENANT_REGISTRY,
   CONSTITUTION_STATE, MULTISIG_KEYHOLDERS, MULTISIG_PENDING_CEREMONIES,
@@ -98,6 +102,7 @@ export function AdminControlPanel() {
             {activeTab === "multisig" && <MultisigTab />}
             {activeTab === "config" && <ConfigTab />}
             {activeTab === "diagnostics" && <DiagnosticsTab />}
+            {activeTab === "world-reference" && <WorldReferenceTab />}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -624,6 +629,300 @@ function DiagnosticsTab() {
             );
           })}
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TAB 11: WORLD REFERENCE HUB
+// ═══════════════════════════════════════════════════════════════════════════════
+// Showcases the 1,603 reference rows across 18 databases synced by
+// scripts/sync-world-reference.ts. Live data fetched from the public
+// /api/sgtx/reference/hub endpoint on mount. Each card expands to reveal a
+// sample query URL + an "Open API" button.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+interface HubDatabase {
+  db: string;
+  table: string;
+  label: string;
+  desc: string;
+  queryField: string;
+  rows: number;
+}
+
+interface HubResponse {
+  ok: boolean;
+  hub: string;
+  total_databases: number;
+  total_rows: number;
+  last_sync_at: string | null;
+  rate_limit_per_min: number;
+  rate_limit_remaining: number;
+  databases: HubDatabase[];
+}
+
+// Per-database icon + accent color (dark navy + gold/violet palette).
+const WORLD_REF_ICON_MAP: Record<string, { icon: LucideIcon; color: string }> = {
+  countries:        { icon: Globe2,         color: "#fbbf24" }, // amber-400 (gold)
+  ports:             { icon: Anchor,         color: "#22d3ee" }, // cyan-400
+  unlocode:          { icon: MapPin,          color: "#2dd4bf" }, // teal-400
+  airports:          { icon: Plane,           color: "#38bdf8" }, // sky-400
+  fx:                { icon: DollarSign,      color: "#34d399" }, // emerald-400
+  worldbank:         { icon: BarChart3,       color: "#a78bfa" }, // violet-400
+  "hs-tariff":       { icon: FileText,        color: "#f59e0b" }, // amber-500
+  fta:               { icon: Handshake,       color: "#e879f9" }, // fuchsia-400
+  insurers:          { icon: ShieldCheck,     color: "#60a5fa" }, // blue-400
+  labs:              { icon: FlaskConical,    color: "#818cf8" }, // indigo-400
+  "sanctions-ofac":  { icon: Ban,             color: "#fb7185" }, // rose-400
+  "sanctions-un":    { icon: Ban,             color: "#f87171" }, // red-400
+  "sanctions-eu":    { icon: Ban,             color: "#fb923c" }, // orange-400
+  "codex-commodity": { icon: Leaf,            color: "#a3e635" }, // lime-400
+  "codex-pesticide": { icon: Leaf,            color: "#4ade80" }, // green-400
+  "codex-mrl":       { icon: Leaf,            color: "#10b981" }, // emerald-500
+  jurisdictions:     { icon: Scale,           color: "#c084fc" }, // purple-400
+  "reg-profiles":    { icon: Building2,       color: "#94a3b8" }, // slate-400
+};
+
+// Sample query strings per database (used to demo the query URL + Open button).
+const WORLD_REF_SAMPLE_QUERY: Record<string, string> = {
+  countries:        "q=EG",
+  ports:            "q=EGALX",
+  unlocode:         "q=EGALX",
+  airports:         "q=CAI",
+  fx:               "q=USD-EGP",
+  worldbank:        "country=EG",
+  "hs-tariff":      "hs=0805.10&country=EG",
+  fta:              "origin=EG&dest=EU",
+  insurers:         "q=ALLIANZ-CARGO",
+  labs:             "q=SGTX-LAB",
+  "sanctions-ofac": "q=Iran",
+  "sanctions-un":   "q=Al-Qaida",
+  "sanctions-eu":   "q=Sberbank",
+  "codex-commodity":"q=0805.10",
+  "codex-pesticide":"q=1",
+  "codex-mrl":      "pesticide=1&commodity=0805.10",
+  jurisdictions:    "q=EG",
+  "reg-profiles":   "q=EG",
+};
+
+function formatRelativeTime(iso: string | null): string {
+  if (!iso) return "never";
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "unknown";
+  const diffMs = Date.now() - then;
+  const sec = Math.floor(diffMs / 1000);
+  if (sec < 60) return `${sec}s ago`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min}m ago`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}h ago`;
+  const day = Math.floor(hr / 24);
+  if (day < 30) return `${day}d ago`;
+  return new Date(iso).toISOString().slice(0, 10);
+}
+
+function WorldReferenceTab() {
+  const [data, setData] = useState<HubResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [expandedDb, setExpandedDb] = useState<string | null>(null);
+
+  const fetchData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/sgtx/reference/hub", { cache: "no-store" });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const json = (await res.json()) as HubResponse;
+      if (!json?.ok) {
+        throw new Error(json?.ok === false ? "Hub responded not-ok" : "Malformed hub response");
+      }
+      setData(json);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Unknown fetch error";
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void fetchData();
+  }, []);
+
+  // ── Loading state ───────────────────────────────────────────────────────────
+  if (loading && !data) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 gap-3">
+        <Loader2 className="w-7 h-7 text-purple-300 animate-spin" />
+        <p className="text-[12px] text-slate-400 font-mono">Loading World Reference Hub…</p>
+      </div>
+    );
+  }
+
+  // ── Error state ─────────────────────────────────────────────────────────────
+  if (error && !data) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 gap-4 px-4 text-center">
+        <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "rgba(248,113,113,0.12)", border: "1px solid rgba(248,113,113,0.3)" }}>
+          <AlertTriangle className="w-6 h-6 text-rose-400" />
+        </div>
+        <div>
+          <div className="text-[13px] font-semibold text-white">Failed to load reference hub</div>
+          <div className="text-[11px] text-slate-500 font-mono mt-1">{error}</div>
+        </div>
+        <button onClick={() => void fetchData()}
+          className="flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-lg bg-purple-500/15 text-purple-200 border border-purple-500/30 hover:bg-purple-500/25 transition-colors">
+          <RefreshCw className="w-3.5 h-3.5" /> Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (!data) return null;
+
+  const totalRows = data.total_rows;
+  const totalDbs = data.total_databases;
+  const lastSync = data.last_sync_at;
+
+  return (
+    <div className="space-y-4">
+      {/* ── Header summary card ───────────────────────────────────────────────── */}
+      <div className="p-4 rounded-xl border border-amber-500/15 bg-gradient-to-br from-amber-950/15 via-[#050816]/40 to-purple-950/15">
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+              style={{ background: "rgba(251,191,36,0.12)", border: "1px solid rgba(251,191,36,0.3)" }}>
+              <Globe2 className="w-5 h-5 text-amber-300" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-[14px] font-semibold text-white truncate">SGTX World Trade Reference Hub</h3>
+              <p className="text-[10px] text-slate-500 font-mono truncate">18 sovereign-grade databases · public · read-only · rate-limited</p>
+            </div>
+          </div>
+          <button onClick={() => void fetchData()} disabled={loading}
+            className="flex items-center gap-1.5 text-[10px] px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-slate-300 hover:text-white hover:bg-white/[0.08] disabled:opacity-50 transition-colors flex-shrink-0">
+            <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} /> Refresh
+          </button>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <div className="text-[20px] font-bold text-amber-300 leading-none">{totalRows.toLocaleString()}</div>
+            <div className="text-[9px] text-slate-500 mt-1 uppercase tracking-wider">Total rows</div>
+          </div>
+          <div>
+            <div className="text-[20px] font-bold text-violet-300 leading-none">{totalDbs}</div>
+            <div className="text-[9px] text-slate-500 mt-1 uppercase tracking-wider">Databases</div>
+          </div>
+          <div>
+            <div className="text-[14px] font-bold text-emerald-300 leading-none">{formatRelativeTime(lastSync)}</div>
+            <div className="text-[9px] text-slate-500 mt-1 uppercase tracking-wider">Last sync</div>
+          </div>
+        </div>
+        {error && (
+          <div className="mt-2 flex items-center gap-1.5 text-[10px] text-rose-300 font-mono">
+            <AlertTriangle className="w-3 h-3" /> Last refresh failed: {error}
+          </div>
+        )}
+      </div>
+
+      {/* ── Database grid ────────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
+        {data.databases.map((d, i) => {
+          const mapping = WORLD_REF_ICON_MAP[d.db] ?? { icon: Database, color: "#94a3b8" };
+          const Icon = mapping.icon;
+          const color = mapping.color;
+          const isExpanded = expandedDb === d.db;
+          const sampleQuery = WORLD_REF_SAMPLE_QUERY[d.db] ?? "";
+          const sampleUrl = `/api/sgtx/reference/hub?db=${d.db}${sampleQuery ? `&${sampleQuery}` : ""}`;
+          const rowsLabel = d.rows < 0 ? "—" : `${d.rows.toLocaleString()} rows`;
+
+          return (
+            <motion.div
+              key={d.db}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: Math.min(i * 0.025, 0.4) }}
+              whileHover={{ scale: 1.02 }}
+              className={`rounded-xl border bg-white/[0.02] overflow-hidden cursor-pointer transition-colors ${
+                isExpanded ? "border-white/20" : "border-white/[0.06] hover:border-white/[0.12]"
+              }`}
+              onClick={() => setExpandedDb(isExpanded ? null : d.db)}
+            >
+              {/* Card body */}
+              <div className="p-3">
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                    style={{ background: `${color}15`, border: `1px solid ${color}30` }}>
+                    <Icon className="w-4.5 h-4.5" style={{ color }} />
+                  </div>
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.06] text-slate-400 border border-white/[0.06] whitespace-nowrap">
+                    {rowsLabel}
+                  </span>
+                </div>
+                <div className="text-[12px] font-semibold text-white leading-tight mb-1">{d.label}</div>
+                <p className="text-[10px] text-slate-500 leading-snug line-clamp-2">{d.desc}</p>
+                <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/[0.04]">
+                  <span className="text-[9px] font-mono text-slate-600 truncate">?db={d.db}</span>
+                  <ChevronDown className={`w-3 h-3 text-slate-500 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                </div>
+              </div>
+
+              {/* Expanded panel */}
+              <AnimatePresence initial={false}>
+                {isExpanded && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="p-3 pt-0 space-y-2">
+                      <div className="text-[9px] text-slate-500 font-mono">
+                        <span className="text-slate-600">query field:</span>{" "}
+                        <span className="text-slate-300">{d.queryField}</span>
+                      </div>
+                      <div className="text-[9px] text-slate-500 font-mono">
+                        <span className="text-slate-600">table:</span>{" "}
+                        <span className="text-slate-300">{d.table}</span>
+                      </div>
+                      <div className="rounded-md bg-black/40 border border-white/[0.06] p-2">
+                        <div className="text-[8px] text-slate-600 font-mono uppercase tracking-wider mb-0.5">Sample URL</div>
+                        <code className="text-[9px] font-mono break-all" style={{ color }}>
+                          {sampleUrl}
+                        </code>
+                      </div>
+                      <a
+                        href={sampleUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex items-center justify-center gap-1.5 text-[10px] px-2 py-1.5 rounded-md font-medium transition-colors"
+                        style={{ background: `${color}15`, border: `1px solid ${color}30`, color }}
+                      >
+                        <ExternalLink className="w-3 h-3" /> Open API
+                      </a>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      {/* Footer note */}
+      <div className="p-3 rounded-lg border border-white/[0.06] bg-white/[0.01] text-[10px] text-slate-500 flex items-start gap-2">
+        <CheckCircle2 className="w-3 h-3 text-emerald-400 flex-shrink-0 mt-0.5" />
+        <span>
+          Synced by <code className="text-slate-400 font-mono">scripts/sync-world-reference.ts</code> from public, no-auth APIs
+          (REST Countries mirror · open.er-api.com · World Bank · curated sanctions / Codex / ports / airports). Idempotent — re-runs add 0 rows.
+        </span>
       </div>
     </div>
   );
