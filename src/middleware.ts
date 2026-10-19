@@ -360,6 +360,9 @@ const PUBLIC_ROUTES = new Set([
   // databases (countries, ports, airports, FX, HS tariffs, sanctions, MRL, etc.)
   // Rate-limited 60 req/min per IP at the route level.
   "/api/sgtx/reference/hub",
+  // 12-Portal Audit Matrix — public read-only access to the aggregate
+  // audit results (per-portal health, fixes, gaps). Rate-limited 60 req/min/IP.
+  "/api/sgtx/portal-audit/matrix",
   "/api/v1/identity/access",
   "/api/sgtx/identity/access",
   // v18 §5.2.9 — Public USTN verification (no auth required; 60 req/min/IP)
