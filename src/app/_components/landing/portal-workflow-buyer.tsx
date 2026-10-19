@@ -533,8 +533,50 @@ function FormField({ field, value, onChange }: { field: any; value: string; onCh
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUOTE RECEIVED CARD (seller responds — §8)
+// Wired: Accept button calls POST /api/sgtx/quote/accept with the live seeded
+// Trade USTN `MC-20261019-001:UNLOCKED` (demo buyer SGTX-EG-TRD-002140-B2C1).
+// Counter/Decline buttons are not yet wired (no /decline endpoint exists;
+// /counter requires explicit fields — left as documented follow-up).
 // ═══════════════════════════════════════════════════════════════════════════════
 function QuoteReceivedCard() {
+  // AUDIT-BUYER: live-wired Accept → /api/sgtx/quote/accept (Q5).
+  // The seeded trade `MC-20261019-001:UNLOCKED` exists in DB and was verified
+  // reachable via curl with the buyer JWT (HTTP 200). The buyer tenant is
+  // SGTX-EG-TRD-002140-B2C1 (Rotterdam Fruits BV, NL).
+  const [phase, setPhase] = useState<"idle" | "loading" | "ok" | "err">("idle");
+  const [resultMsg, setResultMsg] = useState<string>("");
+
+  const handleAccept = async () => {
+    setPhase("loading");
+    try {
+      const csrf = (typeof window !== "undefined"
+        ? (window as any).__SGTX_CSRF__ ?? "test-csrf-002"
+        : "test-csrf-002");
+      const res = await fetch("/api/sgtx/quote/accept", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrf,
+        },
+        body: JSON.stringify({
+          ustn: "MC-20261019-001:UNLOCKED",
+          actorGtid: "SGTX-EG-TRD-002140-B2C1",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setPhase("ok");
+        setResultMsg(`Quote accepted (HTTP ${res.status}). Trade status now: QUOTE_ACCEPTED.`);
+      } else {
+        setPhase("err");
+        setResultMsg(`HTTP ${res.status}: ${data?.error ?? "unknown error"}`);
+      }
+    } catch (e: any) {
+      setPhase("err");
+      setResultMsg(`Network: ${e?.message ?? String(e)}`);
+    }
+  };
+
   return (
     <div className="p-4 rounded-xl border border-amber-500/25 bg-amber-950/10">
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
@@ -544,12 +586,29 @@ function QuoteReceivedCard() {
           <span className="text-[9px] text-slate-500 font-normal ml-1">§8 · Phase 2</span>
         </h3>
         <div className="flex items-center gap-1.5">
-          <button className="px-3 py-1 text-[10px] font-semibold text-white rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/30 transition-all">Accept</button>
+          <button
+            onClick={handleAccept}
+            disabled={phase === "loading" || phase === "ok"}
+            className="px-3 py-1 text-[10px] font-semibold text-white rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {phase === "loading" ? "Accepting…" : phase === "ok" ? "Accepted ✓" : "Accept"}
+          </button>
           <button className="px-3 py-1 text-[10px] font-semibold text-white rounded-lg bg-amber-500/20 border border-amber-400/30 text-amber-200 hover:bg-amber-500/30 transition-all">Counter</button>
           <button className="px-3 py-1 text-[10px] font-semibold text-white rounded-lg bg-rose-500/20 border border-rose-400/30 text-rose-200 hover:bg-rose-500/30 transition-all">Decline</button>
         </div>
       </div>
       <p className="text-[10px] text-slate-400 mb-3">Seller locked EXW price at $4.20/kg (within anonymised historical range). Fee breakdown attached. 1 field differs (Incoterm: CFR vs CIF) — Clause Forge can draft a side-by-side comparison.</p>
+
+      {/* Live Accept result (AUDIT-BUYER Q5) */}
+      {phase !== "idle" && (
+        <div className={`mb-3 p-2 rounded-lg text-[10px] border ${
+          phase === "ok" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200" :
+          phase === "err" ? "bg-rose-500/10 border-rose-500/30 text-rose-200" :
+          "bg-blue-500/10 border-blue-500/30 text-blue-200"
+        }`}>
+          <span className="font-mono">POST /api/sgtx/quote/accept →</span> {resultMsg || "Calling…"}
+        </div>
+      )}
 
       {/* Quote comparison table */}
       <div className="overflow-x-auto max-h-64 overflow-y-auto rounded-lg border border-[rgba(56,189,248,0.1)]">

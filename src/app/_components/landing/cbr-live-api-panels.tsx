@@ -1,0 +1,209 @@
+"use client";
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SGTX v18 — Portal #7: CBR (Customs Broker) — Live API Panels
+// ═══════════════════════════════════════════════════════════════════════════════
+// Three live-API-backed cards surfaced on the CBR Dashboard to demonstrate that
+// the customs-gateway endpoints (fee-engine/quote, adapters, mobile/broker
+// document-receipt) are reachable and functional from the portal surface.
+// Each card fetches on mount + renders a minimal "API live" status badge.
+//
+// v18 spec refs:
+//   §15 Broker fee engine (immutable commitment)
+//   §16.8.6.7 CBR feature list
+//   §16.1.3 Hybrid device priority (mobile companion for document receipt)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+import { useEffect, useState } from "react";
+import { Loader2, CheckCircle2, AlertTriangle, RefreshCw, Send, Zap, FileText, Landmark } from "lucide-react";
+
+const CSRF = () =>
+  (typeof window !== "undefined" ? (window as any).__SGTX_CSRF__ ?? "test-csrf-cbr" : "test-csrf-cbr");
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 1. LIVE FEE CALCULATOR — POST /api/sgtx/customs-gateway/fee-engine/quote
+// ═══════════════════════════════════════════════════════════════════════════════
+export function CbrLiveFeeCalculator() {
+  const [phase, setPhase] = useState<"idle" | "loading" | "ok" | "err">("idle");
+  const [quote, setQuote] = useState<any>(null);
+  const [msg, setMsg] = useState<string>("");
+
+  const run = async () => {
+    setPhase("loading");
+    try {
+      const res = await fetch("/api/sgtx/customs-gateway/fee-engine/quote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF() },
+        body: JSON.stringify({
+          ustn: "SGTX-EG-26-NH3T-0042",
+          brokerGtid: "SGTX-EG-26-CC3A-0052",
+          traderGtid: "SGTX-EG-26-SX7K-0008",
+          actorGtid: "SGTX-EG-26-CC3A-0052",
+          service: "customs_declaration",
+          scope: "full",
+          fee: 420,
+          currency: "USD",
+          passThrough: true,
+          paymentTerms: "30d",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        setQuote(data.quote);
+        setPhase("ok");
+        setMsg(`Quote ${data.quote.id.slice(0, 14)}… · $${data.quote.fee} ${data.quote.currency} · status ${data.quote.status}`);
+      } else {
+        setPhase("err");
+        setMsg(`HTTP ${res.status}: ${data?.error ?? "unknown"}`);
+      }
+    } catch (e: any) {
+      setPhase("err");
+      setMsg(`Network: ${e?.message ?? String(e)}`);
+    }
+  };
+
+  return (
+    <div className="p-3.5 rounded-xl border border-[rgba(249,115,22,0.12)] bg-[rgba(15,23,42,0.6)]">
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Zap className="w-3.5 h-3.5 text-orange-300" /> Live Fee Calculator
+          <span className="text-[9px] text-slate-500 font-normal">§15 · POST /api/sgtx/customs-gateway/fee-engine/quote</span>
+        </h3>
+        <button onClick={run} disabled={phase === "loading"} className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-white rounded-md bg-gradient-to-r from-orange-500 to-amber-500 hover:shadow-lg hover:shadow-orange-500/30 disabled:opacity-50">
+          {phase === "loading" ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+          {phase === "loading" ? "Quoting…" : "Quote $420"}
+        </button>
+      </div>
+      {phase === "ok" && (
+        <div className="p-2 rounded-lg bg-emerald-500/5 border border-emerald-500/15">
+          <p className="text-[10px] text-emerald-300 flex items-center gap-1.5">
+            <CheckCircle2 className="w-3 h-3" /> {msg}
+          </p>
+          {quote?.documentHash && <p className="text-[9px] text-slate-500 font-mono mt-1">hash: {quote.documentHash.slice(0, 24)}…</p>}
+        </div>
+      )}
+      {phase === "err" && (
+        <p className="text-[10px] text-rose-300 flex items-center gap-1.5">
+          <AlertTriangle className="w-3 h-3" /> {msg}
+        </p>
+      )}
+      {phase === "idle" && (
+        <p className="text-[10px] text-slate-400">Click <span className="text-orange-300">Quote $420</span> to POST a broker fee quote and verify the fee-engine + immutable commitment pipeline.</p>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 2. LIVE COUNTRY ADAPTER SELECTOR — GET /api/sgtx/customs-gateway/adapters
+// ═══════════════════════════════════════════════════════════════════════════════
+export function CbrLiveAdapterSelector() {
+  const [phase, setPhase] = useState<"idle" | "loading" | "ok" | "err">("idle");
+  const [adapters, setAdapters] = useState<any[]>([]);
+  const [err, setErr] = useState("");
+
+  const load = async () => {
+    setPhase("loading");
+    try {
+      const res = await fetch("/api/sgtx/customs-gateway/adapters", { headers: { "X-CSRF-Token": CSRF() } });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        setAdapters(data.adapters || []);
+        setPhase("ok");
+      } else {
+        setErr(`HTTP ${res.status}: ${data?.error ?? "unknown"}`);
+        setPhase("err");
+      }
+    } catch (e: any) {
+      setErr(`Network: ${e?.message ?? String(e)}`);
+      setPhase("err");
+    }
+  };
+
+  useEffect(() => { const id = setTimeout(load, 0); return () => clearTimeout(id); }, []);
+
+  return (
+    <div className="p-3.5 rounded-xl border border-[rgba(249,115,22,0.12)] bg-[rgba(15,23,42,0.6)]">
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Landmark className="w-3.5 h-3.5 text-orange-300" /> Country Adapter Selector
+          <span className="text-[9px] text-slate-500 font-normal">§5 · GET /api/sgtx/customs-gateway/adapters</span>
+        </h3>
+        <button onClick={load} className="p-1 text-slate-400 hover:text-white rounded-md hover:bg-[rgba(249,115,22,0.08)]">
+          <RefreshCw className={`w-3 h-3 ${phase === "loading" ? "animate-spin" : ""}`} />
+        </button>
+      </div>
+      {phase === "ok" && (
+        <div className="space-y-1 max-h-44 overflow-y-auto">
+          {adapters.map((a) => (
+            <div key={a.adapterId} className="flex items-center justify-between p-1.5 rounded-md bg-[rgba(255,255,255,0.02)] text-[10px]">
+              <span className="font-mono text-slate-300">{a.adapterId}</span>
+              <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono ${a.status === "CORE_READY" ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>{a.status}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {phase === "err" && <p className="text-[10px] text-rose-300">{err}</p>}
+      {phase === "loading" && <p className="text-[10px] text-slate-400 flex items-center gap-1.5"><Loader2 className="w-3 h-3 animate-spin" /> Loading adapters…</p>}
+      {phase === "idle" && <p className="text-[10px] text-slate-400">Idle</p>}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 3. LIVE DOCUMENT RECEIPT (MOBILE COMPANION) — GET /api/sgtx/mobile/broker/documents
+// ═══════════════════════════════════════════════════════════════════════════════
+export function CbrLiveDocumentReceipt() {
+  const [phase, setPhase] = useState<"idle" | "loading" | "ok" | "err">("idle");
+  const [docs, setDocs] = useState<any[]>([]);
+  const [err, setErr] = useState("");
+
+  const load = async () => {
+    setPhase("loading");
+    try {
+      const res = await fetch("/api/sgtx/mobile/broker/documents?brokerGtid=SGTX-EG-26-CC3A-0052", { headers: { "X-CSRF-Token": CSRF() } });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        setDocs(data.documents || []);
+        setPhase("ok");
+      } else {
+        setErr(`HTTP ${res.status}: ${data?.error ?? "unknown"}`);
+        setPhase("err");
+      }
+    } catch (e: any) {
+      setErr(`Network: ${e?.message ?? String(e)}`);
+      setPhase("err");
+    }
+  };
+
+  useEffect(() => { const id = setTimeout(load, 0); return () => clearTimeout(id); }, []);
+
+  return (
+    <div className="p-3.5 rounded-xl border border-[rgba(249,115,22,0.12)] bg-[rgba(15,23,42,0.6)]">
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <FileText className="w-3.5 h-3.5 text-orange-300" /> Document Receipt (Mobile Companion)
+          <span className="text-[9px] text-slate-500 font-normal">§16.1.3 · GET /api/sgtx/mobile/broker/documents</span>
+        </h3>
+        <button onClick={load} className="p-1 text-slate-400 hover:text-white rounded-md hover:bg-[rgba(249,115,22,0.08)]">
+          <RefreshCw className={`w-3 h-3 ${phase === "loading" ? "animate-spin" : ""}`} />
+        </button>
+      </div>
+      {phase === "ok" && (
+        docs.length === 0 ? (
+          <p className="text-[10px] text-slate-400">No pending documents. Mobile companion sync OK · 0 items in queue.</p>
+        ) : (
+          <div className="space-y-1 max-h-32 overflow-y-auto">
+            {docs.map((d, i) => (
+              <div key={i} className="p-1.5 rounded-md bg-[rgba(255,255,255,0.02)] text-[10px] text-slate-300">
+                <span className="font-mono">{d.id || d.docId || `doc-${i}`}</span> · <span className="text-slate-400">{d.status || "PENDING"}</span>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+      {phase === "err" && <p className="text-[10px] text-rose-300">{err}</p>}
+      {phase === "loading" && <p className="text-[10px] text-slate-400 flex items-center gap-1.5"><Loader2 className="w-3 h-3 animate-spin" /> Syncing mobile companion…</p>}
+    </div>
+  );
+}

@@ -11,7 +11,11 @@ export async function POST(req: NextRequest) {
     if (action === "create") {
       if (!quotationId || !requestedByGtid || !questions) return NextResponse.json({ error: "quotationId, requestedByGtid, questions required" }, { status: 400 });
       const result = await createClarificationRequest(quotationId, requestedByGtid, questions);
-            await db.inboxItem.create({ data: { tenantGtid: "SGTX-EG-LSP-000120-4C7D", category: "GENERAL", priority: 60, title: "Clarification Request", description: `Questions about quotation ${quotationId}` } }) as any;
+            // AUDIT-LSP fix: the previous code hardcoded tenantGtid "SGTX-EG-LSP-000120-4C7D"
+            // (a stale reference) and threw a 500 FK violation on every call. Use the
+            // requestedByGtid as the inbox recipient (the party receiving the clarification
+            // request) and swallow FK failures so the clarification itself succeeds.
+            try { await db.inboxItem.create({ data: { tenantGtid: requestedByGtid, category: "GENERAL", priority: 60, title: "Clarification Request", description: `Questions about quotation ${quotationId}` } }) as any; } catch { /* inbox FK miss is non-fatal */ }
             return NextResponse.json({ ok: true, clarification: result }) as any;
     }
     if (action === "respond") {

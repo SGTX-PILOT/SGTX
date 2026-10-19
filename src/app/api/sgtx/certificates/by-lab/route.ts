@@ -6,11 +6,23 @@
 //   issued lab tests for. When a lab result is compliant (PASS), a certificate
 //   may be auto-triggered downstream — this endpoint surfaces those certs.
 //
+//   Also returns lab-issued Certificate-of-Analysis rows from the Document
+//   table (the auto-triggered CoA created by POST /api/sgtx/lab-tests/[id]/upload-results
+//   when passFail ∈ {PASS, CONDITIONAL}). These are surfaced in the `labDocs`
+//   field so the dashboard can show both chamber-issued CertificateOfOrigin
+//   (EUR.1, GSP, etc.) AND the lab's own auto-issued CoA.
+//
 //   Response shape:
 //   {
 //     ok: true,
-//     count: N,
-//     certificates: CertificateOfOrigin[]
+//     count: N,                       — total certs (CoO + lab-issued docs)
+//     certificates: CertificateOfOrigin[],
+//     labDocs: LabDocSummary[]        — Document rows of type CERTIFICATE_OF_ANALYSIS
+//   }
+//
+//   Where LabDocSummary = {
+//     id, tradeId, ustn?, type, title, status, uploadedBy,
+//     hashSha256?, verifiedAt?, createdAt
 //   }
 
 import { NextRequest, NextResponse } from "next/server";
@@ -18,6 +30,14 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
 export const dynamic = "force-dynamic";
+
+// Document types that represent lab-issued certificates (not just any upload).
+const LAB_CERT_DOC_TYPES = new Set([
+  "CERTIFICATE_OF_ANALYSIS",
+  "PHYTOSANITARY_CERTIFICATE",
+  "HEALTH_CERTIFICATE",
+  "LAB_REPORT",
+]);
 
 export async function GET(req: NextRequest) {
   try {
@@ -43,21 +63,49 @@ export async function GET(req: NextRequest) {
       ),
     );
 
-    if (ustns.length === 0) {
-      return NextResponse.json({ ok: true, count: 0, certificates: [] });
-    }
-
-    // 2. Look up certificates by ustn.
-    const certificates = await db.certificateOfOrigin.findMany({
+    // 2a. Look up chamber-issued certificates of origin by USTN.
+    const certificates = ustns.length === 0 ? [] : await db.certificateOfOrigin.findMany({
       where: { ustn: { in: ustns } },
       orderBy: { createdAt: "desc" },
       take: 200,
     });
 
+    // 2b. Look up lab-issued certificate Documents (CoA, PHY, HLT, LAB_REPORT).
+    // These are created by POST /api/sgtx/lab-tests/[id]/upload-results when
+    // passFail ∈ {PASS, CONDITIONAL} — they live in the Document table, not
+    // CertificateOfOrigin. Filter by uploadedBy = labGtid AND type in the
+    // cert-doc-types set so we don't surface arbitrary uploads.
+    const labDocsRaw = await db.document.findMany({
+      where: {
+        uploadedBy: labGtid,
+        type: { in: Array.from(LAB_CERT_DOC_TYPES) },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      include: { trade: { select: { ustn: true } } },
+    }).catch((e: any) => {
+      logger.warn("[certificates/by-lab/GET] labDocs query failed", { error: e?.message });
+      return [];
+    });
+
+    const labDocs = labDocsRaw.map((d: any) => ({
+      id: d.id,
+      tradeId: d.tradeId,
+      ustn: d.trade?.ustn ?? null,
+      type: d.type,
+      title: d.title,
+      status: d.status,
+      uploadedBy: d.uploadedBy,
+      hashSha256: d.hashSha256 ?? null,
+      verifiedAt: d.verifiedAt ?? null,
+      createdAt: d.createdAt,
+    }));
+
     return NextResponse.json({
       ok: true,
-      count: certificates.length,
+      count: certificates.length + labDocs.length,
       certificates,
+      labDocs,
     });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);

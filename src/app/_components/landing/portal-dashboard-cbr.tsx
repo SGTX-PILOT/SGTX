@@ -25,6 +25,7 @@ import {
 } from "@/lib/sgtx/landing/portal-cbr-data";
 import { SectionHeading } from "./sections-foundation";
 import { HSCodeClassifier, ClearanceTimeline, DigitalSealCard } from "./cbr-add-ons";
+import { CbrLiveFeeCalculator, CbrLiveAdapterSelector, CbrLiveDocumentReceipt } from "./cbr-live-api-panels";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -253,6 +254,13 @@ function CbrPortalFrame({
         {/* Main content */}
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <CbrWelcomeBar />
+
+          {/* LIVE API PANELS — 3 cards demonstrating real customs-gateway integration */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <CbrLiveFeeCalculator />
+            <CbrLiveAdapterSelector />
+            <CbrLiveDocumentReceipt />
+          </div>
 
           {/* ADD-ONS: HS Classifier + Clearance Timeline + Digital Seal */}
           <HSCodeClassifier />

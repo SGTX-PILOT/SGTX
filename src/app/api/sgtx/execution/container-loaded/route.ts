@@ -19,12 +19,15 @@ export async function POST(req: NextRequest) {
         const existing = await db.milestone.findFirst({ where: { shipmentId, type: "CONTAINER_LOADED" } }) as any;
         if (existing) return NextResponse.json({ error: "Container already loaded milestone exists", existingId: existing.id }, { status: 400 }) as any;
 
+    // FIX (AUDIT-SHIP): Milestone schema has no `sensorData` column — pack it
+    // into the existing `evidenceHash` String? field as a JSON blob instead of
+    // failing the milestone.create() with an unknown-column Prisma error.
     const milestone = await db.milestone.create({
       data: {
         shipmentId, ustn: shipment.ustn, sequence: 2,
         type: "CONTAINER_LOADED", label: "Container sealed & loaded (manual confirm)",
         status: "CONFIRMED", actorGtid, confirmedAt: new Date(),
-        sensorData: sensorData ? JSON.stringify(sensorData) : null,
+        evidenceHash: sensorData ? `sensorData:${JSON.stringify(sensorData)}` : null,
       },
         }) as any;
         await db.shipment.update({ where: { id: shipmentId }, data: { status: "LOADED" } }) as any;

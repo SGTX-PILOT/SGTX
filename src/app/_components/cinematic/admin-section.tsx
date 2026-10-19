@@ -10,7 +10,7 @@ import { AdminControlPanel } from "./admin-control-panel";
 // §16.8.6.11 — CINEMATIC ADMIN SECTION
 // ═══════════════════════════════════════════════════════════════════════════════
 // The platform owner's command center — a teaser + the full inline control
-// panel. 10 tabs covering every aspect of platform control.
+// panel. 11 tabs covering every aspect of platform control.
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export function AdminSection() {
@@ -63,7 +63,7 @@ export function AdminSection() {
               transition={{ duration: 0.6, delay: 0.15 }}
               className="max-w-2xl text-[14px] lg:text-[15px] text-slate-400 leading-relaxed mb-6"
             >
-              The platform owner's command center. Ten tabs covering every
+              The platform owner's command center. Eleven tabs covering every
               aspect of platform control — from the 38-point immutable
               constitution to live Governor decisions, tenant management,
               AI agent registry, security attack surface, and 3-of-5 multisig

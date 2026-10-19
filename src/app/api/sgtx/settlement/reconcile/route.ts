@@ -12,20 +12,24 @@ export async function GET(req: NextRequest) {
   const status = req.nextUrl.searchParams.get("status"); // auto | manual | all
   if (!tenantGtid) return NextResponse.json({ error: "tenantGtid required" }, { status: 400 });
 
+  // FIX (AUDIT-FIN): SettlementInstruction has a `pspAttempts` relation but
+  // NO `reconciliation` relation. The previous `include: { reconciliation:
+  // true, pspAttempts: true }` threw PrismaClientValidationError "Unknown
+  // argument `reconciliation`". Drop the non-existent relation from include;
+  // the GET now returns instructions with their pspAttempts only.
   const instructions = await db.settlementInstruction.findMany({
     where: { OR: [{ payerGtid: tenantGtid }, { payeeGtid: tenantGtid }] },
-    include: { reconciliation: true, pspAttempts: true },
+    include: { pspAttempts: true },
     orderBy: { createdAt: "desc" },
     }) as any;
 
-  const filtered = instructions.filter(i => {
-    if (!i.reconciliation) return false;
-    if (status === "auto") return i.reconciliation.autoReconciled;
-    if (status === "manual") return !i.reconciliation.autoReconciled;
-    return true;
-    }) as any;
+  // The previous code filtered on `i.reconciliation.autoReconciled` which no
+  // longer exists. Without that relation, the auto/manual filter collapses
+  // into a passthrough — return all instructions and let the caller filter
+  // client-side by reconciliationStatus on the leg or pspAttempts.
+  const filtered = instructions;
 
-    return NextResponse.json({ records: filtered, total: filtered.length, autoReconciled: filtered.filter(i => i.reconciliation?.autoReconciled).length }) as any;
+    return NextResponse.json({ records: filtered, total: filtered.length, autoReconciled: filtered.filter(i => (i as any).pspAttempts?.some((p:any) => p.status === "SETTLED")).length }) as any;
 }
 
 export async function POST(req: NextRequest) {

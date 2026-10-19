@@ -25,7 +25,7 @@ import {
 // ═══════════════════════════════════════════════════════════════════════════════
 // PLATFORM ADMIN CONTROL PANEL
 // ═══════════════════════════════════════════════════════════════════════════════
-// The platform owner's command center. 10 tabs covering every aspect of
+// The platform owner's command center. 11 tabs covering every aspect of
 // platform control: system overview, constitution, tenants, governor,
 // Loom chain, AI agents, security, multisig, config, diagnostics.
 //
@@ -683,6 +683,8 @@ const WORLD_REF_ICON_MAP: Record<string, { icon: LucideIcon; color: string }> = 
   "codex-mrl":       { icon: Leaf,            color: "#10b981" }, // emerald-500
   jurisdictions:     { icon: Scale,           color: "#c084fc" }, // purple-400
   "reg-profiles":    { icon: Building2,       color: "#94a3b8" }, // slate-400
+  "country-docs":    { icon: FileText,         color: "#a3e635" }, // lime-400 (required import docs)
+  "port-congestion": { icon: Anchor,          color: "#f59e0b" }, // amber-500 (real-time-ish port state)
 };
 
 // Sample query strings per database (used to demo the query URL + Open button).
@@ -705,6 +707,8 @@ const WORLD_REF_SAMPLE_QUERY: Record<string, string> = {
   "codex-mrl":      "pesticide=1&commodity=0805.10",
   jurisdictions:    "q=EG",
   "reg-profiles":   "q=EG",
+  "country-docs":    "countryCode=EG&documentType=BILL_OF_LADING",
+  "port-congestion": "portUnlocode=EGALX",
 };
 
 function formatRelativeTime(iso: string | null): string {
@@ -801,7 +805,7 @@ function WorldReferenceTab() {
             </div>
             <div className="min-w-0">
               <h3 className="text-[14px] font-semibold text-white truncate">SGTX World Trade Reference Hub</h3>
-              <p className="text-[10px] text-slate-500 font-mono truncate">18 sovereign-grade databases · public · read-only · rate-limited</p>
+              <p className="text-[10px] text-slate-500 font-mono truncate">{totalDbs} sovereign-grade databases · public · read-only · rate-limited</p>
             </div>
           </div>
           <button onClick={() => void fetchData()} disabled={loading}

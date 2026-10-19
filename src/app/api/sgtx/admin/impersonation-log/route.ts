@@ -25,10 +25,14 @@ export async function GET(req: NextRequest) {
     const sp = req.nextUrl.searchParams;
     const limit = Math.min(Number(sp.get("limit") || "50"), 200);
 
+    // NOTE: SQLite's `contains` filter is already case-insensitive, so
+    // we do NOT pass `mode: "insensitive"` (that argument is PostgreSQL-only
+    // and would cause Prisma to reject the query with "Unknown argument `mode`").
+    // The single "IMPERSONATION" substring match covers both upper + lower
+    // case variants ("TENANT_IMPERSONATION", "impersonation_started", etc.).
     const rows = await db.activity.findMany({
       where: {
         OR: [
-          { action: { contains: "impersonation", mode: "insensitive" } },
           { action: { contains: "IMPERSONATION" } },
           { action: "TENANT_IMPERSONATION" },
           { action: "IMPERSONATION_DENIED" },

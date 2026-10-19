@@ -9,9 +9,14 @@ import { generateMonthlyStatement } from "@/lib/sgtx/settlement";
 export async function GET(req: NextRequest) {
   const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");
   if (!tenantGtid) return NextResponse.json({ error: "tenantGtid required" }, { status: 400 });
+  // FIX (AUDIT-FIN): MonthlyStatement schema only has a single `month` String
+  // field (e.g. "2026-09"), not separate `year` + `month` columns. The
+  // previous orderBy used `[{ year: "desc" }, { month: "desc" }]` which
+  // threw PrismaClientValidationError "Unknown argument `year`". Use the
+  // single `month` field for ordering; tie-break on createdAt.
   const statements = await db.monthlyStatement.findMany({
     where: { tenantGtid },
-    orderBy: [{ year: "desc" }, { month: "desc" }],
+    orderBy: [{ month: "desc" }, { createdAt: "desc" }],
     }) as any;
     return NextResponse.json({ statements, total: statements.length }) as any;
 }
