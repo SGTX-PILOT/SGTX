@@ -356,6 +356,10 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/workflow/settlement",
   "/api/v1/reference/consolidated",
   "/api/sgtx/reference/consolidated",
+  // World Trade Reference Hub — public read-only access to all 18 reference
+  // databases (countries, ports, airports, FX, HS tariffs, sanctions, MRL, etc.)
+  // Rate-limited 60 req/min per IP at the route level.
+  "/api/sgtx/reference/hub",
   "/api/v1/identity/access",
   "/api/sgtx/identity/access",
   // v18 §5.2.9 — Public USTN verification (no auth required; 60 req/min/IP)
