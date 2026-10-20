@@ -363,6 +363,10 @@ const PUBLIC_ROUTES = new Set([
   // 12-Portal Audit Matrix — public read-only access to the aggregate
   // audit results (per-portal health, fixes, gaps). Rate-limited 60 req/min/IP.
   "/api/sgtx/portal-audit/matrix",
+  // AI Consensus Voting endpoint — public read for GET (docs), POST is
+  // Governor-enforced (mutation). Used to demonstrate the answer-based
+  // voting upgrade over the existing A2/A3 heuristic-winner.
+  "/api/sgtx/ai/consensus-vote",
   // Database Recommendations — public read-only access to the algorithmic
   // consensus analysis (COO + CTO + PM) of databases to download next.
   "/api/sgtx/reference/recommendations",
