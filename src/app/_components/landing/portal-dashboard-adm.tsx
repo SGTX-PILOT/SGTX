@@ -15,6 +15,8 @@ import {
   AlertTriangle, CheckCircle2, ShieldAlert, Clock,
   DollarSign, BarChart3, Cpu, Database, Activity,
   FileCheck, Users, Settings, Layers,
+  // POLISH (WAVE2-GOV-ADM-MP-POLISH): extra icons for the new polish layer
+  RefreshCw, Sparkles, RadioTower,
 } from "lucide-react";
 import {
   ADM_TENANT, ADM_INBOX, ADM_SUMMARY_CARDS, ADM_QUICK_ACTIONS,
@@ -108,22 +110,25 @@ export function AdmPortalDashboard() {
                     {/* Summary cards */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                       {ADM_SUMMARY_CARDS.map((c) => { const Icon = c.icon; const TrendIcon = c.trend === "up" ? TrendingUp : c.trend === "down" ? TrendingDown : Minus; return (
-                        <div key={c.label} className="p-2.5 rounded-lg border border-[rgba(124,58,237,0.1)] bg-[rgba(15,23,42,0.6)]">
+                        <motion.div key={c.label} whileHover={{ y: -2, transition: { duration: 0.15 } }} className="p-2.5 rounded-lg border border-[rgba(124,58,237,0.1)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(124,58,237,0.35)] hover:bg-[rgba(30,41,59,0.7)] transition-colors">
                           <div className="flex items-center justify-between mb-1"><Icon className={`w-3.5 h-3.5 ${c.color}`} /><TrendIcon className={`w-3 h-3 ${c.trend === "up" ? "text-emerald-400" : c.trend === "down" ? "text-emerald-400" : "text-slate-500"}`} /></div>
                           <div className="text-lg font-bold text-white">{c.value}</div><div className="text-[9px] text-slate-400">{c.label}</div><div className={`text-[10px] ${c.trend === "up" ? "text-emerald-400" : "text-slate-500"}`}>{c.delta}</div>
-                        </div>); })}
+                        </motion.div>); })}
                     </div>
                     {/* Quick actions */}
                     <div>
                       <h3 className="text-[11px] font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-purple-400" /> Quick Actions (Admin governance, max 8)</h3>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {ADM_QUICK_ACTIONS.map((a) => { const Icon = a.icon; return (
-                          <button key={a.key} className="p-2.5 rounded-lg border border-[rgba(124,58,237,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(124,58,237,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
+                          <motion.button key={a.key} whileHover={{ scale: 1.03, transition: { duration: 0.15 } }} whileTap={{ scale: 0.98 }} className="p-2.5 rounded-lg border border-[rgba(124,58,237,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(124,58,237,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
                             <div className="flex items-center justify-between mb-1"><Icon className="w-4 h-4 text-purple-300 group-hover:scale-110 transition-transform" />{a.oneClick && <span className="text-[7px] px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">1-CLICK</span>}</div>
                             <p className="text-[10px] font-semibold text-white leading-tight">{a.label}</p><p className="text-[10px] text-slate-500 mt-0.5">{a.specRef}</p>
-                          </button>); })}
+                          </motion.button>); })}
                       </div>
                     </div>
+
+                    {/* ═══ POLISH LAYER (WAVE2-GOV-ADM-MP-POLISH): Sovereign Quick Actions strip + Multisig Ceremony card + Platform Health Status Dots + Governor Verdict List ═══ */}
+                    <AdmPolishLayer />
                     {/* ✦ CREATIVE 1: Platform Health Mission Control */}
                     <PlatformHealthMissionControl />
                     {/* ✦ CREATIVE 2: Governor Decision Timeline */}
@@ -200,7 +205,7 @@ function AdmWelcomeBar() {
 // ═══════════════════════════════════════════════════════════════════════════════
 function PlatformHealthMissionControl() {
   return (
-    <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)]">
+    <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(124,58,237,0.25)] transition-colors">
       <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5"><Server className="w-3.5 h-3.5 text-purple-400" /> ✦ Platform Health Mission Control (8 services)<span className="text-[9px] text-slate-500 font-normal ml-1">§16.8.6.11</span></h3>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {PLATFORM_HEALTH_METRICS.map((m, i) => {
@@ -238,7 +243,7 @@ function PlatformHealthMissionControl() {
 // ═══════════════════════════════════════════════════════════════════════════════
 function GovernorDecisionTimeline() {
   return (
-    <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)]">
+    <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(124,58,237,0.25)] transition-colors">
       <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5"><Activity className="w-3.5 h-3.5 text-purple-400" /> ✦ Governor Decision Timeline (Last 24h — 8 decisions)<span className="text-[9px] text-slate-500 font-normal ml-1">§16.8.6.11 audit</span></h3>
       <div className="relative w-full h-20 bg-[rgba(2,6,23,0.4)] rounded-lg overflow-hidden">
         <svg className="w-full h-full" viewBox="0 0 100 25" preserveAspectRatio="xMidYMid meet">
@@ -271,7 +276,7 @@ function GovernorDecisionTimeline() {
 // ═══════════════════════════════════════════════════════════════════════════════
 function MultisigApprovalQueue() {
   return (
-    <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)]">
+    <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(124,58,237,0.25)] transition-colors">
       <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5"><KeyRound className="w-3.5 h-3.5 text-purple-400" /> ✦ Multisig Approval Queue (3-of-5 required)<span className="text-[9px] text-slate-500 font-normal ml-1">§3.5.9</span></h3>
       <div className="space-y-2">
         {MULTISIG_QUEUE.map((q, i) => {
@@ -337,14 +342,290 @@ function AdmSmartInbox({ filteredInbox, priorityFilter, setPriorityFilter, expan
   );
 }
 function AdmHealthScoreCard() {
-  return <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Platform Health Score <span className="text-[9px] text-slate-500 font-normal">(§16.13.8)</span></h3><div className="space-y-2">{ADM_HEALTH_SCORE.components.map((c) => { const Icon = c.icon; const color = c.score >= 95 ? "#10b981" : c.score >= 80 ? "#f59e0b" : "#ef4444"; return <div key={c.name}><div className="flex items-center justify-between mb-0.5 text-[10px]"><div className="flex items-center gap-1.5"><Icon className="w-3 h-3 text-slate-400" /><span className="text-slate-300">{c.name}</span><span className="text-[10px] text-slate-500 font-mono">({c.weight}%)</span></div><span className="font-mono text-white font-bold">{c.score}</span></div><div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden"><motion.div initial={{ width: 0 }} whileInView={{ width: `${c.score}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} /></div></div>; })}</div><div className="mt-3 pt-2 border-t border-[rgba(124,58,237,0.08)] flex items-center justify-between"><span className="text-[10px] text-slate-400">Composite Total</span><span className="text-lg font-black text-emerald-300">{ADM_HEALTH_SCORE.total}</span></div></div>;
+  return <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(124,58,237,0.25)] transition-colors"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Platform Health Score <span className="text-[9px] text-slate-500 font-normal">(§16.13.8)</span></h3><div className="space-y-2">{ADM_HEALTH_SCORE.components.map((c) => { const Icon = c.icon; const color = c.score >= 95 ? "#10b981" : c.score >= 80 ? "#f59e0b" : "#ef4444"; return <div key={c.name}><div className="flex items-center justify-between mb-0.5 text-[10px]"><div className="flex items-center gap-1.5"><Icon className="w-3 h-3 text-slate-400" /><span className="text-slate-300">{c.name}</span><span className="text-[10px] text-slate-500 font-mono">({c.weight}%)</span></div><span className="font-mono text-white font-bold">{c.score}</span></div><div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden"><motion.div initial={{ width: 0 }} whileInView={{ width: `${c.score}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} /></div></div>; })}</div><div className="mt-3 pt-2 border-t border-[rgba(124,58,237,0.08)] flex items-center justify-between"><span className="text-[10px] text-slate-400">Composite Total</span><span className="text-lg font-black text-emerald-300">{ADM_HEALTH_SCORE.total}</span></div></div>;
 }
 function AdmIntegrationsCard() {
-  return <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Platform Integrations Health</h3><div className="space-y-1.5">{ADM_INTEGRATIONS.map((int) => { const Icon = int.icon; return <div key={int.name} className="flex items-center justify-between p-2 rounded-lg bg-[rgba(255,255,255,0.02)]"><div className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-slate-400" /><span className="text-[10px] text-slate-200">{int.name}</span></div><div className="flex items-center gap-2"><span className="text-[9px] font-mono text-slate-500">{int.latency}</span><span className={`text-[9px] px-1.5 py-0.5 rounded-full font-medium ${integrationStatus(int.status)}`}>● {int.status}</span></div></div>; })}</div></div>;
+  return <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(124,58,237,0.25)] transition-colors"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Platform Integrations Health</h3><div className="space-y-1.5">{ADM_INTEGRATIONS.map((int) => { const Icon = int.icon; return <div key={int.name} className="flex items-center justify-between p-2 rounded-lg bg-[rgba(255,255,255,0.02)]"><div className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-slate-400" /><span className="text-[10px] text-slate-200">{int.name}</span></div><div className="flex items-center gap-2"><span className="text-[9px] font-mono text-slate-500">{int.latency}</span><span className={`text-[9px] px-1.5 py-0.5 rounded-full font-medium ${integrationStatus(int.status)}`}>● {int.status}</span></div></div>; })}</div></div>;
 }
 function AdmActivityFeed() {
-  return <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Recent Activity <span className="text-[9px] text-slate-500 font-normal">(real-time)</span></h3><div className="space-y-2 max-h-60 overflow-y-auto">{ADM_RECENT_ACTIVITY.map((e, i) => (<div key={i} className="flex items-start gap-2"><span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${activityColor(e.type)}`} /><div className="flex-1 min-w-0"><p className="text-[10px] text-slate-300 leading-relaxed"><span className="font-semibold text-white">{e.actor}</span> {e.action} <span className="font-mono text-purple-300 text-[9px]">{e.target}</span></p><p className="text-[10px] text-slate-500">{e.time}</p></div></div>))}</div></div>;
+  return <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(124,58,237,0.25)] transition-colors"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Recent Activity <span className="text-[9px] text-slate-500 font-normal">(real-time)</span></h3><div className="space-y-2 max-h-60 overflow-y-auto">{ADM_RECENT_ACTIVITY.map((e, i) => (<div key={i} className="flex items-start gap-2"><span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${activityColor(e.type)}`} /><div className="flex-1 min-w-0"><p className="text-[10px] text-slate-300 leading-relaxed"><span className="font-semibold text-white">{e.actor}</span> {e.action} <span className="font-mono text-purple-300 text-[9px]">{e.target}</span></p><p className="text-[10px] text-slate-500">{e.time}</p></div></div>))}</div></div>;
 }
 function AdmDecisionsPanel() {
-  return <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Recent Governor Decisions <span className="text-[9px] text-slate-500 font-normal">(§3.5.8)</span></h3><div className="space-y-2">{ADM_RECENT_DECISIONS.map((d, i) => (<div key={i} className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(124,58,237,0.06)]"><div className="flex items-center justify-between mb-1"><div className="flex items-center gap-1.5"><span className="text-[9px] font-mono font-bold text-emerald-300">{d.gate}</span><span className="text-[10px] text-slate-200">{d.type}</span></div><span className={`text-[9px] px-1.5 py-0.5 rounded-full border font-bold ${verdictColor(d.verdict)}`}>{d.verdict}</span></div><p className="text-[9px] text-purple-300 font-mono mb-1">{d.ustn}</p><p className="text-[10px] text-slate-400 leading-relaxed">{d.reason}</p><p className="text-[10px] text-slate-500 mt-1">{d.timestamp}</p></div>))}</div></div>;
+  return <div className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(124,58,237,0.25)] transition-colors"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Recent Governor Decisions <span className="text-[9px] text-slate-500 font-normal">(§3.5.8)</span></h3><div className="space-y-2">{ADM_RECENT_DECISIONS.map((d, i) => (<div key={i} className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(124,58,237,0.06)]"><div className="flex items-center justify-between mb-1"><div className="flex items-center gap-1.5"><span className="text-[9px] font-mono font-bold text-emerald-300">{d.gate}</span><span className="text-[10px] text-slate-200">{d.type}</span></div><span className={`text-[9px] px-1.5 py-0.5 rounded-full border font-bold ${verdictColor(d.verdict)}`}>{d.verdict}</span></div><p className="text-[9px] text-purple-300 font-mono mb-1">{d.ustn}</p><p className="text-[10px] text-slate-400 leading-relaxed">{d.reason}</p><p className="text-[10px] text-slate-500 mt-1">{d.timestamp}</p></div>))}</div></div>;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ✦ POLISH LAYER (WAVE2-GOV-ADM-MP-POLISH)
+// Sovereign Quick Actions strip (Amend Constitution / Deploy WASM / Hot Reload / Audit Log)
+// + Multisig Ceremony card (compact) + Platform Health Status Dots + Governor Verdict List
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const ADM_SOVEREIGN_QUICK_ACTIONS = [
+  { key: "amend-constitution", label: "Amend Constitution", icon: Scale, spec: "§3.6", accent: "#7c3aed" },
+  { key: "deploy-wasm", label: "Deploy WASM", icon: Cpu, spec: "§16.8.6.11", accent: "#06b6d4" },
+  { key: "hot-reload", label: "Hot Reload", icon: RefreshCw, spec: "§16.8.6.11", accent: "#f59e0b" },
+  { key: "audit-log", label: "Audit Log", icon: FileText, spec: "§16.8.6.11", accent: "#10b981" },
+];
+
+const ADM_MULTISIG_CEREMONY = {
+  proposal: "A5 Expansion — autonomous collateral liquidation",
+  ceremonyId: "CER-2026-0032",
+  signers: [
+    { name: "Member Alpha (Custodian)", role: "CUSTODIAN", status: "signed", color: "#10b981", time: "2 h ago" },
+    { name: "Member Beta (Treasury)", role: "TREASURY", status: "signed", color: "#10b981", time: "1 h ago" },
+    { name: "Member Gamma (Compliance)", role: "COMPLIANCE", status: "pending", color: "#f59e0b", time: "— (awaiting)" },
+    { name: "Member Delta (Engineering)", role: "ENGINEERING", status: "idle", color: "#64748b", time: "— (not viewed)" },
+    { name: "Member Epsilon (Sovereign)", role: "SOVEREIGN", status: "idle", color: "#64748b", time: "— (not viewed)" },
+  ],
+  required: 3,
+  total: 5,
+  deadline: "2026-10-09 23:59 (30-day notice)",
+};
+
+const ADM_PLATFORM_STATUS_DOTS = [
+  { name: "Governor Engine", healthy: true, latency: "12ms" },
+  { name: "NATS JetStream", healthy: true, latency: "8ms" },
+  { name: "PostgreSQL", healthy: true, latency: "5ms" },
+  { name: "AI Inference (z-ai)", healthy: true, latency: "85ms" },
+  { name: "WasmEdge", healthy: true, latency: "—" },
+  { name: "Loom Verifier", healthy: true, latency: "—" },
+  { name: "Bank Settlement", healthy: false, latency: "1.2s (failover)" },
+  { name: "Nafeza Connector", healthy: false, latency: "1.2s (maintenance)" },
+];
+
+const ADM_GOVERNOR_VERDICTS = [
+  { time: "09:52", gate: "G5", verdict: "ALLOW", ustn: "...0042", reason: "Pickup milestone verified" },
+  { time: "09:30", gate: "G5", verdict: "CONDITIONAL", ustn: "...0037", reason: "Lab results pending retest" },
+  { time: "08:50", gate: "G6", verdict: "DENY", ustn: "...0035", reason: "QC FAIL — 3 critical defects" },
+  { time: "08:00", gate: "G1", verdict: "ALLOW", ustn: "...0042", reason: "Identity + sanctions cleared" },
+];
+
+function AdmPolishLayer() {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="rounded-xl border border-[rgba(124,58,237,0.2)] bg-[rgba(2,6,23,0.5)] p-3.5 space-y-3"
+    >
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h3 className="text-[11px] font-bold text-purple-200 flex items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+          Platform Governance Polish Layer
+          <span className="text-[9px] text-slate-500 font-normal ml-1">WAVE2-GOV-ADM-MP-POLISH</span>
+        </h3>
+        <div className="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[rgba(124,58,237,0.25)] bg-[rgba(124,58,237,0.05)]">
+          <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#10b981" }} />
+          <span className="text-[10px] text-slate-400">Platform Health</span>
+          <span className="text-[11px] font-bold text-emerald-300">{ADM_HEALTH_SCORE.total}</span>
+          <span className="text-[9px] text-slate-500">/100</span>
+        </div>
+      </div>
+
+      {/* Sovereign Quick Actions strip (4 task-specified actions) */}
+      <AdmSovereignQuickActions />
+
+      {/* Multisig Ceremony card (compact) + Platform Health Status Dots (2-col) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <AdmMultisigCeremonyCard />
+        <AdmPlatformStatusDots />
+      </div>
+
+      {/* Governor Verdict List with explicit ALLOW/DENY/CONDITIONAL badges */}
+      <AdmGovernorVerdictList />
+    </motion.section>
+  );
+}
+
+function AdmSovereignQuickActions() {
+  return (
+    <div>
+      <p className="text-[10px] text-slate-400 mb-1.5 flex items-center gap-1">
+        <Zap className="w-3 h-3 text-purple-400" />
+        Sovereign Quick Actions strip (4 governance actions)
+      </p>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {ADM_SOVEREIGN_QUICK_ACTIONS.map((a, i) => {
+          const Icon = a.icon;
+          return (
+            <motion.button
+              key={a.key}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.05 }}
+              whileHover={{ scale: 1.04, y: -1 }}
+              whileTap={{ scale: 0.97 }}
+              className="p-2.5 rounded-lg border bg-[rgba(15,23,42,0.6)] text-left group relative overflow-hidden"
+              style={{ borderColor: `${a.accent}30` }}
+            >
+              <div
+                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
+                style={{ background: `radial-gradient(circle at top left, ${a.accent}22, transparent 70%)` }}
+              />
+              <div className="flex items-center gap-2 mb-1 relative">
+                <div className="w-7 h-7 rounded-md flex items-center justify-center" style={{ background: `${a.accent}1f`, border: `1px solid ${a.accent}40` }}>
+                  <Icon className="w-3.5 h-3.5" style={{ color: a.accent }} />
+                </div>
+                <span className="text-[9px] font-mono text-slate-500">{a.spec}</span>
+              </div>
+              <p className="text-[11px] font-semibold text-white leading-tight relative">{a.label}</p>
+            </motion.button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function AdmMultisigCeremonyCard() {
+  const c = ADM_MULTISIG_CEREMONY;
+  const signed = c.signers.filter(s => s.status === "signed").length;
+  const pct = (signed / c.required) * 100;
+  return (
+    <motion.div
+      whileHover={{ y: -1 }}
+      className="p-3 rounded-xl border border-[rgba(124,58,237,0.15)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(124,58,237,0.3)] transition-colors"
+    >
+      <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+        <h4 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <KeyRound className="w-3.5 h-3.5 text-purple-400" />
+          Multisig Ceremony
+          <span className="text-[9px] text-slate-500 font-normal ml-1">3-of-5</span>
+        </h4>
+        <span className="text-[9px] font-mono text-purple-300">{c.ceremonyId}</span>
+      </div>
+      <p className="text-[10px] text-slate-300 mb-2 leading-relaxed">{c.proposal}</p>
+      {/* Progress bar */}
+      <div className="mb-2">
+        <div className="flex items-center justify-between text-[9px] mb-1">
+          <span className="text-slate-400">Signatures</span>
+          <span className="font-mono text-white font-bold">{signed}/{c.required} required ({signed}/{c.total} total)</span>
+        </div>
+        <div className="w-full h-2 rounded-full bg-slate-800/60 overflow-hidden">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${pct}%` }}
+            transition={{ duration: 0.8 }}
+            className="h-full rounded-full"
+            style={{ background: signed >= c.required ? "#10b981" : "#f59e0b" }}
+          />
+        </div>
+      </div>
+      {/* Signer list */}
+      <div className="space-y-1">
+        {c.signers.map((s, i) => (
+          <motion.div
+            key={s.name}
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: i * 0.04 }}
+            className="flex items-center gap-2 p-1.5 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(124,58,237,0.06)]"
+          >
+            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: s.color }} />
+            <div className="flex-1 min-w-0">
+              <p className="text-[10px] text-slate-200 truncate">{s.name}</p>
+              <p className="text-[9px] text-slate-500 font-mono">{s.role} · {s.time}</p>
+            </div>
+            <span className="text-[9px] font-bold" style={{ color: s.color }}>
+              {s.status === "signed" ? "✓ SIGNED" : s.status === "pending" ? "⏳ PENDING" : "— IDLE"}
+            </span>
+          </motion.div>
+        ))}
+      </div>
+      <div className="mt-2 pt-2 border-t border-[rgba(124,58,237,0.08)]">
+        <p className="text-[9px] text-amber-300">⏱ {c.deadline}</p>
+      </div>
+    </motion.div>
+  );
+}
+
+function AdmPlatformStatusDots() {
+  const healthy = ADM_PLATFORM_STATUS_DOTS.filter(s => s.healthy).length;
+  const degraded = ADM_PLATFORM_STATUS_DOTS.length - healthy;
+  return (
+    <motion.div
+      whileHover={{ y: -1 }}
+      className="p-3 rounded-xl border border-[rgba(124,58,237,0.15)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(124,58,237,0.3)] transition-colors"
+    >
+      <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+        <h4 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <RadioTower className="w-3.5 h-3.5 text-purple-400" />
+          Platform Health Status Dots
+          <span className="text-[9px] text-slate-500 font-normal ml-1">8 services, green/red</span>
+        </h4>
+        <div className="flex items-center gap-1.5 text-[9px]">
+          <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">{healthy} healthy</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20">{degraded} degraded</span>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        {ADM_PLATFORM_STATUS_DOTS.map((s, i) => (
+          <motion.div
+            key={s.name}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.04 }}
+            className="flex items-center gap-2 p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(124,58,237,0.06)] hover:border-[rgba(124,58,237,0.2)] transition-colors"
+          >
+            <span
+              className={`w-2.5 h-2.5 rounded-full shrink-0 ${s.healthy ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`}
+              style={{ boxShadow: `0 0 6px ${s.healthy ? "#10b98180" : "#ef444480"}` }}
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-[10px] text-slate-200 truncate">{s.name}</p>
+              <p className="text-[9px] text-slate-500 font-mono">{s.latency}</p>
+            </div>
+            <span className={`text-[8px] font-bold ${s.healthy ? "text-emerald-300" : "text-rose-300"}`}>
+              {s.healthy ? "● UP" : "● DOWN"}
+            </span>
+          </motion.div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
+function AdmGovernorVerdictList() {
+  const verdictBadge = (v: string) => v === "ALLOW" ? "text-emerald-300 bg-emerald-500/10 border-emerald-500/30" : v === "CONDITIONAL" ? "text-amber-300 bg-amber-500/10 border-amber-500/30" : "text-rose-300 bg-rose-500/10 border-rose-500/30";
+  const verdictDot = (v: string) => v === "ALLOW" ? "#10b981" : v === "CONDITIONAL" ? "#f59e0b" : "#ef4444";
+  const allowCount = ADM_GOVERNOR_VERDICTS.filter(v => v.verdict === "ALLOW").length;
+  const denyCount = ADM_GOVERNOR_VERDICTS.filter(v => v.verdict === "DENY").length;
+  const condCount = ADM_GOVERNOR_VERDICTS.filter(v => v.verdict === "CONDITIONAL").length;
+  return (
+    <motion.div
+      whileHover={{ y: -1 }}
+      className="p-3 rounded-xl border border-[rgba(124,58,237,0.15)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(124,58,237,0.3)] transition-colors"
+    >
+      <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+        <h4 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Activity className="w-3.5 h-3.5 text-purple-400" />
+          Governor Decision Verdicts
+          <span className="text-[9px] text-slate-500 font-normal ml-1">ALLOW / DENY / CONDITIONAL</span>
+        </h4>
+        <div className="flex items-center gap-1.5 text-[9px]">
+          <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">{allowCount} ALLOW</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20">{denyCount} DENY</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">{condCount} COND.</span>
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        {ADM_GOVERNOR_VERDICTS.map((d, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: i * 0.05 }}
+            className="flex items-center gap-2 p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(124,58,237,0.06)] hover:border-[rgba(124,58,237,0.2)] transition-colors"
+          >
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: verdictDot(d.verdict), boxShadow: `0 0 4px ${verdictDot(d.verdict)}80` }} />
+            <span className="text-[9px] font-mono text-slate-500 shrink-0 w-10">{d.time}</span>
+            <span className="text-[10px] font-mono text-slate-400 shrink-0">{d.gate}</span>
+            <span className="text-[10px] text-slate-300 truncate flex-1 min-w-0">{d.reason}</span>
+            <span className="text-[9px] font-mono text-purple-300 shrink-0">{d.ustn}</span>
+            <span className={`text-[9px] px-1.5 py-0.5 rounded-full border font-bold shrink-0 ${verdictBadge(d.verdict)}`}>{d.verdict}</span>
+          </motion.div>
+        ))}
+      </div>
+    </motion.div>
+  );
 }

@@ -1946,7 +1946,8 @@ function applySecurityHeaders(response: NextResponse, req: NextRequest) {
   }
   const csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    // Dev mode requires 'unsafe-eval' for React DevTools + Turbopack HMR hydration hooks.
+    isProd ? "script-src 'self' 'unsafe-inline'" : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",

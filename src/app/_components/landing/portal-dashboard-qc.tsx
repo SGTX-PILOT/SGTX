@@ -15,6 +15,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, Bell, ChevronRight, ChevronDown, Zap, X,
   TrendingUp, TrendingDown, Minus, Check,
+  Camera, AlertTriangle, Crosshair, Trophy,
+  UploadCloud, Image as ImageIcon,
 } from "lucide-react";
 import {
   QC_TENANT, QC_INBOX, QC_SUMMARY_CARDS, QC_QUICK_ACTIONS,
@@ -248,11 +250,21 @@ function QcPortalFrame({
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <QcWelcomeBar />
 
+          {/* POLISH: Quick Actions Strip (Book Inspection, Upload Report, Override, Re-inspect) */}
+          <QcQuickActionsStrip />
+
           {/* ADD-ONS: AQL Calculator + Defect Detection + AR Overlay */}
           <AQLSamplingCalculator />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             <DefectDetectionDashboard />
             <ARInspectionOverlay />
+          </div>
+
+          {/* POLISH: Defect Dashboard + AI Confidence + Photo Evidence + 24-pallet AR grid */}
+          <QcDefectDashboardCard />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <QcPhotoEvidenceGallery />
+            <QcAROverlay24PalletGrid />
           </div>
 
           {/* Summary cards */}
@@ -261,7 +273,12 @@ function QcPortalFrame({
               const Icon = c.icon;
               const TrendIcon = c.trend === "up" ? TrendingUp : c.trend === "down" ? TrendingDown : Minus;
               return (
-                <div key={c.label} className="p-2.5 rounded-lg border border-[rgba(20,184,166,0.1)] bg-[rgba(15,23,42,0.6)]">
+                <motion.div
+                  key={c.label}
+                  whileHover={{ scale: 1.02 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                  className="p-2.5 rounded-lg border border-[rgba(20,184,166,0.1)] bg-[rgba(15,23,42,0.6)] cursor-default"
+                >
                   <div className="flex items-center justify-between mb-1">
                     <Icon className={`w-3.5 h-3.5 ${c.color}`} />
                     <TrendIcon className={`w-3 h-3 ${c.trend === "up" ? "text-emerald-400" : c.trend === "down" ? "text-emerald-400" : "text-slate-500"}`} />
@@ -269,10 +286,13 @@ function QcPortalFrame({
                   <div className="text-lg font-bold text-white">{c.value}</div>
                   <div className="text-[9px] text-slate-400">{c.label}</div>
                   <div className={`text-[10px] ${c.trend === "up" ? "text-emerald-400" : c.trend === "down" ? "text-emerald-400" : "text-slate-500"}`}>{c.delta}</div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
+
+          {/* POLISH: QC Agency Performance Leaderboard */}
+          <QcAgencyLeaderboard />
 
           {/* Quick actions */}
           <div>
@@ -883,4 +903,353 @@ function QcDecisionsPanel() {
 }
 
 // Re-export icons
-import { ClipboardCheck, FileText, ShieldAlert, RotateCcw, Gavel, Smartphone, Eye, Microscope, ScanLine, MessageSquare, DollarSign } from "lucide-react";
+import { ClipboardCheck, FileText, ShieldAlert, RotateCcw, Gavel, Smartphone, Eye, ScanLine, MessageSquare, DollarSign } from "lucide-react";
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Quick Actions Strip (Book Inspection, Upload Report, Override, Re-inspect)
+// ═══════════════════════════════════════════════════════════════════════════════
+function QcQuickActionsStrip() {
+  const actions = [
+    { key: "book-inspection", label: "Book Inspection", icon: ClipboardCheck, accent: "teal", spec: "§16.8.6.6" },
+    { key: "upload-report", label: "Upload Report", icon: UploadCloud, accent: "cyan", spec: "§16.8.6.6" },
+    { key: "override", label: "Override", icon: ShieldAlert, accent: "rose", spec: "§16.8.6.6 · A5 forbidden" },
+    { key: "re-inspect", label: "Re-inspect", icon: RotateCcw, accent: "purple", spec: "§16.8.6.6 · L3" },
+  ];
+  const accentMap: Record<string, string> = {
+    teal: "from-teal-500/20 to-teal-500/5 border-teal-400/30 text-teal-200 hover:border-teal-400/60",
+    cyan: "from-cyan-500/20 to-cyan-500/5 border-cyan-400/30 text-cyan-200 hover:border-cyan-400/60",
+    rose: "from-rose-500/20 to-rose-500/5 border-rose-400/30 text-rose-200 hover:border-rose-400/60",
+    purple: "from-purple-500/20 to-purple-500/5 border-purple-400/30 text-purple-200 hover:border-purple-400/60",
+  };
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.4 }}
+      className="p-3 rounded-xl border border-[rgba(20,184,166,0.12)] bg-[rgba(15,23,42,0.55)]"
+    >
+      <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Zap className="w-3.5 h-3.5 text-teal-400" /> Quick Actions Strip
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(1-click · QC role aware)</span>
+        </h3>
+        <span className="text-[9px] text-slate-500 font-mono">4 primary actions</span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {actions.map((a) => {
+          const Icon = a.icon;
+          return (
+            <motion.button
+              key={a.key}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className={`flex items-center gap-2 p-2.5 rounded-lg bg-gradient-to-br border transition-all text-left ${accentMap[a.accent]}`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold leading-tight">{a.label}</p>
+                <p className="text-[9px] opacity-70 font-mono">{a.spec}</p>
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Defect Dashboard with severity color coding + AI Confidence
+// ═══════════════════════════════════════════════════════════════════════════════
+function QcDefectDashboardCard() {
+  const defects = [
+    { id: "DEF-2026-2143", ustn: "SGTX-EG-26-F3A-21", area: "Pallet-04 · Box 17", type: "Bruising (mechanical)", severity: "critical", confidence: 96, photo: "thumb-def-bruise-04.jpg" },
+    { id: "DEF-2026-2142", ustn: "SGTX-EG-26-F3A-21", area: "Pallet-08 · Box 02", type: "Mold (Botrytis)", severity: "major", confidence: 89, photo: "thumb-def-mold-08.jpg" },
+    { id: "DEF-2026-2141", ustn: "SGTX-EG-26-F3A-20", area: "Pallet-12 · Box 05", type: "Undersize (CAL-25)", severity: "minor", confidence: 78, photo: "thumb-def-size-12.jpg" },
+    { id: "DEF-2026-2140", ustn: "SGTX-EG-26-F3A-20", area: "Pallet-15 · Box 09", type: "Color mismatch", severity: "minor", confidence: 71, photo: "thumb-def-color-15.jpg" },
+    { id: "DEF-2026-2139", ustn: "SGTX-EG-26-F3A-19", area: "Pallet-22 · Box 14", type: "Puncture wound", severity: "major", confidence: 84, photo: "thumb-def-puncture-22.jpg" },
+  ];
+  const sevColor = (s: string) =>
+    s === "critical" ? { bg: "bg-rose-500/15", text: "text-rose-300", border: "border-rose-500/30", dot: "bg-rose-400" } :
+    s === "major" ? { bg: "bg-amber-500/15", text: "text-amber-300", border: "border-amber-500/30", dot: "bg-amber-400" } :
+    { bg: "bg-slate-500/15", text: "text-slate-300", border: "border-slate-500/30", dot: "bg-slate-400" };
+  const confidenceColor = (c: number) => c >= 90 ? "#10b981" : c >= 75 ? "#f59e0b" : "#ef4444";
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(20,184,166,0.15)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <AlertTriangle className="w-3.5 h-3.5 text-teal-400" /> Defect Dashboard
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(severity-coded + AI confidence · §16.8.6.6)</span>
+        </h3>
+        <div className="flex items-center gap-1 text-[9px]">
+          <span className="px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 font-mono">● critical {defects.filter(d => d.severity === "critical").length}</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-mono">● major {defects.filter(d => d.severity === "major").length}</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-slate-500/15 text-slate-300 font-mono">● minor {defects.filter(d => d.severity === "minor").length}</span>
+        </div>
+      </div>
+      <div className="space-y-2">
+        {defects.map((d) => {
+          const sc = sevColor(d.severity);
+          return (
+            <motion.div
+              key={d.id}
+              whileHover={{ scale: 1.01 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className="p-2.5 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(20,184,166,0.06)]"
+            >
+              <div className="flex items-start justify-between gap-2 flex-wrap mb-1.5">
+                <div className="flex items-center gap-2">
+                  <span className={`w-1.5 h-1.5 rounded-full ${sc.dot} shrink-0`} />
+                  <span className="text-[10px] font-mono text-slate-500">{d.id}</span>
+                  <span className="text-[10px] font-semibold text-white">{d.type}</span>
+                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold border ${sc.bg} ${sc.text} ${sc.border}`}>{d.severity}</span>
+                </div>
+                <span className="text-[9px] font-mono text-slate-400">{d.ustn}</span>
+              </div>
+              <div className="flex items-center justify-between text-[9px] text-slate-400 mb-1.5">
+                <span>📍 {d.area}</span>
+                <span className="font-mono">📷 {d.photo}</span>
+              </div>
+              {/* AI Confidence meter */}
+              <div className="flex items-center gap-2">
+                <span className="text-[9px] text-slate-500 uppercase tracking-wider shrink-0 w-24">AI Confidence</span>
+                <div className="flex-1 h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{ background: confidenceColor(d.confidence) }}
+                    initial={{ width: 0 }}
+                    whileInView={{ width: `${d.confidence}%` }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.6 }}
+                  />
+                </div>
+                <span className="text-[9px] font-mono font-bold w-8 text-right" style={{ color: confidenceColor(d.confidence) }}>{d.confidence}%</span>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Photo Evidence Gallery (grid of thumbnails)
+// ═══════════════════════════════════════════════════════════════════════════════
+function QcPhotoEvidenceGallery() {
+  const photos = [
+    { id: "ph-01", label: "Pallet-04 · Bruise", severity: "critical", time: "T-2h" },
+    { id: "ph-02", label: "Pallet-08 · Mold", severity: "major", time: "T-2h" },
+    { id: "ph-03", label: "Pallet-12 · Size", severity: "minor", time: "T-3h" },
+    { id: "ph-04", label: "Pallet-15 · Color", severity: "minor", time: "T-3h" },
+    { id: "ph-05", label: "Pallet-22 · Puncture", severity: "major", time: "T-4h" },
+    { id: "ph-06", label: "Pallet-01 · OK ref", severity: "ok", time: "T-4h" },
+    { id: "ph-07", label: "Pallet-09 · OK ref", severity: "ok", time: "T-4h" },
+    { id: "ph-08", label: "Pallet-18 · OK ref", severity: "ok", time: "T-4h" },
+  ];
+  const sev = (s: string) =>
+    s === "critical" ? "border-rose-500/40 from-rose-500/15 to-rose-500/5" :
+    s === "major" ? "border-amber-500/40 from-amber-500/15 to-amber-500/5" :
+    s === "minor" ? "border-slate-500/40 from-slate-500/15 to-slate-500/5" :
+    "border-emerald-500/40 from-emerald-500/15 to-emerald-500/5";
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(20,184,166,0.15)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Camera className="w-3.5 h-3.5 text-teal-400" /> Photo Evidence Gallery
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(AR-captured · HF ViT classified)</span>
+        </h3>
+        <span className="text-[9px] px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 font-mono border border-teal-500/30">{photos.length} photos</span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {photos.map((p, i) => (
+          <motion.div
+            key={p.id}
+            initial={{ opacity: 0, scale: 0.9 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            transition={{ delay: i * 0.04 }}
+            whileHover={{ scale: 1.05 }}
+            className={`relative aspect-square rounded-lg border bg-gradient-to-br ${sev(p.severity)} overflow-hidden cursor-pointer group`}
+          >
+            {/* Placeholder thumbnail content */}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <ImageIcon className="w-6 h-6 text-slate-600 group-hover:text-slate-400 transition-colors" />
+            </div>
+            {/* Severity badge */}
+            <div className={`absolute top-1 right-1 w-2 h-2 rounded-full ${p.severity === "critical" ? "bg-rose-400" : p.severity === "major" ? "bg-amber-400" : p.severity === "minor" ? "bg-slate-400" : "bg-emerald-400"}`} />
+            {/* Label footer */}
+            <div className="absolute bottom-0 left-0 right-0 px-1.5 py-0.5 bg-[rgba(2,6,23,0.85)] backdrop-blur-sm">
+              <p className="text-[8px] font-semibold text-white truncate">{p.label}</p>
+              <p className="text-[7px] text-slate-400 font-mono">{p.time}</p>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+      <p className="text-[9px] text-slate-500 mt-2">Click any thumbnail to enlarge · all photos integrity-hashed + stored on IPFS.</p>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — AR Overlay 24-pallet grid visualizer
+// ═══════════════════════════════════════════════════════════════════════════════
+function QcAROverlay24PalletGrid() {
+  // 24 pallets in a 6×4 grid; random states
+  const pallets = Array.from({ length: 24 }, (_, i) => {
+    const state = i === 11 ? "current" : i === 4 ? "defect_critical" : i === 7 || i === 21 ? "defect_major" : i === 13 || i === 17 ? "defect_minor" : "pass";
+    return { id: `P${(i + 1).toString().padStart(2, "0")}`, state };
+  });
+  const cellColor = (s: string) =>
+    s === "current" ? "#22d3ee" :
+    s === "defect_critical" ? "#f87171" :
+    s === "defect_major" ? "#fbbf24" :
+    s === "defect_minor" ? "#94a3b8" :
+    "#10b981";
+  const scanned = pallets.filter(p => p.state !== "current").length;
+  const scanPct = Math.round((scanned / 24) * 100);
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(20,184,166,0.15)] bg-gradient-to-br from-cyan-950/15 to-transparent"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Crosshair className="w-3.5 h-3.5 text-cyan-400" /> AR Overlay — 24-Pallet Grid
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(warehouse floor · HF ViT live)</span>
+        </h3>
+        <span className="text-[9px] font-mono text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full">{scanned}/24 · {scanPct}% scanned</span>
+      </div>
+      {/* 6×4 grid */}
+      <div className="grid grid-cols-6 gap-1.5 p-2 rounded-lg bg-[rgba(2,6,23,0.4)] border border-[rgba(20,184,166,0.08)]">
+        {pallets.map((p, i) => {
+          const color = cellColor(p.state);
+          return (
+            <motion.div
+              key={p.id}
+              initial={{ opacity: 0, scale: 0.7 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.02 }}
+              whileHover={{ scale: 1.1 }}
+              className="aspect-square rounded-md flex flex-col items-center justify-center border-2 relative"
+              style={{
+                background: `${color}15`,
+                borderColor: color,
+                boxShadow: p.state === "current" ? `0 0 8px ${color}80` : "none",
+              }}
+            >
+              <span className="text-[8px] font-mono font-bold" style={{ color }}>{p.id}</span>
+              {p.state === "current" && (
+                <motion.div
+                  className="absolute inset-0 rounded-md border-2"
+                  style={{ borderColor: color }}
+                  animate={{ opacity: [0.4, 1, 0.4] }}
+                  transition={{ duration: 1.5, repeat: Infinity }}
+                />
+              )}
+              {p.state !== "pass" && p.state !== "current" && (
+                <span className="text-[7px] mt-0.5" style={{ color }}>{p.state.split("_")[1][0].toUpperCase()}</span>
+              )}
+            </motion.div>
+          );
+        })}
+      </div>
+      {/* Legend */}
+      <div className="flex items-center gap-3 mt-2 text-[9px] flex-wrap">
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-emerald-500" /> PASS</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-cyan-400" /> CURRENT</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-rose-400" /> CRITICAL</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-amber-400" /> MAJOR</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-slate-400" /> MINOR</span>
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — QC Agency Performance Leaderboard
+// ═══════════════════════════════════════════════════════════════════════════════
+function QcAgencyLeaderboard() {
+  const agencies = [
+    { rank: 1, name: "Cairo QC Services", gtid: "SGTX-EG-26-CQ5A-0019", score: 92, jobs: 184, avgTAT: "19.2h", disputeRate: "2.1%", accent: "#10b981", isUs: true },
+    { rank: 2, name: "Alexandria Inspect", gtid: "SGTX-EG-26-CQ5A-0022", score: 88, jobs: 167, avgTAT: "20.8h", disputeRate: "3.4%", accent: "#22d3ee", isUs: false },
+    { rank: 3, name: "Giza Quality Partners", gtid: "SGTX-EG-26-CQ5A-0031", score: 85, jobs: 142, avgTAT: "21.4h", disputeRate: "3.8%", accent: "#a78bfa", isUs: false },
+    { rank: 4, name: "Suez Cargo Check", gtid: "SGTX-EG-26-CQ5A-0044", score: 81, jobs: 118, avgTAT: "22.9h", disputeRate: "4.7%", accent: "#f59e0b", isUs: false },
+    { rank: 5, name: "Luxor Trade Verify", gtid: "SGTX-EG-26-CQ5A-0058", score: 76, jobs: 96, avgTAT: "24.1h", disputeRate: "6.2%", accent: "#f43f5e", isUs: false },
+  ];
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(20,184,166,0.15)] bg-gradient-to-r from-teal-950/15 to-transparent"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Trophy className="w-3.5 h-3.5 text-amber-400" /> QC Agency Performance Leaderboard
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(Egypt · rolling 30-day · composite score)</span>
+        </h3>
+        <span className="text-[9px] text-emerald-300 font-mono">You: rank #{agencies.find(a => a.isUs)?.rank}</span>
+      </div>
+      <div className="space-y-1.5">
+        {agencies.map((a) => (
+          <motion.div
+            key={a.gtid}
+            whileHover={{ scale: 1.01 }}
+            transition={{ type: "spring", stiffness: 300, damping: 18 }}
+            className={`p-2 rounded-lg border ${a.isUs ? "border-emerald-500/30 bg-emerald-500/5" : "border-[rgba(20,184,166,0.06)] bg-[rgba(255,255,255,0.02)]"}`}
+          >
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] font-mono font-bold w-6 text-center" style={{ color: a.accent }}>#{a.rank}</span>
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] font-semibold text-white truncate">{a.name} {a.isUs && <span className="text-[9px] text-emerald-300">(you)</span>}</p>
+                <p className="text-[9px] font-mono text-slate-500 truncate">{a.gtid}</p>
+              </div>
+              <div className="flex items-center gap-3 text-[9px] font-mono">
+                <span className="text-slate-400">{a.jobs} jobs</span>
+                <span className="text-amber-300">{a.avgTAT}</span>
+                <span className="text-slate-400">{a.disputeRate}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-12 h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{ background: a.accent }}
+                    initial={{ width: 0 }}
+                    whileInView={{ width: `${a.score}%` }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.6 }}
+                  />
+                </div>
+                <span className="text-[10px] font-mono font-bold w-8 text-right" style={{ color: a.accent }}>{a.score}</span>
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}

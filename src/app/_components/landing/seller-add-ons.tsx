@@ -2,9 +2,10 @@
 
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import {
   TrendingUp, TrendingDown, DollarSign, Package, Truck, Plane, Ship,
-  Zap, Brain, Check, ArrowRight, Cpu, Box, Activity,
+  Zap, Brain, Check, ArrowRight, Cpu, Box, Activity, Lock,
 } from "lucide-react";
 import {
   EXW_PRICE_INTELLIGENCE, CONTAINER_PACKING, LOGISTICS_COMPARATOR,
@@ -156,7 +157,7 @@ export function EXWPriceIntelligence() {
         </div>
 
         {/* Price drivers */}
-        <div className="space-y-1">
+        <div className="space-y-1 mb-3">
           {data.priceDrivers.map((d, i) => (
             <div key={i} className="flex items-center justify-between text-[9px] p-1 rounded bg-white/[0.02]">
               <span className="text-slate-400">{d.factor}</span>
@@ -164,6 +165,25 @@ export function EXWPriceIntelligence() {
             </div>
           ))}
         </div>
+
+        {/* Lock Price CTA — §8.3 EXW Price Lock (FeeLock instruction) */}
+        <motion.button
+          whileHover={{ scale: 1.02, boxShadow: "0 8px 24px -8px rgba(34,211,238,0.45)" }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => toast.success("EXW Price Locked", {
+            description: `POST /api/sgtx/feelock/[ustn] · §8.3 · $${price.toFixed(2)}/kg held for 48h via FeeLock split (1.5% seller side).`,
+          })}
+          className="w-full mt-1 px-3 py-2 rounded-lg flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-950"
+          style={{
+            background: `linear-gradient(135deg, ${priceColor}, #22d3ee)`,
+            boxShadow: `0 4px 12px -4px ${priceColor}66`,
+          }}
+        >
+          <Lock className="w-3.5 h-3.5" /> Lock EXW Price @ ${price.toFixed(2)}/kg
+        </motion.button>
+        <p className="text-[8px] text-slate-500 mt-1.5 text-center">
+          1-CLICK · POST /api/sgtx/feelock/[ustn] · §8.3 · hold 48h via PSP FeeLock split
+        </p>
       </div>
     </div>
   );
@@ -207,10 +227,35 @@ export function ContainerPackingVisualizer() {
             <span className="text-slate-600 mx-1.5">·</span>
             <span className="text-emerald-300">111 cartons</span>
           </span>
-          <span className="font-mono text-slate-500">
-            drag to rotate · scroll to zoom
-          </span>
         </div>
+
+        {/* Drag/scroll hint — §8.4.2 packing visualization controls */}
+        <motion.div
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="flex items-center justify-center gap-3 mb-2 px-2.5 py-1.5 rounded-md border border-violet-500/15 bg-violet-950/10"
+        >
+          <span className="flex items-center gap-1 text-[9px] font-semibold text-violet-200">
+            <motion.span
+              animate={{ rotate: [0, 8, -8, 0] }}
+              transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+              className="inline-block"
+            >✋</motion.span>
+            drag to rotate
+          </span>
+          <span className="text-slate-600">·</span>
+          <span className="flex items-center gap-1 text-[9px] font-semibold text-violet-200">
+            <motion.span
+              animate={{ y: [0, -2, 0] }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+              className="inline-block"
+            >🔍</motion.span>
+            scroll to zoom
+          </span>
+          <span className="text-slate-600">·</span>
+          <span className="text-[8px] font-mono text-slate-500">§8.4.2</span>
+        </motion.div>
 
         {/* AI suggestion */}
         <div className="p-2.5 rounded-lg border border-amber-500/15 bg-amber-950/10">
@@ -251,9 +296,16 @@ export function LogisticsModeComparator() {
             return (
               <motion.button key={m.mode}
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.1 }}
+                whileHover={{
+                  scale: 1.02,
+                  boxShadow: `0 12px 28px -10px ${color}99`,
+                  borderColor: `${color}66`,
+                }}
+                whileTap={{ scale: 0.99 }}
+                transition={{ delay: i * 0.1, duration: 0.2 }}
                 onClick={() => setSelected(m.mode)}
-                className={`relative p-2.5 rounded-xl border text-left transition-all ${isSelected ? "border-white/20 bg-white/[0.06]" : "border-white/[0.06] bg-white/[0.02] hover:border-white/[0.1]"}`}
+                style={{ originY: 0 }}
+                className={`relative p-2.5 rounded-xl border text-left transition-all ${isSelected ? "border-white/20 bg-white/[0.06]" : "border-white/[0.06] bg-white/[0.02]"}`}
               >
                 {isRec && (
                   <div className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 text-[7px] font-bold font-mono rounded-full bg-emerald-500 text-white border border-emerald-400/30">

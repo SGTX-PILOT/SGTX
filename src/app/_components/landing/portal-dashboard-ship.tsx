@@ -12,9 +12,13 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import {
   Search, Bell, ChevronRight, ChevronDown, Zap, X,
   TrendingUp, TrendingDown, Minus, Check,
+  Inbox, Calendar, DollarSign, Scale, FileSignature,
+  Globe, Flame, Navigation, Anchor, Activity,
+  ShieldCheck, Plus, FileText, Clock,
 } from "lucide-react";
 import {
   SHIP_TENANT, SHIP_INBOX, SHIP_SUMMARY_CARDS, SHIP_QUICK_ACTIONS,
@@ -26,6 +30,50 @@ import {
 import { SectionHeading } from "./sections-foundation";
 import { VesselVoyageTracker, EBLLifecycleFlow, PortCongestionBerth } from "./ship-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
+
+// ─── SHIP polish helpers (§16.8.6.4) ─────────────────────────────────────────
+// World map ports (lat/lng → x/y on 360×180 grid)
+const WORLD_PORTS = [
+  { name: "Alexandria", x: 207, y: 78, color: "#34d399" },
+  { name: "Genoa", x: 222, y: 70, color: "#a78bfa" },
+  { name: "Jeddah", x: 226, y: 95, color: "#fbbf24" },
+  { name: "Rotterdam", x: 218, y: 50, color: "#60a5fa" },
+  { name: "Singapore", x: 282, y: 110, color: "#22d3ee" },
+  { name: "Shanghai", x: 305, y: 80, color: "#f87171" },
+];
+const WORLD_VESSELS = [
+  { x: 215, y: 74, name: "MV Maersk Genoa", status: "scheduled" },
+  { x: 218, y: 72, name: "MV Maersk Alexandria", status: "in_transit" },
+  { x: 222, y: 84, name: "MV Maersk Cairo", status: "in_transit" },
+  { x: 226, y: 90, name: "MV Maersk Jeddah", status: "arrived" },
+];
+const VESSEL_DOT_COLOR: Record<string, string> = {
+  scheduled: "#22d3ee",
+  in_transit: "#38bdf8",
+  arrived: "#34d399",
+};
+// Port congestion heatmap (6 ports, 7-day cells per port)
+const PORT_HEATMAP = [
+  { port: "Alexandria", cells: [3, 5, 4, 6, 7, 5, 4], avg: 4.9 },
+  { port: "Genoa", cells: [7, 8, 9, 8, 7, 6, 8], avg: 7.6 },
+  { port: "Jeddah", cells: [2, 3, 2, 4, 3, 2, 3], avg: 2.7 },
+  { port: "Rotterdam", cells: [6, 5, 7, 6, 8, 7, 6], avg: 6.4 },
+  { port: "Singapore", cells: [4, 5, 4, 5, 4, 5, 5], avg: 4.6 },
+  { port: "Shanghai", cells: [8, 9, 9, 8, 7, 6, 7], avg: 7.7 },
+];
+const heatColor = (v: number) =>
+  v >= 8 ? "#ef4444" : v >= 6 ? "#f59e0b" : v >= 4 ? "#fbbf24" : "#34d399";
+// Vessel schedule progress by status
+const SCHEDULE_PROGRESS: Record<string, number> = { scheduled: 5, in_transit: 60, arrived: 100 };
+const SCHEDULE_BADGE: Record<string, { label: string; cls: string }> = {
+  scheduled: { label: "Scheduled", cls: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30" },
+  in_transit: { label: "In Transit", cls: "bg-blue-500/15 text-blue-300 border-blue-500/30" },
+  arrived: { label: "Arrived", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
+};
+// B/L lifecycle stages — Draft → Issued → Surrendered → Released (§16.8.6.4)
+const BL_STAGES = ["Draft", "Issued", "Surrendered", "Released"];
+const BL_STAGE_COLOR = ["#f59e0b", "#22d3ee", "#a78bfa", "#34d399"];
+const DEMO_BL_LIFECYCLE = { bl: "MAEU-2026-0036", currentStage: 2 }; // Surrendered
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
 
@@ -244,6 +292,14 @@ function ShipPortalFrame({
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <ShipWelcomeBar />
 
+          {/* SHIP POLISH: Quick Actions + World Map + Health Badge (§16.8.6.4) */}
+          <ShipQuickActionsStrip />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <ShipVesselWorldMap />
+            <ShipPortCongestionHeatmap />
+            <ShipLineHealthBadge />
+          </div>
+
           {/* ADD-ONS: Vessel Tracker + eBL Flow + Port Congestion */}
           <VesselVoyageTracker />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -312,6 +368,9 @@ function ShipPortalFrame({
             <VesselScheduleCard />
           </div>
 
+          {/* B/L Lifecycle Stepper (Draft → Issued → Surrendered → Released) */}
+          <ShipBLLifecycleStepper />
+
           {/* Active Shipments table */}
           <ShipActiveShipmentsTable />
 
@@ -338,6 +397,264 @@ function ShipPortalFrame({
         </div>
       </div>
     </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SHIP POLISH — Quick Actions + World Map + Heatmap + Health + B/L Stepper (§16.8.6.4)
+// ═══════════════════════════════════════════════════════════════════════════════
+function ShipQuickActionsStrip() {
+  const actions = [
+    { key: "new-booking", label: "New Booking", icon: Plus, spec: "§16.8.6.4 · contract rate", glow: "rgba(37,99,235,0.5)" },
+    { key: "issue-bl", label: "Issue B/L", icon: FileSignature, spec: "§16.8.6.4 · CargoX Ed25519", glow: "rgba(16,185,129,0.45)" },
+    { key: "verify-vgm", label: "Verify VGM", icon: Scale, spec: "§12 · SOLAS M1/M2", glow: "rgba(251,191,36,0.45)" },
+    { key: "track-vessel", label: "Track Vessel", icon: Navigation, spec: "§16.8.6.4 · AIS live", glow: "rgba(56,189,248,0.45)" },
+  ];
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className="grid grid-cols-2 lg:grid-cols-4 gap-2"
+    >
+      {actions.map((a, i) => {
+        const Icon = a.icon;
+        return (
+          <motion.button
+            key={a.key}
+            whileHover={{ scale: 1.03, boxShadow: `0 10px 24px -10px ${a.glow}` }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ delay: i * 0.05 }}
+            onClick={() => toast(`SHIP Quick Action · ${a.label}`, { description: `${a.spec} · demo dashboard, would trigger workflow.` })}
+            className="p-2.5 rounded-xl border border-[rgba(37,99,235,0.18)] bg-[rgba(2,6,23,0.6)] flex items-center gap-2.5 text-left"
+          >
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500/20 to-cyan-500/15 border border-blue-400/20 flex items-center justify-center shrink-0">
+              <Icon className="w-4 h-4 text-blue-300" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-white">{a.label}</p>
+              <p className="text-[9px] text-slate-500 truncate">{a.spec}</p>
+            </div>
+          </motion.button>
+        );
+      })}
+    </motion.div>
+  );
+}
+
+function ShipVesselWorldMap() {
+  return (
+    <motion.div
+      whileHover={{ scale: 1.01, boxShadow: "0 12px 28px -14px rgba(37,99,235,0.5)" }}
+      className="p-3 rounded-xl border border-[rgba(37,99,235,0.16)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <h3 className="text-[11px] font-semibold text-slate-200 mb-2 flex items-center gap-1.5">
+        <Globe className="w-3.5 h-3.5 text-blue-400" /> Vessel Tracker
+        <span className="text-[9px] text-slate-500 font-normal ml-auto">§16.8.6.4 · global fleet</span>
+      </h3>
+      <div className="rounded-lg border border-white/[0.06] bg-gradient-to-br from-blue-950/30 to-slate-950/40 p-1.5 mb-2">
+        <svg viewBox="0 0 360 180" className="w-full h-auto" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map with vessel positions">
+          {/* Simplified continents (abstract blobs) */}
+          <g fill="rgba(96,165,250,0.08)" stroke="rgba(96,165,250,0.18)" strokeWidth="0.5">
+            {/* Americas */}
+            <path d="M30,40 Q60,30 75,60 L80,100 Q70,140 55,150 L40,140 Q25,90 30,40 Z" />
+            {/* Europe + Africa */}
+            <path d="M180,40 Q210,35 225,55 L230,80 Q220,120 210,140 L195,150 Q175,110 180,40 Z" />
+            {/* Asia */}
+            <path d="M225,40 Q280,30 320,55 L330,80 Q300,110 285,115 L260,100 Q230,70 225,40 Z" />
+            {/* Oceania */}
+            <path d="M285,120 Q310,115 320,135 L305,150 Q290,145 285,120 Z" />
+          </g>
+          {/* Grid lines (lat/lon) */}
+          {[45, 90, 135].map((x) => (
+            <line key={`lon${x}`} x1={x} y1="0" x2={x} y2="180" stroke="rgba(96,165,250,0.06)" strokeWidth="0.3" />
+          ))}
+          {[45, 90, 135].map((y) => (
+            <line key={`lat${y}`} x1="0" y1={y} x2="360" y2={y} stroke="rgba(96,165,250,0.06)" strokeWidth="0.3" />
+          ))}
+          {/* Ports */}
+          {WORLD_PORTS.map((p) => (
+            <g key={p.name}>
+              <circle cx={p.x} cy={p.y} r="2" fill={p.color} />
+              <circle cx={p.x} cy={p.y} r="3.5" fill="none" stroke={p.color} strokeWidth="0.5" opacity="0.5" />
+              <text x={p.x + 4} y={p.y + 1.5} fontSize="3.5" fill={p.color} opacity="0.85">{p.name}</text>
+            </g>
+          ))}
+          {/* Vessels (pulsing) */}
+          {WORLD_VESSELS.map((v, i) => {
+            const color = VESSEL_DOT_COLOR[v.status] || "#94a3b8";
+            return (
+              <g key={i}>
+                <motion.circle cx={v.x} cy={v.y} r="1.8" fill={color}
+                  animate={{ scale: [1, 1.4, 1] }} transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.3 }}
+                />
+                <motion.circle cx={v.x} cy={v.y} r="1.8" fill="none" stroke={color} strokeWidth="0.4"
+                  animate={{ r: [1.8, 5], opacity: [0.7, 0] }} transition={{ duration: 2, repeat: Infinity, delay: i * 0.3 }}
+                />
+              </g>
+            );
+          })}
+          {/* Legend */}
+          <text x="4" y="170" fontSize="4" fill="rgba(148,163,184,0.5)">● Ports   ● Vessels (pulsing)</text>
+        </svg>
+      </div>
+      <div className="flex items-center gap-2 text-[9px] text-slate-400 flex-wrap">
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cyan-400" /> Scheduled</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-400" /> In Transit</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-400" /> Arrived</span>
+        <span className="ml-auto text-slate-500 font-mono">{WORLD_VESSELS.length} active</span>
+      </div>
+    </motion.div>
+  );
+}
+
+function ShipPortCongestionHeatmap() {
+  return (
+    <motion.div
+      whileHover={{ scale: 1.01, boxShadow: "0 12px 28px -14px rgba(251,191,36,0.45)" }}
+      className="p-3 rounded-xl border border-[rgba(37,99,235,0.16)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <h3 className="text-[11px] font-semibold text-slate-200 mb-2 flex items-center gap-1.5">
+        <Flame className="w-3.5 h-3.5 text-amber-400" /> Port Congestion
+        <span className="text-[9px] text-slate-500 font-normal ml-auto">§16.8.6.4 · 7-day heatmap</span>
+      </h3>
+      <div className="space-y-1">
+        {PORT_HEATMAP.map((row) => (
+          <div key={row.port} className="flex items-center gap-1.5">
+            <span className="text-[9px] text-slate-300 w-16 truncate shrink-0">{row.port}</span>
+            <div className="flex items-center gap-0.5 flex-1">
+              {row.cells.map((v, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: i * 0.04 }}
+                  whileHover={{ scale: 1.15 }}
+                  className="h-3.5 flex-1 rounded-sm"
+                  style={{ background: heatColor(v) }}
+                  title={`${row.port} day ${i + 1}: ${v} vessels waiting`}
+                />
+              ))}
+            </div>
+            <span className="text-[9px] font-mono text-slate-400 w-8 text-right shrink-0">{row.avg.toFixed(1)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center gap-2 text-[8px] text-slate-500 mt-1.5">
+        <span>Low</span>
+        <div className="flex items-center gap-0.5">
+          {[2, 4, 6, 8].map((v) => (
+            <span key={v} className="w-3 h-2 rounded-sm" style={{ background: heatColor(v) }} />
+          ))}
+        </div>
+        <span>High</span>
+        <span className="ml-auto font-mono">vessels waiting (7d avg)</span>
+      </div>
+    </motion.div>
+  );
+}
+
+function ShipLineHealthBadge() {
+  const score = SHIP_HEALTH_SCORE.total;
+  const tier = score >= 90 ? "HEALTHY" : score >= 75 ? "STABLE" : "DEGRADED";
+  const color = score >= 90 ? "#34d399" : score >= 75 ? "#fbbf24" : "#f87171";
+  const circumference = 2 * Math.PI * 26;
+  const offset = circumference - (score / 100) * circumference;
+  return (
+    <motion.div
+      whileHover={{ scale: 1.01, boxShadow: `0 12px 28px -14px ${color}66` }}
+      className="p-3 rounded-xl border border-[rgba(37,99,235,0.16)] bg-gradient-to-br from-blue-950/20 to-transparent"
+    >
+      <h3 className="text-[11px] font-semibold text-slate-200 mb-2 flex items-center gap-1.5">
+        <ShieldCheck className="w-3.5 h-3.5 text-blue-400" /> Shipping Line Health
+        <span className="text-[9px] text-slate-500 font-normal ml-auto">§16.13.8</span>
+      </h3>
+      <div className="flex items-center gap-3">
+        <div className="relative w-14 h-14 shrink-0">
+          <svg width="56" height="56" viewBox="0 0 56 56" className="-rotate-90">
+            <circle cx="28" cy="28" r="26" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="5" />
+            <motion.circle cx="28" cy="28" r="26" fill="none" stroke={color} strokeWidth="5" strokeLinecap="round"
+              initial={{ strokeDashoffset: circumference }} animate={{ strokeDashoffset: offset }}
+              transition={{ duration: 1.2, delay: 0.3 }} style={{ strokeDasharray: circumference }} />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-sm font-bold" style={{ color }}>{score}</span>
+            <span className="text-[7px] text-slate-500 uppercase">/100</span>
+          </div>
+        </div>
+        <div className="min-w-0 text-[10px] space-y-0.5">
+          <span className="inline-block px-1.5 py-0.5 rounded-md text-[9px] font-bold border" style={{ color, borderColor: `${color}40`, background: `${color}15` }}>{tier}</span>
+          <p className="text-slate-300">Top 12% corridor</p>
+          <p className="text-slate-400">96.8% on-time dep</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function ShipBLLifecycleStepper() {
+  const { bl, currentStage } = DEMO_BL_LIFECYCLE;
+  return (
+    <motion.div
+      whileHover={{ scale: 1.005, boxShadow: "0 10px 24px -14px rgba(34,211,238,0.45)" }}
+      className="p-3.5 rounded-xl border border-[rgba(34,211,238,0.18)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5">
+        <FileText className="w-3.5 h-3.5 text-cyan-400" /> B/L Lifecycle
+        <span className="text-[8px] font-mono text-cyan-300 ml-1">{bl}</span>
+        <span className="text-[9px] text-slate-500 font-normal ml-auto">§16.8.6.4 · Draft → Issued → Surrendered → Released</span>
+      </h3>
+      <div className="flex items-center">
+        {BL_STAGES.map((stage, i) => {
+          const color = BL_STAGE_COLOR[i];
+          const isComplete = i < currentStage;
+          const isCurrent = i === currentStage;
+          const Icon = i === 0 ? FileText : i === 1 ? FileSignature : i === 2 ? Anchor : Check;
+          return (
+            <div key={stage} className="flex items-center flex-1 last:flex-none">
+              <div className="flex flex-col items-center gap-1">
+                <motion.div
+                  initial={{ scale: 0.7, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: i * 0.12 }}
+                  whileHover={{ scale: 1.1 }}
+                  className="w-9 h-9 rounded-full flex items-center justify-center border"
+                  style={{
+                    background: isComplete || isCurrent ? `${color}20` : "rgba(255,255,255,0.02)",
+                    borderColor: isComplete || isCurrent ? `${color}50` : "rgba(255,255,255,0.08)",
+                    boxShadow: isCurrent ? `0 0 12px ${color}66` : "none",
+                  }}
+                >
+                  <Icon className="w-4 h-4" style={{ color: isComplete || isCurrent ? color : "#64748b" }} />
+                </motion.div>
+                <span className="text-[9px] font-semibold" style={{ color: isComplete || isCurrent ? color : "#64748b" }}>{stage}</span>
+                {isCurrent && <span className="text-[8px] font-mono text-slate-500">current</span>}
+              </div>
+              {i < BL_STAGES.length - 1 && (
+                <div className="flex-1 h-0.5 rounded-full mx-2 overflow-hidden bg-white/5">
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{ background: color }}
+                    initial={{ width: 0 }}
+                    animate={{ width: isComplete ? "100%" : isCurrent ? "50%" : "0%" }}
+                    transition={{ delay: i * 0.12 + 0.2, duration: 0.5 }}
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-2 pt-2 border-t border-white/[0.06] flex items-center justify-between text-[9px]">
+        <span className="text-slate-500 font-mono">Buyer: Mediterra Foods · Genoa</span>
+        <button
+          onClick={() => toast("B/L Lifecycle · Release", { description: `POST /api/sgtx/execution/ebl/release · ${bl} · §16.8.6.4 · would trigger CargoX release webhook.` })}
+          className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition-all"
+        >
+          Release B/L →
+        </button>
+      </div>
+    </motion.div>
   );
 }
 
@@ -531,34 +848,69 @@ function EblManagementCard() {
 
 function VesselScheduleCard() {
   return (
-    <div className="p-3.5 rounded-xl border border-[rgba(37,99,235,0.12)] bg-[rgba(15,23,42,0.6)]">
+    <motion.div
+      whileHover={{ scale: 1.005, boxShadow: "0 10px 24px -14px rgba(37,99,235,0.4)" }}
+      className="p-3.5 rounded-xl border border-[rgba(37,99,235,0.12)] bg-[rgba(15,23,42,0.6)]"
+    >
       <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5">
         <Calendar className="w-3.5 h-3.5 text-blue-400" /> Vessel Schedule
-        <span className="text-[9px] text-slate-500 font-normal ml-1">(ETD/ETA propagation)</span>
+        <span className="text-[9px] text-slate-500 font-normal ml-1">(§16.8.6.4 · ETD/ETA badges + progress)</span>
       </h3>
       <div className="space-y-1.5">
-        {VESSEL_SCHEDULE.map((v) => (
-          <div key={v.voyage} className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(37,99,235,0.06)]">
-            <div className="flex items-center justify-between mb-1">
-              <div>
-                <p className="text-[10px] font-semibold text-white">{v.vessel}</p>
-                <p className="text-[10px] font-mono text-blue-300">{v.voyage} · {v.route}</p>
+        {VESSEL_SCHEDULE.map((v, i) => {
+          const badge = SCHEDULE_BADGE[v.status] || SCHEDULE_BADGE.scheduled;
+          const progress = SCHEDULE_PROGRESS[v.status] ?? 0;
+          const capPct = parseInt(v.capacity);
+          const capColor = capPct >= 90 ? "#ef4444" : capPct >= 75 ? "#fbbf24" : "#10b981";
+          return (
+            <motion.div
+              key={v.voyage}
+              initial={{ opacity: 0, x: -6 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.05 }}
+              className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(37,99,235,0.06)]"
+            >
+              <div className="flex items-center justify-between mb-1.5">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold text-white truncate">{v.vessel}</p>
+                  <p className="text-[10px] font-mono text-blue-300 truncate">{v.voyage} · {v.route}</p>
+                </div>
+                <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-medium border ${badge.cls}`}>{badge.label}</span>
               </div>
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${vesselStatusColor(v.status)}`}>{v.status.replace("_", " ")}</span>
-            </div>
-            <div className="flex items-center gap-2 text-[9px] text-slate-400 flex-wrap">
-              <span>ETD: <span className="text-slate-300 font-mono">{v.etd}</span></span>
-              <span>·</span>
-              <span>ETA: <span className="text-slate-300 font-mono">{v.eta}</span></span>
-              <span>·</span>
-              <span className="text-blue-300">{v.containers} containers ({v.reefer} reefer)</span>
-              <span>·</span>
-              <span className="text-emerald-300">{v.capacity}</span>
-            </div>
-          </div>
-        ))}
+              {/* ETD / ETA badges */}
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono">ETD {v.etd.split(" ")[0]}</span>
+                <span className="text-slate-500">→</span>
+                <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono">ETA {v.eta.split(" ")[0]}</span>
+                <span className="ml-auto text-[9px] text-slate-500 font-mono">{v.containers} ctr · {v.reefer} reefer</span>
+              </div>
+              {/* Voyage progress bar */}
+              <div className="flex items-center gap-2 mb-1">
+                <div className="flex-1 h-1 rounded-full bg-slate-700/50 overflow-hidden">
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{ background: `linear-gradient(to right, #34d399, #38bdf8 ${progress}%, rgba(255,255,255,0.08) ${progress}%)` }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${progress}%` }}
+                    transition={{ duration: 0.8, delay: 0.2 }}
+                  />
+                </div>
+                <span className="text-[9px] font-mono text-slate-400 shrink-0">{progress}%</span>
+              </div>
+              {/* Capacity indicator */}
+              <div className="flex items-center gap-2 text-[9px] text-slate-400">
+                <span>Capacity</span>
+                <div className="flex-1 h-1 rounded-full bg-slate-700/40 overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: v.capacity, background: capColor }} />
+                </div>
+                <span className="font-mono shrink-0" style={{ color: capColor }}>{v.capacity}</span>
+              </div>
+            </motion.div>
+          );
+        })}
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -775,28 +1127,45 @@ function ShipIntegrationsCard() {
 
 function ShipActivityFeed() {
   return (
-    <div className="p-3.5 rounded-xl border border-[rgba(37,99,235,0.12)] bg-[rgba(15,23,42,0.6)]">
-      <h3 className="text-[11px] font-semibold text-slate-200 mb-3">Recent Activity <span className="text-[9px] text-slate-500 font-normal">(real-time via NATS)</span></h3>
-      <div className="space-y-2 max-h-60 overflow-y-auto">
+    <motion.div
+      whileHover={{ scale: 1.01, boxShadow: "0 10px 24px -12px rgba(37,99,235,0.4)" }}
+      className="p-3.5 rounded-xl border border-[rgba(37,99,235,0.12)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5">
+        <Activity className="w-3.5 h-3.5 text-blue-400" /> Recent Activity
+        <span className="text-[9px] text-slate-500 font-normal ml-1">(real-time via NATS · timestamps)</span>
+      </h3>
+      <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
         {SHIP_RECENT_ACTIVITY.map((e, i) => (
-          <div key={i} className="flex items-start gap-2">
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: i * 0.03 }}
+            className="flex items-start gap-2"
+          >
             <span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${activityColor(e.type)}`} />
             <div className="flex-1 min-w-0">
               <p className="text-[10px] text-slate-300 leading-relaxed">
                 <span className="font-semibold text-white">{e.actor}</span> {e.action} <span className="font-mono text-blue-300 text-[9px]">{e.target}</span>
               </p>
-              <p className="text-[10px] text-slate-500">{e.time}</p>
+              <p className="text-[10px] text-slate-500 flex items-center gap-1">
+                <Clock className="w-2.5 h-2.5 text-slate-600" /> {e.time}
+              </p>
             </div>
-          </div>
+          </motion.div>
         ))}
       </div>
-    </div>
+    </motion.div>
   );
 }
 
 function ShipDecisionsPanel() {
   return (
-    <div className="p-3.5 rounded-xl border border-[rgba(37,99,235,0.12)] bg-[rgba(15,23,42,0.6)]">
+    <motion.div
+      whileHover={{ scale: 1.005, boxShadow: "0 10px 24px -14px rgba(37,99,235,0.4)" }}
+      className="p-3.5 rounded-xl border border-[rgba(37,99,235,0.12)] bg-[rgba(15,23,42,0.6)]"
+    >
       <h3 className="text-[11px] font-semibold text-slate-200 mb-3">Recent Governor Decisions <span className="text-[9px] text-slate-500 font-normal">(plain-language §3.5.8)</span></h3>
       <div className="space-y-2">
         {SHIP_RECENT_DECISIONS.map((d, i) => (
@@ -810,13 +1179,10 @@ function ShipDecisionsPanel() {
             </div>
             <p className="text-[9px] text-blue-300 font-mono mb-1">{d.ustn}</p>
             <p className="text-[10px] text-slate-400 leading-relaxed">{d.reason}</p>
-            <p className="text-[10px] text-slate-500 mt-1">{d.timestamp}</p>
+            <p className="text-[10px] text-slate-500 mt-1 flex items-center gap-1"><Clock className="w-2.5 h-2.5 text-slate-600" /> {d.timestamp}</p>
           </div>
         ))}
       </div>
-    </div>
+    </motion.div>
   );
 }
-
-// Re-export icons
-import { Inbox, Calendar, DollarSign, Scale, FileSignature } from "lucide-react";

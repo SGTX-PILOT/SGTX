@@ -18,6 +18,7 @@ import {
   Inbox, DollarSign, BarChart3, Building2, Banknote, Wallet,
   Percent, AlertTriangle, CheckCircle2, ShieldAlert, FileCheck,
   FileText, Landmark, Clock,
+  Cpu, Globe, GitCompare, Lock, Timer,
 } from "lucide-react";
 import {
   FIN_TENANT, FIN_INBOX, FIN_SUMMARY_CARDS, FIN_QUICK_ACTIONS,
@@ -255,11 +256,27 @@ function FinPortalFrame({
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <FinWelcomeBar />
 
+          {/* POLISH: Quick Actions Strip (Generate pain.001, Ingest camt.054, Track SWIFT gpi, Reconcile) */}
+          <FinQuickActionsStrip />
+
+          {/* POLISH: Fee Lock status badge + Late Penalties alert (side-by-side) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <FinFeeLockBadgeCard />
+            <FinLatePenaltiesAlertCard />
+          </div>
+
           {/* ADD-ONS: Risk Simulator + GNN Graph + Bid Positioning */}
           <RiskSimulatorWaterfall />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             <GNNRiskGraph />
             <BidPositioning />
+          </div>
+
+          {/* POLISH: Settlement Queue + ISO 20022 pain.001 preview */}
+          <FinSettlementQueueCard />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <FinBankSelectionCard />
+            <FinISO20022PreviewCard />
           </div>
 
           {/* Summary cards */}
@@ -268,7 +285,12 @@ function FinPortalFrame({
               const Icon = c.icon;
               const TrendIcon = c.trend === "up" ? TrendingUp : c.trend === "down" ? TrendingDown : Minus;
               return (
-                <div key={c.label} className="p-2.5 rounded-lg border border-[rgba(16,185,129,0.1)] bg-[rgba(15,23,42,0.6)]">
+                <motion.div
+                  key={c.label}
+                  whileHover={{ scale: 1.02 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                  className="p-2.5 rounded-lg border border-[rgba(16,185,129,0.1)] bg-[rgba(15,23,42,0.6)] cursor-default"
+                >
                   <div className="flex items-center justify-between mb-1">
                     <Icon className={`w-3.5 h-3.5 ${c.color}`} />
                     <TrendIcon className={`w-3 h-3 ${c.trend === "up" ? "text-emerald-400" : c.trend === "down" ? "text-emerald-400" : "text-slate-500"}`} />
@@ -276,7 +298,7 @@ function FinPortalFrame({
                   <div className="text-lg font-bold text-white">{c.value}</div>
                   <div className="text-[9px] text-slate-400">{c.label}</div>
                   <div className={`text-[10px] ${c.trend === "up" ? "text-emerald-400" : c.trend === "down" ? "text-emerald-400" : "text-slate-500"}`}>{c.delta}</div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -800,3 +822,378 @@ function FinDecisionsPanel() {
 }
 
 // Icons already imported at top of file
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Quick Actions Strip (Generate pain.001, Ingest camt.054, Track SWIFT gpi, Reconcile)
+// ═══════════════════════════════════════════════════════════════════════════════
+function FinQuickActionsStrip() {
+  const actions = [
+    { key: "gen-pain001", label: "Generate pain.001", icon: FileText, accent: "emerald", spec: "ISO 20022" },
+    { key: "ingest-camt054", label: "Ingest camt.054", icon: Cpu, accent: "cyan", spec: "ISO 20022" },
+    { key: "track-gpi", label: "Track SWIFT gpi", icon: Globe, accent: "violet", spec: "SWIFT gpi" },
+    { key: "reconcile", label: "Reconcile", icon: GitCompare, accent: "amber", spec: "§16.8.6.8" },
+  ];
+  const accentMap: Record<string, string> = {
+    emerald: "from-emerald-500/20 to-emerald-500/5 border-emerald-400/30 text-emerald-200 hover:border-emerald-400/60",
+    cyan: "from-cyan-500/20 to-cyan-500/5 border-cyan-400/30 text-cyan-200 hover:border-cyan-400/60",
+    violet: "from-violet-500/20 to-violet-500/5 border-violet-400/30 text-violet-200 hover:border-violet-400/60",
+    amber: "from-amber-500/20 to-amber-500/5 border-amber-400/30 text-amber-200 hover:border-amber-400/60",
+  };
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.4 }}
+      className="p-3 rounded-xl border border-[rgba(16,185,129,0.12)] bg-[rgba(15,23,42,0.55)]"
+    >
+      <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Zap className="w-3.5 h-3.5 text-emerald-400" /> Quick Actions Strip
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(1-click · FIN Bank role aware)</span>
+        </h3>
+        <span className="text-[9px] text-slate-500 font-mono">4 primary actions</span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {actions.map((a) => {
+          const Icon = a.icon;
+          return (
+            <motion.button
+              key={a.key}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className={`flex items-center gap-2 p-2.5 rounded-lg bg-gradient-to-br border transition-all text-left ${accentMap[a.accent]}`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold leading-tight">{a.label}</p>
+                <p className="text-[9px] opacity-70 font-mono">{a.spec}</p>
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Fee Lock status badge (PENDING/ACTIVE/RELEASED)
+// ═══════════════════════════════════════════════════════════════════════════════
+function FinFeeLockBadgeCard() {
+  const locks = [
+    { ustn: "SGTX-EG-26-F3A-21", status: "ACTIVE", amount: "$ 84,250", psp: "PayTabs EG", lockedAt: "T-4h", releaseOn: "Cargo released" },
+    { ustn: "SGTX-EG-26-F3A-20", status: "PENDING", amount: "$ 122,500", psp: "PayTabs EG", lockedAt: "T-1h", releaseOn: "Awaiting BL" },
+    { ustn: "SGTX-EG-26-F3A-19", status: "RELEASED", amount: "$ 67,800", psp: "PayTabs EG", lockedAt: "T-26h", releaseOn: "Released T-3h" },
+    { ustn: "SGTX-EG-26-F3A-18", status: "ACTIVE", amount: "$ 41,200", psp: "Fawry Pay", lockedAt: "T-7h", releaseOn: "QC pending" },
+  ];
+  const statusColor = (s: string) =>
+    s === "ACTIVE" ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
+    s === "PENDING" ? "bg-amber-500/15 text-amber-300 border-amber-500/30" :
+    "bg-slate-500/15 text-slate-300 border-slate-500/30";
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(16,185,129,0.15)] bg-gradient-to-r from-emerald-950/15 to-transparent"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Lock className="w-3.5 h-3.5 text-emerald-400" /> Fee Lock Status
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(§9.5 · non-custodial split via PSP)</span>
+        </h3>
+        <span className="text-[9px] text-emerald-300 font-mono">2 active · 1 pending · 1 released</span>
+      </div>
+      <div className="space-y-1.5">
+        {locks.map((l) => (
+          <motion.div
+            key={l.ustn}
+            whileHover={{ scale: 1.01 }}
+            transition={{ type: "spring", stiffness: 300, damping: 18 }}
+            className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(16,185,129,0.06)]"
+          >
+            <div className="flex items-center justify-between mb-1 flex-wrap gap-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[9px] font-mono text-emerald-300">{l.ustn}</span>
+                <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold border ${statusColor(l.status)}`}>{l.status}</span>
+              </div>
+              <span className="text-[10px] font-bold text-amber-300 font-mono">{l.amount}</span>
+            </div>
+            <div className="flex items-center justify-between text-[9px] text-slate-400 flex-wrap">
+              <span>PSP: {l.psp}</span>
+              <span>Locked: {l.lockedAt}</span>
+              <span>Release: <span className="text-slate-300">{l.releaseOn}</span></span>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Late Penalties Alert card
+// ═══════════════════════════════════════════════════════════════════════════════
+function FinLatePenaltiesAlertCard() {
+  const penalties = [
+    { ustn: "SGTX-EG-26-F3A-21", days: 2, fee: "$ 1,240", buyer: "Mansour Group", severity: "warning", grace: "18h left" },
+    { ustn: "SGTX-EG-26-F3A-15", days: 5, fee: "$ 3,800", buyer: "Cairo Trading", severity: "critical", grace: "BREACHED" },
+    { ustn: "SGTX-EG-26-F3A-12", days: 1, fee: "$ 620", buyer: "Alex Importers", severity: "info", grace: "36h left" },
+  ];
+  const sevColor = (s: string) =>
+    s === "critical" ? { bg: "bg-rose-500/15", text: "text-rose-300", border: "border-rose-500/30", dot: "bg-rose-400" } :
+    s === "warning" ? { bg: "bg-amber-500/15", text: "text-amber-300", border: "border-amber-500/30", dot: "bg-amber-400" } :
+    { bg: "bg-blue-500/15", text: "text-blue-300", border: "border-blue-500/30", dot: "bg-blue-400" };
+  const totalPenalty = penalties.reduce((a, p) => a + parseFloat(p.fee.replace(/[$, ]/g, "")), 0);
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-rose-500/20 bg-rose-950/10"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <AlertTriangle className="w-3.5 h-3.5 text-rose-400" /> Late Penalties Alert
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(settlement SLA breach · §16.8.6.8)</span>
+        </h3>
+        <span className="text-[9px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 font-mono border border-rose-500/30">
+          {penalties.length} active · ${totalPenalty.toLocaleString()}
+        </span>
+      </div>
+      <div className="space-y-1.5">
+        {penalties.map((p) => {
+          const sc = sevColor(p.severity);
+          return (
+            <motion.div
+              key={p.ustn}
+              whileHover={{ scale: 1.01 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-rose-500/10"
+            >
+              <div className="flex items-center justify-between mb-1 flex-wrap gap-1">
+                <div className="flex items-center gap-2">
+                  <span className={`w-1.5 h-1.5 rounded-full ${sc.dot} shrink-0`} />
+                  <span className="text-[9px] font-mono text-slate-400">{p.ustn}</span>
+                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold border ${sc.bg} ${sc.text} ${sc.border}`}>{p.severity.toUpperCase()}</span>
+                </div>
+                <span className="text-[10px] font-bold text-rose-300 font-mono">{p.fee}</span>
+              </div>
+              <div className="flex items-center justify-between text-[9px] text-slate-400 flex-wrap">
+                <span>Buyer: {p.buyer}</span>
+                <span>{p.days} day(s) late</span>
+                <span className={`font-mono ${p.grace === "BREACHED" ? "text-rose-300" : "text-amber-300"}`}>⏱ {p.grace}</span>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Settlement Queue (PENDING/SETTLED/REJECTED)
+// ═══════════════════════════════════════════════════════════════════════════════
+function FinSettlementQueueCard() {
+  const queue = [
+    { id: "STL-2026-1140", ustn: "SGTX-EG-26-F3A-21", amount: "$ 84,250", ccy: "USD", buyer: "Mansour Group", status: "PENDING", channel: "SWIFT gpi", age: "T-1h" },
+    { id: "STL-2026-1139", ustn: "SGTX-EG-26-F3A-20", amount: "€ 122,500", ccy: "EUR", buyer: "EuroFruit GmbH", status: "PENDING", channel: "SEPA SCT", age: "T-2h" },
+    { id: "STL-2026-1138", ustn: "SGTX-EG-26-F3A-19", amount: "£ 67,800", ccy: "GBP", buyer: "London Fresh", status: "SETTLED", channel: "CHAPS", age: "T-26h" },
+    { id: "STL-2026-1137", ustn: "SGTX-EG-26-F3A-18", amount: "¥ 4,200,000", ccy: "JPY", buyer: "Tokyo Traders", status: "REJECTED", channel: "BOJ-Net", age: "T-5h" },
+    { id: "STL-2026-1136", ustn: "SGTX-EG-26-F3A-17", amount: "EGP 2,450,000", ccy: "EGP", buyer: "Cairo Retail", status: "SETTLED", channel: "EBC ACH", age: "T-30h" },
+  ];
+  const statusColor = (s: string) =>
+    s === "SETTLED" ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
+    s === "PENDING" ? "bg-amber-500/15 text-amber-300 border-amber-500/30" :
+    "bg-rose-500/15 text-rose-300 border-rose-500/30";
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(16,185,129,0.15)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Clock className="w-3.5 h-3.5 text-emerald-400" /> Settlement Queue
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(PENDING → SETTLED / REJECTED)</span>
+        </h3>
+        <div className="flex items-center gap-1 text-[9px]">
+          <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-mono">PEND {queue.filter(q => q.status === "PENDING").length}</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-mono">SETT {queue.filter(q => q.status === "SETTLED").length}</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 font-mono">REJ {queue.filter(q => q.status === "REJECTED").length}</span>
+        </div>
+      </div>
+      <div className="overflow-x-auto rounded-lg border border-[rgba(16,185,129,0.08)]">
+        <table className="w-full text-[10px]">
+          <thead className="sticky top-0 bg-[rgba(2,6,23,0.95)] backdrop-blur">
+            <tr className="text-left text-slate-400">
+              <th className="px-2 py-1.5 font-medium">Settlement ID</th>
+              <th className="px-2 py-1.5 font-medium hidden sm:table-cell">USTN</th>
+              <th className="px-2 py-1.5 font-medium hidden md:table-cell">Buyer</th>
+              <th className="px-2 py-1.5 font-medium">Amount</th>
+              <th className="px-2 py-1.5 font-medium hidden sm:table-cell">Channel</th>
+              <th className="px-2 py-1.5 font-medium">Status</th>
+              <th className="px-2 py-1.5 font-medium">Age</th>
+            </tr>
+          </thead>
+          <tbody>
+            {queue.map((q) => (
+              <tr key={q.id} className="border-t border-[rgba(16,185,129,0.06)] hover:bg-[rgba(16,185,129,0.04)]">
+                <td className="px-2 py-1.5 font-mono text-emerald-300 text-[9px]">{q.id}</td>
+                <td className="px-2 py-1.5 font-mono text-slate-300 text-[9px] hidden sm:table-cell">{q.ustn}</td>
+                <td className="px-2 py-1.5 text-slate-200 text-[9px] hidden md:table-cell">{q.buyer}</td>
+                <td className="px-2 py-1.5 font-mono text-amber-300 text-[9px]">{q.amount} <span className="text-slate-500">{q.ccy}</span></td>
+                <td className="px-2 py-1.5 text-slate-300 text-[9px] hidden sm:table-cell">{q.channel}</td>
+                <td className="px-2 py-1.5">
+                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold border ${statusColor(q.status)}`}>{q.status}</span>
+                </td>
+                <td className="px-2 py-1.5 font-mono text-slate-400 text-[9px]">{q.age}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Bank Selection card (mandated bank per currency)
+// ═══════════════════════════════════════════════════════════════════════════════
+function FinBankSelectionCard() {
+  const banks = [
+    { ccy: "USD", bank: "HSBC Bank Egypt", bic: "HSBCegcxxxx", mandate: "CBE-REG-USD-01", corridor: "EG→US", score: 94 },
+    { ccy: "EUR", bank: "BNP Paribas Egypt", bic: "BNPAegcxxxx", mandate: "CBE-REG-EUR-01", corridor: "EG→EU", score: 91 },
+    { ccy: "GBP", bank: "Barclays Egypt", bic: "BARCegcxxxx", mandate: "CBE-REG-GBP-01", corridor: "EG→UK", score: 88 },
+    { ccy: "JPY", bank: "MUFG Bank Egypt", bic: "BOTKegcxxxx", mandate: "CBE-REG-JPY-01", corridor: "EG→JP", score: 84 },
+    { ccy: "EGP", bank: "National Bank of Egypt", bic: "NBEGegcxxxx", mandate: "CBE-REG-EGP-01", corridor: "Domestic", score: 99 },
+    { ccy: "AED", bank: "First Abu Dhabi Bank", bic: "FABPAEAXXXX", mandate: "CBE-REG-AED-01", corridor: "EG→AE", score: 86 },
+  ];
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(16,185,129,0.15)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Landmark className="w-3.5 h-3.5 text-emerald-400" /> Bank Selection (mandated per currency)
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(§16.8.6.8 · CBE regulation)</span>
+        </h3>
+        <span className="text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-mono border border-emerald-500/30">{banks.length} mandated banks</span>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {banks.map((b) => (
+          <motion.div
+            key={b.ccy}
+            whileHover={{ scale: 1.02 }}
+            transition={{ type: "spring", stiffness: 300, damping: 18 }}
+            className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(16,185,129,0.06)]"
+          >
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold font-mono text-emerald-300">{b.ccy}</span>
+                <span className="text-[10px] font-semibold text-white truncate">{b.bank}</span>
+              </div>
+              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-mono">score {b.score}</span>
+            </div>
+            <div className="flex items-center justify-between text-[9px] text-slate-400 font-mono">
+              <span>BIC: {b.bic}</span>
+              <span>{b.corridor}</span>
+            </div>
+            <p className="text-[9px] text-slate-500 font-mono mt-0.5">{b.mandate}</p>
+          </motion.div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — ISO 20022 Message Preview (pain.001 XML snippet)
+// ═══════════════════════════════════════════════════════════════════════════════
+function FinISO20022PreviewCard() {
+  // Sample pain.001 XML snippet (real-world ISO 20022 customer credit transfer initiation)
+  const xml = `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
+  <CstmrCdtTrfInitn>
+    <GrpHdr>
+      <MsgId>SGTX-EG-26-F3A-21</MsgId>
+      <CreDtTm>2026-10-20T17:34:31Z</CreDtTm>
+      <NbOfTxs>1</NbOfTxs>
+      <CtrlSum>84250</CtrlSum>
+      <InitgPty>
+        <Nm>Mansour Group</Nm>
+      </InitgPty>
+    </GrpHdr>
+    <PmtInf>
+      <PmtInfId>SGTX-PMT-2026-1140</PmtInfId>
+      <PmtMtd>TRF</PmtMtd>
+      <ReqdExctnDt>2026-10-21</ReqdExctnDt>
+      <Dbtr>
+        <Nm>Mansour Group</Nm>
+      </Dbtr>
+      <DbtrAcct>
+        <Id><IBAN>EG3800020000012345678901</IBAN></Id>
+      </DbtrAcct>
+      <CdtTrfTxInf>
+        <Amt><InstdAmt Ccy="USD">84250</InstdAmt></Amt>
+        <Cdtr><Nm>Nile Exports Co.</Nm></Cdtr>
+        <CdtrAcct>
+          <Id><IBAN>EG8000020000098765432109</IBAN></Id>
+        </CdtrAcct>
+        <RmtInf>
+          <Strd><AddtlRmtInf>USTN: SGTX-EG-26-F3A-21</AddtlRmtInf></Strd>
+        </RmtInf>
+      </CdtTrfTxInf>
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>`;
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(16,185,129,0.15)] bg-gradient-to-br from-emerald-950/15 to-transparent"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <FileText className="w-3.5 h-3.5 text-emerald-400" /> ISO 20022 Message Preview
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(pain.001 · customer credit transfer initiation)</span>
+        </h3>
+        <span className="text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-mono border border-emerald-500/30">VALID · XSD conformant</span>
+      </div>
+      <div className="overflow-x-auto max-h-64 overflow-y-auto rounded-lg border border-[rgba(16,185,129,0.08)] bg-[rgba(2,6,23,0.4)]">
+        <pre className="text-[9px] font-mono leading-relaxed text-emerald-200/90 p-2.5 whitespace-pre">{xml}</pre>
+      </div>
+      <div className="grid grid-cols-3 gap-2 mt-2 text-[9px]">
+        <div className="p-1.5 rounded border border-[rgba(16,185,129,0.08)] bg-[rgba(255,255,255,0.02)]">
+          <p className="text-slate-500 uppercase">Message ID</p>
+          <p className="text-emerald-300 font-mono truncate">SGTX-EG-26-F3A-21</p>
+        </div>
+        <div className="p-1.5 rounded border border-[rgba(16,185,129,0.08)] bg-[rgba(255,255,255,0.02)]">
+          <p className="text-slate-500 uppercase">Amount</p>
+          <p className="text-amber-300 font-mono">USD 84,250.00</p>
+        </div>
+        <div className="p-1.5 rounded border border-[rgba(16,185,129,0.08)] bg-[rgba(255,255,255,0.02)]">
+          <p className="text-slate-500 uppercase">XSD Schema</p>
+          <p className="text-emerald-300 font-mono">pain.001.001.09</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+}

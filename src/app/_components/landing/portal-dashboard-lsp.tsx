@@ -12,9 +12,13 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import {
   Search, Bell, ChevronRight, ChevronDown, Zap, X,
-  TrendingUp, TrendingDown, Minus, Check,
+  TrendingUp, TrendingDown, Minus,
+  Inbox, Route, Warehouse, Smartphone, Clock,
+  Boxes, ClipboardCheck, Truck, Gauge, Layers,
+  Send, FileCheck, Receipt,
 } from "lucide-react";
 import {
   LSP_TENANT, LSP_INBOX, LSP_SUMMARY_CARDS, LSP_QUICK_ACTIONS,
@@ -26,6 +30,39 @@ import {
 import { SectionHeading } from "./sections-foundation";
 import { VRPRouteMap, FleetStatusBoard, WarehouseDockVisualizer } from "./lsp-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
+
+// ─── LSP polish helpers (§16.8.6.3) ─────────────────────────────────────────
+const SHIPMENT_STATUS_BADGE: Record<string, { label: string; cls: string }> = {
+  in_transit: { label: "In Transit", cls: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30" },
+  delivered: { label: "Delivered", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
+  pending: { label: "Pending", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
+};
+const SHIPMENT_ETA: Record<string, string> = {
+  in_transit: "+2d 4h",
+  delivered: "—",
+  pending: "+5d",
+};
+const DRIVER_STATUS_BADGE: Record<string, { label: string; cls: string; dot: string }> = {
+  online: { label: "Online", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30", dot: "bg-emerald-400" },
+  offline: { label: "Offline", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30", dot: "bg-amber-400" },
+  off_duty: { label: "Off Duty", cls: "bg-slate-500/15 text-slate-400 border-slate-500/30", dot: "bg-slate-500" },
+};
+// Demo container yard grid — 6 bays × 4 rows × 4 tiers (96 slots); 23 filled, 3 reefer (cyan), 2 DG (rose), rest dry (slate)
+const YARD_GRID = Array.from({ length: 6 }, (_, bay) =>
+  Array.from({ length: 16 }, (_, cell) => {
+    const idx = bay * 16 + cell;
+    if (idx % 11 === 0) return "reefer";
+    if (idx % 17 === 0) return "dg";
+    if (idx % 3 === 0 && idx < 60) return "dry";
+    return "empty";
+  }),
+);
+const YARD_CELL_COLOR: Record<string, string> = {
+  reefer: "fill-cyan-400/70 stroke-cyan-300",
+  dg: "fill-rose-400/70 stroke-rose-300",
+  dry: "fill-slate-400/60 stroke-slate-300",
+  empty: "fill-transparent stroke-white/8",
+};
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
 
@@ -243,6 +280,14 @@ function LspPortalFrame({
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <LspWelcomeBar />
 
+          {/* LSP POLISH: Quick Actions Strip + Warehouse Gauge + Driver Board + Container Yard (§16.8.6.3) */}
+          <LspQuickActionsStrip />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <LspWarehouseCapacityGauge />
+            <LspDriverStatusBoard />
+            <LspContainerYard />
+          </div>
+
           {/* ADD-ONS: VRP Route Map + Fleet Status + Warehouse Dock */}
           <VRPRouteMap />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -334,6 +379,169 @@ function LspPortalFrame({
         </div>
       </div>
     </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// LSP POLISH STRIP — Quick Actions + Warehouse Gauge + Driver Board + Yard (§16.8.6.3)
+// ═══════════════════════════════════════════════════════════════════════════════
+function LspQuickActionsStrip() {
+  const actions = [
+    { key: "dispatch", label: "Dispatch", icon: Send, spec: "§16.8.6.3 · VRP assign", glow: "rgba(6,182,212,0.45)" },
+    { key: "receive", label: "Receive", icon: ClipboardCheck, spec: "§16.8.6.3 · inbound scan", glow: "rgba(16,185,129,0.45)" },
+    { key: "pod", label: "POD Collect", icon: FileCheck, spec: "§13 · proof of delivery", glow: "rgba(139,92,246,0.45)" },
+    { key: "invoice", label: "Invoice", icon: Receipt, spec: "§13 · ISO 20022 pain.001", glow: "rgba(251,191,36,0.45)" },
+  ];
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className="grid grid-cols-2 lg:grid-cols-4 gap-2"
+    >
+      {actions.map((a, i) => {
+        const Icon = a.icon;
+        return (
+          <motion.button
+            key={a.key}
+            whileHover={{ scale: 1.03, boxShadow: `0 10px 24px -10px ${a.glow}` }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ delay: i * 0.05 }}
+            onClick={() => toast(`LSP Quick Action · ${a.label}`, { description: `${a.spec} · demo dashboard, would trigger workflow.` })}
+            className="p-2.5 rounded-xl border border-[rgba(6,182,212,0.18)] bg-[rgba(2,6,23,0.6)] flex items-center gap-2.5 text-left"
+          >
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500/20 to-emerald-500/15 border border-cyan-400/20 flex items-center justify-center shrink-0">
+              <Icon className="w-4 h-4 text-cyan-300" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-white">{a.label}</p>
+              <p className="text-[9px] text-slate-500 truncate">{a.spec}</p>
+            </div>
+          </motion.button>
+        );
+      })}
+    </motion.div>
+  );
+}
+
+function LspWarehouseCapacityGauge() {
+  const utilization = 67; // §16.8.6.3 spec demo value
+  const circumference = 2 * Math.PI * 26;
+  const offset = circumference - (utilization / 100) * circumference;
+  const color = utilization >= 85 ? "#ef4444" : utilization >= 65 ? "#f59e0b" : "#10b981";
+  return (
+    <motion.div
+      whileHover={{ scale: 1.02, boxShadow: "0 12px 28px -14px rgba(6,182,212,0.5)" }}
+      className="p-3 rounded-xl border border-[rgba(6,182,212,0.16)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <h3 className="text-[11px] font-semibold text-slate-200 mb-2 flex items-center gap-1.5">
+        <Gauge className="w-3.5 h-3.5 text-cyan-400" /> Warehouse Capacity
+        <span className="text-[9px] text-slate-500 font-normal ml-auto">§16.8.6.3</span>
+      </h3>
+      <div className="flex items-center gap-3">
+        <div className="relative w-14 h-14 shrink-0">
+          <svg width="56" height="56" viewBox="0 0 56 56" className="-rotate-90">
+            <circle cx="28" cy="28" r="26" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="5" />
+            <motion.circle cx="28" cy="28" r="26" fill="none" stroke={color} strokeWidth="5" strokeLinecap="round"
+              initial={{ strokeDashoffset: circumference }} animate={{ strokeDashoffset: offset }}
+              transition={{ duration: 1.2, delay: 0.3 }} style={{ strokeDasharray: circumference }} />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-sm font-bold" style={{ color }}>{utilization}%</span>
+            <span className="text-[7px] text-slate-500 uppercase">used</span>
+          </div>
+        </div>
+        <div className="min-w-0 text-[10px] space-y-0.5">
+          <p className="text-slate-300"><span className="text-cyan-300 font-mono">2,608</span> / 3,900 pallets</p>
+          <p className="text-slate-400">3 facilities operational</p>
+          <p className="text-amber-300">⚠ 1 facility near capacity</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function LspDriverStatusBoard() {
+  const counts = DRIVERS.reduce<Record<string, number>>((acc, d) => {
+    acc[d.status] = (acc[d.status] || 0) + 1;
+    return acc;
+  }, {});
+  return (
+    <motion.div
+      whileHover={{ scale: 1.02, boxShadow: "0 12px 28px -14px rgba(16,185,129,0.45)" }}
+      className="p-3 rounded-xl border border-[rgba(6,182,212,0.16)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <h3 className="text-[11px] font-semibold text-slate-200 mb-2 flex items-center gap-1.5">
+        <Truck className="w-3.5 h-3.5 text-cyan-400" /> Driver Status
+        <span className="text-[9px] text-slate-500 font-normal ml-auto">§16.8.6.3 · {DRIVERS.length} drivers</span>
+      </h3>
+      <div className="grid grid-cols-3 gap-1 mb-2">
+        {(["online", "offline", "off_duty"] as const).map((s) => {
+          const meta = DRIVER_STATUS_BADGE[s];
+          return (
+            <div key={s} className={`p-1.5 rounded-md border ${meta.cls} text-center`}>
+              <div className="text-base font-bold">{counts[s] || 0}</div>
+              <div className="text-[8px] uppercase tracking-wider">{meta.label}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="space-y-1 max-h-32 overflow-y-auto pr-0.5">
+        {DRIVERS.slice(0, 3).map((d) => {
+          const meta = DRIVER_STATUS_BADGE[d.status];
+          return (
+            <div key={d.gtid} className="flex items-center gap-1.5 text-[9px]">
+              <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
+              <span className="text-slate-200 truncate flex-1">{d.name}</span>
+              <span className="text-slate-500 font-mono truncate">{d.truck === "— (off-duty)" ? "—" : d.truck}</span>
+            </div>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+function LspContainerYard() {
+  const filled = YARD_GRID.flat().filter((c) => c !== "empty").length;
+  const total = YARD_GRID.flat().length;
+  return (
+    <motion.div
+      whileHover={{ scale: 1.02, boxShadow: "0 12px 28px -14px rgba(139,92,246,0.45)" }}
+      className="p-3 rounded-xl border border-[rgba(6,182,212,0.16)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <h3 className="text-[11px] font-semibold text-slate-200 mb-2 flex items-center gap-1.5">
+        <Layers className="w-3.5 h-3.5 text-cyan-400" /> Container Yard
+        <span className="text-[9px] text-slate-500 font-normal ml-auto">§16.8.6.3 · {filled}/{total} slots</span>
+      </h3>
+      <div className="rounded-lg border border-white/[0.06] bg-slate-950/40 p-1.5 mb-1.5">
+        <svg viewBox="0 0 96 56" className="w-full h-auto" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Container yard grid">
+          {YARD_GRID.map((bay, bayIdx) =>
+            bay.map((cell, cellIdx) => {
+              const x = bayIdx * 16 + 2;
+              const y = cellIdx * 3.4 + 2;
+              return (
+                <motion.rect
+                  key={`${bayIdx}-${cellIdx}`}
+                  x={x} y={y} width="12" height="2.4" rx="0.4"
+                  className={YARD_CELL_COLOR[cell]}
+                  strokeWidth="0.3"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: (bayIdx * 16 + cellIdx) * 0.004 }}
+                />
+              );
+            }),
+          )}
+        </svg>
+      </div>
+      <div className="flex items-center gap-2 text-[9px] text-slate-400 flex-wrap">
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-cyan-400" /> Reefer</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-rose-400" /> DG</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-slate-400" /> Dry</span>
+        <span className="ml-auto text-slate-500 font-mono">{Math.round((filled / total) * 100)}% util</span>
+      </div>
+    </motion.div>
   );
 }
 
@@ -627,41 +835,54 @@ function DriverAppCard() {
 function LspActiveShipmentsTable() {
   return (
     <div>
-      <h3 className="text-[11px] font-semibold text-slate-300 mb-2">Active Shipments — Shared Shipments Vault (LSP-filtered)</h3>
+      <h3 className="text-[11px] font-semibold text-slate-300 mb-2 flex items-center gap-1.5">
+        <Boxes className="w-3.5 h-3.5 text-cyan-400" /> Active Shipments — Shared Shipments Vault (LSP-filtered)
+        <span className="text-[9px] text-slate-500 font-normal ml-1">(§16.8.6.3 · status badge + ETA)</span>
+      </h3>
       <div className="overflow-x-auto max-h-72 overflow-y-auto rounded-lg border border-[rgba(6,182,212,0.1)]">
         <table className="w-full text-[10px]">
           <thead className="sticky top-0 bg-[rgba(2,6,23,0.95)] backdrop-blur">
             <tr className="text-left text-slate-400">
               <th className="px-2.5 py-1.5 font-medium">USTN</th>
               <th className="px-2.5 py-1.5 font-medium">Route</th>
-              <th className="px-2.5 py-1.5 font-medium">Equipment</th>
               <th className="px-2.5 py-1.5 font-medium">Driver</th>
-              <th className="px-2.5 py-1.5 font-medium">Milestone</th>
+              <th className="px-2.5 py-1.5 font-medium">Status</th>
+              <th className="px-2.5 py-1.5 font-medium">ETA</th>
               <th className="px-2.5 py-1.5 font-medium">Health</th>
             </tr>
           </thead>
           <tbody>
-            {LSP_ACTIVE_SHIPMENTS.map((t) => (
-              <tr key={t.ustn} className="border-t border-[rgba(6,182,212,0.06)] hover:bg-[rgba(6,182,212,0.04)] cursor-pointer">
-                <td className="px-2.5 py-1.5 font-mono text-cyan-300 text-[9px]">{t.ustn}</td>
-                <td className="px-2.5 py-1.5 text-slate-300 text-[9px]">{t.route}</td>
-                <td className="px-2.5 py-1.5 text-slate-300 text-[9px]">{t.equipment}</td>
-                <td className="px-2.5 py-1.5 text-purple-300 text-[9px]">{t.driver}</td>
-                <td className="px-2.5 py-1.5 text-amber-300 text-[9px]">{t.milestone}</td>
-                <td className="px-2.5 py-1.5">
-                  {t.health > 0 ? (
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-10 h-1.5 rounded-full bg-slate-700 overflow-hidden">
-                        <div className="h-full rounded-full" style={{ width: `${t.health}%`, background: t.health >= 80 ? "#10b981" : t.health >= 65 ? "#f59e0b" : "#ef4444" }} />
+            {LSP_ACTIVE_SHIPMENTS.map((t) => {
+              const badge = SHIPMENT_STATUS_BADGE[t.status] || SHIPMENT_STATUS_BADGE.pending;
+              const eta = SHIPMENT_ETA[t.status] || "—";
+              return (
+                <motion.tr
+                  key={t.ustn}
+                  whileHover={{ backgroundColor: "rgba(6,182,212,0.06)" }}
+                  className="border-t border-[rgba(6,182,212,0.06)] cursor-pointer"
+                >
+                  <td className="px-2.5 py-1.5 font-mono text-cyan-300 text-[9px]">{t.ustn}</td>
+                  <td className="px-2.5 py-1.5 text-slate-300 text-[9px]">{t.route}</td>
+                  <td className="px-2.5 py-1.5 text-purple-300 text-[9px]">{t.driver}</td>
+                  <td className="px-2.5 py-1.5">
+                    <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-medium border ${badge.cls}`}>{badge.label}</span>
+                  </td>
+                  <td className="px-2.5 py-1.5 text-amber-300 font-mono text-[9px]">{eta}</td>
+                  <td className="px-2.5 py-1.5">
+                    {t.health > 0 ? (
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-10 h-1.5 rounded-full bg-slate-700 overflow-hidden">
+                          <div className="h-full rounded-full" style={{ width: `${t.health}%`, background: t.health >= 80 ? "#10b981" : t.health >= 65 ? "#f59e0b" : "#ef4444" }} />
+                        </div>
+                        <span className="text-[9px] text-slate-400 font-mono">{t.health}</span>
                       </div>
-                      <span className="text-[9px] text-slate-400 font-mono">{t.health}</span>
-                    </div>
-                  ) : (
-                    <span className="text-[9px] text-slate-600">—</span>
-                  )}
-                </td>
-              </tr>
-            ))}
+                    ) : (
+                      <span className="text-[9px] text-slate-600">—</span>
+                    )}
+                  </td>
+                </motion.tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -765,22 +986,36 @@ function LspIntegrationsCard() {
 
 function LspActivityFeed() {
   return (
-    <div className="p-3.5 rounded-xl border border-[rgba(6,182,212,0.12)] bg-[rgba(15,23,42,0.6)]">
-      <h3 className="text-[11px] font-semibold text-slate-200 mb-3">Recent Activity <span className="text-[9px] text-slate-500 font-normal">(real-time via NATS)</span></h3>
-      <div className="space-y-2 max-h-60 overflow-y-auto">
+    <motion.div
+      whileHover={{ scale: 1.01, boxShadow: "0 10px 24px -12px rgba(6,182,212,0.4)" }}
+      className="p-3.5 rounded-xl border border-[rgba(6,182,212,0.12)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5">
+        <Clock className="w-3.5 h-3.5 text-cyan-400" /> Recent Activity
+        <span className="text-[9px] text-slate-500 font-normal ml-1">(real-time via NATS · timestamps)</span>
+      </h3>
+      <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
         {LSP_RECENT_ACTIVITY.map((e, i) => (
-          <div key={i} className="flex items-start gap-2">
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: i * 0.03 }}
+            className="flex items-start gap-2"
+          >
             <span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${activityColor(e.type)}`} />
             <div className="flex-1 min-w-0">
               <p className="text-[10px] text-slate-300 leading-relaxed">
                 <span className="font-semibold text-white">{e.actor}</span> {e.action} <span className="font-mono text-cyan-300 text-[9px]">{e.target}</span>
               </p>
-              <p className="text-[10px] text-slate-500">{e.time}</p>
+              <p className="text-[10px] text-slate-500 flex items-center gap-1">
+                <Clock className="w-2.5 h-2.5 text-slate-600" /> {e.time}
+              </p>
             </div>
-          </div>
+          </motion.div>
         ))}
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -807,6 +1042,3 @@ function LspDecisionsPanel() {
     </div>
   );
 }
-
-// Re-export icons used in the component
-import { Inbox, Route, Warehouse, Smartphone } from "lucide-react";

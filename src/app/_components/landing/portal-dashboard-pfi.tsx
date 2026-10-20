@@ -14,6 +14,7 @@ import {
   AlertTriangle, CheckCircle2, ShieldAlert, Sparkles,
   BarChart3, Building2, Target, Clock, FileCheck,
   Scale, Users, Award, FileText, Eye,
+  Send, Repeat, ShieldCheck, Calendar, Hourglass, GitCompare,
 } from "lucide-react";
 import {
   PFI_TENANT, PFI_INBOX, PFI_SUMMARY_CARDS, PFI_QUICK_ACTIONS,
@@ -149,6 +150,9 @@ export function PfiPortalDashboard() {
                   <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
                     <PfiWelcomeBar />
 
+                    {/* POLISH: Quick Actions Strip (Submit Bid, Disburse, Repay, Monitor Collateral) */}
+                    <PfiQuickActionsStrip />
+
                     {/* ADD-ONS: Risk-Return Scatter + Niche Matrix + Resolution Tree */}
                     <RiskReturnScatter />
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -156,14 +160,32 @@ export function PfiPortalDashboard() {
                       <ResolutionTree />
                     </div>
 
+                    {/* POLISH: Open RFQs queue + Bid Comparison */}
+                    <PfiOpenRFQsCard />
+                    <PfiBidComparisonCard />
+
+                    {/* POLISH: Portfolio Summary (active financing + yield) + Risk-Return Scatter placeholder */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      <PfiPortfolioSummaryCard />
+                      <PfiRiskReturnScatterPlaceholder />
+                    </div>
+
                     {/* Summary cards */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                       {PFI_SUMMARY_CARDS.map((c) => { const Icon = c.icon; const TrendIcon = c.trend === "up" ? TrendingUp : c.trend === "down" ? TrendingDown : Minus; return (
-                        <div key={c.label} className="p-2.5 rounded-lg border border-[rgba(245,158,11,0.1)] bg-[rgba(15,23,42,0.6)]">
+                        <motion.div
+                          key={c.label}
+                          whileHover={{ scale: 1.02 }}
+                          transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                          className="p-2.5 rounded-lg border border-[rgba(245,158,11,0.1)] bg-[rgba(15,23,42,0.6)] cursor-default"
+                        >
                           <div className="flex items-center justify-between mb-1"><Icon className={`w-3.5 h-3.5 ${c.color}`} /><TrendIcon className={`w-3 h-3 ${c.trend === "up" ? "text-emerald-400" : c.trend === "down" ? (c.label.includes("Default") ? "text-rose-400" : "text-emerald-400") : "text-slate-500"}`} /></div>
                           <div className="text-lg font-bold text-white">{c.value}</div><div className="text-[9px] text-slate-400">{c.label}</div><div className={`text-[10px] ${c.trend === "up" ? "text-emerald-400" : "text-rose-400"}`}>{c.delta}</div>
-                        </div>); })}
+                        </motion.div>); })}
                     </div>
+
+                    {/* POLISH: Deferred Payments Tracker */}
+                    <PfiDeferredPaymentsTracker />
 
                     {/* Quick actions */}
                     <div>
@@ -577,4 +599,399 @@ function PfiActivityFeed() {
 }
 function PfiDecisionsPanel() {
   return <div className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Recent Governor Decisions <span className="text-[9px] text-slate-500 font-normal">(§3.5.8)</span></h3><div className="space-y-2">{PFI_RECENT_DECISIONS.map((d, i) => (<div key={i} className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(245,158,11,0.06)]"><div className="flex items-center justify-between mb-1"><div className="flex items-center gap-1.5"><span className="text-[9px] font-mono font-bold text-emerald-300">{d.gate}</span><span className="text-[10px] text-slate-200">{d.type}</span></div><span className={`text-[9px] px-1.5 py-0.5 rounded-full border font-bold ${verdictColor(d.verdict)}`}>{d.verdict}</span></div><p className="text-[9px] text-amber-300 font-mono mb-1">{d.ustn}</p><p className="text-[10px] text-slate-400 leading-relaxed">{d.reason}</p><p className="text-[10px] text-slate-500 mt-1">{d.timestamp}</p></div>))}</div></div>;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Quick Actions Strip (Submit Bid, Disburse, Repay, Monitor Collateral)
+// ═══════════════════════════════════════════════════════════════════════════════
+function PfiQuickActionsStrip() {
+  const actions = [
+    { key: "submit-bid", label: "Submit Bid", icon: Send, accent: "amber", spec: "§16.8.6.9" },
+    { key: "disburse", label: "Disburse", icon: Banknote, accent: "emerald", spec: "§16.8.6.9" },
+    { key: "repay", label: "Repay", icon: Repeat, accent: "cyan", spec: "§16.8.6.9" },
+    { key: "monitor-collateral", label: "Monitor Collateral", icon: ShieldCheck, accent: "rose", spec: "§16.8.6.9" },
+  ];
+  const accentMap: Record<string, string> = {
+    amber: "from-amber-500/20 to-amber-500/5 border-amber-400/30 text-amber-200 hover:border-amber-400/60",
+    emerald: "from-emerald-500/20 to-emerald-500/5 border-emerald-400/30 text-emerald-200 hover:border-emerald-400/60",
+    cyan: "from-cyan-500/20 to-cyan-500/5 border-cyan-400/30 text-cyan-200 hover:border-cyan-400/60",
+    rose: "from-rose-500/20 to-rose-500/5 border-rose-400/30 text-rose-200 hover:border-rose-400/60",
+  };
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.4 }}
+      className="p-3 rounded-xl border border-[rgba(245,158,11,0.12)] bg-[rgba(15,23,42,0.55)]"
+    >
+      <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Zap className="w-3.5 h-3.5 text-amber-400" /> Quick Actions Strip
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(1-click · PFI role aware)</span>
+        </h3>
+        <span className="text-[9px] text-slate-500 font-mono">4 primary actions</span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {actions.map((a) => {
+          const Icon = a.icon;
+          return (
+            <motion.button
+              key={a.key}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className={`flex items-center gap-2 p-2.5 rounded-lg bg-gradient-to-br border transition-all text-left ${accentMap[a.accent]}`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold leading-tight">{a.label}</p>
+                <p className="text-[9px] opacity-70 font-mono">{a.spec}</p>
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Open RFQs queue with status badges
+// ═══════════════════════════════════════════════════════════════════════════════
+function PfiOpenRFQsCard() {
+  const rfqs = [
+    { id: "RFQ-2026-PFI-0091", ustn: "SGTX-EG-26-F3A-22", borrower: "Nile Exports Co.", amount: "$ 320,000", term: "60d", yieldPotential: "11.4%", status: "OPEN", deadline: "T+18h" },
+    { id: "RFQ-2026-PFI-0090", ustn: "SGTX-EG-26-F3A-21", borrower: "Cairo Fresh", amount: "$ 180,000", term: "45d", yieldPotential: "9.8%", status: "BIDDING", deadline: "T+6h" },
+    { id: "RFQ-2026-PFI-0089", ustn: "SGTX-EG-26-F3A-19", borrower: "Alex Grapes", amount: "$ 540,000", term: "90d", yieldPotential: "13.2%", status: "BIDDING", deadline: "T+12h" },
+    { id: "RFQ-2026-PFI-0088", ustn: "SGTX-EG-26-F3A-15", borrower: "Distressed Cargo Ltd", amount: "$ 750,000", term: "120d", yieldPotential: "18.6%", status: "NICHE", deadline: "T+48h" },
+    { id: "RFQ-2026-PFI-0087", ustn: "SGTX-EG-26-F3A-12", borrower: "Mansour Group", amount: "$ 95,000", term: "30d", yieldPotential: "7.2%", status: "CLOSED", deadline: "Closed" },
+  ];
+  const statusColor = (s: string) =>
+    s === "OPEN" ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
+    s === "BIDDING" ? "bg-amber-500/15 text-amber-300 border-amber-500/30" :
+    s === "NICHE" ? "bg-rose-500/15 text-rose-300 border-rose-500/30" :
+    "bg-slate-500/15 text-slate-300 border-slate-500/30";
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Inbox className="w-3.5 h-3.5 text-amber-400" /> Open RFQs Queue
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(auto-RFQ · niche flagged · §16.8.6.9)</span>
+        </h3>
+        <div className="flex items-center gap-1 text-[9px]">
+          <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-mono">OPEN {rfqs.filter(r => r.status === "OPEN").length}</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-mono">BID {rfqs.filter(r => r.status === "BIDDING").length}</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 font-mono">NICHE {rfqs.filter(r => r.status === "NICHE").length}</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-slate-500/15 text-slate-300 font-mono">CLOSED {rfqs.filter(r => r.status === "CLOSED").length}</span>
+        </div>
+      </div>
+      <div className="overflow-x-auto rounded-lg border border-[rgba(245,158,11,0.08)]">
+        <table className="w-full text-[10px]">
+          <thead className="sticky top-0 bg-[rgba(2,6,23,0.95)] backdrop-blur">
+            <tr className="text-left text-slate-400">
+              <th className="px-2 py-1.5 font-medium">RFQ ID</th>
+              <th className="px-2 py-1.5 font-medium hidden sm:table-cell">USTN</th>
+              <th className="px-2 py-1.5 font-medium hidden md:table-cell">Borrower</th>
+              <th className="px-2 py-1.5 font-medium">Amount</th>
+              <th className="px-2 py-1.5 font-medium hidden sm:table-cell">Term</th>
+              <th className="px-2 py-1.5 font-medium">Yield</th>
+              <th className="px-2 py-1.5 font-medium">Status</th>
+              <th className="px-2 py-1.5 font-medium">Deadline</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rfqs.map((r) => (
+              <tr key={r.id} className="border-t border-[rgba(245,158,11,0.06)] hover:bg-[rgba(245,158,11,0.04)]">
+                <td className="px-2 py-1.5 font-mono text-amber-300 text-[9px]">{r.id}</td>
+                <td className="px-2 py-1.5 font-mono text-slate-300 text-[9px] hidden sm:table-cell">{r.ustn}</td>
+                <td className="px-2 py-1.5 text-slate-200 text-[9px] hidden md:table-cell">{r.borrower}</td>
+                <td className="px-2 py-1.5 font-mono text-amber-300 text-[9px]">{r.amount}</td>
+                <td className="px-2 py-1.5 text-slate-300 text-[9px] hidden sm:table-cell">{r.term}</td>
+                <td className="px-2 py-1.5 font-mono font-bold text-emerald-300 text-[9px]">{r.yieldPotential}</td>
+                <td className="px-2 py-1.5">
+                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold border ${statusColor(r.status)}`}>{r.status}</span>
+                </td>
+                <td className="px-2 py-1.5 font-mono text-amber-300 text-[9px]">{r.deadline}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Bid Comparison (financier offers side-by-side)
+// ═══════════════════════════════════════════════════════════════════════════════
+function PfiBidComparisonCard() {
+  const rfqId = "RFQ-2026-PFI-0089";
+  const bids = [
+    { financier: "Nile Capital Partners (you)", type: "PFI", rate: "13.2%", amount: "$ 540,000", term: "90d", collateral: "Cargo + BL", risk: 58, isUs: true },
+    { financier: "Cairo Amman Bank", type: "BANK", rate: "10.8%", amount: "$ 540,000", term: "90d", collateral: "Cargo + BL + Bank Guarantee", risk: 65, isUs: false },
+    { financier: "Gulf Trade Finance", type: "PFI", rate: "12.4%", amount: "$ 540,000", term: "90d", collateral: "Cargo + BL", risk: 62, isUs: false },
+    { financier: "Mediterranean Capital", type: "PFI", rate: "14.1%", amount: "$ 480,000", term: "60d", collateral: "Cargo only", risk: 55, isUs: false },
+  ];
+  const sortedBids = [...bids].sort((a, b) => parseFloat(b.rate) - parseFloat(a.rate));
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-gradient-to-br from-amber-950/15 to-transparent"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <GitCompare className="w-3.5 h-3.5 text-amber-400" /> Bid Comparison
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(side-by-side · {rfqId} · §16.8.6.9)</span>
+        </h3>
+        <span className="text-[9px] text-emerald-300 font-mono">{bids.length} bids · you: rank #{sortedBids.findIndex(b => b.isUs) + 1}</span>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        {bids.map((b) => {
+          const rank = sortedBids.findIndex(x => x === b) + 1;
+          const isTopBid = rank === 1;
+          return (
+            <motion.div
+              key={b.financier}
+              whileHover={{ scale: 1.03 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className={`p-2.5 rounded-lg border ${b.isUs ? "border-amber-500/40 bg-amber-500/5" : isTopBid ? "border-emerald-500/30 bg-emerald-500/5" : "border-[rgba(245,158,11,0.06)] bg-[rgba(255,255,255,0.02)]"}`}
+            >
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[9px] font-bold font-mono px-1.5 py-0.5 rounded-full bg-slate-500/15 text-slate-300">#{rank}</span>
+                <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-mono ${b.type === "PFI" ? "bg-amber-500/15 text-amber-300" : "bg-emerald-500/15 text-emerald-300"}`}>{b.type}</span>
+              </div>
+              <p className="text-[10px] font-semibold text-white truncate">{b.financier}</p>
+              {b.isUs && <span className="text-[8px] text-amber-300 font-bold">● YOU</span>}
+              <div className="mt-2 space-y-1 text-[9px]">
+                <div className="flex justify-between"><span className="text-slate-500">Rate:</span><span className="font-mono font-bold text-emerald-300">{b.rate}</span></div>
+                <div className="flex justify-between"><span className="text-slate-500">Amount:</span><span className="font-mono text-slate-200">{b.amount}</span></div>
+                <div className="flex justify-between"><span className="text-slate-500">Term:</span><span className="font-mono text-slate-300">{b.term}</span></div>
+                <div className="flex justify-between"><span className="text-slate-500">Collateral:</span><span className="text-slate-300 truncate ml-1">{b.collateral}</span></div>
+                <div className="flex justify-between"><span className="text-slate-500">Risk score:</span><span className={`font-mono font-bold ${b.risk >= 75 ? "text-emerald-300" : b.risk >= 60 ? "text-amber-300" : "text-rose-300"}`}>{b.risk}</span></div>
+              </div>
+              {isTopBid && <p className="text-[9px] text-emerald-300 font-semibold mt-2">★ Top bid (lowest rate)</p>}
+            </motion.div>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Portfolio Summary (active financing + yield)
+// ═══════════════════════════════════════════════════════════════════════════════
+function PfiPortfolioSummaryCard() {
+  const summary = [
+    { label: "Active Financing", value: "$ 4.82M", sub: "14 loans", color: "amber" },
+    { label: "Avg Yield", value: "8.4%", sub: "+1.9% vs bank", color: "emerald" },
+    { label: "Niche Exposure", value: "$ 1.24M", sub: "4 distressed", color: "rose" },
+    { label: "Collateral Coverage", value: "142%", sub: "over-collateralised", color: "emerald" },
+  ];
+  const colorMap: Record<string, string> = {
+    amber: "border-amber-500/15 bg-amber-500/5 text-amber-300",
+    emerald: "border-emerald-500/15 bg-emerald-500/5 text-emerald-300",
+    rose: "border-rose-500/15 bg-rose-500/5 text-rose-300",
+  };
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <BarChart3 className="w-3.5 h-3.5 text-amber-400" /> Portfolio Summary
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(active financing + yield)</span>
+        </h3>
+        <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-mono border border-amber-500/30">14 loans · aggressive</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {summary.map((s) => (
+          <motion.div
+            key={s.label}
+            whileHover={{ scale: 1.02 }}
+            transition={{ type: "spring", stiffness: 300, damping: 18 }}
+            className={`p-2.5 rounded-lg border ${colorMap[s.color]}`}
+          >
+            <p className="text-[9px] text-slate-500 uppercase tracking-wider">{s.label}</p>
+            <p className="text-lg font-bold font-mono">{s.value}</p>
+            <p className="text-[9px] opacity-80">{s.sub}</p>
+          </motion.div>
+        ))}
+      </div>
+      {/* Risk Appetite distribution */}
+      <div className="mt-3">
+        <div className="flex items-center justify-between text-[9px] mb-1">
+          <span className="text-slate-500 uppercase tracking-wider">Risk Distribution</span>
+          <span className="text-slate-400 font-mono">low → high</span>
+        </div>
+        <div className="flex h-3 rounded-full overflow-hidden">
+          <div className="h-full bg-emerald-500" style={{ width: "22%" }} title="Low risk 22%" />
+          <div className="h-full bg-amber-500" style={{ width: "48%" }} title="Medium 48%" />
+          <div className="h-full bg-rose-500" style={{ width: "30%" }} title="High 30%" />
+        </div>
+        <div className="flex justify-between text-[9px] text-slate-500 mt-0.5 font-mono">
+          <span>22% low</span><span>48% med</span><span>30% high</span>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Risk-Return Scatter chart placeholder
+// ═══════════════════════════════════════════════════════════════════════════════
+function PfiRiskReturnScatterPlaceholder() {
+  // Mini placeholder scatter — 10 random points across risk/yield grid
+  const points = [
+    { x: 12, y: 50, c: "#10b981", label: "L1" },
+    { x: 24, y: 38, c: "#10b981", label: "L2" },
+    { x: 36, y: 24, c: "#f59e0b", label: "L4" },
+    { x: 48, y: 14, c: "#f59e0b", label: "L6" },
+    { x: 60, y: 8, c: "#f43f5e", label: "L8" },
+    { x: 72, y: 18, c: "#f43f5e", label: "L11" },
+    { x: 84, y: 32, c: "#dc2626", label: "L13" },
+    { x: 30, y: 30, c: "#f59e0b", label: "L3" },
+    { x: 56, y: 20, c: "#f43f5e", label: "L7" },
+    { x: 78, y: 40, c: "#dc2626", label: "L12" },
+  ];
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-gradient-to-br from-amber-950/15 to-transparent"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Risk-Return Scatter (placeholder)
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(X=risk, Y=yield)</span>
+        </h3>
+        <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-mono border border-amber-500/30">10 loans plotted</span>
+      </div>
+      <div className="relative w-full h-32 bg-[rgba(2,6,23,0.4)] rounded-lg border border-[rgba(245,158,11,0.06)] overflow-hidden">
+        <svg className="w-full h-full" viewBox="0 0 100 50" preserveAspectRatio="none">
+          {/* Risk zones */}
+          <rect x="0" y="0" width="33" height="50" fill="rgba(16,185,129,0.05)" />
+          <rect x="33" y="0" width="33" height="50" fill="rgba(245,158,11,0.05)" />
+          <rect x="66" y="0" width="34" height="50" fill="rgba(244,63,94,0.05)" />
+          {/* Grid lines */}
+          {[0, 25, 50, 75, 100].map(pct => <line key={`v${pct}`} x1={pct} y1="0" x2={pct} y2="50" stroke="rgba(148,163,184,0.06)" strokeWidth="0.2" />)}
+          {[0, 12, 25, 37, 50].map(pct => <line key={`h${pct}`} x1="0" y1={pct} x2="100" y2={pct} stroke="rgba(148,163,184,0.06)" strokeWidth="0.2" />)}
+          {/* Scatter points */}
+          {points.map((p, i) => (
+            <motion.g key={i}
+              initial={{ opacity: 0, scale: 0 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.05 }}
+            >
+              <circle cx={p.x} cy={p.y} r="2" fill={p.c} opacity="0.8" stroke={p.c} strokeWidth="0.3" />
+              <text x={p.x} y={p.y - 2.5} textAnchor="middle" fill="#94a3b8" fontSize="1.8">{p.label}</text>
+            </motion.g>
+          ))}
+          {/* Axis labels */}
+          <text x="50" y="49" textAnchor="middle" fill="#64748b" fontSize="2.5">Risk Score →</text>
+          <text x="2" y="25" textAnchor="middle" fill="#64748b" fontSize="2.5" transform="rotate(-90 2 25)">Yield %</text>
+        </svg>
+      </div>
+      <div className="flex items-center justify-between mt-2 text-[9px]">
+        <div className="flex items-center gap-2">
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Low</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> Med</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-rose-500" /> High</span>
+        </div>
+        <span className="text-slate-500 font-mono">placeholder · expand →</span>
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Deferred Payments Tracker
+// ═══════════════════════════════════════════════════════════════════════════════
+function PfiDeferredPaymentsTracker() {
+  const deferred = [
+    { id: "DEF-PMT-2026-014", ustn: "SGTX-EG-26-F3A-19", borrower: "Alex Grapes", original: "$ 540,000", deferred: "$ 180,000", graceDays: 14, yield: "13.2%", status: "GRACE" },
+    { id: "DEF-PMT-2026-013", ustn: "SGTX-EG-26-F3A-15", borrower: "Distressed Cargo Ltd", original: "$ 750,000", deferred: "$ 450,000", graceDays: 3, yield: "18.6%", status: "AT_RISK" },
+    { id: "DEF-PMT-2026-012", ustn: "SGTX-EG-26-F3A-22", borrower: "Nile Exports Co.", original: "$ 320,000", deferred: "$ 80,000", graceDays: 21, yield: "11.4%", status: "GRACE" },
+    { id: "DEF-PMT-2026-011", ustn: "SGTX-EG-26-F3A-09", borrower: "Suez Logistics", original: "$ 210,000", deferred: "$ 60,000", graceDays: 1, yield: "9.2%", status: "RESOLVING" },
+  ];
+  const statusColor = (s: string) =>
+    s === "GRACE" ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
+    s === "AT_RISK" ? "bg-rose-500/15 text-rose-300 border-rose-500/30" :
+    s === "RESOLVING" ? "bg-amber-500/15 text-amber-300 border-amber-500/30" :
+    "bg-slate-500/15 text-slate-300 border-slate-500/30";
+  const totalDeferred = deferred.reduce((a, d) => a + parseFloat(d.deferred.replace(/[$, ]/g, "")), 0);
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Hourglass className="w-3.5 h-3.5 text-amber-400" /> Deferred Payments Tracker
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(distressed · grace period + repayment plan)</span>
+        </h3>
+        <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-mono border border-amber-500/30">
+          {deferred.length} deferred · ${totalDeferred.toLocaleString()}
+        </span>
+      </div>
+      <div className="overflow-x-auto rounded-lg border border-[rgba(245,158,11,0.08)]">
+        <table className="w-full text-[10px]">
+          <thead className="sticky top-0 bg-[rgba(2,6,23,0.95)] backdrop-blur">
+            <tr className="text-left text-slate-400">
+              <th className="px-2 py-1.5 font-medium">Deferral ID</th>
+              <th className="px-2 py-1.5 font-medium hidden sm:table-cell">USTN</th>
+              <th className="px-2 py-1.5 font-medium hidden md:table-cell">Borrower</th>
+              <th className="px-2 py-1.5 font-medium hidden sm:table-cell">Original</th>
+              <th className="px-2 py-1.5 font-medium">Deferred</th>
+              <th className="px-2 py-1.5 font-medium">Grace</th>
+              <th className="px-2 py-1.5 font-medium hidden sm:table-cell">Yield</th>
+              <th className="px-2 py-1.5 font-medium">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {deferred.map((d) => (
+              <tr key={d.id} className="border-t border-[rgba(245,158,11,0.06)] hover:bg-[rgba(245,158,11,0.04)]">
+                <td className="px-2 py-1.5 font-mono text-amber-300 text-[9px]">{d.id}</td>
+                <td className="px-2 py-1.5 font-mono text-slate-300 text-[9px] hidden sm:table-cell">{d.ustn}</td>
+                <td className="px-2 py-1.5 text-slate-200 text-[9px] hidden md:table-cell">{d.borrower}</td>
+                <td className="px-2 py-1.5 font-mono text-slate-300 text-[9px] hidden sm:table-cell">{d.original}</td>
+                <td className="px-2 py-1.5 font-mono text-amber-300 text-[9px]">{d.deferred}</td>
+                <td className="px-2 py-1.5 font-mono text-amber-300 text-[9px]">{d.graceDays}d left</td>
+                <td className="px-2 py-1.5 font-mono text-emerald-300 text-[9px] hidden sm:table-cell">{d.yield}</td>
+                <td className="px-2 py-1.5">
+                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold border ${statusColor(d.status)}`}>{d.status.replace(/_/g, " ")}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-[9px] text-slate-500 mt-2 italic">Distressed-cargo borrowers have collateral-lock override per §16.8.6.9. All deferrals are evidence-backed + Governor-gated.</p>
+    </motion.div>
+  );
 }

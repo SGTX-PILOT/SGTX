@@ -15,6 +15,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, Bell, ChevronRight, ChevronDown, Zap, X,
   TrendingUp, TrendingDown, Minus, Check,
+  Clock, FileSignature, ShieldCheck, QrCode, PenTool, UploadCloud, FlaskRound, AlertTriangle, Brain, ArrowRight, Timer,
 } from "lucide-react";
 import {
   LAB_TENANT, LAB_INBOX, LAB_SUMMARY_CARDS, LAB_QUICK_ACTIONS,
@@ -249,6 +250,12 @@ function LabPortalFrame({
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <LabWelcomeBar />
 
+          {/* POLISH: Lab Accreditation Badge (ISO 17025 + GFSI) */}
+          <LabAccreditationBadge />
+
+          {/* POLISH: Quick Actions Strip (Book Test, Upload Results, Issue Certificate, QES Sign) */}
+          <LabQuickActionsStrip />
+
           {/* ADD-ONS: MRL Matrix + Equipment Calibration + Chain of Custody */}
           <MRLComplianceMatrix />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -256,13 +263,21 @@ function LabPortalFrame({
             <SampleChainOfCustody />
           </div>
 
+          {/* POLISH: Improved Sample Chain-of-Custody Visualizer (v2 with checkpoints + timeline) */}
+          <LabChainOfCustodyV2 />
+
           {/* Summary cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
             {LAB_SUMMARY_CARDS.map((c) => {
               const Icon = c.icon;
               const TrendIcon = c.trend === "up" ? TrendingUp : c.trend === "down" ? TrendingDown : Minus;
               return (
-                <div key={c.label} className="p-2.5 rounded-lg border border-[rgba(124,58,237,0.1)] bg-[rgba(15,23,42,0.6)]">
+                <motion.div
+                  key={c.label}
+                  whileHover={{ scale: 1.02 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                  className="p-2.5 rounded-lg border border-[rgba(124,58,237,0.1)] bg-[rgba(15,23,42,0.6)] cursor-default"
+                >
                   <div className="flex items-center justify-between mb-1">
                     <Icon className={`w-3.5 h-3.5 ${c.color}`} />
                     <TrendIcon className={`w-3 h-3 ${c.trend === "up" ? "text-emerald-400" : c.trend === "down" ? "text-emerald-400" : "text-slate-500"}`} />
@@ -270,10 +285,22 @@ function LabPortalFrame({
                   <div className="text-lg font-bold text-white">{c.value}</div>
                   <div className="text-[9px] text-slate-400">{c.label}</div>
                   <div className={`text-[10px] ${c.trend === "up" ? "text-emerald-400" : c.trend === "down" ? "text-emerald-400" : "text-slate-500"}`}>{c.delta}</div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
+
+          {/* POLISH: Turnaround Time metric card (24h target) */}
+          <LabTurnaroundTimeCard />
+
+          {/* POLISH: Test Queue with status badges */}
+          <LabTestQueueCard />
+
+          {/* POLISH: Mandatory Tests checklist (EU MRL per commodity) */}
+          <LabMandatoryTestsChecklist />
+
+          {/* POLISH: AI footer */}
+          <LabAIFooter />
 
           {/* Quick actions */}
           <div>
@@ -819,5 +846,450 @@ function LabDecisionsPanel() {
   );
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Lab Accreditation Badge (ISO 17025 + GFSI)
+// ═══════════════════════════════════════════════════════════════════════════════
+function LabAccreditationBadge() {
+  const items = [
+    { name: "ISO/IEC 17025:2017", issuer: "EGAC", status: "ACTIVE", valid: "2027-04-18", color: "emerald" },
+    { name: "GFSI Recognised", issuer: "GFSI Bv", status: "ACTIVE", valid: "2026-12-31", color: "violet" },
+    { name: "EPA 40 CFR Part 180", issuer: "US EPA", status: "ACTIVE", valid: "2027-01-15", color: "cyan" },
+    { name: "Codex Alimentarius", issuer: "FAO/WHO", status: "RENEWAL_DUE", valid: "2026-11-30", color: "amber" },
+  ];
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.18)] bg-gradient-to-r from-violet-950/20 to-indigo-950/10"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-violet-400" /> Lab Accreditation & Standards Compliance
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(§4.9 · annual renewal, EGAC-recognised)</span>
+        </h3>
+        <span className="text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-mono border border-emerald-500/30">
+          ● ACCREDITED · 4 standards
+        </span>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        {items.map((a) => (
+          <motion.div
+            key={a.name}
+            whileHover={{ scale: 1.02 }}
+            transition={{ type: "spring", stiffness: 300, damping: 18 }}
+            className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(124,58,237,0.08)]"
+          >
+            <div className="flex items-center justify-between mb-0.5">
+              <p className="text-[10px] font-semibold text-white truncate">{a.name}</p>
+              <span
+                className={`text-[9px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
+                  a.status === "ACTIVE"
+                    ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/20"
+                    : "bg-amber-500/15 text-amber-300 border border-amber-500/20"
+                }`}
+              >
+                {a.status}
+              </span>
+            </div>
+            <p className="text-[9px] text-slate-400">{a.issuer}</p>
+            <p className="text-[9px] text-slate-500 font-mono mt-0.5">valid → {a.valid}</p>
+          </motion.div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Quick Actions Strip (Book Test, Upload Results, Issue Certificate, QES Sign)
+// ═══════════════════════════════════════════════════════════════════════════════
+function LabQuickActionsStrip() {
+  const actions = [
+    { key: "book-test", label: "Book Test", icon: FlaskRound, accent: "violet", spec: "§16.8.7" },
+    { key: "upload-results", label: "Upload Results", icon: UploadCloud, accent: "cyan", spec: "§16.8.7" },
+    { key: "issue-cert", label: "Issue Certificate", icon: FileSignature, accent: "emerald", spec: "§16.8.7" },
+    { key: "qes-sign", label: "QES Sign", icon: PenTool, accent: "amber", spec: "§9.4" },
+  ];
+  const accentMap: Record<string, string> = {
+    violet: "from-violet-500/20 to-violet-500/5 border-violet-400/30 text-violet-200 hover:border-violet-400/60",
+    cyan: "from-cyan-500/20 to-cyan-500/5 border-cyan-400/30 text-cyan-200 hover:border-cyan-400/60",
+    emerald: "from-emerald-500/20 to-emerald-500/5 border-emerald-400/30 text-emerald-200 hover:border-emerald-400/60",
+    amber: "from-amber-500/20 to-amber-500/5 border-amber-400/30 text-amber-200 hover:border-amber-400/60",
+  };
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.4 }}
+      className="p-3 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.55)]"
+    >
+      <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Zap className="w-3.5 h-3.5 text-violet-400" /> Quick Actions Strip
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(1-click · LAB role aware)</span>
+        </h3>
+        <span className="text-[9px] text-slate-500 font-mono">4 primary actions</span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {actions.map((a) => {
+          const Icon = a.icon;
+          return (
+            <motion.button
+              key={a.key}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className={`flex items-center gap-2 p-2.5 rounded-lg bg-gradient-to-br border transition-all text-left ${accentMap[a.accent]}`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold leading-tight">{a.label}</p>
+                <p className="text-[9px] opacity-70 font-mono">{a.spec}</p>
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Improved Sample Chain-of-Custody Visualizer (v2)
+// ═══════════════════════════════════════════════════════════════════════════════
+function LabChainOfCustodyV2() {
+  const checkpoints = [
+    { step: 1, label: "Sample Collection", actor: "Inspector · Cairo", ts: "T-26h", temp: "21.4°C", status: "done" },
+    { step: 2, label: "Sealed QR Tag", actor: "Inspector · Cairo", ts: "T-26h", temp: "21.4°C", status: "done" },
+    { step: 3, label: "Cold-Chain Transit", actor: "DHL Cold Chain", ts: "T-22h → T-4h", temp: "4.2°C", status: "done" },
+    { step: 4, label: "Lab Receipt + Scan", actor: "Nile Lab · Receiving", ts: "T-3h", temp: "4.0°C", status: "current" },
+    { step: 5, label: "Aliquot + LIMS Ingest", actor: "Lab Tech · Panel 8E", ts: "pending", temp: "—", status: "pending" },
+    { step: 6, label: "GC-MS Run + Result", actor: "Analyst · GC-MS-3", ts: "pending", temp: "—", status: "pending" },
+    { step: 7, label: "QES Sign + Cert Issue", actor: "Lab Director", ts: "pending", temp: "—", status: "pending" },
+  ];
+  const statusColor = (s: string) =>
+    s === "done" ? "#10b981" : s === "current" ? "#a78bfa" : "#64748b";
+  const doneCount = checkpoints.filter(c => c.status === "done").length;
+  const pct = (doneCount / checkpoints.length) * 100;
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.15)] bg-gradient-to-br from-violet-950/15 to-transparent"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <ArrowRight className="w-3.5 h-3.5 text-violet-400" /> Sample Chain-of-Custody Visualizer (v2)
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(7-checkpoint timeline · QR-sealed · cold-chain)</span>
+        </h3>
+        <span className="text-[9px] font-mono text-violet-300 bg-violet-500/10 border border-violet-500/20 px-2 py-0.5 rounded-full">
+          {doneCount}/{checkpoints.length} sealed · {pct.toFixed(0)}%
+        </span>
+      </div>
+
+      {/* Horizontal timeline */}
+      <div className="relative overflow-x-auto pb-2">
+        <div className="flex items-center min-w-[640px] lg:min-w-0">
+          {checkpoints.map((c, i) => {
+            const color = statusColor(c.status);
+            return (
+              <div key={c.step} className="flex items-center flex-1 last:flex-none">
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.06 }}
+                  className="flex flex-col items-center text-center w-24 shrink-0"
+                >
+                  <div
+                    className="w-7 h-7 rounded-full flex items-center justify-center border-2 shrink-0"
+                    style={{
+                      background: `${color}25`,
+                      borderColor: color,
+                      boxShadow: c.status === "current" ? `0 0 10px ${color}80` : "none",
+                    }}
+                  >
+                    {c.status === "done" ? (
+                      <Check className="w-3 h-3" style={{ color }} />
+                    ) : c.status === "current" ? (
+                      <motion.div
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ background: color }}
+                        animate={{ scale: [1, 1.6, 1] }}
+                        transition={{ duration: 1.4, repeat: Infinity }}
+                      />
+                    ) : (
+                      <span className="text-[9px] font-mono" style={{ color }}>{c.step}</span>
+                    )}
+                  </div>
+                  <p className="text-[9px] font-semibold text-white mt-1 leading-tight">{c.label}</p>
+                  <p className="text-[8px] text-slate-500 font-mono">{c.actor}</p>
+                  <p className="text-[8px] text-amber-300 font-mono">{c.ts}</p>
+                  <p className="text-[8px] text-cyan-300 font-mono">{c.temp}</p>
+                </motion.div>
+                {i < checkpoints.length - 1 && (
+                  <div className="flex-1 h-0.5 mx-1 rounded-full" style={{ background: `${statusColor(checkpoints[i+1].status === "done" ? "done" : "current")}40` }} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Integrity footer */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
+        <div className="p-2 rounded-lg border border-[rgba(124,58,237,0.08)] bg-[rgba(255,255,255,0.02)]">
+          <p className="text-[9px] text-slate-500 uppercase tracking-wider">Integrity Hash</p>
+          <p className="text-[9px] font-mono text-emerald-300 truncate">0x7f3a9e2c…b8d1</p>
+        </div>
+        <div className="p-2 rounded-lg border border-[rgba(124,58,237,0.08)] bg-[rgba(255,255,255,0.02)]">
+          <p className="text-[9px] text-slate-500 uppercase tracking-wider">QR Tag</p>
+          <p className="text-[9px] font-mono text-violet-300 truncate">SGTX-QR-LAB-NL8B-044</p>
+        </div>
+        <div className="p-2 rounded-lg border border-[rgba(124,58,237,0.08)] bg-[rgba(255,255,255,0.02)]">
+          <p className="text-[9px] text-slate-500 uppercase tracking-wider">Temp Breaches</p>
+          <p className="text-[9px] font-mono text-emerald-300">0 breaches · 4.0–4.2°C</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Turnaround Time metric card (24h target)
+// ═══════════════════════════════════════════════════════════════════════════════
+function LabTurnaroundTimeCard() {
+  const tat = 18.4; // current avg
+  const target = 24; // 24h target
+  const pct = (tat / target) * 100;
+  const onTrack = tat <= target;
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.01 }}
+      transition={{ type: "spring", stiffness: 300, damping: 18 }}
+      className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.15)] bg-gradient-to-r from-emerald-950/20 to-violet-950/10"
+    >
+      <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Timer className="w-3.5 h-3.5 text-emerald-400" /> Turnaround Time (TAT)
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(24h target · SLA §16.8.7)</span>
+        </h3>
+        <span className={`text-[9px] px-2 py-0.5 rounded-full font-mono font-bold border ${onTrack ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" : "bg-rose-500/15 text-rose-300 border-rose-500/30"}`}>
+          {onTrack ? "● ON TRACK" : "● SLA BREACH"}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div>
+          <p className="text-[9px] text-slate-500 uppercase tracking-wider">Avg TAT</p>
+          <p className="text-lg font-black text-emerald-300">{tat.toFixed(1)}h</p>
+        </div>
+        <div>
+          <p className="text-[9px] text-slate-500 uppercase tracking-wider">Target</p>
+          <p className="text-lg font-black text-slate-200">{target}h</p>
+        </div>
+        <div>
+          <p className="text-[9px] text-slate-500 uppercase tracking-wider">Headroom</p>
+          <p className="text-lg font-black text-amber-300">+{(target - tat).toFixed(1)}h</p>
+        </div>
+        <div>
+          <p className="text-[9px] text-slate-500 uppercase tracking-wider">P95 TAT</p>
+          <p className="text-lg font-black text-violet-300">22.1h</p>
+        </div>
+      </div>
+      {/* SLA progress bar */}
+      <div className="mt-3">
+        <div className="flex items-center justify-between text-[9px] mb-1">
+          <span className="text-slate-400">SLA utilisation</span>
+          <span className={`font-mono font-bold ${onTrack ? "text-emerald-300" : "text-rose-300"}`}>{pct.toFixed(0)}%</span>
+        </div>
+        <div className="w-full h-2 rounded-full bg-slate-700/50 overflow-hidden relative">
+          <motion.div
+            className="h-full rounded-full"
+            style={{ background: onTrack ? "linear-gradient(90deg,#10b981,#34d399)" : "linear-gradient(90deg,#f43f5e,#ef4444)" }}
+            initial={{ width: 0 }}
+            whileInView={{ width: `${Math.min(pct, 100)}%` }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8 }}
+          />
+          {/* Target marker at 100% */}
+          <div className="absolute right-0 top-0 bottom-0 w-0.5 bg-amber-400" />
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Test Queue with status badges (REQUESTED/TESTING/COMPLETED/FAILED)
+// ═══════════════════════════════════════════════════════════════════════════════
+function LabTestQueueCard() {
+  const queue = [
+    { id: "TQ-2026-1041", ustn: "SGTX-EG-26-F3A-21", commodity: "Oranges 0805.10", panel: "Pesticide Multi-8", status: "REQUESTED", tat: "T-3h", priority: "HIGH" },
+    { id: "TQ-2026-1040", ustn: "SGTX-EG-26-F3A-20", commodity: "Strawberries 0810.10", panel: "Pesticide Multi-8", status: "TESTING", tat: "T+18h", priority: "HIGH" },
+    { id: "TQ-2026-1039", ustn: "SGTX-EG-26-F3A-19", commodity: "Grapes 0806.10", panel: "Mycotoxin OTA", status: "COMPLETED", tat: "Done 21h", priority: "MED" },
+    { id: "TQ-2026-1038", ustn: "SGTX-EG-26-F3A-18", commodity: "Peppers 0709.10", panel: "Pesticide Multi-8", status: "FAILED", tat: "Re-run", priority: "HIGH" },
+    { id: "TQ-2026-1037", ustn: "SGTX-EG-26-F3A-17", commodity: "Beans 0708.10", panel: "Heavy Metals 4", status: "COMPLETED", tat: "Done 19h", priority: "LOW" },
+  ];
+  const statusColor = (s: string) =>
+    s === "REQUESTED" ? "bg-slate-500/15 text-slate-300 border-slate-500/30" :
+    s === "TESTING" ? "bg-violet-500/15 text-violet-300 border-violet-500/30" :
+    s === "COMPLETED" ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
+    "bg-rose-500/15 text-rose-300 border-rose-500/30";
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.15)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Clock className="w-3.5 h-3.5 text-violet-400" /> Test Queue
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(REQUESTED → TESTING → COMPLETED/FAILED)</span>
+        </h3>
+        <div className="flex items-center gap-1 text-[9px]">
+          <span className="px-1.5 py-0.5 rounded-full bg-slate-500/15 text-slate-300 font-mono">REQ {queue.filter(q => q.status === "REQUESTED").length}</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-300 font-mono">TEST {queue.filter(q => q.status === "TESTING").length}</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-mono">DONE {queue.filter(q => q.status === "COMPLETED").length}</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 font-mono">FAIL {queue.filter(q => q.status === "FAILED").length}</span>
+        </div>
+      </div>
+      <div className="overflow-x-auto rounded-lg border border-[rgba(124,58,237,0.08)]">
+        <table className="w-full text-[10px]">
+          <thead className="sticky top-0 bg-[rgba(2,6,23,0.95)] backdrop-blur">
+            <tr className="text-left text-slate-400">
+              <th className="px-2 py-1.5 font-medium">Test ID</th>
+              <th className="px-2 py-1.5 font-medium">USTN</th>
+              <th className="px-2 py-1.5 font-medium hidden sm:table-cell">Commodity</th>
+              <th className="px-2 py-1.5 font-medium hidden md:table-cell">Panel</th>
+              <th className="px-2 py-1.5 font-medium">Status</th>
+              <th className="px-2 py-1.5 font-medium">TAT</th>
+              <th className="px-2 py-1.5 font-medium hidden sm:table-cell">Priority</th>
+            </tr>
+          </thead>
+          <tbody>
+            {queue.map((q) => (
+              <tr key={q.id} className="border-t border-[rgba(124,58,237,0.06)] hover:bg-[rgba(124,58,237,0.04)]">
+                <td className="px-2 py-1.5 font-mono text-violet-300 text-[9px]">{q.id}</td>
+                <td className="px-2 py-1.5 font-mono text-slate-300 text-[9px]">{q.ustn}</td>
+                <td className="px-2 py-1.5 text-slate-200 text-[9px] hidden sm:table-cell">{q.commodity}</td>
+                <td className="px-2 py-1.5 text-slate-300 text-[9px] hidden md:table-cell">{q.panel}</td>
+                <td className="px-2 py-1.5">
+                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold border ${statusColor(q.status)}`}>{q.status}</span>
+                </td>
+                <td className="px-2 py-1.5 font-mono text-amber-300 text-[9px]">{q.tat}</td>
+                <td className="px-2 py-1.5 text-[9px] hidden sm:table-cell">
+                  <span className={`font-mono font-bold ${q.priority === "HIGH" ? "text-rose-300" : q.priority === "MED" ? "text-amber-300" : "text-slate-400"}`}>{q.priority}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — Mandatory Tests checklist (EU MRL requirements per commodity)
+// ═══════════════════════════════════════════════════════════════════════════════
+function LabMandatoryTestsChecklist() {
+  const rows = [
+    { commodity: "Oranges (0805.10)", tests: ["Chlorpyrifos", "Glyphosate", "Malathion", "DM-Fungicides"], mrl: "EU 396/2005", required: 4, done: 3 },
+    { commodity: "Strawberries (0810.10)", tests: ["Captan", "Cyprodinil", "Fludioxonil", "Pyrethroids"], mrl: "EU 396/2005", required: 4, done: 2 },
+    { commodity: "Grapes (0806.10)", tests: ["OTA Mycotoxin", "DON", "Aflatoxin B1"], mrl: "EC 1881/2006", required: 3, done: 3 },
+    { commodity: "Peppers (0709.10)", tests: ["Acephate", "Carbofuran", "Methamidophos"], mrl: "EU 396/2005", required: 3, done: 1 },
+    { commodity: "Beans (0708.10)", tests: ["Pb", "Cd", "Hg", "As"], mrl: "EC 1881/2006", required: 4, done: 4 },
+  ];
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ scale: 1.005 }}
+      transition={{ duration: 0.4 }}
+      className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.15)] bg-[rgba(15,23,42,0.6)]"
+    >
+      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> Mandatory Tests Checklist
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(EU MRL requirements per commodity · EU 396/2005 + EC 1881/2006)</span>
+        </h3>
+        <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">
+          {rows.reduce((a, r) => a + r.done, 0)}/{rows.reduce((a, r) => a + r.required, 0)} tests done
+        </span>
+      </div>
+      <div className="space-y-2">
+        {rows.map((r) => {
+          const pct = (r.done / r.required) * 100;
+          const complete = r.done === r.required;
+          return (
+            <motion.div
+              key={r.commodity}
+              whileHover={{ scale: 1.01 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className="p-2.5 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(124,58,237,0.06)]"
+            >
+              <div className="flex items-center justify-between mb-1.5 flex-wrap gap-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-semibold text-white">{r.commodity}</span>
+                  <span className="text-[9px] font-mono text-slate-500">{r.mrl}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono text-slate-400">{r.done}/{r.required}</span>
+                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold ${complete ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" : "bg-amber-500/15 text-amber-300 border border-amber-500/30"}`}>
+                    {complete ? "COMPLETE" : "INCOMPLETE"}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1 mb-1.5">
+                {r.tests.map((t, i) => (
+                  <span key={t} className={`text-[9px] px-1.5 py-0.5 rounded-full font-mono border ${i < r.done ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/20" : "bg-slate-500/10 text-slate-400 border-slate-500/20"}`}>
+                    {i < r.done && "✓ "}{t}
+                  </span>
+                ))}
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
+                <motion.div
+                  className="h-full rounded-full"
+                  style={{ background: complete ? "#10b981" : "#f59e0b" }}
+                  initial={{ width: 0 }}
+                  whileInView={{ width: `${pct}%` }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.6 }}
+                />
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POLISH — AI Defect Confidence Brain footer
+// ═══════════════════════════════════════════════════════════════════════════════
+function LabAIFooter() {
+  return (
+    <div className="p-2 rounded-lg border border-violet-500/15 bg-violet-950/10 flex items-center gap-1.5">
+      <Brain className="w-3 h-3 text-violet-400 shrink-0" />
+      <p className="text-[9px] text-violet-200/90 leading-snug">AI: All 5 commodities pre-screened; 2/5 still incomplete — prioritize Strawberry + Peppers panels.</p>
+    </div>
+  );
+}
+
 // Re-export icons
-import { FlaskConical, Scale, FileSignature, Award, Microscope } from "lucide-react";
+import { FlaskConical, Scale, Award, Microscope } from "lucide-react";

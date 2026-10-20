@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import {
   Search, Bell, ChevronRight, ChevronDown, Zap, X,
   TrendingUp, TrendingDown, Minus, Check, DollarSign,
+  Lock, ShieldCheck, Package, FileText, Gauge,
 } from "lucide-react";
 import {
   SELLER_TENANT, SELLER_INBOX, SELLER_SUMMARY_CARDS, SELLER_QUICK_ACTIONS,
@@ -29,6 +30,17 @@ import {
 import { SectionHeading } from "./sections-foundation";
 import { EXWPriceIntelligence, ContainerPackingVisualizer, LogisticsModeComparator } from "./seller-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
+
+// ─── Demo USTN + seller-mode constants (§8 seller workflow reference) ───────
+const DEMO_USTN = "SGTX-EG-26-F3A-21";
+const DEMO_USTN_STATUS = "LOCKED";
+const SELLER_MODES = ["BUY", "SELL", "DUAL"] as const;
+type SellerMode = typeof SELLER_MODES[number];
+const MODE_ACCENT: Record<SellerMode, { bg: string; ring: string; text: string; glow: string }> = {
+  BUY: { bg: "from-cyan-500 to-emerald-400", ring: "ring-cyan-400/40", text: "text-cyan-300", glow: "0 8px 24px -8px rgba(34,211,238,0.5)" },
+  SELL: { bg: "from-purple-500 to-cyan-400", ring: "ring-purple-400/40", text: "text-purple-300", glow: "0 8px 24px -8px rgba(139,92,246,0.5)" },
+  DUAL: { bg: "from-amber-500 to-purple-400", ring: "ring-amber-400/40", text: "text-amber-300", glow: "0 8px 24px -8px rgba(251,191,36,0.5)" },
+};
 
 // ─── 1-CLICK ACTION HANDLERS ─────────────────────────────────────────────────
 // Each Quick Action button is wired to a toast that surfaces the API endpoint
@@ -62,10 +74,16 @@ function fireQuickAction(key: string, label: string, specRef: string) {
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
 
+// Priority accent bar — §2.5.1 Smart Inbox (left-edge color: red=High, amber=Medium, slate=Low)
 const bandColor = (band: string) => {
   if (band === "High") return "border-red-500/30 bg-red-500/5";
   if (band === "Medium") return "border-amber-500/30 bg-amber-500/5";
   return "border-slate-500/30 bg-slate-500/5";
+};
+const bandAccent = (band: string) => {
+  if (band === "High") return "bg-red-500";
+  if (band === "Medium") return "bg-amber-500";
+  return "bg-slate-500";
 };
 
 const verdictColor = (v: string) => {
@@ -263,6 +281,11 @@ function SellerPortalFrame({
         <div className="flex-1 p-3 lg:p-4 space-y-4 max-w-full overflow-x-hidden">
           <SellerWelcomeBar />
 
+          {/* USTN TRACKER + SELLER MODE TOGGLE + QUICK STATS (§16.10) */}
+          <SellerUstnTrackerBadge />
+          <SellerModeToggle />
+          <SellerQuickStatsStrip />
+
           {/* ADD-ONS: EXW Price + 3D Packing + Logistics Comparator */}
           <EXWPriceIntelligence />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -364,6 +387,140 @@ function SellerPortalFrame({
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// USTN TRACKER BADGE + SELLER MODE TOGGLE + QUICK STATS STRIP (§16.10)
+// ═══════════════════════════════════════════════════════════════════════════════
+function SellerUstnTrackerBadge() {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-emerald-500/20 bg-gradient-to-r from-emerald-950/20 to-cyan-950/10"
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <motion.div
+          whileHover={{ scale: 1.08, rotate: 8 }}
+          className="w-7 h-7 rounded-md bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0"
+        >
+          <Lock className="w-3.5 h-3.5 text-emerald-300" />
+        </motion.div>
+        <div className="min-w-0">
+          <p className="text-[9px] text-slate-500 uppercase tracking-wider font-bold">USTN Tracker</p>
+          <p className="text-[11px] font-mono text-emerald-300 truncate">{DEMO_USTN}</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-1.5 shrink-0">
+        <motion.span
+          animate={{ opacity: [0.5, 1, 0.5] }}
+          transition={{ duration: 1.6, repeat: Infinity }}
+          className="w-1.5 h-1.5 rounded-full bg-emerald-400"
+        />
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          {DEMO_USTN_STATUS}
+        </span>
+        <span className="text-[9px] text-slate-500 font-mono hidden sm:inline">§8.1 · Phase 3 Quote/Packing</span>
+      </div>
+    </motion.div>
+  );
+}
+
+function SellerModeToggle() {
+  const [mode, setMode] = useState<SellerMode>("SELL");
+  const accent = MODE_ACCENT[mode];
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, delay: 0.05 }}
+      className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-[rgba(139,92,246,0.18)] bg-[rgba(2,6,23,0.6)]"
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <div className="w-7 h-7 rounded-md bg-purple-500/15 border border-purple-400/30 flex items-center justify-center shrink-0">
+          <Gauge className="w-3.5 h-3.5 text-purple-300" />
+        </div>
+        <div className="min-w-0">
+          <p className="text-[9px] text-slate-500 uppercase tracking-wider font-bold">Seller Mode</p>
+          <p className="text-[10px] text-slate-400 hidden sm:block">Switch perspective (BUY ↔ SELL ↔ DUAL)</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-0.5 p-1 rounded-full bg-[rgba(15,23,42,0.7)] border border-[rgba(139,92,246,0.18)]">
+        {SELLER_MODES.map((m) => {
+          const isActive = mode === m;
+          return (
+            <motion.button
+              key={m}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={() => {
+                setMode(m);
+                toast(`Seller Mode → ${m}`, {
+                  description: `§16.10 · Seller Dashboard reloads with ${m} perspective · demo dashboard, no navigation triggered.`,
+                });
+              }}
+              className={`relative px-3 py-1 text-[10px] font-bold rounded-full transition-colors ${isActive ? "text-white" : "text-slate-400 hover:text-slate-200"}`}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId="seller-mode-pill"
+                  className={`absolute inset-0 rounded-full bg-gradient-to-r ${accent.bg} -z-10`}
+                  style={{ boxShadow: accent.glow }}
+                  transition={{ type: "spring", stiffness: 320, damping: 28 }}
+                />
+              )}
+              {m}
+            </motion.button>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+function SellerQuickStatsStrip() {
+  const pendingCount = PENDING_REQUESTS.length;
+  const activeQuotes = SELLER_ACTIVE_TRADES.length;
+  const exwLocked = EXW_MARKET_DATA.yourPrice;
+  const trust = SELLER_TENANT.trustScore;
+  const stats = [
+    { label: "Pending Requests", value: pendingCount, icon: FileText, color: "text-amber-300", bg: "from-amber-950/30", spec: "§8.1", animate: false },
+    { label: "Active Quotes", value: activeQuotes, icon: Package, color: "text-purple-300", bg: "from-purple-950/30", spec: "§8.2", animate: true },
+    { label: "EXW Locked", value: exwLocked, icon: Lock, color: "text-emerald-300", bg: "from-emerald-950/30", spec: "§8.3", animate: false },
+    { label: "Trust Score", value: trust, icon: ShieldCheck, color: "text-cyan-300", bg: "from-cyan-950/30", spec: "§16.13.8", animate: false },
+  ];
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, delay: 0.1 }}
+      className="grid grid-cols-2 lg:grid-cols-4 gap-2"
+    >
+      {stats.map((s, i) => {
+        const Icon = s.icon;
+        return (
+          <motion.div
+            key={s.label}
+            whileHover={{ scale: 1.03, boxShadow: "0 8px 20px -10px rgba(139,92,246,0.4)" }}
+            transition={{ delay: i * 0.04 }}
+            className={`p-2.5 rounded-xl border border-[rgba(139,92,246,0.14)] bg-gradient-to-br ${s.bg} to-transparent flex items-center gap-2.5`}
+          >
+            <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-center shrink-0">
+              <Icon className={`w-4 h-4 ${s.color}`} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-base font-bold text-white">{s.value}</span>
+                {s.animate && <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.8, repeat: Infinity }} className="w-1 h-1 rounded-full bg-purple-400" />}
+              </div>
+              <p className="text-[9px] text-slate-500 truncate">{s.label} <span className="text-slate-600">· {s.spec}</span></p>
+            </div>
+          </motion.div>
+        );
+      })}
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // WELCOME BAR + HEALTH GAUGE
 // ═══════════════════════════════════════════════════════════════════════════════
 function SellerWelcomeBar() {
@@ -432,8 +589,10 @@ function SellerSmartInbox({ filteredInbox, priorityFilter, setPriorityFilter, ex
           const Icon = item.icon;
           const expanded = expandedInbox === item.id;
           return (
-            <motion.div key={item.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }} className={`rounded-lg border ${bandColor(item.band)} overflow-hidden`}>
-              <button onClick={() => setExpandedInbox(expanded ? null : item.id)} className="w-full flex items-start gap-2 p-2.5 text-left hover:bg-[rgba(139,92,246,0.04)] transition-colors">
+            <motion.div key={item.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} whileHover={{ scale: 1.01 }} transition={{ delay: i * 0.02 }} className={`relative rounded-lg border ${bandColor(item.band)} overflow-hidden`}>
+              {/* Left-edge priority accent bar (red/amber/slate) — §2.5.1 */}
+              <span className={`absolute left-0 top-0 bottom-0 w-1 ${bandAccent(item.band)}`} aria-hidden />
+              <button onClick={() => setExpandedInbox(expanded ? null : item.id)} className="w-full flex items-start gap-2 p-2.5 pl-3 text-left hover:bg-[rgba(139,92,246,0.04)] transition-colors">
                 <div className="w-7 h-7 rounded-md bg-[rgba(139,92,246,0.1)] flex items-center justify-center shrink-0">
                   <Icon className="w-3.5 h-3.5 text-purple-300" />
                 </div>

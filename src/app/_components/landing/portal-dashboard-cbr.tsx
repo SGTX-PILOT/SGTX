@@ -25,7 +25,8 @@ import {
 } from "@/lib/sgtx/landing/portal-cbr-data";
 import { SectionHeading } from "./sections-foundation";
 import { HSCodeClassifier, ClearanceTimeline, DigitalSealCard } from "./cbr-add-ons";
-import { CbrLiveFeeCalculator, CbrLiveAdapterSelector, CbrLiveDocumentReceipt, CbrHoldsPanel, CbrReleaseAuthorisationsPanel } from "./cbr-live-api-panels";
+import { CbrLiveFeeCalculator, CbrLiveAdapterSelector, CbrLiveDocumentReceipt } from "./cbr-live-api-panels";
+import { CbrHoldsPanel, CbrReleaseAuthorisationsPanel, CbrDeclarationQueue, CbrFeeSummary } from "./cbr-holds-release-panels";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -256,32 +257,38 @@ function CbrPortalFrame({
           <CbrWelcomeBar />
 
           {/* LIVE API PANELS — 3 cards demonstrating real customs-gateway integration */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <CbrLiveFeeCalculator />
             <CbrLiveAdapterSelector />
             <CbrLiveDocumentReceipt />
           </div>
 
-          {/* CBR-F-2 — Holds + Release Authorisations panels */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {/* CBR-F-2 — Holds + Release Authorisations panels (above HS Classifier per task spec) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <CbrHoldsPanel />
             <CbrReleaseAuthorisationsPanel />
           </div>
 
+          {/* WAVE2-BUYER-CBR-POLISH — Declaration Queue + Fee Summary */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="lg:col-span-2"><CbrDeclarationQueue /></div>
+            <CbrFeeSummary />
+          </div>
+
           {/* ADD-ONS: HS Classifier + Clearance Timeline + Digital Seal */}
           <HSCodeClassifier />
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <ClearanceTimeline />
             <DigitalSealCard />
           </div>
 
           {/* Summary cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {CBR_SUMMARY_CARDS.map((c) => {
               const Icon = c.icon;
               const TrendIcon = c.trend === "up" ? TrendingUp : c.trend === "down" ? TrendingDown : Minus;
               return (
-                <div key={c.label} className="p-2.5 rounded-lg border border-[rgba(249,115,22,0.1)] bg-[rgba(15,23,42,0.6)]">
+                <div key={c.label} className="p-3 rounded-lg border border-[rgba(249,115,22,0.1)] bg-[rgba(15,23,42,0.6)] transition-all hover:scale-[1.02] hover:shadow-lg hover:shadow-orange-500/10">
                   <div className="flex items-center justify-between mb-1">
                     <Icon className={`w-3.5 h-3.5 ${c.color}`} />
                     <TrendIcon className={`w-3 h-3 ${c.trend === "up" ? "text-emerald-400" : c.trend === "down" ? "text-emerald-400" : "text-slate-500"}`} />
@@ -299,11 +306,11 @@ function CbrPortalFrame({
             <h3 className="text-[11px] font-semibold text-slate-300 mb-2 flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-orange-400" /> Quick Actions (CBR role aware, max 8)
             </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {CBR_QUICK_ACTIONS.map((a) => {
                 const Icon = a.icon;
                 return (
-                  <button key={a.key} className="p-2.5 rounded-lg border border-[rgba(249,115,22,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(249,115,22,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
+                  <button key={a.key} className="p-3 rounded-lg border border-[rgba(249,115,22,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(249,115,22,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group hover:shadow-lg hover:shadow-orange-500/20">
                     <div className="flex items-center justify-between mb-1">
                       <Icon className="w-4 h-4 text-orange-300 group-hover:scale-110 transition-transform" />
                       {a.oneClick && (
@@ -331,7 +338,7 @@ function CbrPortalFrame({
           <CertRequestsPanel />
 
           {/* Two-column: Physical Document Jobs + Storage Management */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <PhysicalDocJobsCard />
             <StorageManagementCard />
           </div>
@@ -340,19 +347,19 @@ function CbrPortalFrame({
           <CbrActiveDeclarationsTable />
 
           {/* Two-column: Audit Representation + Digital Seal */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <AuditRepresentationCard />
             <DigitalSealCard />
           </div>
 
           {/* Two-column: Health Score + Performance */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <CbrHealthScoreCard />
             <CbrPerformanceCard />
           </div>
 
           {/* Two-column: Integrations + Activity */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <CbrIntegrationsCard />
             <CbrActivityFeed />
           </div>

@@ -14,6 +14,8 @@ import {
   Stamp, FileCheck, BarChart3, Landmark, Clock,
   AlertTriangle, DollarSign, Activity, FileText,
   Building2, Scale, Award,
+  // POLISH (WAVE2-GOV-ADM-MP-POLISH): extra icons for the new polish layer
+  FilePlus, RefreshCw, Plug, Leaf, Microscope, HeartPulse, Biohazard, FileInput,
 } from "lucide-react";
 import {
   GOV_TENANT, GOV_INBOX, GOV_SUMMARY_CARDS, GOV_QUICK_ACTIONS,
@@ -116,10 +118,10 @@ export function GovPortalDashboard() {
                     {/* Summary cards */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                       {GOV_SUMMARY_CARDS.map((c) => { const Icon = c.icon; const TrendIcon = c.trend === "up" ? TrendingUp : c.trend === "down" ? TrendingDown : Minus; return (
-                        <div key={c.label} className="p-2.5 rounded-lg border border-[rgba(79,70,229,0.1)] bg-[rgba(15,23,42,0.6)]">
+                        <motion.div key={c.label} whileHover={{ y: -2, transition: { duration: 0.15 } }} className="p-2.5 rounded-lg border border-[rgba(79,70,229,0.1)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.35)] hover:bg-[rgba(30,41,59,0.7)] transition-colors">
                           <div className="flex items-center justify-between mb-1"><Icon className={`w-3.5 h-3.5 ${c.color}`} /><TrendIcon className={`w-3 h-3 ${c.trend === "up" ? "text-emerald-400" : c.trend === "down" ? (c.label.includes("Pending") ? "text-emerald-400" : "text-rose-400") : "text-slate-500"}`} /></div>
                           <div className="text-lg font-bold text-white">{c.value}</div><div className="text-[9px] text-slate-400">{c.label}</div><div className={`text-[10px] ${c.trend === "up" ? "text-emerald-400" : c.trend === "down" ? (c.label.includes("Pending") ? "text-emerald-400" : "text-rose-400") : "text-slate-500"}`}>{c.delta}</div>
-                        </div>); })}
+                        </motion.div>); })}
                     </div>
 
                     {/* Quick actions */}
@@ -127,12 +129,15 @@ export function GovPortalDashboard() {
                       <h3 className="text-[11px] font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-indigo-400" /> Quick Actions (GOV sovereign, max 8)</h3>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {GOV_QUICK_ACTIONS.map((a) => { const Icon = a.icon; return (
-                          <button key={a.key} className="p-2.5 rounded-lg border border-[rgba(79,70,229,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(79,70,229,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
+                          <motion.button key={a.key} whileHover={{ scale: 1.03, transition: { duration: 0.15 } }} whileTap={{ scale: 0.98 }} className="p-2.5 rounded-lg border border-[rgba(79,70,229,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(79,70,229,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
                             <div className="flex items-center justify-between mb-1"><Icon className="w-4 h-4 text-indigo-300 group-hover:scale-110 transition-transform" />{a.oneClick && <span className="text-[7px] px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">1-CLICK</span>}</div>
                             <p className="text-[10px] font-semibold text-white leading-tight">{a.label}</p><p className="text-[10px] text-slate-500 mt-0.5">{a.specRef}</p>
-                          </button>); })}
+                          </motion.button>); })}
                       </div>
                     </div>
+
+                    {/* ═══ POLISH LAYER (WAVE2-GOV-ADM-MP-POLISH): Sovereign Quick Actions strip + Connector Registry + SVG Clearance Funnel (trapezoid) + 5-Agency Stepper + Govt Health Badge + Recent Submissions feed ═══ */}
+                    <GovPolishLayer />
 
                     {/* ✦ CREATIVE 1: Live Trade Flow Map */}
                     <LiveTradeFlowMap />
@@ -232,7 +237,7 @@ function LiveTradeFlowMap() {
     "Kenya": { x: 45, y: 75 },
   };
   return (
-    <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)]">
+    <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.25)] transition-colors">
       <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5"><Globe2 className="w-3.5 h-3.5 text-indigo-400" /> ✦ Live Trade Flow Monitor (Real-time routes + risk + clearance)<span className="text-[9px] text-slate-500 font-normal ml-1">§16.8.6.10</span></h3>
       <div className="relative w-full h-56 bg-[rgba(2,6,23,0.4)] rounded-lg overflow-hidden">
         <svg className="w-full h-full" viewBox="0 0 100 90" preserveAspectRatio="xMidYMid meet">
@@ -298,7 +303,7 @@ function RiskHeatmapMatrix() {
   const cellColor = (risk: number) => risk >= 85 ? "rgba(16,185,129,0.4)" : risk >= 75 ? "rgba(245,158,11,0.3)" : risk >= 65 ? "rgba(249,115,22,0.3)" : "rgba(244,63,94,0.3)";
   const textColor = (risk: number) => risk >= 75 ? "#10b981" : risk >= 65 ? "#f59e0b" : "#ef4444";
   return (
-    <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)]">
+    <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.25)] transition-colors">
       <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5"><BarChart3 className="w-3.5 h-3.5 text-indigo-400" /> ✦ Risk Heatmap Matrix (Countries × Commodities)<span className="text-[9px] text-slate-500 font-normal ml-1">§16.8.6.10 compliance monitor</span></h3>
       <div className="overflow-x-auto rounded-lg border border-[rgba(79,70,229,0.08)]">
         <table className="w-full text-[9px]">
@@ -338,7 +343,7 @@ function RiskHeatmapMatrix() {
 function ClearancePipelineFunnel() {
   const maxCount = CLEARANCE_FUNNEL[0].count;
   return (
-    <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)]">
+    <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.25)] transition-colors">
       <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5"><Activity className="w-3.5 h-3.5 text-indigo-400" /> ✦ Clearance Pipeline Funnel (Throughput + Bottlenecks)</h3>
       <div className="space-y-1">
         {CLEARANCE_FUNNEL.map((stage, i) => {
@@ -372,7 +377,7 @@ function MultiAgencyStepper() {
   const statusColor = (s: string) => s === "approved" ? "#10b981" : s === "pending" ? "#f59e0b" : "#64748b";
   const statusIcon = (s: string) => s === "approved" ? "✓" : s === "pending" ? "⏳" : "—";
   return (
-    <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)]">
+    <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.25)] transition-colors">
       <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-indigo-400" /> ✦ Multi-Agency Approval Stepper (USTN ...0036-1)<span className="text-[9px] text-slate-500 font-normal ml-1">§16.8.6.10</span></h3>
       <div className="flex items-center justify-between gap-1 overflow-x-auto">
         {MULTI_AGENCY_STEPS.map((step, i) => {
@@ -435,17 +440,365 @@ function GovSmartInbox({ filteredInbox, priorityFilter, setPriorityFilter, expan
   );
 }
 function GovHealthScoreCard() {
-  return <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Trade Health Score <span className="text-[9px] text-slate-500 font-normal">(§16.13.8)</span></h3><div className="space-y-2">{GOV_HEALTH_SCORE.components.map((c) => { const Icon = c.icon; const color = c.score >= 85 ? "#10b981" : c.score >= 70 ? "#f59e0b" : "#ef4444"; return <div key={c.name}><div className="flex items-center justify-between mb-0.5 text-[10px]"><div className="flex items-center gap-1.5"><Icon className="w-3 h-3 text-slate-400" /><span className="text-slate-300">{c.name}</span><span className="text-[10px] text-slate-500 font-mono">({c.weight}%)</span></div><span className="font-mono text-white font-bold">{c.score}</span></div><div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden"><motion.div initial={{ width: 0 }} whileInView={{ width: `${c.score}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} /></div></div>; })}</div><div className="mt-3 pt-2 border-t border-[rgba(79,70,229,0.08)] flex items-center justify-between"><span className="text-[10px] text-slate-400">Composite Total</span><span className="text-lg font-black text-emerald-300">{GOV_HEALTH_SCORE.total}</span></div></div>;
+  return <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.25)] transition-colors"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Trade Health Score <span className="text-[9px] text-slate-500 font-normal">(§16.13.8)</span></h3><div className="space-y-2">{GOV_HEALTH_SCORE.components.map((c) => { const Icon = c.icon; const color = c.score >= 85 ? "#10b981" : c.score >= 70 ? "#f59e0b" : "#ef4444"; return <div key={c.name}><div className="flex items-center justify-between mb-0.5 text-[10px]"><div className="flex items-center gap-1.5"><Icon className="w-3 h-3 text-slate-400" /><span className="text-slate-300">{c.name}</span><span className="text-[10px] text-slate-500 font-mono">({c.weight}%)</span></div><span className="font-mono text-white font-bold">{c.score}</span></div><div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden"><motion.div initial={{ width: 0 }} whileInView={{ width: `${c.score}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} /></div></div>; })}</div><div className="mt-3 pt-2 border-t border-[rgba(79,70,229,0.08)] flex items-center justify-between"><span className="text-[10px] text-slate-400">Composite Total</span><span className="text-lg font-black text-emerald-300">{GOV_HEALTH_SCORE.total}</span></div></div>;
 }
 function GovPerformanceCard() {
-  return <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Performance Dashboard <span className="text-[9px] text-slate-500 font-normal">(§16.8.6.10)</span></h3><div className="space-y-1.5">{GOV_PERFORMANCE.metrics.map((m) => { const Icon = m.icon; return <div key={m.name} className="flex items-center justify-between p-2 rounded-lg bg-[rgba(255,255,255,0.02)]"><div className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-slate-400" /><span className="text-[10px] text-slate-300">{m.name}</span></div><div className="flex items-center gap-2"><span className="text-[10px] font-bold text-white font-mono">{m.value}</span><span className="text-[10px] text-slate-500">vs {m.benchmark}</span><span className={`text-[10px] px-1 py-0.5 rounded ${m.status === "above" ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}`}>{m.status === "above" ? "↑" : "↓"}</span></div></div>; })}</div><div className="mt-2 pt-2 border-t border-[rgba(79,70,229,0.08)]"><p className="text-[10px] text-emerald-300 font-semibold">● {GOV_PERFORMANCE.trend}</p><p className="text-[9px] text-slate-400 mt-0.5">{GOV_PERFORMANCE.percentile}</p></div></div>;
+  return <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.25)] transition-colors"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Performance Dashboard <span className="text-[9px] text-slate-500 font-normal">(§16.8.6.10)</span></h3><div className="space-y-1.5">{GOV_PERFORMANCE.metrics.map((m) => { const Icon = m.icon; return <div key={m.name} className="flex items-center justify-between p-2 rounded-lg bg-[rgba(255,255,255,0.02)]"><div className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-slate-400" /><span className="text-[10px] text-slate-300">{m.name}</span></div><div className="flex items-center gap-2"><span className="text-[10px] font-bold text-white font-mono">{m.value}</span><span className="text-[10px] text-slate-500">vs {m.benchmark}</span><span className={`text-[10px] px-1 py-0.5 rounded ${m.status === "above" ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}`}>{m.status === "above" ? "↑" : "↓"}</span></div></div>; })}</div><div className="mt-2 pt-2 border-t border-[rgba(79,70,229,0.08)]"><p className="text-[10px] text-emerald-300 font-semibold">● {GOV_PERFORMANCE.trend}</p><p className="text-[9px] text-slate-400 mt-0.5">{GOV_PERFORMANCE.percentile}</p></div></div>;
 }
 function GovIntegrationsCard() {
-  return <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">External Integrations <span className="text-[9px] text-slate-500 font-normal">(connector health)</span></h3><div className="space-y-1.5">{GOV_INTEGRATIONS.map((int) => { const Icon = int.icon; return <div key={int.name} className="flex items-center justify-between p-2 rounded-lg bg-[rgba(255,255,255,0.02)]"><div className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-slate-400" /><span className="text-[10px] text-slate-200">{int.name}</span></div><div className="flex items-center gap-2"><span className="text-[9px] font-mono text-slate-500">{int.latency}</span><span className={`text-[9px] px-1.5 py-0.5 rounded-full font-medium ${integrationStatus(int.status)}`}>● {int.status}</span></div></div>; })}</div></div>;
+  return <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.25)] transition-colors"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">External Integrations <span className="text-[9px] text-slate-500 font-normal">(connector health)</span></h3><div className="space-y-1.5">{GOV_INTEGRATIONS.map((int) => { const Icon = int.icon; return <div key={int.name} className="flex items-center justify-between p-2 rounded-lg bg-[rgba(255,255,255,0.02)]"><div className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-slate-400" /><span className="text-[10px] text-slate-200">{int.name}</span></div><div className="flex items-center gap-2"><span className="text-[9px] font-mono text-slate-500">{int.latency}</span><span className={`text-[9px] px-1.5 py-0.5 rounded-full font-medium ${integrationStatus(int.status)}`}>● {int.status}</span></div></div>; })}</div></div>;
 }
 function GovActivityFeed() {
-  return <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Recent Activity <span className="text-[9px] text-slate-500 font-normal">(real-time)</span></h3><div className="space-y-2 max-h-60 overflow-y-auto">{GOV_RECENT_ACTIVITY.map((e, i) => (<div key={i} className="flex items-start gap-2"><span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${activityColor(e.type)}`} /><div className="flex-1 min-w-0"><p className="text-[10px] text-slate-300 leading-relaxed"><span className="font-semibold text-white">{e.actor}</span> {e.action} <span className="font-mono text-indigo-300 text-[9px]">{e.target}</span></p><p className="text-[10px] text-slate-500">{e.time}</p></div></div>))}</div></div>;
+  return <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.25)] transition-colors"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Recent Activity <span className="text-[9px] text-slate-500 font-normal">(real-time)</span></h3><div className="space-y-2 max-h-60 overflow-y-auto">{GOV_RECENT_ACTIVITY.map((e, i) => (<div key={i} className="flex items-start gap-2"><span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${activityColor(e.type)}`} /><div className="flex-1 min-w-0"><p className="text-[10px] text-slate-300 leading-relaxed"><span className="font-semibold text-white">{e.actor}</span> {e.action} <span className="font-mono text-indigo-300 text-[9px]">{e.target}</span></p><p className="text-[10px] text-slate-500">{e.time}</p></div></div>))}</div></div>;
 }
 function GovDecisionsPanel() {
-  return <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Recent Governor Decisions <span className="text-[9px] text-slate-500 font-normal">(§3.5.8)</span></h3><div className="space-y-2">{GOV_RECENT_DECISIONS.map((d, i) => (<div key={i} className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(79,70,229,0.06)]"><div className="flex items-center justify-between mb-1"><div className="flex items-center gap-1.5"><span className="text-[9px] font-mono font-bold text-emerald-300">{d.gate}</span><span className="text-[10px] text-slate-200">{d.type}</span></div><span className={`text-[9px] px-1.5 py-0.5 rounded-full border font-bold ${verdictColor(d.verdict)}`}>{d.verdict}</span></div><p className="text-[9px] text-indigo-300 font-mono mb-1">{d.ustn}</p><p className="text-[10px] text-slate-400 leading-relaxed">{d.reason}</p><p className="text-[10px] text-slate-500 mt-1">{d.timestamp}</p></div>))}</div></div>;
+  return <div className="p-3.5 rounded-xl border border-[rgba(79,70,229,0.12)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.25)] transition-colors"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Recent Governor Decisions <span className="text-[9px] text-slate-500 font-normal">(§3.5.8)</span></h3><div className="space-y-2">{GOV_RECENT_DECISIONS.map((d, i) => (<div key={i} className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(79,70,229,0.06)]"><div className="flex items-center justify-between mb-1"><div className="flex items-center gap-1.5"><span className="text-[9px] font-mono font-bold text-emerald-300">{d.gate}</span><span className="text-[10px] text-slate-200">{d.type}</span></div><span className={`text-[9px] px-1.5 py-0.5 rounded-full border font-bold ${verdictColor(d.verdict)}`}>{d.verdict}</span></div><p className="text-[9px] text-indigo-300 font-mono mb-1">{d.ustn}</p><p className="text-[10px] text-slate-400 leading-relaxed">{d.reason}</p><p className="text-[10px] text-slate-500 mt-1">{d.timestamp}</p></div>))}</div></div>;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ✦ POLISH LAYER (WAVE2-GOV-ADM-MP-POLISH)
+// Sovereign Quick Actions strip + Govt Health Badge + Connector Registry
+// + SVG Clearance Funnel (trapezoid) + 5-Agency Stepper + Recent Submissions feed
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const GOV_SOVEREIGN_QUICK_ACTIONS = [
+  { key: "file-declaration", label: "File Declaration", icon: FilePlus, spec: "§16.8.6.10", accent: "#6366f1" },
+  { key: "issue-permit", label: "Issue Permit", icon: Stamp, spec: "§16.8.6.10", accent: "#f59e0b" },
+  { key: "check-status", label: "Check Status", icon: Search, spec: "§16.8.6.10", accent: "#06b6d4" },
+  { key: "reconcile", label: "Reconcile", icon: RefreshCw, spec: "§16.8.6.10", accent: "#10b981" },
+];
+
+const GOV_CONNECTOR_REGISTRY = [
+  { name: "Nafeza (EG Customs)", adapter: "nafeza-eg-v2", status: "ERROR", latency: "1.2s (maintenance)", icon: Landmark },
+  { name: "CargoX (eBL Platform)", adapter: "cargox-ebl-v3", status: "ACTIVE", latency: "240ms", icon: FileText },
+  { name: "ETA (Single Window)", adapter: "eta-sw-v2", status: "ACTIVE", latency: "320ms", icon: Globe2 },
+  { name: "CBE (Central Bank Reporting)", adapter: "cbe-iso20022-v1", status: "ACTIVE", latency: "410ms", icon: DollarSign },
+  { name: "EU Customs (DG-TAXUD)", adapter: "eu-taxud-v1", status: "INACTIVE", latency: "—", icon: Globe2 },
+  { name: "Saudi ZATCA (e-Invoice)", adapter: "zatca-v1", status: "INACTIVE", latency: "—", icon: Building2 },
+  { name: "Loom Verifier (Sovereign)", adapter: "loom-hash-v1", status: "ACTIVE", latency: "—", icon: FileCheck },
+  { name: "GNN Sanctions Feed", adapter: "ofac-eu-un-v2", status: "ACTIVE", latency: "180ms", icon: ShieldAlert },
+];
+
+const GOV_CLEARANCE_FUNNEL_STAGES = [
+  { stage: "Declaration", count: 142, color: "#6366f1" },
+  { stage: "Review", count: 28, color: "#8b5cf6" },
+  { stage: "Approve", count: 17, color: "#f59e0b" },
+  { stage: "Release", count: 131, color: "#10b981" },
+];
+
+const GOV_FIVE_AGENCIES = [
+  { agency: "Customs", icon: Landmark, status: "approved", color: "#10b981" },
+  { agency: "Quarantine", icon: Biohazard, status: "pending", color: "#f59e0b" },
+  { agency: "Standards", icon: Microscope, status: "approved", color: "#10b981" },
+  { agency: "Health", icon: HeartPulse, status: "pending", color: "#f59e0b" },
+  { agency: "Plant", icon: Leaf, status: "not_required", color: "#64748b" },
+];
+
+const GOV_RECENT_SUBMISSIONS = [
+  { id: "SUB-2026-0042", ustn: "SGTX-EG-26-NH3T-0042", type: "Phytosanitary Cert", status: "Auto-Cleared", time: "2 min ago", risk: 72 },
+  { id: "SUB-2026-0041", ustn: "SGTX-EG-26-NH3T-0041", type: "EUR.1 Movement Cert", status: "Pending Review", time: "8 min ago", risk: 65 },
+  { id: "SUB-2026-0040", ustn: "SGTX-EG-26-NH3T-0037-2", type: "Customs Declaration", status: "Flagged (Lab FAIL)", time: "15 min ago", risk: 55 },
+  { id: "SUB-2026-0039", ustn: "SGTX-EG-26-NH3T-0036-1", type: "Multi-Agency Permit", status: "Multi-Agency (3/5)", time: "32 min ago", risk: 80 },
+  { id: "SUB-2026-0038", ustn: "SGTX-EG-26-NH3T-0034-1", type: "HS Code Verification", status: "Discrepancy Found", time: "1 h ago", risk: 78 },
+];
+
+function GovPolishLayer() {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="rounded-xl border border-[rgba(245,158,11,0.18)] bg-[rgba(2,6,23,0.5)] p-3.5 space-y-3"
+    >
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h3 className="text-[11px] font-bold text-amber-200 flex items-center gap-1.5">
+          <Award className="w-3.5 h-3.5 text-amber-400" />
+          Sovereign Polish Layer
+          <span className="text-[9px] text-slate-500 font-normal ml-1">WAVE2-GOV-ADM-MP-POLISH</span>
+        </h3>
+        <GovHealthBadge />
+      </div>
+
+      {/* Sovereign Quick Actions strip (4 task-specified actions) */}
+      <GovSovereignQuickActions />
+
+      {/* Connector Registry card with ACTIVE/INACTIVE/ERROR status badges */}
+      <GovConnectorRegistry />
+
+      {/* SVG Clearance Funnel (trapezoid) + 5-Agency Stepper (Customs, Quarantine, Standards, Health, Plant) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <GovClearanceFunnelSVG />
+        <GovFiveAgencyStepper />
+      </div>
+
+      {/* Recent Submissions feed with timestamps */}
+      <GovRecentSubmissionsFeed />
+    </motion.section>
+  );
+}
+
+function GovHealthBadge() {
+  const score = GOV_HEALTH_SCORE.total;
+  const color = score >= 90 ? "#10b981" : score >= 75 ? "#f59e0b" : "#ef4444";
+  return (
+    <div className="flex items-center gap-2 px-2.5 py-1 rounded-full border border-[rgba(245,158,11,0.25)] bg-[rgba(245,158,11,0.05)]">
+      <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: color }} />
+      <span className="text-[10px] text-slate-400">Government Health</span>
+      <span className="text-[11px] font-bold" style={{ color }}>{score}</span>
+      <span className="text-[9px] text-slate-500">/100</span>
+    </div>
+  );
+}
+
+function GovSovereignQuickActions() {
+  return (
+    <div>
+      <p className="text-[10px] text-slate-400 mb-1.5 flex items-center gap-1">
+        <Zap className="w-3 h-3 text-amber-400" />
+        Sovereign Quick Actions strip (4 actions, sovereign-grade)
+      </p>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {GOV_SOVEREIGN_QUICK_ACTIONS.map((a, i) => {
+          const Icon = a.icon;
+          return (
+            <motion.button
+              key={a.key}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.05 }}
+              whileHover={{ scale: 1.04, y: -1 }}
+              whileTap={{ scale: 0.97 }}
+              className="p-2.5 rounded-lg border bg-[rgba(15,23,42,0.6)] text-left group relative overflow-hidden"
+              style={{ borderColor: `${a.accent}30` }}
+            >
+              <div
+                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
+                style={{ background: `radial-gradient(circle at top left, ${a.accent}22, transparent 70%)` }}
+              />
+              <div className="flex items-center gap-2 mb-1 relative">
+                <div className="w-7 h-7 rounded-md flex items-center justify-center" style={{ background: `${a.accent}1f`, border: `1px solid ${a.accent}40` }}>
+                  <Icon className="w-3.5 h-3.5" style={{ color: a.accent }} />
+                </div>
+                <span className="text-[9px] font-mono text-slate-500">{a.spec}</span>
+              </div>
+              <p className="text-[11px] font-semibold text-white leading-tight relative">{a.label}</p>
+            </motion.button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function GovConnectorRegistry() {
+  const statusBadge = (s: string) => {
+    if (s === "ACTIVE") return "text-emerald-300 bg-emerald-500/10 border-emerald-500/30";
+    if (s === "INACTIVE") return "text-slate-300 bg-slate-500/10 border-slate-500/30";
+    return "text-rose-300 bg-rose-500/10 border-rose-500/30";
+  };
+  const statusDot = (s: string) => s === "ACTIVE" ? "#10b981" : s === "INACTIVE" ? "#64748b" : "#ef4444";
+  const activeCount = GOV_CONNECTOR_REGISTRY.filter(c => c.status === "ACTIVE").length;
+  const errorCount = GOV_CONNECTOR_REGISTRY.filter(c => c.status === "ERROR").length;
+  const inactiveCount = GOV_CONNECTOR_REGISTRY.filter(c => c.status === "INACTIVE").length;
+  return (
+    <motion.div
+      whileHover={{ y: -1 }}
+      className="p-3 rounded-xl border border-[rgba(79,70,229,0.15)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.3)] transition-colors"
+    >
+      <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+        <h4 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <Plug className="w-3.5 h-3.5 text-indigo-400" />
+          Connector Registry
+          <span className="text-[9px] text-slate-500 font-normal ml-1">government adapters</span>
+        </h4>
+        <div className="flex items-center gap-1.5 text-[9px]">
+          <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">{activeCount} ACTIVE</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-slate-500/10 text-slate-300 border border-slate-500/20">{inactiveCount} INACTIVE</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20">{errorCount} ERROR</span>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+        {GOV_CONNECTOR_REGISTRY.map((c, i) => {
+          const Icon = c.icon;
+          return (
+            <motion.div
+              key={c.adapter}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: i * 0.03 }}
+              className="flex items-center gap-2 p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(79,70,229,0.06)] hover:border-[rgba(79,70,229,0.25)] transition-colors"
+            >
+              <div className="w-6 h-6 rounded-md bg-[rgba(79,70,229,0.1)] flex items-center justify-center shrink-0">
+                <Icon className="w-3 h-3 text-indigo-300" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] font-semibold text-white truncate">{c.name}</p>
+                <p className="text-[9px] text-slate-500 font-mono truncate">{c.adapter} · {c.latency}</p>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: statusDot(c.status) }} />
+                <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-bold border ${statusBadge(c.status)}`}>{c.status}</span>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+function GovClearanceFunnelSVG() {
+  const stages = GOV_CLEARANCE_FUNNEL_STAGES;
+  const segmentHeight = 100 / stages.length;
+  const topWidth = 100;
+  const bottomWidth = 30;
+  return (
+    <motion.div
+      whileHover={{ y: -1 }}
+      className="p-3 rounded-xl border border-[rgba(79,70,229,0.15)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.3)] transition-colors"
+    >
+      <h4 className="text-[11px] font-semibold text-slate-200 mb-2 flex items-center gap-1.5">
+        <Activity className="w-3.5 h-3.5 text-indigo-400" />
+        Clearance Funnel (SVG)
+        <span className="text-[9px] text-slate-500 font-normal ml-1">declaration → review → approve → release</span>
+      </h4>
+      <div className="flex items-center gap-3">
+        <svg viewBox="0 0 100 110" className="w-1/2 h-32 shrink-0" preserveAspectRatio="xMidYMid meet">
+          {stages.map((s, i) => {
+            const segTop = i * segmentHeight;
+            const segBottom = (i + 1) * segmentHeight;
+            const wTop = topWidth - (topWidth - bottomWidth) * (i / stages.length);
+            const wBot = topWidth - (topWidth - bottomWidth) * ((i + 1) / stages.length);
+            const halfTop = wTop / 2;
+            const halfBot = wBot / 2;
+            return (
+              <g key={s.stage}>
+                <path
+                  d={`M ${50 - halfTop} ${segTop} L ${50 + halfTop} ${segTop} L ${50 + halfBot} ${segBottom} L ${50 - halfBot} ${segBottom} Z`}
+                  fill={`${s.color}30`}
+                  stroke={s.color}
+                  strokeWidth="0.5"
+                />
+                <text x="50" y={segTop + segmentHeight / 2 + 1} textAnchor="middle" fill="#fff" fontSize="4" fontWeight="bold">{s.count}</text>
+                <text x="50" y={segTop + segmentHeight / 2 + 5} textAnchor="middle" fill={s.color} fontSize="2.5">{s.stage}</text>
+              </g>
+            );
+          })}
+        </svg>
+        <div className="flex-1 space-y-1.5 min-w-0">
+          {stages.map((s, i) => {
+            const conv = i === 0 ? 100 : (s.count / stages[i - 1].count) * 100;
+            return (
+              <div key={s.stage} className="flex items-center justify-between text-[9px]">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-sm" style={{ background: s.color }} />
+                  {s.stage}
+                </span>
+                <span className="text-slate-300 font-mono">{s.count} ({conv.toFixed(0)}%)</span>
+              </div>
+            );
+          })}
+          <div className="mt-2 pt-2 border-t border-[rgba(79,70,229,0.1)]">
+            <p className="text-[9px] text-slate-400">End-to-end: <span className="text-emerald-300 font-bold">{((stages[3].count / stages[0].count) * 100).toFixed(1)}%</span></p>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function GovFiveAgencyStepper() {
+  return (
+    <motion.div
+      whileHover={{ y: -1 }}
+      className="p-3 rounded-xl border border-[rgba(79,70,229,0.15)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.3)] transition-colors"
+    >
+      <h4 className="text-[11px] font-semibold text-slate-200 mb-2 flex items-center gap-1.5">
+        <Users className="w-3.5 h-3.5 text-indigo-400" />
+        5-Agency Approval Stepper
+        <span className="text-[9px] text-slate-500 font-normal ml-1">Customs · Quarantine · Standards · Health · Plant</span>
+      </h4>
+      <div className="flex items-start justify-between gap-1 overflow-x-auto">
+        {GOV_FIVE_AGENCIES.map((a, i) => {
+          const Icon = a.icon;
+          const isLast = i === GOV_FIVE_AGENCIES.length - 1;
+          return (
+            <div key={a.agency} className="flex items-start gap-1 shrink-0">
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.06 }}
+                className="flex flex-col items-center gap-1 min-w-[56px]"
+              >
+                <div className="w-9 h-9 rounded-full flex items-center justify-center border-2"
+                  style={{ borderColor: a.color, background: `${a.color}15` }}>
+                  <Icon className="w-4 h-4" style={{ color: a.color }} />
+                </div>
+                <p className="text-[9px] text-slate-300 text-center leading-tight">{a.agency}</p>
+                <span className="text-[8px] font-bold" style={{ color: a.color }}>
+                  {a.status === "approved" ? "✓ APPROVED" : a.status === "pending" ? "⏳ PENDING" : "— N/A"}
+                </span>
+              </motion.div>
+              {!isLast && (
+                <div className="h-0.5 w-6 sm:w-8 mt-4 rounded-full self-start"
+                  style={{ background: a.status === "approved" ? a.color : "rgba(100,116,139,0.2)" }} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-2 p-2 rounded-lg bg-amber-500/5 border border-amber-500/10">
+        <p className="text-[9px] text-amber-300">
+          ⏳ 2/5 approved (Customs + Standards). Quarantine + Health pending. Plant not required. 5-agency clearance in progress.
+        </p>
+      </div>
+    </motion.div>
+  );
+}
+
+function GovRecentSubmissionsFeed() {
+  const statusColor = (s: string) => s.includes("Auto") || s.includes("Approved") ? "#10b981" : s.includes("Flagged") || s.includes("Discrepancy") ? "#ef4444" : s.includes("Multi") ? "#8b5cf6" : "#f59e0b";
+  return (
+    <motion.div
+      whileHover={{ y: -1 }}
+      className="p-3 rounded-xl border border-[rgba(79,70,229,0.15)] bg-[rgba(15,23,42,0.6)] hover:border-[rgba(79,70,229,0.3)] transition-colors"
+    >
+      <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+        <h4 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+          <FileInput className="w-3.5 h-3.5 text-indigo-400" />
+          Recent Submissions
+          <span className="text-[9px] text-slate-500 font-normal ml-1">timestamps + USTN</span>
+        </h4>
+        <button className="text-[9px] text-indigo-300 hover:text-indigo-200 transition-colors">View all →</button>
+      </div>
+      <div className="overflow-x-auto rounded-lg border border-[rgba(79,70,229,0.08)]">
+        <table className="w-full text-[9px]">
+          <thead className="bg-[rgba(2,6,23,0.6)]">
+            <tr className="text-left text-slate-400">
+              <th className="px-2 py-1 font-medium">Submission</th>
+              <th className="px-2 py-1 font-medium">USTN</th>
+              <th className="px-2 py-1 font-medium">Type</th>
+              <th className="px-2 py-1 font-medium">Risk</th>
+              <th className="px-2 py-1 font-medium">Status</th>
+              <th className="px-2 py-1 font-medium">Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {GOV_RECENT_SUBMISSIONS.map((s, i) => (
+              <tr key={s.id} className={`border-t border-[rgba(79,70,229,0.06)] ${i % 2 === 1 ? "bg-[rgba(255,255,255,0.01)]" : ""}`}>
+                <td className="px-2 py-1 text-slate-300 font-mono text-[10px]">{s.id}</td>
+                <td className="px-2 py-1 text-indigo-300 font-mono text-[10px]">{s.ustn}</td>
+                <td className="px-2 py-1 text-slate-300">{s.type}</td>
+                <td className="px-2 py-1 text-center font-mono text-[10px]" style={{ color: s.risk >= 75 ? "#10b981" : s.risk >= 65 ? "#f59e0b" : "#ef4444" }}>R{s.risk}</td>
+                <td className="px-2 py-1">
+                  <span className="px-1.5 py-0.5 rounded-full text-[8px] font-bold border" style={{ color: statusColor(s.status), borderColor: `${statusColor(s.status)}40`, background: `${statusColor(s.status)}10` }}>{s.status}</span>
+                </td>
+                <td className="px-2 py-1 text-slate-500 font-mono text-[9px] whitespace-nowrap">{s.time}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </motion.div>
+  );
 }
