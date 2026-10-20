@@ -14,10 +14,11 @@
 //   §7      CFR Financing Pre-Clearance status
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, Bell, ChevronRight, ChevronDown, Zap, X,
-  TrendingUp, TrendingDown, Minus,
+  TrendingUp, TrendingDown, Minus, Loader2,
 } from "lucide-react";
 import {
   BUYER_TENANT, BUYER_INBOX, BUYER_SUMMARY_CARDS, BUYER_QUICK_ACTIONS,
@@ -30,6 +31,168 @@ import { TradeReadinessGauge } from "./trade-readiness-gauge";
 import { TrustPassportCard } from "./trust-passport-card";
 import { AITradeStructuringAssistant } from "./ai-trade-structuring-assistant";
 import { CountryFlag } from "../ui-ext/country-flag";
+
+// AUDIT-BUYER (BUYER-F-3/F-4) — demo buyer + seeded USTN constants.
+const DEMO_BUYER_GTID = "SGTX-EG-TRD-002140-B2C1"; // Rotterdam Fruits BV (NL)
+const DEMO_SELLER_GTID = "SGTX-EG-TRD-002139-7F3A"; // Nile Fresh Exports LLC (EG)
+const DEMO_SEEDED_USTN = "MC-20261019-001:UNLOCKED"; // seeded multi-shipment trade
+const DEMO_SHIPMENT_USTN = "SGTX-EG-26-F3A-21";     // seeded per-shipment USTN
+
+function buyerCsrf() {
+  return typeof window !== "undefined"
+    ? (window as any).__SGTX_CSRF__ ?? "test-csrf-002"
+    : "test-csrf-002";
+}
+
+// BUYER-F-3 — fire a quick action. For the 2 oneClick:true buttons
+// (sign-contract, pay-fee), this actually calls the API. For scroll actions
+// (new-trade, review-quote, customs-readiness, saved-contacts), it scrolls
+// the relevant section into view via id. For GET actions (distressed-cargo,
+// disputes, financing), it fetches + surfaces a toast with the response.
+async function fireQuickAction(key: string, label: string) {
+  const csrf = buyerCsrf();
+  const actionToast = (m: string, kind: "info" | "success" | "error" = "info") =>
+    kind === "success" ? toast.success(m) : kind === "error" ? toast.error(m) : toast(m);
+
+  const scrollTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      toast(`Scrolled to: ${label}`);
+    } else {
+      toast.error(`Section "${id}" not rendered on this page`);
+    }
+  };
+
+  switch (key) {
+    case "sign-contract": {
+      const tid = toast.loading(`Signing contract via /api/sgtx/contract/sign…`);
+      try {
+        const res = await fetch("/api/sgtx/contract/sign", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+          body: JSON.stringify({
+            ustn: DEMO_SEEDED_USTN,
+            signerGtid: DEMO_BUYER_GTID,
+            signerRole: "BUYER",
+            signatureType: "QES",
+            actorGtid: DEMO_BUYER_GTID,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        toast.dismiss(tid);
+        if (res.ok && data?.signed) {
+          actionToast(`✓ Signed (QES) — docHash ${(data.documentHash || "").slice(0, 12)}…`, "success");
+        } else {
+          actionToast(`Sign failed (HTTP ${res.status}): ${data?.error ?? "see console"}`, "error");
+        }
+      } catch (e: any) {
+        toast.dismiss(tid);
+        actionToast(`Network: ${e?.message ?? String(e)}`, "error");
+      }
+      return;
+    }
+    case "pay-fee": {
+      const tid = toast.loading(`Dispatching Stage 1 via /api/sgtx/payment/multiship/stage1…`);
+      try {
+        const res = await fetch("/api/sgtx/payment/multiship/stage1", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+          body: JSON.stringify({
+            ustn: DEMO_SHIPMENT_USTN,
+            payer_gtid: DEMO_BUYER_GTID,
+            total_amount: 420,
+            currency: "USD",
+            splits: [
+              { payee_gtid: DEMO_SELLER_GTID, amount: 378, currency: "USD", purpose: "Stage 1 seller leg" },
+              { payee_gtid: "SGTX-PLATFORM", amount: 42, currency: "USD", purpose: "SGTX fee 1.5%" },
+            ],
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        toast.dismiss(tid);
+        if (res.ok && data?.dispatched) {
+          actionToast(`✓ Stage 1 dispatched — batch ${data.batch_id}, FeeLock ${data.feelock_status}`, "success");
+        } else {
+          actionToast(`Pay failed (HTTP ${res.status}): ${data?.error ?? "see console"}`, "error");
+        }
+      } catch (e: any) {
+        toast.dismiss(tid);
+        actionToast(`Network: ${e?.message ?? String(e)}`, "error");
+      }
+      return;
+    }
+    case "distressed-cargo": {
+      const tid = toast.loading(`GET /api/sgtx/distressed/listings…`);
+      try {
+        const res = await fetch("/api/sgtx/distressed/listings?sellerGtid=" + DEMO_SELLER_GTID, {
+          headers: { "X-CSRF-Token": csrf },
+        });
+        const data = await res.json().catch(() => ({}));
+        toast.dismiss(tid);
+        const n = Array.isArray(data?.listings) ? data.listings.length : 0;
+        if (res.ok) actionToast(`Distressed listings: ${n} found (HTTP ${res.status})`, "success");
+        else actionToast(`HTTP ${res.status}: ${data?.error ?? "unknown"}`, "error");
+      } catch (e: any) {
+        toast.dismiss(tid);
+        actionToast(`Network: ${e?.message ?? String(e)}`, "error");
+      }
+      return;
+    }
+    case "disputes": {
+      const tid = toast.loading(`GET /api/sgtx/disputes…`);
+      try {
+        const res = await fetch(`/api/sgtx/disputes?filedByGtid=${DEMO_BUYER_GTID}`, {
+          headers: { "X-CSRF-Token": csrf },
+        });
+        const data = await res.json().catch(() => ({}));
+        toast.dismiss(tid);
+        const n = Array.isArray(data?.disputes) ? data.disputes.length : 0;
+        if (res.ok) actionToast(`Open disputes: ${n} found (HTTP ${res.status})`, "success");
+        else actionToast(`HTTP ${res.status}: ${data?.error ?? "unknown"}`, "error");
+      } catch (e: any) {
+        toast.dismiss(tid);
+        actionToast(`Network: ${e?.message ?? String(e)}`, "error");
+      }
+      return;
+    }
+    case "financing": {
+      const tid = toast.loading(`GET /api/sgtx/financing/rfqs…`);
+      try {
+        const res = await fetch(`/api/sgtx/financing/rfqs?financierGtid=${DEMO_BUYER_GTID}`, {
+          headers: { "X-CSRF-Token": csrf },
+        });
+        const data = await res.json().catch(() => ({}));
+        toast.dismiss(tid);
+        const n = Array.isArray(data?.rfqs) ? data.rfqs.length
+              : Array.isArray(data?.open) ? data.open.length : 0;
+        if (res.ok) actionToast(`Financing RFQs: ${n} found (HTTP ${res.status})`, "success");
+        else actionToast(`HTTP ${res.status}: ${data?.error ?? "unknown"}`, "error");
+      } catch (e: any) {
+        toast.dismiss(tid);
+        actionToast(`Network: ${e?.message ?? String(e)}`, "error");
+      }
+      return;
+    }
+    // Scroll actions
+    case "new-trade":
+    case "new-trade-request":
+      scrollTo("section-buyer-dashboard-top");
+      return;
+    case "review-quote":
+    case "quote-review":
+      scrollTo("section-buyer-inbox");
+      return;
+    case "customs-readiness":
+      scrollTo("section-buyer-cfr");
+      return;
+    case "saved-contacts":
+      scrollTo("section-buyer-saved-contacts");
+      return;
+    default:
+      actionToast(`Quick action "${label}" (${key}) — not yet wired`);
+  }
+}
 
 // Tiny helper — extracts an ISO alpha-2 country code from common SGTX string
 // patterns: counterparty labels "Sahara Exports (EG)" and GTIDs "SGTX-EG-26-…".
@@ -287,15 +450,20 @@ function PortalFrame({
           </div>
 
           {/* Quick actions grid (§16.8.6.1 — max 8) */}
-          <div>
+          <div id="section-buyer-dashboard-top">
             <h3 className="text-[11px] font-semibold text-slate-300 mb-2 flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-blue-400" /> Quick Actions (role + mode aware, max 8)
+              <span className="text-[9px] text-slate-500 font-normal ml-1">BUYER-F-3 — all 8 wired</span>
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {BUYER_QUICK_ACTIONS.map((a) => {
                 const Icon = a.icon;
                 return (
-                  <button key={a.key} className="p-2.5 rounded-lg border border-[rgba(56,189,248,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(56,189,248,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
+                  <button
+                    key={a.key}
+                    onClick={() => fireQuickAction(a.key, a.label)}
+                    className="p-2.5 rounded-lg border border-[rgba(56,189,248,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(56,189,248,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group active:scale-95"
+                  >
                     <div className="flex items-center justify-between mb-1">
                       <Icon className="w-4 h-4 text-blue-300 group-hover:scale-110 transition-transform" />
                       {a.oneClick && (
@@ -311,13 +479,15 @@ function PortalFrame({
           </div>
 
           {/* Smart Inbox (default tab — §2.5.1) */}
-          <SmartInboxPanel
-            filteredInbox={filteredInbox}
-            priorityFilter={priorityFilter}
-            setPriorityFilter={setPriorityFilter}
-            expandedInbox={expandedInbox}
-            setExpandedInbox={setExpandedInbox}
-          />
+          <div id="section-buyer-inbox">
+            <SmartInboxPanel
+              filteredInbox={filteredInbox}
+              priorityFilter={priorityFilter}
+              setPriorityFilter={setPriorityFilter}
+              expandedInbox={expandedInbox}
+              setExpandedInbox={setExpandedInbox}
+            />
+          </div>
 
           {/* Active Trades table (Shared Shipments Vault, buyer-filtered) */}
           <ActiveTradesTable />
@@ -335,10 +505,14 @@ function PortalFrame({
           </div>
 
           {/* CFR Financing Pre-Clearance status */}
-          <CFRStatusCard />
+          <div id="section-buyer-cfr">
+            <CFRStatusCard />
+          </div>
 
           {/* Saved Contacts (Trust Passports) */}
-          <SavedContactsCard />
+          <div id="section-buyer-saved-contacts">
+            <SavedContactsCard />
+          </div>
         </div>
       </div>
     </div>
@@ -400,6 +574,87 @@ function WelcomeBar() {
 // SMART INBOX PANEL (§2.5.1 — 4-part WHAT/WHY/DEADLINE/ACTION)
 // ═══════════════════════════════════════════════════════════════════════════════
 function SmartInboxPanel({ filteredInbox, priorityFilter, setPriorityFilter, expandedInbox, setExpandedInbox }: any) {
+  // BUYER-F-4 — wire Snooze/Dismiss/Action buttons to real APIs.
+  // Snooze → POST /api/sgtx/inbox/snooze {inboxId, hours:2}
+  // Dismiss → POST /api/sgtx/inbox/dismiss {inboxId}
+  // Action → scroll to relevant dashboard section based on item.category
+  // (NEEDS_SIGNATURE → saved-contacts, NEEDS_PAYMENT → saved-contacts,
+  //  NEW_OFFER → inbox, NEGOTIATION → inbox, COMPLIANCE → cfr,
+  //  NEEDS_DOCUMENT → saved-contacts, GENERAL → dashboard-top).
+  const [actionPhase, setActionPhase] = useState<Record<string, "loading" | "ok" | "err">>({});
+  const [actionMsg, setActionMsg] = useState<Record<string, string>>({});
+
+  const csrf = buyerCsrf();
+  const setItemState = (id: string, phase: "loading" | "ok" | "err", msg: string) => {
+    setActionPhase((prev) => ({ ...prev, [id]: phase }));
+    setActionMsg((prev) => ({ ...prev, [id]: msg }));
+  };
+
+  const handleSnooze = async (itemId: string) => {
+    setItemState(itemId, "loading", "Snoozing 2h…");
+    try {
+      const res = await fetch("/api/sgtx/inbox/snooze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify({ inboxId: itemId, hours: 2 }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setItemState(itemId, "ok", `Snoozed 2h (HTTP ${res.status})`);
+        toast.success(`Inbox item ${itemId} snoozed 2h`);
+      } else {
+        setItemState(itemId, "err", `HTTP ${res.status}: ${data?.error ?? "unknown"}`);
+        toast.error(`Snooze failed: ${data?.error ?? "unknown"}`);
+      }
+    } catch (e: any) {
+      setItemState(itemId, "err", `Network: ${e?.message ?? String(e)}`);
+    }
+  };
+
+  const handleDismiss = async (itemId: string) => {
+    setItemState(itemId, "loading", "Dismissing…");
+    try {
+      const res = await fetch("/api/sgtx/inbox/dismiss", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify({ inboxId: itemId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setItemState(itemId, "ok", `Dismissed (HTTP ${res.status})`);
+        toast.success(`Inbox item ${itemId} dismissed`);
+      } else {
+        setItemState(itemId, "err", `HTTP ${res.status}: ${data?.error ?? "unknown"}`);
+        toast.error(`Dismiss failed: ${data?.error ?? "unknown"}`);
+      }
+    } catch (e: any) {
+      setItemState(itemId, "err", `Network: ${e?.message ?? String(e)}`);
+    }
+  };
+
+  const handleAction = (item: any) => {
+    // Map category → scroll target. Falls back to dashboard-top.
+    const cat = (item.category || "").toUpperCase();
+    const targetMap: Record<string, string> = {
+      NEEDS_SIGNATURE: "section-buyer-saved-contacts",
+      NEEDS_PAYMENT: "section-buyer-saved-contacts",
+      NEW_OFFER: "section-buyer-inbox",
+      NEGOTIATION: "section-buyer-inbox",
+      COMPLIANCE: "section-buyer-cfr",
+      NEEDS_DOCUMENT: "section-buyer-saved-contacts",
+      SHIPMENT_ALERT: "section-buyer-inbox",
+      GENERAL: "section-buyer-dashboard-top",
+    };
+    const id = targetMap[cat] || "section-buyer-dashboard-top";
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      toast(`Action: ${item.action} → scrolled to ${id.replace("section-buyer-", "")}`);
+    } else {
+      toast.error(`Target "${id}" not rendered`);
+    }
+  };
+
   return (
     <div>
       <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
@@ -491,13 +746,37 @@ function SmartInboxPanel({ filteredInbox, priorityFilter, setPriorityFilter, exp
                       </div>
                       <div className="flex flex-col gap-1">
                         <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold mb-0.5">ACTION</p>
-                        <button className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-white rounded-md bg-gradient-to-r from-blue-500 to-purple-500 hover:shadow-lg hover:shadow-blue-500/30 transition-all">
+                        <button
+                          onClick={() => handleAction(item)}
+                          className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-white rounded-md bg-gradient-to-r from-blue-500 to-purple-500 hover:shadow-lg hover:shadow-blue-500/30 transition-all"
+                        >
                           {item.action} <ChevronRight className="w-3 h-3" />
                         </button>
                         <div className="flex gap-1 mt-0.5">
-                          <button className="text-[10px] px-1.5 py-0.5 rounded bg-slate-500/10 text-slate-400 hover:text-slate-200">Snooze 2h</button>
-                          <button className="text-[10px] px-1.5 py-0.5 rounded bg-slate-500/10 text-slate-400 hover:text-slate-200">Dismiss</button>
+                          <button
+                            onClick={() => handleSnooze(item.id)}
+                            disabled={actionPhase[item.id] === "loading" || actionPhase[item.id] === "ok"}
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-slate-500/10 text-slate-400 hover:text-slate-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {actionPhase[item.id] === "loading" ? "Snoozing…" : actionPhase[item.id] === "ok" ? "Snoozed ✓" : "Snooze 2h"}
+                          </button>
+                          <button
+                            onClick={() => handleDismiss(item.id)}
+                            disabled={actionPhase[item.id] === "loading" || actionPhase[item.id] === "ok"}
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-slate-500/10 text-slate-400 hover:text-slate-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {actionPhase[item.id] === "loading" ? "Dismissing…" : actionPhase[item.id] === "ok" ? "Dismissed ✓" : "Dismiss"}
+                          </button>
                         </div>
+                        {actionPhase[item.id] && (
+                          <div className={`mt-1 p-1.5 rounded text-[9px] ${
+                            actionPhase[item.id] === "ok" ? "bg-emerald-500/10 text-emerald-300" :
+                            actionPhase[item.id] === "err" ? "bg-rose-500/10 text-rose-300" :
+                            "bg-blue-500/10 text-blue-300"
+                          }`}>
+                            {actionMsg[item.id]}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </motion.div>

@@ -1,12 +1,8 @@
-/**
+// FIX (FIX-SHIP-GOV / Gap SHIP-F-1): Previously the `import { requireGovernor }`
+// line was embedded INSIDE the JSDoc block below — the import never executed,
+// so the POST handler bypassed the Governor gate entirely. Now moved out of
+// the comment to a real top-level import + Governor call at the top of POST.
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
- * POST /api/sgtx/execution/vgm
- *   Submit a SOLAS Verified Gross Mass for a packed container.
- *   Body: see SubmitVgmInput in src/lib/sgtx/execution/vgm.ts.
- *
- * GET /api/sgtx/execution/vgm?containerId=... | ?ustn=...
- *   List VGM verifications filtered by container or trade.
- */
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
@@ -17,12 +13,29 @@ import { eventBus } from "@/lib/sgtx/brain-os";
 export const dynamic = "force-dynamic";
 
 /**
+ * POST /api/sgtx/execution/vgm
+ *   Submit a SOLAS Verified Gross Mass for a packed container.
+ *   Body: see SubmitVgmInput in src/lib/sgtx/execution/vgm.ts.
+ *
+ * GET /api/sgtx/execution/vgm?containerId=... | ?ustn=...
+ *   List VGM verifications filtered by container or trade.
+ */
+
+/**
  * Submit a VGM (SOLAS Verified Gross Mass) for a packed container.
  * Creates a `VgmVerification` record and updates the parent `TradeContainer`.
  */
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as Partial<SubmitVgmInput>;
+    // Governor enforcement (was missing — see FIX-SHIP-GOV / Gap SHIP-F-1)
+    const govResult = await requireGovernor(req, {
+      action: "sgtx.execution.vgm",
+      actorGtid: body?.weigherGtid,
+      resourceUstn: body?.ustn,
+      payload: body,
+    });
+    if (govResult) return govResult;
     const {
       containerId,
       ustn,

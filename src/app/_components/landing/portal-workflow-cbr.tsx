@@ -6,6 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronRight, ChevronLeft, Check, Loader2, Shield,
@@ -17,6 +18,20 @@ import {
 } from "@/lib/sgtx/landing/cbr-workflow-data";
 import { SectionHeading } from "./sections-foundation";
 
+// AUDIT-CBR (CBR-F-1) — demo CBR tenant + seeded USTN constants. The live
+// demo DB has Cairo Customs Brokers under SGTX-EG-26-CC3A-0052 + a seeded
+// multi-shipment trade at USTN `MC-20261019-001:UNLOCKED` (per AUDIT-BUYER).
+// /api/sgtx/customs-declaration/generate requires the trade + an invoice row.
+// /api/sgtx/customs-gateway/declaration/[id]/submit submits to the gateway.
+const DEMO_CBR_GTID = "SGTX-EG-26-CC3A-0052"; // Cairo Customs Brokers
+const DEMO_SEEDED_USTN = "MC-20261019-001:UNLOCKED";
+
+function cbrCsrf() {
+  return typeof window !== "undefined"
+    ? (window as any).__SGTX_CSRF__ ?? "test-csrf-cbr"
+    : "test-csrf-cbr";
+}
+
 type WizardState = "filling" | "submitting" | "validating" | "completed";
 
 export function CbrPortalWorkflow() {
@@ -25,6 +40,9 @@ export function CbrPortalWorkflow() {
   const [wizardState, setWizardState] = useState<WizardState>("filling");
   const [showFullWorkflow, setShowFullWorkflow] = useState(false);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
+  // CBR-F-1 — surfaced submission status (declaration id + gateway result)
+  const [declId, setDeclId] = useState<string>("");
+  const [submitResult, setSubmitResult] = useState<string>("");
 
   const currentStep = CBR_WORKFLOW_STEPS[activeStep];
   const progress = Math.round((completedSteps.size / CBR_WORKFLOW_STEPS.length) * 100);
@@ -40,10 +58,63 @@ export function CbrPortalWorkflow() {
     if (activeStep > 0) setActiveStep(activeStep - 1);
   };
 
-  const handleSubmit = () => {
+  // CBR-F-1 — File Declaration now POSTs to real APIs:
+  //   1. POST /api/sgtx/customs-declaration/generate (creates SAD + Declaration row)
+  //   2. POST /api/sgtx/customs-gateway/declaration/[id]/submit (submits to gateway)
+  // On success, walks through submitting → validating → completed (per task spec).
+  // On failure, surfaces the error + reverts to "filling" so the broker can retry.
+  const handleSubmit = async () => {
     setWizardState("submitting");
-    setTimeout(() => setWizardState("validating"), 1200);
-    setTimeout(() => setWizardState("completed"), 3500);
+    setDeclId("");
+    setSubmitResult("");
+    try {
+      // Step 1 — generate the declaration (SAD) from the seeded trade
+      const genRes = await fetch("/api/sgtx/customs-declaration/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": cbrCsrf() },
+        body: JSON.stringify({
+          ustn: DEMO_SEEDED_USTN,
+          actorGtid: DEMO_CBR_GTID,
+        }),
+      });
+      const genData = await genRes.json().catch(() => ({}));
+      if (!genRes.ok) {
+        toast.error(`Declaration generation failed (HTTP ${genRes.status}): ${genData?.error ?? "unknown"}`);
+        setWizardState("filling");
+        return;
+      }
+      const newDeclId = genData?.declarationId || genData?.declaration?.id || "";
+      const newDeclNo = genData?.declarationNo || genData?.declaration?.declarationNo || "";
+      setDeclId(`${newDeclNo || newDeclId || "—"}`);
+      toast.success(`Declaration generated: ${newDeclNo || newDeclId || "—"} (HTTP ${genRes.status})`);
+
+      // Step 2 — submit the declaration to the customs gateway
+      if (newDeclId) {
+        const subRes = await fetch(`/api/sgtx/customs-gateway/declaration/${encodeURIComponent(newDeclId)}/submit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": cbrCsrf() },
+          body: JSON.stringify({ actorGtid: DEMO_CBR_GTID }),
+        });
+        const subData = await subRes.json().catch(() => ({}));
+        if (subRes.ok && subData?.ok) {
+          setSubmitResult(`Submitted · status: ${subData?.result?.status || "ACCEPTED"} · ${subData?.result?.externalReference || ""}`);
+          toast.success("Declaration submitted to customs gateway");
+        } else {
+          setSubmitResult(`Submit HTTP ${subRes.status}: ${subData?.error ?? "non-blocking — declaration created"}`);
+          toast.warning(`Submit step returned HTTP ${subRes.status} (declaration row still persisted)`);
+        }
+      } else {
+        setSubmitResult("Skipped gateway submit (no declarationId returned)");
+      }
+
+      // Walk the visual state machine through validating → completed so the
+      // downstream phase tracker + settlement summary still render.
+      setWizardState("validating");
+      setTimeout(() => setWizardState("completed"), 1800);
+    } catch (e: any) {
+      toast.error(`Network: ${e?.message ?? String(e)}`);
+      setWizardState("filling");
+    }
   };
 
   const reset = () => {
@@ -184,7 +255,7 @@ export function CbrPortalWorkflow() {
 
                 {wizardState === "completed" && (
                   <motion.div key="completed" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
-                    <DeclarationFiledBanner />
+                    <DeclarationFiledBanner declId={declId} submitResult={submitResult} />
                     <CbrDownstreamTracker />
                     <CbrSettlementSummaryCard />
                     <CbrClosureCard />
@@ -375,17 +446,24 @@ function CbrFormField({ field, value, onChange }: { field: any; value: string; o
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// DECLARATION FILED BANNER
+// DECLARATION FILED BANNER (CBR-F-1 — surfaces live API result)
 // ═══════════════════════════════════════════════════════════════════════════════
-function DeclarationFiledBanner() {
+function DeclarationFiledBanner({ declId, submitResult }: { declId?: string; submitResult?: string }) {
+  const hasLive = !!(declId || submitResult);
   return (
     <div className="p-4 rounded-xl border border-emerald-500/25 bg-gradient-to-r from-emerald-950/20 to-[rgba(2,6,23,0.6)] flex items-center gap-3 flex-wrap">
       <div className="w-9 h-9 rounded-full bg-emerald-500/20 flex items-center justify-center">
         <Check className="w-5 h-5 text-emerald-300" />
       </div>
       <div className="flex-1 min-w-0">
-        <h3 className="text-sm font-semibold text-white">Declaration Filed on Nafeza — G5 Validation Passed (Clearance Pending)</h3>
-        <p className="text-[10px] text-slate-400 mt-0.5">Declaration DEC-2026-0042 filed. Digital seal applied (Ed25519). ACI pre-arrival triggered. Customs clearance under review (auto-clearance recommended 92%). G5U6 pending.</p>
+        <h3 className="text-sm font-semibold text-white">
+          {hasLive ? "Declaration Filed — Live API Result" : "Declaration Filed on Nafeza — G5 Validation Passed (Clearance Pending)"}
+        </h3>
+        <p className="text-[10px] text-slate-400 mt-0.5">
+          {hasLive
+            ? `POST /api/sgtx/customs-declaration/generate → ${declId || "—"} · ${submitResult || "(submit skipped)"}`
+            : "Declaration DEC-2026-0042 filed. Digital seal applied (Ed25519). ACI pre-arrival triggered. Customs clearance under review (auto-clearance recommended 92%). G5U6 pending."}
+        </p>
       </div>
       <div className="text-right">
         <p className="text-[10px] text-slate-500 uppercase tracking-wider">Tracking</p>

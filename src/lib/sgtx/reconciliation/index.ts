@@ -859,7 +859,7 @@ async function loadSourceRecords(
         // CustomsOperationV2 — try the V2 model name if it exists.
         try {
           // @ts-ignore — dynamic property access for the V2 model.
-          return await db.customsOperationV2.findMany({
+          return await db.customsOperation.findMany({
             where: { ustn, status: "RELEASED" },
           });
         } catch {

@@ -1,5 +1,15 @@
-/**
+// FIX (FIX-SHIP-GOV / Gap SHIP-F-1): Previously the `import { requireGovernor }`
+// line was embedded INSIDE the JSDoc block below — the import never executed,
+// so the POST handler bypassed the Governor gate entirely. Now moved out of
+// the comment to a real top-level import + Governor call at the top of POST.
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/sgtx/logger";
+import { db } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+/**
  * POST /api/sgtx/execution/seals
  *   Record container seal numbers (anti-pilferage chain of custody).
  *   Body: { containerId, sealNumber1, sealNumber2?, verifiedBy? }
@@ -8,11 +18,6 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
  * GET /api/sgtx/execution/seals?containerId=...
  *   Fetch seal info for a container.
  */
-import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/sgtx/logger";
-import { db } from "@/lib/db";
-
-export const dynamic = "force-dynamic";
 
 /** Body for the POST record-seals endpoint. */
 interface RecordSealsBody {
@@ -29,6 +34,14 @@ interface RecordSealsBody {
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as RecordSealsBody;
+    // Governor enforcement (was missing — see FIX-SHIP-GOV / Gap SHIP-F-1)
+    const govResult = await requireGovernor(req, {
+      action: "sgtx.execution.seals",
+      actorGtid: body?.verifiedBy,
+      resourceUstn: body?.containerId,
+      payload: body,
+    });
+    if (govResult) return govResult;
     if (!body.containerId) {
       return NextResponse.json(
         { ok: false, error: "containerId is required" },

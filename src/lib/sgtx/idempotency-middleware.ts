@@ -38,6 +38,53 @@ interface CacheEntry {
   expiresAt: number;
 }
 
+// ── FIX SELLER F-1 (CRITICAL) — Unwrap NextResponse returns. ──────────
+// The inner handler may return either:
+//   (a) { body: any; status: number } — the canonical idempotency tuple
+//       shape used by validation/success paths (e.g. quote/submit returns
+//       { body: { error: "..." }, status: 409 } on locked trades).
+//   (b) a NextResponse — typically from `requireGovernor()` short-circuits
+//       (DENY 403 / CONDITIONAL 200 / ERROR 503). When the inner handler
+//       does `if (govResult) return govResult;`, `govResult` is a
+//       NextResponse, not a tuple. If we treat (b) as (a) and read
+//       `.body`, we get a ReadableStream (NextResponse extends Response —
+//       `.body` is the stream interface, not the JSON payload). The
+//       downstream `NextResponse.json(stream)` then serialises the stream
+//       to `{}`, swallowing the Governor's error payload. Audit
+//       AUDIT-SELLER step 8 documents this exact symptom: a quote/submit
+//       call that should return 409 with `{error:"Trade already
+//       MULTI_SHIPMENT_PARTIAL_LOCK"}` instead returns 200 with `{}`.
+//       The canonical tuple case (a) was always preserved correctly; only
+//       the NextResponse case (b) was broken.
+//
+// Fix: detect Response/NextResponse via the `.json()` async method (which
+// the tuple shape never has) + a numeric `.status`, then await `.json()`
+// to extract the actual payload. Falls back to `{}` if the body is empty
+// or non-JSON (e.g., a 204 No Content) so `NextResponse.json({})`
+// downstream doesn't crash.
+async function unwrapResult(
+  raw: any,
+): Promise<{ body: any; status: number }> {
+  if (
+    raw &&
+    typeof raw === "object" &&
+    typeof raw.status === "number" &&
+    typeof raw.json === "function"
+  ) {
+    // Response / NextResponse — extract status + JSON body.
+    const status = raw.status as number;
+    let body: any = {};
+    try {
+      body = await raw.json();
+    } catch {
+      // Body was empty, text, or already-consumed — fall back to {}.
+      body = {};
+    }
+    return { body, status };
+  }
+  return raw as { body: any; status: number };
+}
+
 const TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const cache = new Map<string, CacheEntry>();
 
@@ -88,7 +135,7 @@ export async function withIdempotency(
 ): Promise<{ body: any; status: number; cached: boolean }> {
   // No key → pass-through (no idempotency).
   if (!key) {
-    const result = await fn();
+    const result = await unwrapResult(await fn());
     return { body: result.body, status: result.status, cached: false };
   }
 
@@ -128,7 +175,7 @@ export async function withIdempotency(
   cache.set(cacheKey, { state: "in_flight", expiresAt: now + TTL_MS });
 
   try {
-    const result = await fn();
+    const result = await unwrapResult(await fn());
     // Cache only successful responses (2xx). Validation/server errors are not
     // cached so the caller can fix the payload and retry with the same key.
     if (result.status >= 200 && result.status < 300) {

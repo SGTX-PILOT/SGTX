@@ -577,7 +577,7 @@ export async function gateWorkflowCompletion(workflow: any): Promise<GateResult>
     const wfId = str(workflow.id);
     if (wfId) {
       try {
-        const loaded = await db.multiAgencyWorkflow.findUnique({
+        const loaded = await db.governmentApiSandbox.findUnique({
           where: { id: wfId },
           include: { steps: { orderBy: { order: "asc" } } },
         });

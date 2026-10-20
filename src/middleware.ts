@@ -1625,6 +1625,14 @@ function isPublicPattern(path: string): boolean {
   // route's structured error response.
   if (/^\/api\/v1\/ustn\/[^/]+$/.test(path)) return true;
   if (/^\/api\/v1\/ustn\/[^/]+\/[^/]+$/.test(path)) return true;
+  // FIX-LAB-FEATURES — LAB Certificate of Analysis printable HTML.
+  // GET /api/sgtx/lab-tests/[id]/certificate-pdf returns an A4 printable
+  // HTML page. Public so anyone with the lab test ID (e.g. customs broker,
+  // buyer, seller, financing bank) can verify + print the certificate
+  // without a session cookie — same precedent as /api/sgtx/certificates/public/.
+  // Mutation endpoints under /api/sgtx/lab-tests/[id]/* (start, upload-results)
+  // remain auth-gated.
+  if (/^\/api\/sgtx\/lab-tests\/[^/]+\/certificate-pdf$/.test(path)) return true;
   // v18 §6.16 + §8.13 — Trade draft + Packing lock/unlock dynamic routes
   // These routes check auth themselves (caller must be owner / locker)
   if (/^\/api\/v1\/trade\/draft\/[^/]+$/.test(path)) return true;

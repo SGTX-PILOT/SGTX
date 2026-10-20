@@ -13,8 +13,38 @@ import { db } from "@/lib/db";
 export async function POST(req: NextRequest) {
   try {
     const { configType, targetVersion, adminGtid, reason } = await req.json();
-    if (!configType || !targetVersion) {
+    if (!configType || targetVersion === undefined || targetVersion === null) {
       return NextResponse.json({ error: "configType and targetVersion required" }, { status: 400 });
+    }
+
+    // ── FIX ADM F-1 (MEDIUM) — Validate targetVersion before Prisma. ─────
+    // The Prisma `version Int` column rejects non-integer values with a
+    // raw PrismaClientValidationError (HTTP 500 + stack trace). Audit
+    // AUDIT-ADM step 8 documented this as a robustness gap. Validate here
+    // so a non-numeric or non-positive targetVersion returns a clean 400
+    // with an actionable message — never a 500.
+    let targetVersionNum: number;
+    if (typeof targetVersion === "number") {
+      targetVersionNum = targetVersion;
+    } else if (typeof targetVersion === "string" && /^-?\d+$/.test(targetVersion.trim())) {
+      targetVersionNum = parseInt(targetVersion.trim(), 10);
+    } else {
+      return NextResponse.json(
+        { error: "targetVersion must be a positive integer" },
+        { status: 400 },
+      );
+    }
+    if (!Number.isFinite(targetVersionNum) || Number.isNaN(targetVersionNum)) {
+      return NextResponse.json(
+        { error: "targetVersion must be a positive integer" },
+        { status: 400 },
+      );
+    }
+    if (targetVersionNum <= 0) {
+      return NextResponse.json(
+        { error: "targetVersion must be > 0" },
+        { status: 400 },
+      );
     }
 
     // AuthZ: verify caller is ADM
@@ -28,7 +58,7 @@ export async function POST(req: NextRequest) {
 
     // Find the target version
     const history = await db.configurationHistory.findFirst({
-      where: { configKey: configType, version: targetVersion },
+      where: { configKey: configType, version: targetVersionNum },
         }) as any;
         if (!history) return NextResponse.json({ error: "Target version not found" }, { status: 404 }) as any;
 
@@ -76,7 +106,7 @@ export async function POST(req: NextRequest) {
         oldValue: current?.newValue || null,
         newValue: restoredValue || "rolled-back",
         changedByGtid: callerGtid || adminGtid || "system",
-        changeReason: `Rollback to v${targetVersion}${reason ? ": " + reason : ""}`,
+        changeReason: `Rollback to v${targetVersionNum}${reason ? ": " + reason : ""}`,
         version: (current?.version || 0) + 1,
       },
         }) as any;
@@ -88,7 +118,7 @@ export async function POST(req: NextRequest) {
         action: "CONFIG_ROLLBACK",
         metadata: JSON.stringify({
           configType,
-          targetVersion,
+          targetVersion: targetVersionNum,
           fromVersion: current?.version,
           restored,
           reason,
@@ -99,12 +129,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       configType,
-      rolledBackTo: targetVersion,
+      rolledBackTo: targetVersionNum,
       fromVersion: current?.version,
       restoredValue: restoredValue ? restoredValue.substring(0, 200) : null,
       restored,
       message: restored
-        ? `Configuration rolled back to v${targetVersion} and applied.`
+        ? `Configuration rolled back to v${targetVersionNum} and applied.`
         : `Configuration rollback logged but could not be auto-applied (unknown config type: ${configType}). Manual restoration may be needed.`,
         }) as any;
   } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }

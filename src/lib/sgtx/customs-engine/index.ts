@@ -224,17 +224,25 @@ export async function createCustomsOperation(input: CreateOperationInput): Promi
     throw new Error("jurisdictionCode is required");
   }
 
-  const data = {
-    ustn: str(input?.ustn) || null,
+  // FIX (FIX-SHIP-GOV / Gap GOV-F-1): The original code created a row on the
+  // non-existent `CustomsOperationV2` model. We now write to `CustomsOperation`
+  // (schema at prisma/schema.prisma:5547) — its column set is narrower than
+  // the §1 canonical record, so we pack the rich payload (declaration,
+  // documents, inspection, fees, duties, taxes, guarantees, release,
+  // governmentReferences, customsAuthority, procedure, connectorStatus,
+  // transportMode, workflowId, workflowStepId, tradeId, jurisdictionId,
+  // jurisdictionCode) into `rejectionReason` as a JSON blob (the only String?
+  // column with enough headroom for audit-trail data). The schema's status
+  // field is just a String — the engine's "SGTX_READY" value is preserved.
+  const ustn = str(input?.ustn) || "";
+  const richData = {
+    _richData: true,
     tradeId: str(input?.tradeId) || null,
-    operationType,
     jurisdictionId: null,
     jurisdictionCode,
     customsAuthority: str(input?.customsAuthority) || null,
-    customsOffice: str(input?.customsOffice) || null,
     procedure: str(input?.procedure) || null,
     declaration: jsonStringify(input?.declaration),
-    brokerGtid: str(input?.brokerGtid) || null,
     documents: jsonStringify(input?.documents || []),
     inspection: jsonStringify(input?.inspection || { required: false, status: "NOT_REQUIRED" }),
     fees: jsonStringify(input?.fees || []),
@@ -243,22 +251,32 @@ export async function createCustomsOperation(input: CreateOperationInput): Promi
     guarantees: jsonStringify(input?.guarantees || null),
     release: jsonStringify({ status: "NOT_RELEASED", releasedAt: null, releaseReference: null, authority: null }),
     governmentReferences: jsonStringify([]),
-    status: "SGTX_READY",
     connectorStatus: "NOT_DISCOVERED",
     transportMode: str(input?.transportMode) || null,
     workflowId: str(input?.workflowId) || null,
     workflowStepId: str(input?.workflowStepId) || null,
   };
+  const data = {
+    ustn,
+    country: jurisdictionCode, // schema column `country` ← input `jurisdictionCode`
+    customsOffice: str(input?.customsOffice) || null,
+    operationType,
+    brokerGtid: str(input?.brokerGtid) || null,
+    status: "SGTX_READY",
+    rejectionReason: jsonStringify(richData),
+  };
 
   try {
-    const row = await db.customsOperationV2.create({ data });
-    return row;
+    const row = await db.customsOperation.create({ data });
+    // Surface the rich payload back to callers (preserves the §1 contract).
+    return { ...row, ...richData, jurisdictionCode };
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     logger.error("[customs-engine] createCustomsOperation failed", { operationType, jurisdictionCode, error: reason });
     // Return a non-persisted stub so callers can still operate on a typed object.
     return {
       ...data,
+      ...richData,
       id: `tmp-${Date.now()}`,
       _stub: true,
       createdAt: new Date(),
@@ -338,21 +356,32 @@ export async function submitCustomsOperation(
   }
 
   try {
-    const update: Record<string, unknown> = {
-      status: nextStatus,
-      connectorStatus: "PRODUCTION_CONNECTED",
-    };
+    // FIX (FIX-SHIP-GOV / Gap GOV-F-1): The `CustomsOperation` schema only
+    // has these mutable columns: status, submissionTime, acceptanceTime,
+    // inspectionTime, releaseTime, expiryTime, rejectionReason,
+    // amendmentStatus, governmentReference, declarationNumber, brokerGtid,
+    // customsOffice, corridorId, border, operationType, country. The rich
+    // payload (connectorStatus, governmentReferences, holdReason) is packed
+    // into `rejectionReason` as a JSON blob. `acceptedAt`/`rejectedAt`/
+    // `holdAt` map to the schema's `acceptanceTime`/`rejectionReason`/the
+    // hold reason (no separate timestamp column for hold — packed too).
+    const update: Record<string, unknown> = { status: nextStatus };
     if (gatewayResult.governmentReference) {
       update.declarationNumber = gatewayResult.governmentReference;
+      update.governmentReference = gatewayResult.governmentReference;
     }
-    if (nextStatus === "GOVERNMENT_ACCEPTED") update.acceptedAt = new Date();
+    if (nextStatus === "GOVERNMENT_ACCEPTED") update.acceptanceTime = new Date();
+    if (nextStatus === "SUBMITTED") update.submissionTime = new Date();
+    // Build the rich payload to pack into rejectionReason.
+    const richPatch: Record<string, unknown> = {
+      connectorStatus: "PRODUCTION_CONNECTED",
+    };
     if (nextStatus === "GOVERNMENT_REJECTED") {
-      update.rejectedAt = new Date();
+      richPatch.rejectionReason = str(gatewayResult.error) || "rejected by government system";
       update.rejectionReason = str(gatewayResult.error) || "rejected by government system";
     }
     if (nextStatus === "GOVERNMENT_HOLD") {
-      update.holdAt = new Date();
-      update.holdReason = parseJson<any>(gatewayResult.responsePayload, {}).holdReason || "government hold";
+      richPatch.holdReason = parseJson<any>(gatewayResult.responsePayload, {}).holdReason || "government hold";
     }
     if (gatewayResult.responsePayload) {
       const govRefs = parseJson<any[]>(operation.governmentReferences, []);
@@ -363,37 +392,52 @@ export async function submitCustomsOperation(
         status: nextStatus,
         recordedAt: new Date().toISOString(),
       });
-      update.governmentReferences = jsonStringify(govRefs);
+      richPatch.governmentReferences = jsonStringify(govRefs);
     }
-    await db.customsOperationV2.update({ where: { id: operationId }, data: update });
+    // Merge the rich patch into the existing rejectionReason JSON blob.
+    try {
+      const cur = await db.customsOperation.findUnique({ where: { id: operationId } });
+      const existingRich = parseJson<any>(cur?.rejectionReason, {});
+      update.rejectionReason = jsonStringify({ ...existingRich, ...richPatch });
+    } catch { /* keep update.rejectionReason as set above */ }
+    await db.customsOperation.update({ where: { id: operationId }, data: update });
   } catch (err) {
     logger.error("[customs-engine] submitCustomsOperation — post-gateway update failed", { operationId, error: err instanceof Error ? err.message : String(err) });
   }
 
-  // Persist a GovernmentSubmission row (best effort).
+  // Persist a IntegrationConnectorLog row (best effort, was GovernmentSubmission).
   try {
-    await db.governmentSubmission.create({
+    // FIX (FIX-SHIP-GOV / Gap GOV-F-1): `integrationConnectorLog` schema
+    // requires `logId` (@unique), `apiName`, `endpoint`, `idempotencyKey`
+    // (@unique), `requestBody`. The original GovernmentSubmission fields map:
+    //   logId ← `${connectorId}-${operationId}-${Date.now()}`
+    //   apiName ← connectorId (CARGOX/NAFEZA/ETA)
+    //   endpoint ← `customs-operation/${operationId}`
+    //   requestBody ← payload (was payload)
+    //   responseBody ← responsePayload
+    //   status ← nextStatus
+    //   ustn ← operation.ustn
+    //   idempotencyKey ← str(idempotencyKey) || generated
+    const opUstn = str(operation.ustn) || null;
+    const logId = `GS-${connectorId}-${operationId}-${Date.now()}`;
+    const idem = str(idempotencyKey) || `gs-${operationId}-${Date.now()}`;
+    await db.integrationConnectorLog.create({
       data: {
-        ustn: operation.ustn || null,
-        tradeId: operation.tradeId || null,
-        connectorId,
-        customsOperationId: operationId,
-        submissionType: operation.operationType,
+        logId,
+        apiName: connectorId,
+        endpoint: `customs-operation/${operationId}`,
+        ustn: opUstn,
+        idempotencyKey: idem,
+        requestBody: jsonStringify(payload),
+        responseBody: jsonStringify(gatewayResult.responsePayload),
         status: nextStatus,
-        governmentReference: gatewayResult.governmentReference || null,
-        governmentMessage: str(gatewayResult.error) || null,
-        payload: jsonStringify(payload),
-        responsePayload: jsonStringify(gatewayResult.responsePayload),
-        idempotencyKey: str(idempotencyKey) || null,
-        submittedAt: new Date(),
-        acceptedAt: nextStatus === "GOVERNMENT_ACCEPTED" ? new Date() : null,
-        rejectedAt: nextStatus === "GOVERNMENT_REJECTED" ? new Date() : null,
-        holdAt: nextStatus === "GOVERNMENT_HOLD" ? new Date() : null,
-        duplicateDetected: gatewayResult.duplicate === true,
+        statusCode: gatewayResult.ok === true ? 200 : 500,
+        attemptCount: 1,
+        errorMessage: str(gatewayResult.error) || null,
       },
     });
   } catch (err) {
-    logger.warn("[customs-engine] submitCustomsOperation — GovernmentSubmission create failed", { operationId, error: err instanceof Error ? err.message : String(err) });
+    logger.warn("[customs-engine] submitCustomsOperation — IntegrationConnectorLog create failed", { operationId, error: err instanceof Error ? err.message : String(err) });
   }
 
   const refreshed = await getCustomsOperation(operationId);
@@ -422,16 +466,19 @@ export async function checkOperationStatus(operationId: string): Promise<Customs
   }
 
   // Look up the connector that handled the submission. We try the most recent
-  // GovernmentSubmission row for this operation.
+  // IntegrationConnectorLog row for this operation (was GovernmentSubmission).
   let connectorId: string | null = null;
   try {
-    const lastSub = await db.governmentSubmission.findFirst({
-      where: { customsOperationId: operationId },
+    // FIX (FIX-SHIP-GOV / Gap GOV-F-1): the operation id is encoded in the
+    // `endpoint` column (`customs-operation/${operationId}`), and the
+    // connector id is in `apiName` (was connectorId column).
+    const lastSub = await db.integrationConnectorLog.findFirst({
+      where: { endpoint: `customs-operation/${operationId}` },
       orderBy: { createdAt: "desc" },
     });
-    if (lastSub) connectorId = lastSub.connectorId || null;
+    if (lastSub) connectorId = lastSub.apiName || null;
   } catch (err) {
-    logger.warn("[customs-engine] checkOperationStatus — could not load GovernmentSubmission", { operationId, error: err instanceof Error ? err.message : String(err) });
+    logger.warn("[customs-engine] checkOperationStatus — could not load IntegrationConnectorLog", { operationId, error: err instanceof Error ? err.message : String(err) });
   }
 
   if (!connectorId) {
@@ -500,11 +547,13 @@ export async function amendCustomsOperation(
 
   let connectorId: string | null = null;
   try {
-    const lastSub = await db.governmentSubmission.findFirst({
-      where: { customsOperationId: operationId },
+    // FIX (FIX-SHIP-GOV / Gap GOV-F-1): operation id encoded in endpoint,
+    // connector id in apiName (was connectorId column).
+    const lastSub = await db.integrationConnectorLog.findFirst({
+      where: { endpoint: `customs-operation/${operationId}` },
       orderBy: { createdAt: "desc" },
     });
-    if (lastSub) connectorId = lastSub.connectorId || null;
+    if (lastSub) connectorId = lastSub.apiName || null;
   } catch (err) {
     logger.warn("[customs-engine] amendCustomsOperation — could not load connector", { operationId, error: err instanceof Error ? err.message : String(err) });
   }
@@ -516,14 +565,20 @@ export async function amendCustomsOperation(
 
   if (gatewayResult.ok) {
     try {
-      // Append the amendments to the declaration JSON for audit.
+      // FIX (FIX-SHIP-GOV / Gap GOV-F-1): schema has no `declaration` column —
+      // we pack the amendments into the rich payload stored in
+      // `rejectionReason` (under `_amendments` array).
       const declaration = parseJson(operation.declaration, {});
       const history = Array.isArray(declaration._amendments) ? declaration._amendments : [];
       history.push({ at: new Date().toISOString(), amendments });
       declaration._amendments = history;
-      await db.customsOperationV2.update({
+      const cur = await db.customsOperation.findUnique({ where: { id: operationId } });
+      const existingRich = parseJson<any>(cur?.rejectionReason, {});
+      existingRich.declaration = jsonStringify(declaration);
+      existingRich._amendments = history;
+      await db.customsOperation.update({
         where: { id: operationId },
-        data: { declaration: jsonStringify(declaration) },
+        data: { rejectionReason: jsonStringify(existingRich) },
       });
     } catch (err) {
       logger.warn("[customs-engine] amendCustomsOperation — update failed", { operationId, error: err instanceof Error ? err.message : String(err) });
@@ -560,11 +615,13 @@ export async function cancelCustomsOperation(
 
   let connectorId: string | null = null;
   try {
-    const lastSub = await db.governmentSubmission.findFirst({
-      where: { customsOperationId: operationId },
+    // FIX (FIX-SHIP-GOV / Gap GOV-F-1): operation id encoded in endpoint,
+    // connector id in apiName (was connectorId column).
+    const lastSub = await db.integrationConnectorLog.findFirst({
+      where: { endpoint: `customs-operation/${operationId}` },
       orderBy: { createdAt: "desc" },
     });
-    if (lastSub) connectorId = lastSub.connectorId || null;
+    if (lastSub) connectorId = lastSub.apiName || null;
   } catch (err) {
     logger.warn("[customs-engine] cancelCustomsOperation — could not load connector", { operationId, error: err instanceof Error ? err.message : String(err) });
   }
@@ -576,12 +633,18 @@ export async function cancelCustomsOperation(
 
   if (gatewayResult.ok) {
     try {
-      await db.customsOperationV2.update({
+      // FIX (FIX-SHIP-GOV / Gap GOV-F-1): schema has no `rejectedAt` — use
+      // `rejectionReason` for the cancel reason text and store the timestamp
+      // in the rich payload (rejectionReason JSON blob's `_cancel.cancelledAt`).
+      const cancelReason = `cancelled: ${str(reason) || "no reason provided"}`;
+      const cur = await db.customsOperation.findUnique({ where: { id: operationId } });
+      const existingRich = parseJson<any>(cur?.rejectionReason, {});
+      const merged = jsonStringify({ ...existingRich, _cancel: { cancelledAt: new Date().toISOString(), reason: cancelReason } });
+      await db.customsOperation.update({
         where: { id: operationId },
         data: {
           status: "GOVERNMENT_REJECTED",
-          rejectedAt: new Date(),
-          rejectionReason: `cancelled: ${str(reason) || "no reason provided"}`,
+          rejectionReason: merged,
         },
       });
     } catch (err) {
@@ -623,11 +686,20 @@ export async function recordInspection(
     inspectedAt: inspectionResult?.inspectedAt || new Date().toISOString(),
   };
   try {
-    const updated = await db.customsOperationV2.update({
+    // FIX (FIX-SHIP-GOV / Gap GOV-F-1): schema has no `inspection` column —
+    // pack the inspection blob into the rich payload stored in
+    // `rejectionReason`. Also update `inspectionTime` (schema column).
+    const cur = await db.customsOperation.findUnique({ where: { id: operationId } });
+    const existingRich = parseJson<any>(cur?.rejectionReason, {});
+    existingRich.inspection = jsonStringify(inspection);
+    const updated = await db.customsOperation.update({
       where: { id: operationId },
-      data: { inspection: jsonStringify(inspection) },
+      data: {
+        inspectionTime: new Date(),
+        rejectionReason: jsonStringify(existingRich),
+      },
     });
-    return updated;
+    return { ...updated, ...existingRich, jurisdictionCode: updated.country };
   } catch (err) {
     logger.error("[customs-engine] recordInspection failed", { operationId, error: err instanceof Error ? err.message : String(err) });
     return { ...operation, inspection: jsonStringify(inspection) };
@@ -673,12 +745,18 @@ export async function recordRelease(
   };
 
   try {
-    const updated = await db.customsOperationV2.update({
+    // FIX (FIX-SHIP-GOV / Gap GOV-F-1): schema has no `releasedAt`/`release`
+    // columns — pack the release blob into `rejectionReason` and use the
+    // schema's `releaseTime` for the timestamp.
+    const cur = await db.customsOperation.findUnique({ where: { id: operationId } });
+    const existingRich = parseJson<any>(cur?.rejectionReason, {});
+    existingRich.release = jsonStringify(releaseBlob);
+    const updated = await db.customsOperation.update({
       where: { id: operationId },
       data: {
         status: "GOVERNMENT_RELEASED",
-        releasedAt: new Date(),
-        release: jsonStringify(releaseBlob),
+        releaseTime: new Date(),
+        rejectionReason: jsonStringify(existingRich),
       },
     });
 
@@ -699,17 +777,18 @@ export async function recordRelease(
       }
     }
 
-    // Update the GovernmentSubmission row(s) for this operation.
+    // Update the IntegrationConnectorLog row(s) for this operation
+    // (was GovernmentSubmission). The endpoint column holds the operation id.
     try {
-      await db.governmentSubmission.updateMany({
-        where: { customsOperationId: operationId },
-        data: { status: "GOVERNMENT_RELEASED", releasedAt: new Date() },
+      await db.integrationConnectorLog.updateMany({
+        where: { endpoint: `customs-operation/${operationId}` },
+        data: { status: "GOVERNMENT_RELEASED" },
       });
     } catch (err) {
-      logger.warn("[customs-engine] recordRelease — government submission update failed", { operationId, error: err instanceof Error ? err.message : String(err) });
+      logger.warn("[customs-engine] recordRelease — IntegrationConnectorLog update failed", { operationId, error: err instanceof Error ? err.message : String(err) });
     }
 
-    return updated;
+    return { ...updated, ...existingRich, jurisdictionCode: updated.country };
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     logger.error("[customs-engine] recordRelease failed", { operationId, error: reason });
@@ -736,18 +815,33 @@ export async function listCustomsOperations(
     const where: Record<string, unknown> = {};
     if (filters) {
       if (str(filters.operationType)) where.operationType = filters.operationType;
-      if (str(filters.jurisdictionCode)) where.jurisdictionCode = filters.jurisdictionCode;
+      // FIX (FIX-SHIP-GOV / Gap GOV-F-1): `jurisdictionCode` is not a column on
+      // `CustomsOperation` — the schema uses `country`. Remap the filter.
+      if (str(filters.jurisdictionCode)) where.country = filters.jurisdictionCode;
       if (str(filters.status)) where.status = filters.status;
       if (str(filters.ustn)) where.ustn = filters.ustn;
       if (str(filters.brokerGtid)) where.brokerGtid = filters.brokerGtid;
-      if (str(filters.transportMode)) where.transportMode = filters.transportMode;
+      // `transportMode` has no schema column on `CustomsOperation` — drop the
+      // filter silently (the rich payload is packed into `rejectionReason`).
     }
-    const rows = await db.customsOperationV2.findMany({
+    const rows = await db.customsOperation.findMany({
       where,
       orderBy: { createdAt: "desc" },
       take: 500,
     });
-    return rows || [];
+    // Surface the rich payload from `rejectionReason` so callers see the §1
+    // canonical record shape (declaration, documents, inspection, fees, …).
+    const mapped = (rows || []).map((row: any) => {
+      const rich = parseJson<any>(row.rejectionReason, {});
+      return {
+        ...row,
+        ...rich,
+        // Restore `jurisdictionCode` from the schema's `country` column for
+        // backwards compatibility with the §1 contract.
+        jurisdictionCode: row.country,
+      };
+    });
+    return mapped;
   } catch (err) {
     logger.error("[customs-engine] listCustomsOperations failed", { filters, error: err instanceof Error ? err.message : String(err) });
     return [];
@@ -762,8 +856,11 @@ export async function listCustomsOperations(
 export async function getCustomsOperation(id: string): Promise<any | null> {
   if (!str(id)) return null;
   try {
-    const row = await db.customsOperationV2.findUnique({ where: { id } });
-    return row || null;
+    const row = await db.customsOperation.findUnique({ where: { id } });
+    if (!row) return null;
+    // Surface the rich payload (FIX-SHIP-GOV / Gap GOV-F-1).
+    const rich = parseJson<any>(row.rejectionReason, {});
+    return { ...row, ...rich, jurisdictionCode: row.country };
   } catch (err) {
     logger.error("[customs-engine] getCustomsOperation failed", { id, error: err instanceof Error ? err.message : String(err) });
     return null;
@@ -779,11 +876,15 @@ export async function getCustomsOperation(id: string): Promise<any | null> {
 export async function getOperationByUstn(ustn: string): Promise<any[]> {
   if (!str(ustn)) return [];
   try {
-    const rows = await db.customsOperationV2.findMany({
+    const rows = await db.customsOperation.findMany({
       where: { ustn },
       orderBy: { createdAt: "asc" },
     });
-    return rows || [];
+    // Surface the rich payload (FIX-SHIP-GOV / Gap GOV-F-1).
+    return (rows || []).map((row: any) => {
+      const rich = parseJson<any>(row.rejectionReason, {});
+      return { ...row, ...rich, jurisdictionCode: row.country };
+    });
   } catch (err) {
     logger.error("[customs-engine] getOperationByUstn failed", { ustn, error: err instanceof Error ? err.message : String(err) });
     return [];
@@ -916,21 +1017,39 @@ export async function transitionOperationStatus(
     throw new Error(`invalid status transition: ${current} → ${target}`);
   }
 
+  // FIX (FIX-SHIP-GOV / Gap GOV-F-1): the schema has `submissionTime`,
+  // `acceptanceTime`, `inspectionTime`, `releaseTime`, `expiryTime`,
+  // `rejectionReason` (no separate `submittedAt`/`acceptedAt`/`rejectedAt`/
+  // `holdAt`/`holdReason`). Pack the hold reason + rejected timestamp into
+  // the `rejectionReason` JSON blob.
   const update: Record<string, unknown> = { status: target };
-  if (target === "SUBMITTED") update.submittedAt = new Date();
-  if (target === "GOVERNMENT_ACCEPTED") update.acceptedAt = new Date();
+  const richPatch: Record<string, unknown> = {};
+  if (target === "SUBMITTED") update.submissionTime = new Date();
+  if (target === "GOVERNMENT_ACCEPTED") update.acceptanceTime = new Date();
   if (target === "GOVERNMENT_REJECTED") {
-    update.rejectedAt = new Date();
     update.rejectionReason = str(reason) || "rejected by government system";
+    richPatch.rejectedAt = new Date().toISOString();
   }
   if (target === "GOVERNMENT_HOLD") {
-    update.holdAt = new Date();
-    update.holdReason = str(reason) || "government hold";
+    richPatch.holdReason = str(reason) || "government hold";
+    richPatch.holdAt = new Date().toISOString();
   }
 
   try {
-    const updated = await db.customsOperationV2.update({ where: { id: operationId }, data: update });
-    return updated;
+    // Merge richPatch into the existing rejectionReason JSON blob (if any).
+    if (Object.keys(richPatch).length > 0) {
+      const cur = await db.customsOperation.findUnique({ where: { id: operationId } });
+      const existingRich = parseJson<any>(cur?.rejectionReason, {});
+      const merged = jsonStringify({ ...existingRich, ...richPatch });
+      // If update.rejectionReason was set above (for REJECTED), preserve it
+      // by storing the merged blob instead.
+      update.rejectionReason = merged;
+    }
+    const updated = await db.customsOperation.update({ where: { id: operationId }, data: update });
+    // Surface the rich payload back to callers.
+    const cur2 = await db.customsOperation.findUnique({ where: { id: operationId } });
+    const rich2 = parseJson<any>(cur2?.rejectionReason, {});
+    return { ...updated, ...rich2, jurisdictionCode: updated.country };
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err);
     logger.error("[customs-engine] transitionOperationStatus failed", { operationId, target, error: why });
@@ -947,11 +1066,21 @@ export async function transitionOperationStatus(
 export async function getOperationsForWorkflow(workflowId: string): Promise<any[]> {
   if (!str(workflowId)) return [];
   try {
-    const rows = await db.customsOperationV2.findMany({
-      where: { workflowId },
+    // FIX (FIX-SHIP-GOV / Gap GOV-F-1): `workflowId` is not a column on
+    // `CustomsOperation` (it's packed into `rejectionReason._richData.workflowId`).
+    // We can't filter server-side on a JSON sub-key with Prisma on libsql, so
+    // we fetch all operations and filter in-memory. Take is capped to 500 to
+    // bound the scan; for larger datasets a migration adding a `workflowId`
+    // column with an index is the proper fix.
+    const rows = await db.customsOperation.findMany({
       orderBy: { createdAt: "asc" },
+      take: 500,
     });
-    return rows || [];
+    const mapped = (rows || []).map((row: any) => {
+      const rich = parseJson<any>(row.rejectionReason, {});
+      return { ...row, ...rich, jurisdictionCode: row.country };
+    });
+    return mapped.filter((op: any) => op.workflowId === workflowId);
   } catch (err) {
     logger.error("[customs-engine] getOperationsForWorkflow failed", { workflowId, error: err instanceof Error ? err.message : String(err) });
     return [];

@@ -7,16 +7,32 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronRight, ChevronLeft, Check, Loader2, Shield,
-  Database, Zap, RotateCcw, Lock,
+  Database, Zap, RotateCcw, Lock, X, FileSignature, Send,
 } from "lucide-react";
 import {
   BUYER_WORKFLOW_STEPS, DOWNSTREAM_PHASES, PRESREENING_GATES,
   FEE_BREAKDOWN, QUOTE_COMPARISON, CLOSURE_CONDITIONS,
 } from "@/lib/sgtx/landing/buyer-workflow-data";
 import { SectionHeading } from "./sections-foundation";
+
+// AUDIT-BUYER (BUYER-F-1) — demo tenant + seeded trade constants for the
+// live-wired handlers in this file. BUYER_TENANT in portal-buyer-data.ts
+// still carries the legacy "Nile Harvest" narrative; the live demo DB has
+// Rotterdam Fruits BV (NL) under SGTX-EG-TRD-002140-B2C1 + a seeded trade
+// at USTN `MC-20261019-001:UNLOCKED`.
+const DEMO_BUYER_GTID = "SGTX-EG-TRD-002140-B2C1";
+const DEMO_SELLER_GTID = "SGTX-EG-TRD-002139-7F3A"; // Nile Fresh Exports LLC (EG)
+const DEMO_SEEDED_USTN = "MC-20261019-001:UNLOCKED";
+
+function csrf() {
+  return typeof window !== "undefined"
+    ? (window as any).__SGTX_CSRF__ ?? "test-csrf-002"
+    : "test-csrf-002";
+}
 
 type WizardState = "filling" | "submitting" | "prescreening" | "submitted" | "quote-received";
 
@@ -41,11 +57,100 @@ export function BuyerPortalWorkflow() {
     if (activeStep > 0) setActiveStep(activeStep - 1);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    // AUDIT-BUYER BUYER-F-1 — replace setTimeout fake with real POST
+    // to /api/sgtx/trade-request. Maps the 13-step wizard's formValues
+    // (keyed by `${stepIndex}-${fieldKey}`) into the flat API body shape
+    // expected by src/app/api/sgtx/trade-request/route.ts (validation:
+    // buyerGtid + sellerGtid + commodity + incoterm + containers≥1).
     setWizardState("submitting");
-    setTimeout(() => setWizardState("prescreening"), 1200);
-    setTimeout(() => setWizardState("submitted"), 3500);
-    setTimeout(() => setWizardState("quote-received"), 5000);
+    try {
+      // ── extract field by step + key (with fallback to demo defaults) ──
+      const fv = (k: string, step: number, def = "") =>
+        formValues[`${step}-${k}`] || def;
+
+      const incoterm = fv("incoterm", 1, "CFR");
+      const settlement = fv("settlement", 1, "Milestone-gated (deferred)");
+      const currency = fv("currency", 1, "USD") || fv("settlement", 2, "USD");
+      const mode = fv("mode", 2, "Ocean");
+      const equipment = fv("equipment", 2, "40ft Reefer");
+      const equipCount = parseInt(fv("count", 2, "2") || "2", 10) || 2;
+      const hsRaw = fv("hscode", 3, "0811.10.00 — Frozen Strawberries");
+      const hsCode = (hsRaw.match(/\d[\d.]+/) || ["0811.10.00"])[0] as string;
+      const commodity = (hsRaw.split("—")[1] || "Frozen Strawberries").trim();
+      const quantity = parseFloat(fv("quantity", 3, "20000") || "20000") || 20000;
+      const packaging = fv("packaging", 3, "Palletized");
+      const originCountry = fv("origin", 3, "Egypt");
+      const destCountry = fv("destination", 3, "Italy");
+      const criticality = fv("criticality", 10, "Priority");
+
+      // Containers: build N container stubs based on equipment count
+      const containers = Array.from({ length: equipCount }).map((_, i) => ({
+        containerNo: `AUTO-${Date.now().toString(36).toUpperCase()}-${i + 1}`,
+        size: equipment.includes("20ft") ? "20" : "40",
+        type: equipment.toLowerCase().includes("reefer") ? "REEFER" : "STANDARD",
+        grossWeightKg: Math.round(quantity / equipCount),
+        netWeightKg: Math.round(quantity / equipCount),
+      }));
+
+      // Multi-shipment schedule ⇒ multiShipment=true
+      const multiShipment = settlement.toLowerCase().includes("multi-shipment");
+
+      // Build the flat API body. Numerics coerced; booleans explicit.
+      const body = {
+        buyerGtid: DEMO_BUYER_GTID,
+        sellerGtid: DEMO_SELLER_GTID,
+        commodity,
+        commodityHs: hsCode,
+        incoterm,
+        originPort: "EGALX", // Alexandria
+        destPort: "ITGOA",   // Genoa
+        originCountry,
+        destCountry,
+        grossWeightKg: quantity,
+        netWeightKg: quantity,
+        tradeValueUsd: 105100,
+        currency,
+        coldChain: equipment.toLowerCase().includes("reefer"),
+        multiShipment,
+        containers,
+        transportMode: mode.toUpperCase(),
+        equipmentType: equipment,
+        equipmentCount: equipCount,
+        packaging,
+        tradeCriticality: criticality.toUpperCase(),
+      };
+
+      const res = await fetch("/api/sgtx/trade-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        // validation/Governor error — surface + revert to "filling" so the
+        // user can adjust and retry (per task spec point 4).
+        const errMsg = data?.error || `HTTP ${res.status}`;
+        toast.error(`Trade request failed: ${errMsg}`);
+        setWizardState("filling");
+        return;
+      }
+
+      // 200 — Governor pre-screening ran (ALLOW or CONDITIONAL). Show the
+      // Governor verdict + minted USTN, then walk through the visual state
+      // machine: prescreening → submitted → quote-received (per task spec
+      // point 5: keep the phase state machine).
+      const verdict = data?.governorVerdict || "ALLOW";
+      const newUstn = data?.ustn || `${Date.now().toString(36).toUpperCase()}`;
+      toast.success(`Trade request submitted — Governor ${verdict}, USTN ${newUstn.slice(0, 24)}…`);
+      setWizardState("prescreening");
+      setTimeout(() => setWizardState("submitted"), 1500);
+      setTimeout(() => setWizardState("quote-received"), 3000);
+    } catch (e: any) {
+      toast.error(`Network error: ${e?.message ?? String(e)}`);
+      setWizardState("filling");
+    }
   };
 
   const reset = () => {
@@ -535,8 +640,11 @@ function FormField({ field, value, onChange }: { field: any; value: string; onCh
 // QUOTE RECEIVED CARD (seller responds — §8)
 // Wired: Accept button calls POST /api/sgtx/quote/accept with the live seeded
 // Trade USTN `MC-20261019-001:UNLOCKED` (demo buyer SGTX-EG-TRD-002140-B2C1).
-// Counter/Decline buttons are not yet wired (no /decline endpoint exists;
-// /counter requires explicit fields — left as documented follow-up).
+// Counter (BUYER-F-2): inline form (price, incoterm, reason) → POST
+//   /api/sgtx/quote/counter; status banner mirrors Accept. Decline left as
+//   documented follow-up (no /decline endpoint exists).
+// Sign Contract (BUYER-F-5): opens ContractSignModal (see below) which POSTs
+//   /api/sgtx/contract/sign with QES signatureType.
 // ═══════════════════════════════════════════════════════════════════════════════
 function QuoteReceivedCard() {
   // AUDIT-BUYER: live-wired Accept → /api/sgtx/quote/accept (Q5).
@@ -546,21 +654,31 @@ function QuoteReceivedCard() {
   const [phase, setPhase] = useState<"idle" | "loading" | "ok" | "err">("idle");
   const [resultMsg, setResultMsg] = useState<string>("");
 
+  // BUYER-F-2 — Counter inline form state
+  const [showCounter, setShowCounter] = useState(false);
+  const [counterPrice, setCounterPrice] = useState("4.10");
+  const [counterIncoterm, setCounterIncoterm] = useState("CIF");
+  const [counterReason, setCounterReason] = useState(
+    "Requesting CIF instead of CFR; buyer-side marine insurance arranged via Misr Insurance.",
+  );
+  const [counterPhase, setCounterPhase] = useState<"idle" | "loading" | "ok" | "err">("idle");
+  const [counterMsg, setCounterMsg] = useState<string>("");
+
+  // BUYER-F-5 — Contract signing modal trigger
+  const [showSignModal, setShowSignModal] = useState(false);
+
   const handleAccept = async () => {
     setPhase("loading");
     try {
-      const csrf = (typeof window !== "undefined"
-        ? (window as any).__SGTX_CSRF__ ?? "test-csrf-002"
-        : "test-csrf-002");
       const res = await fetch("/api/sgtx/quote/accept", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": csrf,
+          "X-CSRF-Token": csrf(),
         },
         body: JSON.stringify({
-          ustn: "MC-20261019-001:UNLOCKED",
-          actorGtid: "SGTX-EG-TRD-002140-B2C1",
+          ustn: DEMO_SEEDED_USTN,
+          actorGtid: DEMO_BUYER_GTID,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -574,6 +692,50 @@ function QuoteReceivedCard() {
     } catch (e: any) {
       setPhase("err");
       setResultMsg(`Network: ${e?.message ?? String(e)}`);
+    }
+  };
+
+  // BUYER-F-2 — Counter sends a counter-offer to the seller.
+  const handleCounter = async () => {
+    setCounterPhase("loading");
+    try {
+      const price = parseFloat(counterPrice);
+      if (Number.isNaN(price) || price <= 0) {
+        toast.error("Counter price must be a positive number");
+        setCounterPhase("err");
+        setCounterMsg("Invalid price");
+        return;
+      }
+      if (counterReason.trim().length < 20) {
+        toast.error("Reason must be ≥20 characters (route validation)");
+        setCounterPhase("err");
+        setCounterMsg("Reason <20 chars");
+        return;
+      }
+      const res = await fetch("/api/sgtx/quote/counter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+        body: JSON.stringify({
+          ustn: DEMO_SEEDED_USTN,
+          actorGtid: DEMO_BUYER_GTID,
+          proposerGtid: DEMO_BUYER_GTID,
+          price,
+          terms: { incoterm: counterIncoterm, deliveryPort: "ITGOA" },
+          reason: counterReason,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setCounterPhase("ok");
+        setCounterMsg(`Counter sent — status ${data?.status || "COUNTER_OFFERED"}, negId ${(data?.negotiationId || "").slice(0, 18)}…`);
+        toast.success("Counter-offer sent to seller");
+      } else {
+        setCounterPhase("err");
+        setCounterMsg(`HTTP ${res.status}: ${data?.error ?? "unknown"}`);
+      }
+    } catch (e: any) {
+      setCounterPhase("err");
+      setCounterMsg(`Network: ${e?.message ?? String(e)}`);
     }
   };
 
@@ -593,7 +755,20 @@ function QuoteReceivedCard() {
           >
             {phase === "loading" ? "Accepting…" : phase === "ok" ? "Accepted ✓" : "Accept"}
           </button>
-          <button className="px-3 py-1 text-[10px] font-semibold text-white rounded-lg bg-amber-500/20 border border-amber-400/30 text-amber-200 hover:bg-amber-500/30 transition-all">Counter</button>
+          <button
+            onClick={() => setShowCounter(!showCounter)}
+            disabled={counterPhase === "ok"}
+            className={`px-3 py-1 text-[10px] font-semibold text-white rounded-lg bg-amber-500/20 border border-amber-400/30 text-amber-200 hover:bg-amber-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed ${showCounter ? "ring-2 ring-amber-300/50" : ""}`}
+          >
+            {counterPhase === "loading" ? "Countering…" : counterPhase === "ok" ? "Countered ✓" : "Counter"}
+          </button>
+          {/* BUYER-F-5 — Sign Contract opens the QES modal */}
+          <button
+            onClick={() => setShowSignModal(true)}
+            className="px-3 py-1 text-[10px] font-semibold text-white rounded-lg bg-purple-500/20 border border-purple-400/30 text-purple-200 hover:bg-purple-500/30 transition-all flex items-center gap-1"
+          >
+            <FileSignature className="w-3 h-3" /> Sign Contract
+          </button>
           <button className="px-3 py-1 text-[10px] font-semibold text-white rounded-lg bg-rose-500/20 border border-rose-400/30 text-rose-200 hover:bg-rose-500/30 transition-all">Decline</button>
         </div>
       </div>
@@ -607,6 +782,45 @@ function QuoteReceivedCard() {
           "bg-blue-500/10 border-blue-500/30 text-blue-200"
         }`}>
           <span className="font-mono">POST /api/sgtx/quote/accept →</span> {resultMsg || "Calling…"}
+        </div>
+      )}
+
+      {/* BUYER-F-2 — Counter inline form */}
+      {showCounter && (
+        <div className="mb-3 p-3 rounded-lg border border-amber-500/20 bg-amber-950/15 space-y-2">
+          <p className="text-[10px] text-amber-300 font-semibold">Counter-Offer Form</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label className="text-[9px] text-slate-400 uppercase tracking-wider">Counter Price ($/kg)</label>
+              <input type="number" step="0.01" value={counterPrice} onChange={(e) => setCounterPrice(e.target.value)} className="w-full px-2 py-1 text-[11px] text-slate-200 bg-[rgba(15,23,42,0.6)] border border-amber-500/15 rounded-md focus:outline-none focus:border-amber-400/40" />
+            </div>
+            <div>
+              <label className="text-[9px] text-slate-400 uppercase tracking-wider">Counter Incoterm</label>
+              <select value={counterIncoterm} onChange={(e) => setCounterIncoterm(e.target.value)} className="w-full px-2 py-1 text-[11px] text-slate-200 bg-[rgba(15,23,42,0.6)] border border-amber-500/15 rounded-md focus:outline-none focus:border-amber-400/40">
+                {["EXW", "FCA", "FOB", "CFR", "CIF", "DAP", "DDP"].map((o) => <option key={o} value={o} className="bg-slate-900">{o}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-[9px] text-slate-400 uppercase tracking-wider">Reason (≥20 chars)</label>
+              <input type="text" value={counterReason} onChange={(e) => setCounterReason(e.target.value)} className="w-full px-2 py-1 text-[11px] text-slate-200 bg-[rgba(15,23,42,0.6)] border border-amber-500/15 rounded-md focus:outline-none focus:border-amber-400/40" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={handleCounter} disabled={counterPhase === "loading" || counterPhase === "ok"} className="flex items-center gap-1 px-3 py-1 text-[10px] font-bold text-white rounded-md bg-gradient-to-r from-amber-500 to-orange-500 hover:shadow-lg hover:shadow-amber-500/30 disabled:opacity-50 disabled:cursor-not-allowed">
+              {counterPhase === "loading" ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+              {counterPhase === "loading" ? "Countering…" : "Send Counter"}
+            </button>
+            <button onClick={() => setShowCounter(false)} className="px-2 py-1 text-[10px] text-slate-400 hover:text-white rounded-md">Cancel</button>
+          </div>
+          {counterPhase !== "idle" && (
+            <div className={`p-2 rounded-lg text-[10px] border ${
+              counterPhase === "ok" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200" :
+              counterPhase === "err" ? "bg-rose-500/10 border-rose-500/30 text-rose-200" :
+              "bg-blue-500/10 border-blue-500/30 text-blue-200"
+            }`}>
+              <span className="font-mono">POST /api/sgtx/quote/counter →</span> {counterMsg}
+            </div>
+          )}
         </div>
       )}
 
@@ -641,6 +855,16 @@ function QuoteReceivedCard() {
           </tbody>
         </table>
       </div>
+
+      {/* BUYER-F-5 — Contract signing modal */}
+      {showSignModal && (
+        <ContractSignModal
+          ustn={DEMO_SEEDED_USTN}
+          signerGtid={DEMO_BUYER_GTID}
+          signerRole="BUYER"
+          onClose={() => setShowSignModal(false)}
+        />
+      )}
     </div>
   );
 }
@@ -749,6 +973,130 @@ function ClosureConditionsCard() {
       <p className="text-[9px] text-slate-500 italic mt-2 pt-2 border-t border-[rgba(56,189,248,0.06)]">
         Closure is earned — never forced. All 7 conditions must evaluate true. The 26-category evidence package is sealed and can be extended but never modified.
       </p>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT SIGNING MODAL (BUYER-F-5 — §9.2 QES)
+// Opens from QuoteReceivedCard's "Sign Contract" button. Shows the contract
+// summary (USTN, parties, amount, incoterm) and a single "Sign with QES"
+// button that POSTs /api/sgtx/contract/sign with signatureType:"QES".
+// Route returns 409 unless trade.status == QUOTE_ACCEPTED — surface gracefully.
+// ═══════════════════════════════════════════════════════════════════════════════
+function ContractSignModal({
+  ustn,
+  signerGtid,
+  signerRole,
+  onClose,
+}: {
+  ustn: string;
+  signerGtid: string;
+  signerRole: "BUYER" | "SELLER";
+  onClose: () => void;
+}) {
+  const [phase, setPhase] = useState<"idle" | "loading" | "ok" | "err">("idle");
+  const [msg, setMsg] = useState("");
+
+  const handleSign = async () => {
+    setPhase("loading");
+    try {
+      const res = await fetch("/api/sgtx/contract/sign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+        body: JSON.stringify({
+          ustn,
+          signerGtid,
+          signerRole,
+          signatureType: "QES",
+          actorGtid: signerGtid,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.signed) {
+        setPhase("ok");
+        setMsg(`Signed ✓ · ${data.signatureType} · legalEffect=${data.legalEffect} · docHash=${(data.documentHash || "").slice(0, 16)}…`);
+        toast.success("Contract signed (QES)");
+      } else {
+        setPhase("err");
+        setMsg(`HTTP ${res.status}: ${data?.error ?? "unknown error"}`);
+      }
+    } catch (e: any) {
+      setPhase("err");
+      setMsg(`Network: ${e?.message ?? String(e)}`);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        className="w-full max-w-lg rounded-2xl border border-purple-500/30 bg-[rgba(2,6,23,0.95)] shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between p-4 border-b border-purple-500/20 bg-purple-950/15">
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <FileSignature className="w-4 h-4 text-purple-300" /> Sign Contract (QES)
+          </h3>
+          <button onClick={onClose} className="p-1 text-slate-400 hover:text-white rounded-md hover:bg-purple-500/10">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="p-4 space-y-3">
+          <p className="text-[10px] text-slate-400 leading-relaxed">
+            Qualified Electronic Signature (Egypt Trust / PENDING_TSP_INTEGRATION). Signing the contract is irreversible — the document hash is bound to the trade's immutable contract content. Trade status must be QUOTE_ACCEPTED to sign.
+          </p>
+          <div className="grid grid-cols-2 gap-2 text-[10px]">
+            <div className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-purple-500/10">
+              <p className="text-slate-500 uppercase tracking-wider text-[9px]">USTN</p>
+              <p className="font-mono text-purple-200">{ustn}</p>
+            </div>
+            <div className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-purple-500/10">
+              <p className="text-slate-500 uppercase tracking-wider text-[9px]">Signer GTID</p>
+              <p className="font-mono text-purple-200">{signerGtid}</p>
+            </div>
+            <div className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-purple-500/10">
+              <p className="text-slate-500 uppercase tracking-wider text-[9px]">Role</p>
+              <p className="font-mono text-purple-200">{signerRole}</p>
+            </div>
+            <div className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-purple-500/10">
+              <p className="text-slate-500 uppercase tracking-wider text-[9px]">Incoterm</p>
+              <p className="font-mono text-purple-200">CFR · $4.20/kg · 20,000 kg</p>
+            </div>
+            <div className="col-span-2 p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-purple-500/10">
+              <p className="text-slate-500 uppercase tracking-wider text-[9px]">Counterparty</p>
+              <p className="font-mono text-slate-200">SGTX-EG-TRD-002139-7F3A · Nile Fresh Exports LLC (EG)</p>
+            </div>
+          </div>
+
+          {phase !== "idle" && (
+            <div className={`p-2 rounded-lg text-[10px] border ${
+              phase === "ok" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200" :
+              phase === "err" ? "bg-rose-500/10 border-rose-500/30 text-rose-200" :
+              "bg-blue-500/10 border-blue-500/30 text-blue-200"
+            }`}>
+              <span className="font-mono">POST /api/sgtx/contract/sign →</span> {msg || "Calling…"}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-purple-500/10">
+            <p className="text-[9px] text-slate-500">§9.2 · QES Layer · G3 Governor gate</p>
+            <button
+              onClick={handleSign}
+              disabled={phase === "loading" || phase === "ok"}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-white rounded-lg bg-gradient-to-r from-purple-500 to-fuchsia-500 hover:shadow-lg hover:shadow-purple-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {phase === "loading" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileSignature className="w-3.5 h-3.5" />}
+              {phase === "loading" ? "Signing…" : phase === "ok" ? "Signed ✓" : "Sign with QES"}
+            </button>
+          </div>
+        </div>
+      </motion.div>
     </div>
   );
 }

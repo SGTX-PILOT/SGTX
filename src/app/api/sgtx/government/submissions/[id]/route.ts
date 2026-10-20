@@ -18,7 +18,7 @@ export async function GET(
     if (!id) {
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
-    const submission = await db.governmentSubmission.findUnique({
+    const submission = await db.integrationConnectorLog.findUnique({
       where: { id },
     });
     if (!submission) {

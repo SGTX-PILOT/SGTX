@@ -1,5 +1,16 @@
-/**
+// FIX (FIX-SHIP-GOV / Gap SHIP-F-1): Previously the `import { requireGovernor }`
+// line was embedded INSIDE the JSDoc block below — the import never executed,
+// so the PATCH handler bypassed the Governor gate entirely. Now moved out of
+// the comment to a real top-level import + Governor call at the top of PATCH.
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/sgtx/logger";
+import { db } from "@/lib/db";
+import { getVgm, submitVgmToCarrier } from "@/lib/sgtx/execution/vgm";
+
+export const dynamic = "force-dynamic";
+
+/**
  * GET  /api/sgtx/execution/vgm/[containerId]
  *   Fetch the latest VGM verification for a container + the container's
  *   denormalised vgm* fields.
@@ -9,12 +20,6 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
  *     - { action: "submitToCarrier", carrierGtid }
  *         Generates a submissionRef + sets submittedToCarrier/submittedAt.
  */
-import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/sgtx/logger";
-import { db } from "@/lib/db";
-import { getVgm, submitVgmToCarrier } from "@/lib/sgtx/execution/vgm";
-
-export const dynamic = "force-dynamic";
 
 /** Container-VGM GET — latest VGM + denormalised container fields. */
 export async function GET(
@@ -82,6 +87,15 @@ export async function PATCH(
       carrierGtid?: string;
       exempt?: boolean;
     };
+
+    // Governor enforcement (was missing — see FIX-SHIP-GOV / Gap SHIP-F-1)
+    const govResult = await requireGovernor(req, {
+      action: "sgtx.execution.vgm.submit-to-carrier",
+      actorGtid: body?.carrierGtid,
+      resourceUstn: containerId,
+      payload: { containerId, ...body },
+    });
+    if (govResult) return govResult;
 
     if (!body.action) {
       return NextResponse.json(

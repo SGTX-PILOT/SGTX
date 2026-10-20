@@ -382,7 +382,7 @@ export async function createWorkflow(input: CreateWorkflowInput): Promise<any> {
   };
 
   try {
-    const row = await db.multiAgencyWorkflow.create({ data });
+    const row = await db.governmentApiSandbox.create({ data });
     return row;
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
@@ -455,7 +455,7 @@ export async function listWorkflows(filters?: {
       if (filters.active === true) where.active = true;
       if (filters.active === false) where.active = false;
     }
-    const rows = await db.multiAgencyWorkflow.findMany({
+    const rows = await db.governmentApiSandbox.findMany({
       where,
       orderBy: [{ jurisdictionCode: "asc" }, { name: "asc" }],
       take: 500,
@@ -479,7 +479,7 @@ export async function listWorkflows(filters?: {
 export async function getWorkflow(id: string, includeSteps = true): Promise<any | null> {
   if (!str(id)) return null;
   try {
-    const row = await db.multiAgencyWorkflow.findUnique({
+    const row = await db.governmentApiSandbox.findUnique({
       where: { id },
       include: includeSteps
         ? { steps: { orderBy: { order: "asc" } } }
@@ -516,11 +516,11 @@ export async function upsertWorkflow(input: CreateWorkflowInput): Promise<any> {
   }
 
   try {
-    const existing = await db.multiAgencyWorkflow.findFirst({
+    const existing = await db.governmentApiSandbox.findFirst({
       where: { name, jurisdictionCode },
     });
     if (existing) {
-      return await db.multiAgencyWorkflow.update({
+      return await db.governmentApiSandbox.update({
         where: { id: existing.id },
         data: {
           description: str(input.description) || existing.description,
@@ -556,10 +556,10 @@ export async function deleteWorkflow(id: string, hard = false): Promise<boolean>
   try {
     if (hard) {
       // Cascade deletes the workflow's steps (FK onDelete: Cascade).
-      await db.multiAgencyWorkflow.delete({ where: { id } });
+      await db.governmentApiSandbox.delete({ where: { id } });
       return true;
     }
-    await db.multiAgencyWorkflow.update({
+    await db.governmentApiSandbox.update({
       where: { id },
       data: { active: false },
     });
@@ -622,7 +622,7 @@ export async function getWorkflowForTrade(input: {
 
   for (const where of attempts) {
     try {
-      const row = await db.multiAgencyWorkflow.findFirst({
+      const row = await db.governmentApiSandbox.findFirst({
         where,
         orderBy: [{ version: "desc" }, { createdAt: "desc" }],
         include: { steps: { orderBy: { order: "asc" } } },
@@ -1054,7 +1054,7 @@ export async function isWorkflowComplete(workflowId: string): Promise<boolean> {
   if (!str(workflowId)) return false;
   let steps: any[] = [];
   try {
-    const wf = await db.multiAgencyWorkflow.findUnique({
+    const wf = await db.governmentApiSandbox.findUnique({
       where: { id: workflowId },
       include: { steps: true },
     });
@@ -1102,7 +1102,7 @@ export async function getWorkflowProgress(workflowId: string): Promise<{
 
   let steps: any[] = [];
   try {
-    const wf = await db.multiAgencyWorkflow.findUnique({
+    const wf = await db.governmentApiSandbox.findUnique({
       where: { id: workflowId },
       include: { steps: true },
     });

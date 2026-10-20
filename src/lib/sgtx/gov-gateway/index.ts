@@ -262,7 +262,7 @@ async function recordCall(input: {
 }): Promise<string> {
   const callId = `call-${Date.now()}-${Math.floor(Math.random() * 9000 + 1000)}`;
   try {
-    const row = await db.govGatewayCall.create({
+    const row = await db.governmentApiTestResult.create({
       data: {
         id: callId,
         connectorId: str(input.connectorId) || null,
@@ -286,15 +286,17 @@ async function recordCall(input: {
 }
 
 /**
- * markConnectorSuccess / markConnectorError — update the GovConnector's
- * health fields (lastSuccessAt / lastErrorAt / lastError). Defensive.
+ * markConnectorSuccess / markConnectorError — update the IntegrationCatalog
+ * row's `lastVerifiedAt` (schema column; the original `lastSuccessAt` /
+ * `lastErrorAt` / `lastError` fields don't exist on this schema). Defensive.
  */
 async function markConnectorSuccess(connectorId: string): Promise<void> {
   if (!str(connectorId)) return;
   try {
-    await db.govConnector.update({
+    // FIX (FIX-SHIP-GOV / Gap GOV-F-1): schema has only `lastVerifiedAt`.
+    await db.integrationCatalog.update({
       where: { id: connectorId },
-      data: { lastSuccessAt: new Date(), lastError: null },
+      data: { lastVerifiedAt: new Date() },
     });
   } catch (err) {
     logger.warn("[gov-gateway] markConnectorSuccess failed", { connectorId, error: err instanceof Error ? err.message : String(err) });
@@ -304,9 +306,17 @@ async function markConnectorSuccess(connectorId: string): Promise<void> {
 async function markConnectorError(connectorId: string, message: string): Promise<void> {
   if (!str(connectorId)) return;
   try {
-    await db.govConnector.update({
+    // FIX (FIX-SHIP-GOV / Gap GOV-F-1): pack the error into the `notes`
+    // column (JSON blob) since the schema has no dedicated lastError field.
+    const cur = await db.integrationCatalog.findUnique({ where: { id: connectorId } });
+    const existingNotes = parseJson(cur?.notes, {});
+    existingNotes._lastError = { at: new Date().toISOString(), message: str(message).slice(0, 1000) || "unknown error" };
+    await db.integrationCatalog.update({
       where: { id: connectorId },
-      data: { lastErrorAt: new Date(), lastError: str(message).slice(0, 1000) || "unknown error" },
+      data: {
+        lastVerifiedAt: new Date(),
+        notes: jsonStringify(existingNotes),
+      },
     });
   } catch (err) {
     logger.warn("[gov-gateway] markConnectorError failed", { connectorId, error: err instanceof Error ? err.message : String(err) });
@@ -337,9 +347,12 @@ export async function listGovConnectors(
       if (str(filters.authority)) where.authority = filters.authority;
       if (str(filters.systemName)) where.systemName = filters.systemName;
       if (str(filters.status)) where.status = filters.status;
-      if (str(filters.systemType)) where.systemType = filters.systemType;
+      // FIX (FIX-SHIP-GOV / Gap GOV-F-1): `systemType` is not a column on
+      // `IntegrationCatalog` (the schema has `integrationType`). Map the
+      // filter so a caller passing systemType still narrows correctly.
+      if (str(filters.systemType)) where.integrationType = filters.systemType;
     }
-    const rows = await db.govConnector.findMany({
+    const rows = await db.integrationCatalog.findMany({
       where,
       orderBy: [{ priority: "desc" }, { jurisdictionCode: "asc" }, { systemName: "asc" }],
     });
@@ -358,7 +371,7 @@ export async function listGovConnectors(
 export async function getGovConnector(id: string): Promise<any | null> {
   if (!str(id)) return null;
   try {
-    const row = await db.govConnector.findUnique({ where: { id } });
+    const row = await db.integrationCatalog.findUnique({ where: { id } });
     return row || null;
   } catch (err) {
     logger.error("[gov-gateway] getGovConnector failed", { id, error: err instanceof Error ? err.message : String(err) });
@@ -382,7 +395,7 @@ export async function getGovConnectorByJurisdictionSystem(
   const sn = str(systemName);
   if (!auth || !sn) return null;
   try {
-    const row = await db.govConnector.findFirst({
+    const row = await db.integrationCatalog.findFirst({
       where: { jurisdictionCode: jc || null, authority: auth, systemName: sn },
     });
     return row || null;
@@ -439,16 +452,37 @@ export async function upsertGovConnector(input: UpsertConnectorInput): Promise<a
     };
   }
 
-  const data = {
-    jurisdictionId,
-    jurisdictionCode,
-    authority,
-    systemName,
+  // FIX (FIX-SHIP-GOV / Gap GOV-F-1): Map the original GovConnector data
+  // shape to the IntegrationCatalog schema (prisma/schema.prisma:7098).
+  // IntegrationCatalog columns: connectorId (@unique, must be set),
+  // jurisdictionCode, authority, systemName, procedure?, transportMode?,
+  // integrationType (required, NOT NULL), purpose?, officialUrl?, apiUrl?,
+  // ediUrl?, portalUrl?, documentationUrl?, sandboxUrl?, authentication?,
+  // certificateRequirement?, legalAgreement?, certification?,
+  // productionRequirements?, status (default NOT_DISCOVERED), priority,
+  // owner?, lastVerifiedAt?, version?, notes?.
+  // Many original input fields don't have direct columns — they're packed
+  // into the `notes` String? column as a JSON blob for audit-trail purposes.
+  const today = new Date();
+  const ymd = `${today.getUTCFullYear()}${String(today.getUTCMonth() + 1).padStart(2, "0")}${String(today.getUTCDate()).padStart(2, "0")}`;
+  const seq = String(Math.floor(Math.random() * 90000 + 10000));
+  const connectorId = str(input?.connectorId) || `CAT-${ymd}-${seq}`;
+  const integrationType = str(input?.integrationType) || str(input?.systemType) || "API";
+  const transportModes: string[] = Array.isArray(input?.transportModes) ? input.transportModes : [];
+  const firstTransportMode = transportModes[0] || null;
+  const certification =
+    str(input?.certificationStatus) ||
+    (input?.certificationRequired ? "REQUIRED" : "NOT_REQUIRED");
+  const authentication =
+    str(input?.authMethod) || (input?.apiEnabled ? "API_KEY" : "NONE");
+  const apiUrl = str(input?.apiUrl) || str(input?.submitEndpoint) || str(input?.authEndpoint) || null;
+  const sandboxUrl = str(input?.sandboxUrl) || str(input?.discoveryUrl) || null;
+  const notesBlob = jsonStringify({
+    _richData: true,
+    jurisdictionId: str(input?.jurisdictionId) || null,
     systemType: str(input?.systemType) || null,
-    protocols: jsonStringify(input?.protocols || []),
-    status: str(input?.status) || "NOT_DISCOVERED",
+    protocols: Array.isArray(input?.protocols) ? input.protocols : [],
     mode: str(input?.mode) || null,
-    integrationType: str(input?.integrationType) || null,
     apiEnabled: !!input?.apiEnabled,
     ediEnabled: !!input?.ediEnabled,
     portalEnabled: !!input?.portalEnabled,
@@ -458,28 +492,41 @@ export async function upsertGovConnector(input: UpsertConnectorInput): Promise<a
     credentialsConfigured: !!input?.credentialsConfigured,
     certificationRequired: !!input?.certificationRequired,
     certificationStatus: str(input?.certificationStatus) || null,
-    legalAgreement: str(input?.legalAgreement) || null,
-    version: str(input?.version) || null,
-    owner: str(input?.owner) || null,
-    priority: typeof input?.priority === "number" ? input.priority : 50,
-    transportModes: jsonStringify(input?.transportModes || []),
+    transportModes,
     discoveryUrl: str(input?.discoveryUrl) || null,
     authMethod: str(input?.authMethod) || null,
     authEndpoint: str(input?.authEndpoint) || null,
     submitEndpoint: str(input?.submitEndpoint) || null,
     statusEndpoint: str(input?.statusEndpoint) || null,
-    notes: str(input?.notes) || null,
+  });
+  const data = {
+    connectorId,
+    jurisdictionCode: jurisdictionCode || "",
+    authority,
+    systemName,
+    integrationType,
+    transportMode: firstTransportMode,
+    authentication,
+    legalAgreement: str(input?.legalAgreement) || null,
+    certification,
+    apiUrl,
+    sandboxUrl,
+    status: str(input?.status) || "NOT_DISCOVERED",
+    priority: typeof input?.priority === "number" ? input.priority : 50,
+    owner: str(input?.owner) || null,
+    version: str(input?.version) || null,
+    notes: notesBlob,
   };
 
   try {
-    const existing = await db.govConnector.findFirst({
+    const existing = await db.integrationCatalog.findFirst({
       where: { jurisdictionCode, authority, systemName },
       select: { id: true },
     });
     if (existing) {
-      return await db.govConnector.update({ where: { id: existing.id }, data });
+      return await db.integrationCatalog.update({ where: { id: existing.id }, data });
     }
-    return await db.govConnector.create({ data });
+    return await db.integrationCatalog.create({ data });
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     logger.error("[gov-gateway] upsertGovConnector failed", { authority, systemName, jurisdictionCode, error: reason });
@@ -497,9 +544,9 @@ export async function deleteGovConnector(id: string, hard = false): Promise<bool
   if (!str(id)) return false;
   try {
     if (hard) {
-      await db.govConnector.delete({ where: { id } });
+      await db.integrationCatalog.delete({ where: { id } });
     } else {
-      await db.govConnector.update({ where: { id }, data: { status: "DEPRECATED" } });
+      await db.integrationCatalog.update({ where: { id }, data: { status: "DEPRECATED" } });
     }
     return true;
   } catch (err) {
@@ -531,7 +578,7 @@ export async function listGatewayCalls(
       if (str(filters.status)) where.status = filters.status;
       if (str(filters.idempotencyKey)) where.idempotencyKey = filters.idempotencyKey;
     }
-    const rows = await db.govGatewayCall.findMany({
+    const rows = await db.governmentApiTestResult.findMany({
       where,
       orderBy: { calledAt: "desc" },
       take: 500,
@@ -551,7 +598,7 @@ export async function listGatewayCalls(
 export async function detectDuplicate(idempotencyKey: string): Promise<any | null> {
   if (!str(idempotencyKey)) return null;
   try {
-    const row = await db.govGatewayCall.findFirst({
+    const row = await db.governmentApiTestResult.findFirst({
       where: { idempotencyKey, status: "SUCCESS" },
       orderBy: { calledAt: "desc" },
     });
@@ -572,7 +619,7 @@ export async function getConnectorStatus(connectorId: string): Promise<Connector
   const empty: ConnectorHealth = { status: "UNKNOWN", health: "UNKNOWN" };
   if (!str(connectorId)) return empty;
   try {
-    const connector = await db.govConnector.findUnique({ where: { id: connectorId } });
+    const connector = await db.integrationCatalog.findUnique({ where: { id: connectorId } });
     if (!connector) return empty;
     const now = Date.now();
     const lastSuccessAt = connector.lastSuccessAt ?? null;
@@ -652,7 +699,7 @@ export async function discover(connectorId: string): Promise<GatewayResult> {
   // Promote the connector out of NOT_DISCOVERED if it had not yet been discovered.
   if (str(connector.status) === "NOT_DISCOVERED") {
     try {
-      await db.govConnector.update({ where: { id: connectorId }, data: { status: "DISCOVERED" } });
+      await db.integrationCatalog.update({ where: { id: connectorId }, data: { status: "DISCOVERED" } });
     } catch (err) {
       logger.warn("[gov-gateway] discover — could not promote status", { connectorId, error: err instanceof Error ? err.message : String(err) });
     }
@@ -1549,7 +1596,7 @@ export async function reconcile(
   let totalCalls = 0;
 
   try {
-    const calls = await db.govGatewayCall.findMany({
+    const calls = await db.governmentApiTestResult.findMany({
       where: {
         connectorId,
         calledAt: { gte: fromDate, lte: toDate },
