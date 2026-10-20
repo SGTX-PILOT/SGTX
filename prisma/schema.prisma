@@ -9265,3 +9265,83 @@ model UstnCounter {
   @@unique([country, year, traderId])
   @@index([country, year])
 }
+
+// ── Multi-Portal Registration (v18 §3.4) ──────────────────────────────────────
+// A tenant can register for MULTIPLE portals beyond their primary registration.
+// Each registration is tracked here with a status lifecycle:
+//   PENDING → APPROVED (auto for most portals, admin-required for GOV)
+//   PENDING → REJECTED (admin rejection — mainly for GOV)
+//   APPROVED → SUSPENDED (admin action — compliance violation)
+//
+// Special rules:
+//   • GOV (Government): registration ALWAYS requires SGTX admin approval.
+//     The portal code "GOV" cannot be self-approved — the register endpoint
+//     sets status=PENDING and returns a message that admin review is required.
+//   • SHIP (Shipping Line): requires at least one ShippingLineRegistrationDoc
+//     per jurisdiction the shipping line operates in. The register endpoint
+//     accepts a `jurisdictions[]` array and creates ShippingLineRegistrationDoc
+//     rows for each. Registration stays PENDING until all docs are verified.
+//   • All other portals (BUYER, SELLER, LSP, LAB, QC, CBR, FIN, PFI, MP):
+//     auto-approved on registration (status goes straight to APPROVED).
+
+model PortalRegistration {
+  id              String   @id @default(cuid())
+  tenantGtid      String   // FK → Tenant.gtid
+  portalCode      String   // BUYER | SELLER | LSP | SHIP | LAB | QC | CBR | FIN | PFI | GOV | ADM | MP
+  portalName      String   // Human-readable label (e.g. "Buyer Portal")
+  status          String   @default("PENDING") // PENDING | APPROVED | REJECTED | SUSPENDED
+  registeredAt    DateTime @default(now())
+  approvedAt      DateTime?
+  approvedBy      String?  // SGTX admin GTID (for GOV) or "SYSTEM" (for auto-approved)
+  rejectedAt      DateTime?
+  rejectedBy      String?
+  rejectionReason String?
+  // Metadata specific to the registration (JSON):
+  //   For SHIP: { jurisdictions: ["EG", "NL", ...], shippingLineName: "Maersk" }
+  //   For GOV: { agency: "Egyptian Customs", jurisdictionCode: "EG", governmentId: "..." }
+  //   For others: { primaryRole: true/false }
+  metadata        String?
+  // The primary registration is the tenant's first portal (type field).
+  // Additional registrations are "secondary portals".
+  isPrimary       Boolean  @default(false)
+
+  // Relations
+  shippingLineDocs ShippingLineRegistrationDoc[]
+
+  @@unique([tenantGtid, portalCode]) // one registration per portal per tenant
+  @@index([tenantGtid])
+  @@index([portalCode])
+  @@index([status])
+}
+
+// ── Shipping Line Registration Documents (v18 §3.4.1) ───────────────────────
+// A shipping line must provide registration documents for EACH jurisdiction it
+// operates in. These are stored as references (hash/URL) — the actual document
+// binaries are uploaded out-of-band to S3/CDN. Only the SHA-256 hash + filename
+// + jurisdiction code + verification status are stored here.
+
+model ShippingLineRegistrationDoc {
+  id              String   @id @default(cuid())
+  portalRegistrationId String // FK → PortalRegistration.id
+  tenantGtid      String   // FK → Tenant.gtid (denormalized for fast queries)
+  jurisdictionCode String  // ISO 3166-1 alpha-2 (e.g. "EG", "NL", "US")
+  documentType    String   // SHIPPING_LINE_LICENSE | FMC_TARIFF | MARITIME_REGISTRATION | NVOC_LICENSE
+  documentName    String   // Original filename (e.g. "Maersk_Egypt_License.pdf")
+  documentHash    String   // SHA-256 hash of the document binary
+  documentUrl     String?  // S3/CDN URL (if available)
+  status          String   @default("PENDING") // PENDING | VERIFIED | REJECTED | EXPIRED
+  verifiedAt      DateTime?
+  verifiedBy      String?  // SGTX admin or automated check
+  rejectionReason String?
+  validFrom       DateTime?
+  validUntil      DateTime? // License expiry date
+  uploadedAt      DateTime @default(now())
+
+  // Relations
+  portalRegistration PortalRegistration @relation(fields: [portalRegistrationId], references: [id], onDelete: Cascade)
+
+  @@unique([portalRegistrationId, jurisdictionCode, documentType])
+  @@index([tenantGtid])
+  @@index([jurisdictionCode])
+  @@index([status])
+}

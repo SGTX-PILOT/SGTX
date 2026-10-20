@@ -1,0 +1,125 @@
+// @ts-nocheck
+// POST /api/sgtx/portal-registration/[id]/reject
+//
+// Reject a pending portal registration. Only SGTX admins can reject.
+// Used for GOV registrations (compliance issues) and SHIP registrations
+// (shipping line docs rejected).
+
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { verifyToken } from "@/lib/v1/auth";
+import { logger } from "@/lib/sgtx/logger";
+
+export const dynamic = "force-dynamic";
+
+function extractSession(req: NextRequest): any {
+  const authHeader = req.headers.get("authorization") || "";
+  if (authHeader.toLowerCase().startsWith("bearer ")) {
+    const token = authHeader.slice(7).trim();
+    if (token) {
+      const payload = verifyToken(token);
+      if (payload && payload.type !== "refresh") return payload;
+    }
+  }
+  const tenantGtid = req.headers.get("x-tenant-gtid");
+  const role = req.headers.get("x-role");
+  if (tenantGtid) {
+    return { sub: tenantGtid, tenantGtid, role: role || "USER" };
+  }
+  return null;
+}
+
+export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+  try {
+    const session = extractSession(req);
+    if (!session) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+
+    const isAdmin = session.role === "ADMIN" || session.role === "SGTX_ADMIN";
+    if (!isAdmin) {
+      return NextResponse.json(
+        { error: "Only SGTX admins can reject portal registrations", code: "FORBIDDEN" },
+        { status: 403 },
+      );
+    }
+
+    const { id } = await context.params;
+    const body = await req.json();
+    const rejectedBy = String(body?.rejectedBy || session.tenantGtid || session.sub);
+    const rejectionReason = String(body?.rejectionReason || "Not specified");
+
+    const registration = await db.portalRegistration.findUnique({ where: { id } });
+    if (!registration) {
+      return NextResponse.json(
+        { error: `Registration ${id} not found`, code: "NOT_FOUND" },
+        { status: 404 },
+      );
+    }
+
+    if (registration.status !== "PENDING") {
+      return NextResponse.json({
+        ok: true,
+        registrationId: id,
+        status: registration.status,
+        message: `Registration is already ${registration.status} (no action taken)`,
+      });
+    }
+
+    await db.portalRegistration.update({
+      where: { id },
+      data: {
+        status: "REJECTED",
+        rejectedAt: new Date(),
+        rejectedBy,
+        rejectionReason,
+      },
+    });
+
+    // For SHIP: reject all docs
+    if (registration.portalCode === "SHIP") {
+      await db.shippingLineRegistrationDoc.updateMany({
+        where: { portalRegistrationId: id },
+        data: {
+          status: "REJECTED",
+          verifiedAt: new Date(),
+          verifiedBy: rejectedBy,
+          rejectionReason,
+        },
+      });
+    }
+
+    // Inbox notification
+    await db.inboxItem.create({
+      data: {
+        tenantGtid: registration.tenantGtid,
+        category: "ONBOARDING",
+        priority: 90,
+        title: `Portal registration REJECTED — ${registration.portalName}`,
+        description: `Your ${registration.portalName} registration was rejected by SGTX admin ${rejectedBy}. Reason: ${rejectionReason}`,
+        ctaLabel: "Contact Support",
+      },
+    }).catch(() => {});
+
+    // Activity log
+    await db.activity.create({
+      data: {
+        actorGtid: rejectedBy,
+        action: "PORTAL_REGISTRATION_REJECTED",
+        type: "WARNING",
+        description: `Admin ${rejectedBy} rejected ${registration.portalCode} registration for ${registration.tenantGtid}. Reason: ${rejectionReason}`,
+        metadata: JSON.stringify({ registrationId: id, portalCode: registration.portalCode, tenantGtid: registration.tenantGtid, rejectionReason }),
+      },
+    }).catch(() => {});
+
+    return NextResponse.json({
+      ok: true,
+      registrationId: id,
+      status: "REJECTED",
+      message: `${registration.portalName} registration REJECTED. Reason: ${rejectionReason}`,
+    });
+  } catch (e: any) {
+    logger.error("[portal-registration/reject POST] error:", e);
+    return NextResponse.json({ error: e?.message }, { status: 500 });
+  }
+}
