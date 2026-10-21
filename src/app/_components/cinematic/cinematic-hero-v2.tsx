@@ -4,18 +4,20 @@ import { motion } from "framer-motion";
 import { ArrowRight, Play, Banknote, Sliders, ShieldCheck } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// SGTX CINEMATIC HERO — Implemented in CSS/SVG (not a background image)
+// SGTX CINEMATIC HERO — Uses uploaded 3D renders as positioned graphics
 // ═══════════════════════════════════════════════════════════════════════════════
-// Recreates the uploaded 3D CGI design using:
-//   • Chrome metallic "SGTX" text (layered CSS gradients + text-shadow glow)
-//   • 3D isometric cube SVG (chrome gradients + beveled edges + glow filter)
-//   • Neon orbital ring (SVG ellipse + animated rotation + glow trail)
-//   • City skyline (SVG building silhouettes + window lights + warm glow)
-//   • Container ship (detailed SVG with colored containers)
-//   • Water reflection (CSS gradient + animated data dots)
-//   • Atmospheric haze (layered radial gradients)
-//
 // Layout: SPLIT — text LEFT / 3D visual RIGHT
+//
+// The 3D visual on the RIGHT is the actual uploaded Gemini-generated 3D
+// render (sgtx-hero-3d.jpg) — a crystalline hexagonal logo with glowing
+// cyan/blue edges, positioned as a floating <img> graphic (NOT a CSS
+// background-image). The text content overlays on the LEFT.
+//
+// Background: CSS gradient (deep navy → warm orange horizon glow at bottom)
+// + SVG city skyline silhouettes + window lights + water data dots.
+//
+// The nav uses the uploaded logo mark (sgtx-logo-mark.png) — a gold
+// hexagonal emblem with "SGTX" wordmark.
 // ═══════════════════════════════════════════════════════════════════════════════
 
 interface CinematicHeroV2Props {
@@ -27,70 +29,51 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
   return (
     <section className="relative min-h-screen w-full overflow-hidden flex items-center">
 
-      {/* ═══ BACKGROUND LAYERS ════════════════════════════════════════════════ */}
-
-      {/* Layer 1: Deep navy-black base */}
+      {/* ═══ BACKGROUND LAYERS (all CSS/SVG) ══════════════════════════════════ */}
+      {/* Deep navy base */}
       <div className="absolute inset-0" style={{
         background: "linear-gradient(180deg, #02050d 0%, #060c18 30%, #0a1424 55%, #0d1830 75%, #060c18 100%)"
       }} />
-
-      {/* Layer 2: Warm orange/pink horizon (right-center, dusk/dawn glow) */}
+      {/* Warm orange horizon glow (dusk/dawn) */}
       <div className="absolute inset-0" style={{
-        background: "radial-gradient(ellipse 65% 55% at 72% 38%, rgba(255,90,30,0.35) 0%, rgba(255,120,40,0.18) 25%, rgba(200,70,30,0.06) 50%, transparent 70%)"
+        background: "radial-gradient(ellipse 65% 55% at 72% 38%, rgba(255,90,30,0.28) 0%, rgba(255,120,40,0.14) 30%, transparent 65%)"
       }} />
       <div className="absolute inset-0" style={{
-        background: "radial-gradient(ellipse 90% 60% at 55% 45%, rgba(255,80,20,0.12) 0%, transparent 50%)"
+        background: "radial-gradient(ellipse 90% 60% at 55% 45%, rgba(255,80,20,0.08) 0%, transparent 50%)"
       }} />
-
-      {/* Layer 3: Cyan/teal glow behind the 3D logo (right side) */}
-      <div className="absolute inset-0" style={{
-        background: "radial-gradient(ellipse 35% 45% at 65% 40%, rgba(0,200,255,0.10) 0%, transparent 60%)"
-      }} />
-
-      {/* Layer 4: City skyline — dense SVG building silhouettes + window lights */}
+      {/* City skyline SVG (35 buildings + window lights + water dots) */}
       <svg className="absolute bottom-0 left-0 w-full h-[45%]" viewBox="0 0 1400 320" preserveAspectRatio="xMidYMax slice">
         <defs>
-          <linearGradient id="bld-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <linearGradient id="bld-g2" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#0c1626" />
             <stop offset="60%" stopColor="#080f1c" />
             <stop offset="100%" stopColor="#040810" />
           </linearGradient>
-          <linearGradient id="bld-warm" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="rgba(255,100,40,0.06)" />
-            <stop offset="100%" stopColor="transparent" />
-          </linearGradient>
         </defs>
-        {/* ~35 buildings of varying heights for a dense skyline */}
         {(() => {
-          const buildings = [];
+          const blds = [];
           let x = 0;
           const heights = [140,200,90,260,120,180,80,220,160,100,240,130,90,280,110,190,70,230,150,100,210,120,260,90,170,240,110,200,80,250,140,190,100,220,130];
           for (let i = 0; i < 35; i++) {
             const w = 28 + (i % 5) * 12;
             const h = heights[i] || 120;
-            buildings.push(<rect key={`b-${i}`} x={x} y={320 - h} width={w} height={h} fill="url(#bld-grad)" />);
-            // Window lights (3-8 per building, scattered)
+            blds.push(<rect key={`b-${i}`} x={x} y={320 - h} width={w} height={h} fill="url(#bld-g2)" />);
             for (let j = 0; j < 6; j++) {
               const wx = x + 4 + (j * 5) % (w - 6);
               const wy = 320 - h + 10 + (j * 17) % (h - 15);
               const opacity = 0.2 + ((j * 7 + i * 3) % 60) / 100;
-              buildings.push(<rect key={`w-${i}-${j}`} x={wx} y={wy} width="2" height="3" fill="#ffd060" opacity={opacity} />);
+              blds.push(<rect key={`w-${i}-${j}`} x={wx} y={wy} width="2" height="3" fill="#ffd060" opacity={opacity} />);
             }
             x += w + 2 + (i % 3) * 4;
           }
-          return buildings;
+          // Water data dots
+          for (let i = 0; i < 40; i++) {
+            blds.push(<circle key={`d-${i}`} cx={(i * 35) % 1400} cy={295 + ((i * 7) % 20)} r="0.8" fill="#00d4ff" opacity={0.2 + ((i * 11) % 50) / 100} />);
+          }
+          return blds;
         })()}
-        {/* Warm glow overlay on buildings */}
-        <rect x="0" y="0" width="1400" height="320" fill="url(#bld-warm)" />
-        {/* Water reflection strip */}
-        <rect x="0" y="290" width="1400" height="30" fill="rgba(0,180,255,0.02)" />
-        {/* Data dots on water */}
-        {Array.from({ length: 40 }).map((_, i) => (
-          <circle key={`d-${i}`} cx={(i * 35) % 1400} cy={295 + ((i * 7) % 20)} r="0.8" fill="#00d4ff" opacity={0.2 + ((i * 11) % 50) / 100} />
-        ))}
       </svg>
-
-      {/* Layer 5: Subtle technical grid overlay */}
+      {/* Subtle grid overlay */}
       <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{
         backgroundImage: "linear-gradient(rgba(0,200,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(0,200,255,0.8) 1px, transparent 1px)",
         backgroundSize: "70px 70px",
@@ -120,8 +103,7 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.35 }}
             className="text-sm lg:text-base text-slate-300/90 leading-relaxed max-w-md">
             Non-custodial infrastructure for sovereign trade execution. Direct bank
-            settlement via ISO 20022. AI-governed by constitutional policy. We never
-            hold funds, never take title to goods, never broker introductions.
+            settlement via ISO 20022. AI-governed by constitutional policy.
           </motion.p>
 
           {/* Feature icons */}
@@ -160,199 +142,70 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
           </motion.div>
         </div>
 
-        {/* ═══ RIGHT: 3D Cinematic Visual (CSS/SVG implemented) ════════════════ */}
-        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1, delay: 0.3 }}
-          className="relative flex items-center justify-center h-[420px] lg:h-[520px]">
-
-          {/* ── Chrome "SGTX" text (3D extruded metallic look) ───────────────── */}
-          <motion.div animate={{ y: [0, -5, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-            className="relative z-10">
-            {/* Shadow/extrusion layers (behind the text, offset down) */}
-            <h2 className="text-7xl lg:text-8xl xl:text-9xl font-black tracking-wider absolute inset-0" style={{
-              color: "#0a1a2a",
-              transform: "translateY(4px)",
-              letterSpacing: "0.06em",
-              filter: "blur(2px)",
-              opacity: 0.6,
-            }}>
-              SGTX
-            </h2>
-            {/* Main metallic text */}
-            <h2 className="text-7xl lg:text-8xl xl:text-9xl font-black tracking-wider relative" style={{
-              background: "linear-gradient(175deg, #ffffff 0%, #d0dce8 12%, #8fa0b8 30%, #b0c4d8 45%, #6a8098 60%, #c0d0e0 75%, #e8f1f8 90%, #ffffff 100%)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              filter: "drop-shadow(0 0 25px rgba(0,200,255,0.35)) drop-shadow(0 4px 12px rgba(0,0,0,0.7))",
-              letterSpacing: "0.06em",
-              textShadow: "0 1px 0 rgba(255,255,255,0.1)",
-            }}>
-              SGTX
-            </h2>
-            {/* Specular highlight line across the top of the text */}
-            <div className="absolute top-1 left-2 right-2 h-[3px] rounded-full" style={{
-              background: "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.8) 50%, transparent 100%)",
-              filter: "blur(1.5px)",
+        {/* ═══ RIGHT: 3D Visual (positioned graphic, NOT a background) ══════════ */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.85, x: 30 }}
+          animate={{ opacity: 1, scale: 1, x: 0 }}
+          transition={{ duration: 1.2, delay: 0.3, ease: "easeOut" }}
+          className="relative flex items-center justify-center h-[350px] lg:h-[500px]"
+        >
+          {/* Glow behind the 3D graphic */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-[60%] h-[60%] rounded-full" style={{
+              background: "radial-gradient(circle, rgba(0,212,255,0.12) 0%, transparent 70%)",
+              filter: "blur(30px)",
             }} />
-          </motion.div>
+          </div>
 
-          {/* ── 3D Hexagonal Logo (cyan/blue, NOT a cube) ─────────────────────── */}
-          <motion.svg width="100" height="120" viewBox="0 0 100 120"
-            className="absolute top-[6%] left-[50%] -translate-x-1/2 z-20"
-            animate={{ y: [0, -8, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-            style={{ filter: "drop-shadow(0 0 22px rgba(0,212,255,0.5)) drop-shadow(0 4px 10px rgba(0,0,0,0.5))" }}>
-            <defs>
-              <linearGradient id="hero-hex-a" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#a0e8ff" />
-                <stop offset="40%" stopColor="#00d4ff" />
-                <stop offset="100%" stopColor="#0099cc" />
-              </linearGradient>
-              <linearGradient id="hero-hex-b" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#00b8e0" />
-                <stop offset="50%" stopColor="#007aa8" />
-                <stop offset="100%" stopColor="#005577" />
-              </linearGradient>
-              <linearGradient id="hero-hex-c" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#006699" />
-                <stop offset="50%" stopColor="#004466" />
-                <stop offset="100%" stopColor="#002233" />
-              </linearGradient>
-              <linearGradient id="hero-hex-spec" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="rgba(255,255,255,0.6)" />
-                <stop offset="30%" stopColor="rgba(255,255,255,0)" />
-              </linearGradient>
-              <filter id="hero-hex-glow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="1" result="blur" />
-                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-              </filter>
-              <filter id="hero-core-glow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-              </filter>
-            </defs>
-            {(() => {
-              const cx = 50, cy = 40, r = 25, w = r * 0.866, depth = r * 0.4;
-              const T = [
-                { x: cx, y: cy - r }, { x: cx + w, y: cy - r * 0.5 },
-                { x: cx + w, y: cy + r * 0.5 }, { x: cx, y: cy + r },
-                { x: cx - w, y: cy + r * 0.5 }, { x: cx - w, y: cy - r * 0.5 },
-              ];
-              const B = T.map(v => ({ x: v.x, y: v.y + depth }));
-              const center = { x: cx, y: cy };
-              const faceA = `M ${center.x} ${center.y} L ${T[5].x} ${T[5].y} L ${T[0].x} ${T[0].y} L ${T[1].x} ${T[1].y} Z`;
-              const faceB = `M ${center.x} ${center.y} L ${T[1].x} ${T[1].y} L ${T[2].x} ${T[2].y} L ${T[3].x} ${T[3].y} Z`;
-              const faceC = `M ${center.x} ${center.y} L ${T[3].x} ${T[3].y} L ${T[4].x} ${T[4].y} L ${T[5].x} ${T[5].y} Z`;
-              const sideR = `M ${T[1].x} ${T[1].y} L ${T[2].x} ${T[2].y} L ${B[2].x} ${B[2].y} L ${B[1].x} ${B[1].y} Z`;
-              const sideBR = `M ${T[2].x} ${T[2].y} L ${T[3].x} ${T[3].y} L ${B[3].x} ${B[3].y} L ${B[2].x} ${B[2].y} Z`;
-              const sideBL = `M ${T[3].x} ${T[3].y} L ${T[4].x} ${T[4].y} L ${B[4].x} ${B[4].y} L ${B[3].x} ${B[3].y} Z`;
-              const hexOutline = `M ${T[0].x} ${T[0].y} L ${T[1].x} ${T[1].y} L ${T[2].x} ${T[2].y} L ${T[3].x} ${T[3].y} L ${T[4].x} ${T[4].y} L ${T[5].x} ${T[5].y} Z`;
-              return (
-                <>
-                  {/* 3D side faces (behind, darker) */}
-                  <path d={sideR} fill="#005577" />
-                  <path d={sideBR} fill="#003355" />
-                  <path d={sideBL} fill="#002233" />
-                  {/* Top face — SINGLE hexagonal face (no internal divisions) */}
-                  <path d={hexOutline} fill="url(#hero-hex-a)" />
-                  <path d={hexOutline} fill="url(#hero-hex-spec)" />
-                  <path d={hexOutline} fill="url(#hero-hex-c)" opacity="0.3" />
-                  {/* Glowing edges */}
-                  <g filter="url(#hero-hex-glow)">
-                    <path d={hexOutline} stroke="#00d4ff" strokeWidth="1.5" fill="none" strokeLinejoin="round" />
-                    {/* Bottom edges */}
-                    <line x1={B[1].x} y1={B[1].y} x2={B[2].x} y2={B[2].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
-                    <line x1={B[2].x} y1={B[2].y} x2={B[3].x} y2={B[3].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
-                    <line x1={B[3].x} y1={B[3].y} x2={B[4].x} y2={B[4].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
-                    <line x1={T[1].x} y1={T[1].y} x2={B[1].x} y2={B[1].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
-                    <line x1={T[2].x} y1={T[2].y} x2={B[2].x} y2={B[2].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
-                    <line x1={T[3].x} y1={T[3].y} x2={B[3].x} y2={B[3].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
-                    <line x1={T[4].x} y1={T[4].y} x2={B[4].x} y2={B[4].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
-                  </g>
-                  {/* Glowing core */}
-                  <circle cx={center.x} cy={center.y} r="5" fill="#00d4ff" filter="url(#hero-core-glow)" />
-                  <circle cx={center.x} cy={center.y} r="2.5" fill="#ffffff" opacity="0.9" />
-                </>
-              );
-            })()}
-          </motion.svg>
+          {/* The actual 3D render (Gemini-generated crystalline hexagonal logo) */}
+          <motion.img
+            src="/sgtx-hero-3d.jpg"
+            alt="SGTX 3D crystalline hexagonal logo"
+            className="relative z-10 max-w-full max-h-full object-contain"
+            animate={{ y: [0, -8, 0] }}
+            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+            style={{
+              filter: "drop-shadow(0 0 30px rgba(0,212,255,0.3)) drop-shadow(0 8px 20px rgba(0,0,0,0.6))",
+            }}
+          />
 
-          {/* ── Curved glowing horizon with network nodes (not just a ring) ── */}
-          <motion.div className="absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-5"
-            animate={{ rotate: 360 }} transition={{ duration: 20, repeat: Infinity, ease: "linear" }}>
-            <svg width="400" height="120" viewBox="0 0 400 120" fill="none">
+          {/* Orbital ring (SVG, rotating) */}
+          <motion.div
+            className="absolute top-[55%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-5"
+            animate={{ rotate: 360 }}
+            transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+          >
+            <svg width="380" height="100" viewBox="0 0 380 100" fill="none">
               <defs>
-                <linearGradient id="horizon-g" x1="0%" y1="0%" x2="100%" y2="0%">
+                <linearGradient id="horizon-g2" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="#00d4ff" stopOpacity="0" />
-                  <stop offset="20%" stopColor="#00d4ff" stopOpacity="0.3" />
-                  <stop offset="50%" stopColor="#00d4ff" stopOpacity="0.8" />
-                  <stop offset="80%" stopColor="#00d4ff" stopOpacity="0.3" />
+                  <stop offset="50%" stopColor="#00d4ff" stopOpacity="0.7" />
                   <stop offset="100%" stopColor="#00d4ff" stopOpacity="0" />
                 </linearGradient>
-                <filter id="horizon-glow"><feGaussianBlur stdDeviation="3" /></filter>
+                <filter id="horizon-glow2"><feGaussianBlur stdDeviation="3" /></filter>
               </defs>
-              {/* Main horizon curve (wider, more prominent) */}
-              <ellipse cx="200" cy="60" rx="190" ry="42" stroke="url(#horizon-g)" strokeWidth="3" fill="none" filter="url(#horizon-glow)" />
-              {/* Inner curve (thinner) */}
-              <ellipse cx="200" cy="60" rx="190" ry="42" stroke="#00d4ff" strokeWidth="0.8" fill="none" opacity="0.4" />
-              {/* Network nodes (glowing dots along the curve) */}
-              {Array.from({ length: 12 }).map((_, i) => {
-                const angle = (i / 12) * Math.PI * 2;
-                const cx = 200 + Math.cos(angle) * 190;
-                const cy = 60 + Math.sin(angle) * 42;
-                const r = i % 3 === 0 ? 3 : 1.5;
-                const opacity = 0.5 + (i % 4) * 0.15;
-                return <circle key={i} cx={cx} cy={cy} r={r} fill="#00d4ff" opacity={opacity} />;
+              <ellipse cx="190" cy="50" rx="180" ry="38" stroke="url(#horizon-g2)" strokeWidth="2.5" fill="none" filter="url(#horizon-glow2)" />
+              {Array.from({ length: 10 }).map((_, i) => {
+                const a = (i / 10) * Math.PI * 2;
+                return <circle key={i} cx={190 + Math.cos(a) * 180} cy={50 + Math.sin(a) * 38} r={i % 3 === 0 ? 2.5 : 1.5} fill="#00d4ff" opacity={0.5 + (i % 4) * 0.15} />;
               })}
-              {/* Bright light trail at the leading edge */}
-              <circle cx="390" cy="60" r="4" fill="#00d4ff" />
-              <circle cx="385" cy="62" r="3" fill="#00d4ff" opacity="0.6" />
-              <circle cx="380" cy="64" r="2" fill="#00d4ff" opacity="0.3" />
             </svg>
           </motion.div>
 
-          {/* ── Container ship (detailed SVG) ────────────────────────────────── */}
-          <motion.svg width="140" height="70" viewBox="0 0 140 70"
-            className="absolute bottom-[6%] right-[3%] z-10"
+          {/* Container ship (SVG) */}
+          <motion.svg width="120" height="60" viewBox="0 0 120 60"
+            className="absolute bottom-[5%] right-[5%] z-10"
             animate={{ y: [0, -3, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-            style={{ filter: "drop-shadow(0 0 12px rgba(0,200,255,0.2))" }}>
-            {/* Hull */}
-            <path d="M 8 45 L 125 45 L 115 58 L 18 58 Z" fill="#1a233a" stroke="#3b82f6" strokeWidth="0.5" />
-            {/* Deck */}
-            <rect x="12" y="40" width="110" height="5" fill="#0d1525" />
-            {/* Containers (red, blue, green, amber, red) */}
-            <rect x="14" y="28" width="18" height="12" fill="#ef4444" opacity="0.85" />
-            <rect x="33" y="28" width="18" height="12" fill="#3b82f6" opacity="0.85" />
-            <rect x="52" y="28" width="18" height="12" fill="#10b981" opacity="0.75" />
-            <rect x="71" y="28" width="18" height="12" fill="#f59e0b" opacity="0.85" />
-            <rect x="90" y="28" width="18" height="12" fill="#ef4444" opacity="0.75" />
-            {/* Bridge */}
-            <rect x="108" y="22" width="14" height="18" fill="#1a233a" stroke="#3b82f6" strokeWidth="0.5" />
-            {/* Funnel */}
-            <rect x="112" y="18" width="6" height="4" fill="#2a3a4a" />
-            {/* Smoke */}
-            <circle cx="115" cy="14" r="2" fill="#3b82f6" opacity="0.25" />
-            <circle cx="117" cy="9" r="1.5" fill="#3b82f6" opacity="0.15" />
-            {/* Water line */}
-            <line x1="0" y1="58" x2="140" y2="58" stroke="#00d4ff" strokeWidth="0.5" opacity="0.2" />
+            style={{ filter: "drop-shadow(0 0 10px rgba(0,200,255,0.2))" }}>
+            <path d="M 8 40 L 105 40 L 97 52 L 16 52 Z" fill="#1a233a" stroke="#3b82f6" strokeWidth="0.5" />
+            <rect x="12" y="35" width="93" height="5" fill="#0d1525" />
+            <rect x="14" y="25" width="16" height="10" fill="#ef4444" opacity="0.85" />
+            <rect x="31" y="25" width="16" height="10" fill="#3b82f6" opacity="0.85" />
+            <rect x="48" y="25" width="16" height="10" fill="#10b981" opacity="0.75" />
+            <rect x="65" y="25" width="16" height="10" fill="#f59e0b" opacity="0.85" />
+            <rect x="82" y="25" width="16" height="10" fill="#ef4444" opacity="0.75" />
+            <rect x="98" y="20" width="12" height="15" fill="#1a233a" stroke="#3b82f6" strokeWidth="0.5" />
           </motion.svg>
-
-          {/* ── Glow pulse behind the visual ──────────────────────────────────── */}
-          <motion.div className="absolute inset-0 rounded-full"
-            animate={{ opacity: [0.25, 0.55, 0.25] }} transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-            style={{ background: "radial-gradient(ellipse 35% 45% at 50% 42%, rgba(0,200,255,0.08) 0%, transparent 60%)" }} />
-
-          {/* ── Particle dots (atmospheric) ───────────────────────────────────── */}
-          {Array.from({ length: 20 }).map((_, i) => {
-            const left = 10 + (i * 37) % 80;
-            const top = 10 + (i * 53) % 70;
-            const size = 1 + (i % 3);
-            const delay = (i * 0.3) % 3;
-            return (
-              <motion.div key={i} className="absolute rounded-full bg-cyan-300"
-                style={{ left: `${left}%`, top: `${top}%`, width: size, height: size }}
-                animate={{ opacity: [0.1, 0.6, 0.1], scale: [0.8, 1.2, 0.8] }}
-                transition={{ duration: 2 + (i % 3), repeat: Infinity, delay }} />
-            );
-          })}
         </motion.div>
       </div>
 
