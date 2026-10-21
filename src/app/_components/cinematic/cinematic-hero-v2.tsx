@@ -2,22 +2,23 @@
 
 import { motion } from "framer-motion";
 import { ArrowRight, Play, Banknote, Sliders, ShieldCheck } from "lucide-react";
+import { SGTXLogo } from "./sgtx-logo";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// SGTX CINEMATIC HERO — Uses uploaded 3D renders as positioned graphics
+// SGTX CINEMATIC HERO — REBUILT pixel by pixel in SVG/CSS (no images)
 // ═══════════════════════════════════════════════════════════════════════════════
-// Layout: SPLIT — text LEFT / 3D visual RIGHT
+// All visual elements rebuilt in code matching the uploaded design:
 //
-// The 3D visual on the RIGHT is the actual uploaded Gemini-generated 3D
-// render (sgtx-hero-3d.jpg) — a crystalline hexagonal logo with glowing
-// cyan/blue edges, positioned as a floating <img> graphic (NOT a CSS
-// background-image). The text content overlays on the LEFT.
+// RIGHT SIDE:
+//   • Chrome "SGTX" text — multi-layer CSS (extrusion shadow + metallic gradient + specular highlight)
+//   • 3D hexagonal logo icon — SVG with 3 rhombic faces (#4FC3F7/#0288D1/#01579B)
+//   • Orbital ring — SVG ellipse with 10 network nodes + glow + rotation
+//   • Container ship — detailed SVG
 //
-// Background: CSS gradient (deep navy → warm orange horizon glow at bottom)
-// + SVG city skyline silhouettes + window lights + water data dots.
-//
-// The nav uses the uploaded logo mark (sgtx-logo-mark.png) — a gold
-// hexagonal emblem with "SGTX" wordmark.
+// BACKGROUND:
+//   • Deep navy gradient + warm orange/pink horizon (dusk/dawn)
+//   • City skyline — 35 SVG buildings + 210 window lights + 40 water dots
+//   • Technical grid overlay
 // ═══════════════════════════════════════════════════════════════════════════════
 
 interface CinematicHeroV2Props {
@@ -29,22 +30,20 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
   return (
     <section className="relative min-h-screen w-full overflow-hidden flex items-center">
 
-      {/* ═══ BACKGROUND LAYERS (all CSS/SVG) ══════════════════════════════════ */}
-      {/* Deep navy base */}
+      {/* ═══ BACKGROUND (all CSS/SVG) ═════════════════════════════════════════ */}
       <div className="absolute inset-0" style={{
         background: "linear-gradient(180deg, #02050d 0%, #060c18 30%, #0a1424 55%, #0d1830 75%, #060c18 100%)"
       }} />
-      {/* Warm orange horizon glow (dusk/dawn) */}
       <div className="absolute inset-0" style={{
         background: "radial-gradient(ellipse 65% 55% at 72% 38%, rgba(255,90,30,0.28) 0%, rgba(255,120,40,0.14) 30%, transparent 65%)"
       }} />
       <div className="absolute inset-0" style={{
         background: "radial-gradient(ellipse 90% 60% at 55% 45%, rgba(255,80,20,0.08) 0%, transparent 50%)"
       }} />
-      {/* City skyline SVG (35 buildings + window lights + water dots) */}
+      {/* City skyline */}
       <svg className="absolute bottom-0 left-0 w-full h-[45%]" viewBox="0 0 1400 320" preserveAspectRatio="xMidYMax slice">
         <defs>
-          <linearGradient id="bld-g2" x1="0%" y1="0%" x2="0%" y2="100%">
+          <linearGradient id="hero-bld" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#0c1626" />
             <stop offset="60%" stopColor="#080f1c" />
             <stop offset="100%" stopColor="#040810" />
@@ -57,7 +56,7 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
           for (let i = 0; i < 35; i++) {
             const w = 28 + (i % 5) * 12;
             const h = heights[i] || 120;
-            blds.push(<rect key={`b-${i}`} x={x} y={320 - h} width={w} height={h} fill="url(#bld-g2)" />);
+            blds.push(<rect key={`b-${i}`} x={x} y={320 - h} width={w} height={h} fill="url(#hero-bld)" />);
             for (let j = 0; j < 6; j++) {
               const wx = x + 4 + (j * 5) % (w - 6);
               const wy = 320 - h + 10 + (j * 17) % (h - 15);
@@ -66,47 +65,37 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
             }
             x += w + 2 + (i % 3) * 4;
           }
-          // Water data dots
           for (let i = 0; i < 40; i++) {
             blds.push(<circle key={`d-${i}`} cx={(i * 35) % 1400} cy={295 + ((i * 7) % 20)} r="0.8" fill="#00d4ff" opacity={0.2 + ((i * 11) % 50) / 100} />);
           }
           return blds;
         })()}
       </svg>
-      {/* Subtle grid overlay */}
       <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{
         backgroundImage: "linear-gradient(rgba(0,200,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(0,200,255,0.8) 1px, transparent 1px)",
         backgroundSize: "70px 70px",
       }} />
 
-      {/* ═══ CONTENT: Split layout ═════════════════════════════════════════════ */}
+      {/* ═══ CONTENT: Split layout ════════════════════════════════════════════ */}
       <div className="relative z-10 w-full max-w-[1400px] mx-auto px-5 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center pt-20 lg:pt-0">
 
         {/* ═══ LEFT: Text ══════════════════════════════════════════════════════ */}
         <div className="flex flex-col gap-5 max-w-xl lg:max-w-lg">
-          {/* Pill */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <span className="inline-block px-4 py-1.5 rounded-full border border-white/15 bg-black/50 backdrop-blur-md text-[11px] lg:text-[12px] font-medium tracking-wide text-slate-200">
               Sovereign Governed Trade Execution Infrastructure
             </span>
           </motion.div>
-
-          {/* H1 */}
           <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.15 }}
             className="text-4xl lg:text-5xl xl:text-6xl font-bold leading-[1.05] tracking-tight">
             <span className="block text-white">Global Trade.</span>
             <span className="block text-white">Governed. Settled.</span>
             <span className="block" style={{ color: "#00d4ff", textShadow: "0 0 30px rgba(0,212,255,0.5)" }}>On Your Terms.</span>
           </motion.h1>
-
-          {/* Subtext */}
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.35 }}
             className="text-sm lg:text-base text-slate-300/90 leading-relaxed max-w-md">
-            Non-custodial infrastructure for sovereign trade execution. Direct bank
-            settlement via ISO 20022. AI-governed by constitutional policy.
+            Non-custodial infrastructure for sovereign trade execution. Direct bank settlement via ISO 20022. AI-governed by constitutional policy.
           </motion.p>
-
-          {/* Feature icons */}
           <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.5 }}
             className="flex flex-wrap gap-4 lg:gap-6">
             {[
@@ -126,8 +115,6 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
               </div>
             ))}
           </motion.div>
-
-          {/* CTAs */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.65 }}
             className="flex gap-3 pt-2">
             <button onClick={onExplorePortals}
@@ -142,32 +129,105 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
           </motion.div>
         </div>
 
-        {/* ═══ RIGHT: 3D Hero Visual (EXACT crop from uploaded design PNG) ══════ */}
+        {/* ═══ RIGHT: 3D Visual (all SVG/CSS, no images) ════════════════════════ */}
         <motion.div
           initial={{ opacity: 0, scale: 0.9, x: 30 }}
           animate={{ opacity: 1, scale: 1, x: 0 }}
           transition={{ duration: 1.2, delay: 0.3, ease: "easeOut" }}
           className="relative flex items-center justify-center h-[350px] lg:h-[500px]"
         >
-          {/* Glow behind the 3D graphic */}
+          {/* Glow behind */}
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="w-[70%] h-[70%] rounded-full" style={{
-              background: "radial-gradient(circle, rgba(0,212,255,0.15) 0%, transparent 70%)",
+              background: "radial-gradient(circle, rgba(0,212,255,0.12) 0%, transparent 70%)",
               filter: "blur(40px)",
             }} />
           </div>
 
-          {/* The EXACT 3D hero visual from the uploaded design (cropped from PNG) */}
-          <motion.img
-            src="/sgtx-hero-visual.png"
-            alt="SGTX 3D hero — chrome logo, city skyline, cargo ship, orbital ring"
-            className="relative z-10 max-w-full max-h-full object-contain rounded-2xl"
-            animate={{ y: [0, -6, 0] }}
-            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-            style={{
-              filter: "drop-shadow(0 0 25px rgba(0,212,255,0.25)) drop-shadow(0 8px 20px rgba(0,0,0,0.5))",
-            }}
-          />
+          {/* ── 3D Hexagonal Logo (SVG — 3 rhombic faces, blue/cyan) ────────── */}
+          <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute top-[8%] z-20" style={{ filter: "drop-shadow(0 0 20px rgba(0,229,255,0.4))" }}>
+            <SGTXLogo size={90} showText={false} animate={false} />
+          </motion.div>
+
+          {/* ── Chrome "SGTX" text (CSS metallic + 3D extrusion) ─────────────── */}
+          <motion.div animate={{ y: [0, -5, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+            className="relative z-10">
+            {/* Shadow/extrusion layer */}
+            <h2 className="text-7xl lg:text-8xl xl:text-9xl font-black tracking-wider absolute inset-0" style={{
+              color: "#0a1525", transform: "translateY(5px)", letterSpacing: "0.06em",
+              filter: "blur(3px)", opacity: 0.7,
+            }}>SGTX</h2>
+            {/* Main metallic text */}
+            <h2 className="text-7xl lg:text-8xl xl:text-9xl font-black tracking-wider relative" style={{
+              background: "linear-gradient(175deg, #ffffff 0%, #d8e0e8 12%, #a0b0c0 28%, #c8d4e0 42%, #708898 58%, #b0c0d0 72%, #e0e8f0 86%, #ffffff 100%)",
+              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+              filter: "drop-shadow(0 0 20px rgba(0,200,255,0.25)) drop-shadow(0 3px 8px rgba(0,0,0,0.6))",
+              letterSpacing: "0.06em",
+            }}>SGTX</h2>
+            {/* Specular highlight */}
+            <div className="absolute top-1 left-2 right-2 h-[3px] rounded-full" style={{
+              background: "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.8) 50%, transparent 100%)",
+              filter: "blur(1.5px)",
+            }} />
+          </motion.div>
+
+          {/* ── Orbital ring with network nodes ──────────────────────────────── */}
+          <motion.div className="absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-5"
+            animate={{ rotate: 360 }} transition={{ duration: 20, repeat: Infinity, ease: "linear" }}>
+            <svg width="400" height="110" viewBox="0 0 400 110" fill="none">
+              <defs>
+                <linearGradient id="hero-ring" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#00E5FF" stopOpacity="0" />
+                  <stop offset="30%" stopColor="#00E5FF" stopOpacity="0.4" />
+                  <stop offset="50%" stopColor="#00E5FF" stopOpacity="0.9" />
+                  <stop offset="70%" stopColor="#00E5FF" stopOpacity="0.4" />
+                  <stop offset="100%" stopColor="#00E5FF" stopOpacity="0" />
+                </linearGradient>
+                <filter id="hero-ring-glow"><feGaussianBlur stdDeviation="3" /></filter>
+              </defs>
+              <ellipse cx="200" cy="55" rx="190" ry="40" stroke="url(#hero-ring)" strokeWidth="3" fill="none" filter="url(#hero-ring-glow)" />
+              <ellipse cx="200" cy="55" rx="190" ry="40" stroke="#00E5FF" strokeWidth="0.8" fill="none" opacity="0.3" />
+              {Array.from({ length: 12 }).map((_, i) => {
+                const a = (i / 12) * Math.PI * 2;
+                const cx = 200 + Math.cos(a) * 190;
+                const cy = 55 + Math.sin(a) * 40;
+                return <circle key={i} cx={cx} cy={cy} r={i % 3 === 0 ? 3 : 1.5} fill="#00E5FF" opacity={0.5 + (i % 4) * 0.15} />;
+              })}
+              <circle cx="390" cy="55" r="4" fill="#00E5FF" />
+              <circle cx="385" cy="57" r="2.5" fill="#00E5FF" opacity="0.6" />
+              <circle cx="380" cy="59" r="1.5" fill="#00E5FF" opacity="0.3" />
+            </svg>
+          </motion.div>
+
+          {/* ── Container ship ────────────────────────────────────────────────── */}
+          <motion.svg width="130" height="65" viewBox="0 0 130 65"
+            className="absolute bottom-[5%] right-[5%] z-10"
+            animate={{ y: [0, -3, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+            style={{ filter: "drop-shadow(0 0 10px rgba(0,200,255,0.2))" }}>
+            <path d="M 8 42 L 115 42 L 105 55 L 18 55 Z" fill="#1a233a" stroke="#3b82f6" strokeWidth="0.5" />
+            <rect x="12" y="37" width="103" height="5" fill="#0d1525" />
+            <rect x="15" y="26" width="18" height="11" fill="#ef4444" opacity="0.85" />
+            <rect x="34" y="26" width="18" height="11" fill="#3b82f6" opacity="0.85" />
+            <rect x="53" y="26" width="18" height="11" fill="#10b981" opacity="0.75" />
+            <rect x="72" y="26" width="18" height="11" fill="#f59e0b" opacity="0.85" />
+            <rect x="91" y="26" width="18" height="11" fill="#ef4444" opacity="0.75" />
+            <rect x="108" y="20" width="14" height="17" fill="#1a233a" stroke="#3b82f6" strokeWidth="0.5" />
+          </motion.svg>
+
+          {/* ── Atmospheric particles ─────────────────────────────────────────── */}
+          {Array.from({ length: 15 }).map((_, i) => {
+            const left = 10 + (i * 37) % 80;
+            const top = 10 + (i * 53) % 70;
+            const sz = 1 + (i % 3);
+            const delay = (i * 0.3) % 3;
+            return (
+              <motion.div key={i} className="absolute rounded-full bg-cyan-300"
+                style={{ left: `${left}%`, top: `${top}%`, width: sz, height: sz }}
+                animate={{ opacity: [0.1, 0.5, 0.1], scale: [0.8, 1.2, 0.8] }}
+                transition={{ duration: 2 + (i % 3), repeat: Infinity, delay }} />
+            );
+          })}
         </motion.div>
       </div>
 

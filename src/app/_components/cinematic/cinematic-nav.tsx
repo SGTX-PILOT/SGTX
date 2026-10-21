@@ -93,9 +93,9 @@ export function CinematicNav({ onExplorePortals, onNavigate }: CinematicNavProps
         }`}
       >
         <div className="max-w-[1400px] mx-auto px-5 lg:px-8 h-16 lg:h-[68px] flex items-center justify-between">
-          {/* Logo — EXACT crop from uploaded design PNG (nav bar logo) */}
+          {/* Logo — REBUILT in SVG (3 rhombic hexagonal faces, blue/cyan) */}
           <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex items-center gap-2 hover:opacity-90 transition-opacity">
-            <img src="/sgtx-nav-logo.png" alt="SGTX" className="h-10 w-auto" style={{ filter: "drop-shadow(0 0 6px rgba(0,212,255,0.2))" }} />
+            <SGTX3DCubeLogo size={32} showText={true} animate={true} />
           </button>
 
           {/* Desktop nav */}
@@ -159,7 +159,7 @@ export function CinematicNav({ onExplorePortals, onNavigate }: CinematicNavProps
             className="fixed inset-0 z-[60] md:hidden bg-[rgba(3,6,15,0.96)] backdrop-blur-2xl flex flex-col"
           >
             <div className="h-16 flex items-center justify-between px-5 border-b border-white/[0.06]">
-              <img src="/sgtx-nav-logo.png" alt="SGTX" className="h-8 w-auto" />
+              <SGTX3DCubeLogo size={28} showText={true} animate={true} />
               <button onClick={() => setMobileOpen(false)} className="p-2 text-slate-300" aria-label="Close menu">
                 <X className="w-5 h-5" />
               </button>
