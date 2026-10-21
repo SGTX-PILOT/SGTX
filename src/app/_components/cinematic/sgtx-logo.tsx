@@ -3,29 +3,33 @@
 import { motion } from "framer-motion";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// SGTX LOGO — Rebuilt pixel by pixel in SVG matching the uploaded design
+// SGTX LOGO — 3D Isometric "S" Shape (interlocking folded ribbons)
 // ═══════════════════════════════════════════════════════════════════════════════
-// EXACT geometry + colors from VLM analysis of the uploaded design:
+// Rebuilt pixel by pixel from VLM analysis of the uploaded design:
 //
-// GEOMETRY: 3 rhombic sectors meeting at center (isometric hexagonal prism)
-//   • Top face: rhombus pointing up (LIGHTEST — specular highlight)
-//   • Left face: rhombus pointing down-left (MID-TONE)
-//   • Right face: rhombus pointing down-right (DARKEST)
-//   • Inner "Y" junction lines (bevel edges between the 3 faces)
-//   • Solid center (not hollow)
+// SHAPE: A 3D isometric "S" shape — two interlocking folded ribbons/chevrons
+//   forming a continuous loop. 8 vertices, 3 visible faces.
 //
-// COLORS (exact hex from VLM):
-//   • Top face: #4FC3F7 (icy cyan-blue, lightest)
-//   • Left face: #0288D1 (strong primary blue, mid-tone)
-//   • Right face: #01579B (deep navy/royal blue, darkest)
-//   • Edge glow: #00E5FF (bright cyan/electric blue)
-//   • Specular: white→transparent at ~135° angle
+// THE 8 VERTICES (in a normalized 200×200 viewBox):
+//   1. (40, 30)   — Top-Left Tip
+//   2. (110, 60)  — Top-Right Inner Corner
+//   3. (170, 20)  — Top-Right Outer Tip
+//   4. (120, 100) — Middle-Right Inner Corner
+//   5. (180, 140) — Bottom-Right Tip
+//   6. (90, 110)  — Bottom-Left Inner Corner
+//   7. (30, 150)  — Bottom-Left Outer Tip
+//   8. (100, 80)  — Middle-Left Inner Corner
 //
-// EFFECTS:
-//   • Glowing outer perimeter (#00E5FF, 2-3px stroke, Gaussian blur)
-//   • Glowing inner "Y" junction lines (#00E5FF, thinner)
-//   • Specular highlight on upper-left of top face (white overlay, opacity 0.4-0.8)
-//   • Drop-shadow glow (cyan halo)
+// 3 VISIBLE FACES:
+//   Face 1 (Top/Bright): 1→2→4→8 — lightest, light from top-left
+//   Face 2 (Right/Front): 2→3→5→4 — darkest, in shadow
+//   Face 3 (Bottom Loop): 8→4→5→6→7 — mid-tone
+//
+// COLORS:
+//   Left/inner: electric cyan/blue (#80DEEA → #4FC3F7 → #0288D1)
+//   Right/outer: polished chrome/silver (#E8E8E8 → #FFFFFF)
+//   Edge glow: #00E5FF
+//   Material: polished metal, anodized aluminum
 // ═══════════════════════════════════════════════════════════════════════════════
 
 interface SGTXLogoProps {
@@ -43,51 +47,50 @@ export function SGTXLogo({
   animate = true,
   className = "",
 }: SGTXLogoProps) {
-  const s = size;
-  const cx = s * 0.5;
-  const cy = s * 0.42;
-  const r = s * 0.38; // hexagon radius
-  const w = r * 0.866; // cos(30°)
-  const depth = r * 0.35; // 3D extrusion depth
+  // Scale factor from the 200×200 reference to the requested size
+  const scale = size / 200;
 
-  // 6 vertices of the hexagon (pointy-top)
+  // 8 vertices (normalized, will be scaled)
   const V = [
-    { x: cx, y: cy - r },           // 0: top
-    { x: cx + w, y: cy - r * 0.5 }, // 1: top-right
-    { x: cx + w, y: cy + r * 0.5 }, // 2: bottom-right
-    { x: cx, y: cy + r },           // 3: bottom
-    { x: cx - w, y: cy + r * 0.5 }, // 4: bottom-left
-    { x: cx - w, y: cy - r * 0.5 }, // 5: top-left
+    { x: 40, y: 30 },   // 1: Top-Left Tip
+    { x: 110, y: 60 },  // 2: Top-Right Inner
+    { x: 170, y: 20 },  // 3: Top-Right Outer Tip
+    { x: 120, y: 100 },  // 4: Mid-Right Inner
+    { x: 180, y: 140 },  // 5: Bottom-Right Tip
+    { x: 90, y: 110 },   // 6: Bottom-Left Inner
+    { x: 30, y: 150 },   // 7: Bottom-Left Outer Tip
+    { x: 100, y: 80 },   // 8: Mid-Left Inner
   ];
 
-  // Bottom vertices (3D extrusion — shifted down)
-  const B = V.map(v => ({ x: v.x, y: v.y + depth }));
+  // 3D depth offset (extrusion direction — down-right)
+  const dx = 12;
+  const dy = 8;
 
-  // Center point (where 3 faces meet)
-  const center = { x: cx, y: cy };
+  // Bottom vertices (extruded)
+  const B = V.map(v => ({ x: v.x + dx, y: v.y + dy }));
 
-  // ── 3 rhombic faces (top, left, right) ──────────────────────────────────
-  // Top face: V[5] → V[0] → V[1] → center (brightest, light from above)
-  const faceTop = `M ${center.x} ${center.y} L ${V[5].x} ${V[5].y} L ${V[0].x} ${V[0].y} L ${V[1].x} ${V[1].y} Z`;
-  // Left face: V[3] → V[4] → V[5] → center (mid-tone)
-  const faceLeft = `M ${center.x} ${center.y} L ${V[3].x} ${V[3].y} L ${V[4].x} ${V[4].y} L ${V[5].x} ${V[5].y} Z`;
-  // Right face: V[1] → V[2] → V[3] → center (darkest)
-  const faceRight = `M ${center.x} ${center.y} L ${V[1].x} ${V[1].y} L ${V[2].x} ${V[2].y} L ${V[3].x} ${V[3].y} Z`;
+  // 3 face paths
+  const face1 = `M ${V[0].x} ${V[0].y} L ${V[1].x} ${V[1].y} L ${V[3].x} ${V[3].y} L ${V[7].x} ${V[7].y} Z`;
+  const face2 = `M ${V[1].x} ${V[1].y} L ${V[2].x} ${V[2].y} L ${V[4].x} ${V[4].y} L ${V[3].x} ${V[3].y} Z`;
+  const face3 = `M ${V[7].x} ${V[7].y} L ${V[3].x} ${V[3].y} L ${V[4].x} ${V[4].y} L ${V[5].x} ${V[5].y} L ${V[6].x} ${V[6].y} Z`;
 
-  // 3D side faces (visible from isometric angle — the extrusion below)
-  const sideR = `M ${V[1].x} ${V[1].y} L ${V[2].x} ${V[2].y} L ${B[2].x} ${B[2].y} L ${B[1].x} ${B[1].y} Z`;
-  const sideBR = `M ${V[2].x} ${V[2].y} L ${V[3].x} ${V[3].y} L ${B[3].x} ${B[3].y} L ${B[2].x} ${B[2].y} Z`;
-  const sideBL = `M ${V[3].x} ${V[3].y} L ${V[4].x} ${V[4].y} L ${B[4].x} ${B[4].y} L ${B[3].x} ${B[3].y} Z`;
+  // Outer outline (all 8 vertices in order)
+  const outline = `M ${V[0].x} ${V[0].y} L ${V[1].x} ${V[1].y} L ${V[2].x} ${V[2].y} L ${V[4].x} ${V[4].y} L ${V[5].x} ${V[5].y} L ${V[6].x} ${V[6].y} Z`;
 
-  // Hexagon outline
-  const hexOutline = `M ${V[0].x} ${V[0].y} L ${V[1].x} ${V[1].y} L ${V[2].x} ${V[2].y} L ${V[3].x} ${V[3].y} L ${V[4].x} ${V[4].y} L ${V[5].x} ${V[5].y} Z`;
+  // 3D side faces (extrusion visible from bottom-right)
+  const side1 = `M ${V[2].x} ${V[2].y} L ${B[2].x} ${B[2].y} L ${B[4].x} ${B[4].y} L ${V[4].x} ${V[4].y} Z`;
+  const side2 = `M ${V[4].x} ${V[4].y} L ${B[4].x} ${B[4].y} L ${B[5].x} ${B[5].y} L ${V[5].x} ${V[5].y} Z`;
+  const side3 = `M ${V[5].x} ${V[5].y} L ${B[5].x} ${B[5].y} L ${B[6].x} ${B[6].y} L ${V[6].x} ${V[6].y} Z`;
+  const side4 = `M ${V[6].x} ${V[6].y} L ${B[6].x} ${B[6].y} L ${B[0].x} ${B[0].y} L ${V[0].x} ${V[0].y} Z`;
+
+  const vbSize = 200;
 
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <motion.svg
-        width={s}
-        height={s * 1.2}
-        viewBox={`0 0 ${s} ${s * 1.2}`}
+        width={size}
+        height={size * 0.9}
+        viewBox={`0 0 ${vbSize} ${vbSize * 0.9}`}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         animate={animate ? { y: [0, -2, 0] } : undefined}
@@ -95,100 +98,91 @@ export function SGTXLogo({
         style={{ filter: "drop-shadow(0 0 6px rgba(0,229,255,0.4))" }}
       >
         <defs>
-          {/* Top face gradient — lightest icy cyan-blue */}
-          <linearGradient id="logo-top" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#80DEEA" />
-            <stop offset="30%" stopColor="#4FC3F7" />
-            <stop offset="70%" stopColor="#29B6F6" />
+          {/* Face 1 — Top/Bright (light blue, lightest) */}
+          <linearGradient id="s-face1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#E8F8FF" />
+            <stop offset="30%" stopColor="#80DEEA" />
+            <stop offset="60%" stopColor="#4FC3F7" />
             <stop offset="100%" stopColor="#0288D1" />
           </linearGradient>
-          {/* Left face gradient — mid-tone primary blue */}
-          <linearGradient id="logo-left" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#039BE5" />
-            <stop offset="50%" stopColor="#0288D1" />
-            <stop offset="100%" stopColor="#01579B" />
-          </linearGradient>
-          {/* Right face gradient — darkest deep navy */}
-          <linearGradient id="logo-right" x1="100%" y1="0%" x2="0%" y2="100%">
+          {/* Face 2 — Right/Front (dark blue, in shadow) */}
+          <linearGradient id="s-face2" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#0277BD" />
             <stop offset="50%" stopColor="#01579B" />
             <stop offset="100%" stopColor="#0D47A1" />
           </linearGradient>
-          {/* 3D side faces — even darker */}
-          <linearGradient id="logo-side-1" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#01579B" />
-            <stop offset="100%" stopColor="#0D47A1" />
+          {/* Face 3 — Bottom Loop (medium blue) */}
+          <linearGradient id="s-face3" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#29B6F6" />
+            <stop offset="40%" stopColor="#039BE5" />
+            <stop offset="100%" stopColor="#0277BD" />
           </linearGradient>
-          <linearGradient id="logo-side-2" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#0D47A1" />
+          {/* Chrome/silver for right outer edges */}
+          <linearGradient id="s-chrome" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="50%" stopColor="#E8E8E8" />
+            <stop offset="100%" stopColor="#B0B0B0" />
+          </linearGradient>
+          {/* Side faces — dark */}
+          <linearGradient id="s-side" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#01579B" />
             <stop offset="100%" stopColor="#082C5A" />
           </linearGradient>
-          <linearGradient id="logo-side-3" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#082C5A" />
-            <stop offset="100%" stopColor="#051930" />
-          </linearGradient>
-          {/* Specular highlight — white→transparent at ~135° */}
-          <linearGradient id="logo-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+          {/* Specular highlight */}
+          <linearGradient id="s-spec" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="rgba(255,255,255,0.7)" />
-            <stop offset="25%" stopColor="rgba(255,255,255,0.2)" />
-            <stop offset="50%" stopColor="rgba(255,255,255,0)" />
+            <stop offset="30%" stopColor="rgba(255,255,255,0)" />
           </linearGradient>
           {/* Edge glow filter */}
-          <filter id="logo-edge-glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="0.6" result="blur" />
-            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-          {/* Strong outer glow */}
-          <filter id="logo-outer-glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="2.5" result="blur" />
+          <filter id="s-glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="0.8" result="blur" />
             <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
         </defs>
 
-        {/* ── 3D side faces (behind, darkest) ──────────────────────────────── */}
-        <path d={sideR} fill="url(#logo-side-1)" />
-        <path d={sideBR} fill="url(#logo-side-2)" />
-        <path d={sideBL} fill="url(#logo-side-3)" />
+        {/* ── 3D side faces (darkest, behind) ─────────────────────────────── */}
+        <path d={side1} fill="url(#s-side)" />
+        <path d={side2} fill="url(#s-side)" opacity="0.8" />
+        <path d={side3} fill="url(#s-side)" opacity="0.6" />
+        <path d={side4} fill="url(#s-side)" opacity="0.7" />
 
-        {/* ── 3 rhombic faces (top, left, right) ────────────────────────────── */}
-        {/* Right face — DARKEST (#01579B → #0D47A1) */}
-        <path d={faceRight} fill="url(#logo-right)" />
-        {/* Left face — MID-TONE (#039BE5 → #01579B) */}
-        <path d={faceLeft} fill="url(#logo-left)" />
-        {/* Top face — LIGHTEST (#80DEEA → #0288D1) */}
-        <path d={faceTop} fill="url(#logo-top)" />
-        {/* Specular highlight on top face (upper-left, white→transparent, 135°) */}
-        <path d={faceTop} fill="url(#logo-spec)" />
+        {/* ── 3 visible faces ────────────────────────────────────────────────── */}
+        {/* Face 3 — Bottom Loop (medium blue) */}
+        <path d={face3} fill="url(#s-face3)" />
+        {/* Face 2 — Right/Front (dark blue, shadow) */}
+        <path d={face2} fill="url(#s-face2)" />
+        {/* Face 1 — Top/Bright (light blue, lightest) */}
+        <path d={face1} fill="url(#s-face1)" />
+        {/* Specular highlight on Face 1 */}
+        <path d={face1} fill="url(#s-spec)" />
 
-        {/* ── Glowing edges (#00E5FF) ──────────────────────────────────────── */}
-        <g filter="url(#logo-edge-glow)">
-          {/* Outer hexagon perimeter */}
-          <path d={hexOutline} stroke="#00E5FF" strokeWidth="1.2" fill="none" strokeLinejoin="round" />
-          {/* Inner "Y" junction lines (bevel between 3 faces) */}
-          <line x1={center.x} y1={center.y} x2={V[1].x} y2={V[1].y} stroke="#00E5FF" strokeWidth="0.6" opacity="0.6" />
-          <line x1={center.x} y1={center.y} x2={V[3].x} y2={V[3].y} stroke="#00E5FF" strokeWidth="0.6" opacity="0.6" />
-          <line x1={center.x} y1={center.y} x2={V[5].x} y2={V[5].y} stroke="#00E5FF" strokeWidth="0.6" opacity="0.6" />
-          {/* 3D bottom edges */}
-          <line x1={B[1].x} y1={B[1].y} x2={B[2].x} y2={B[2].y} stroke="#0288D1" strokeWidth="0.6" opacity="0.5" />
-          <line x1={B[2].x} y1={B[2].y} x2={B[3].x} y2={B[3].y} stroke="#0288D1" strokeWidth="0.6" opacity="0.5" />
-          <line x1={B[3].x} y1={B[3].y} x2={B[4].x} y2={B[4].y} stroke="#0288D1" strokeWidth="0.6" opacity="0.5" />
-          {/* 3D vertical edges */}
-          <line x1={V[1].x} y1={V[1].y} x2={B[1].x} y2={B[1].y} stroke="#01579B" strokeWidth="0.5" opacity="0.4" />
-          <line x1={V[2].x} y1={V[2].y} x2={B[2].x} y2={B[2].y} stroke="#01579B" strokeWidth="0.5" opacity="0.4" />
-          <line x1={V[3].x} y1={V[3].y} x2={B[3].x} y2={B[3].y} stroke="#01579B" strokeWidth="0.5" opacity="0.4" />
-          <line x1={V[4].x} y1={V[4].y} x2={B[4].x} y2={B[4].y} stroke="#01579B" strokeWidth="0.5" opacity="0.4" />
+        {/* ── Glowing edges (#00E5FF) ────────────────────────────────────────── */}
+        <g filter="url(#s-glow)">
+          {/* Face 1 edges */}
+          <path d={face1} stroke="#00E5FF" strokeWidth="1" fill="none" strokeLinejoin="round" opacity="0.7" />
+          {/* Face 2 edges */}
+          <path d={face2} stroke="#00B8E0" strokeWidth="0.8" fill="none" strokeLinejoin="round" opacity="0.5" />
+          {/* Face 3 edges */}
+          <path d={face3} stroke="#00B8E0" strokeWidth="0.8" fill="none" strokeLinejoin="round" opacity="0.5" />
+          {/* Outer outline */}
+          <path d={outline} stroke="#00E5FF" strokeWidth="1.2" fill="none" strokeLinejoin="round" opacity="0.8" />
+          {/* Inner fold lines (where faces meet) */}
+          <line x1={V[1].x} y1={V[1].y} x2={V[3].x} y2={V[3].y} stroke="#00E5FF" strokeWidth="0.6" opacity="0.4" />
+          <line x1={V[3].x} y1={V[3].y} x2={V[7].x} y2={V[7].y} stroke="#00E5FF" strokeWidth="0.6" opacity="0.4" />
         </g>
 
-        {/* ── Center vertex highlight (small bright dot) ────────────────────── */}
-        <circle cx={center.x} cy={center.y} r={s * 0.025} fill="#00E5FF" opacity="0.8" />
-        <circle cx={center.x} cy={center.y} r={s * 0.012} fill="#ffffff" opacity="0.9" />
+        {/* ── Center highlight ──────────────────────────────────────────────── */}
+        <circle cx="100" cy="70" r="3" fill="#00E5FF" opacity="0.6" />
+        <circle cx="100" cy="70" r="1.5" fill="#FFFFFF" opacity="0.8" />
       </motion.svg>
 
       {showText && (
         <span className={`font-bold tracking-wider ${textClassName}`} style={{
           fontSize: size * 0.42,
-          color: "#e8f1f8",
-          textShadow: "0 0 8px rgba(0,229,255,0.3)",
+          background: "linear-gradient(175deg, #ffffff 0%, #d8e0e8 20%, #a0b0c0 40%, #c8d4e0 55%, #708898 70%, #b0c0d0 85%, #ffffff 100%)",
+          WebkitBackgroundClip: "text",
+          WebkitTextFillColor: "transparent",
+          filter: "drop-shadow(0 0 6px rgba(0,229,255,0.2))",
         }}>
           SGTX
         </span>

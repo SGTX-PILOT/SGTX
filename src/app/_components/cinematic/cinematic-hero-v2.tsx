@@ -34,11 +34,21 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
       <div className="absolute inset-0" style={{
         background: "linear-gradient(180deg, #02050d 0%, #060c18 30%, #0a1424 55%, #0d1830 75%, #060c18 100%)"
       }} />
+      {/* Twilight sky gradient (navy → amber/orange/pink at horizon) */}
       <div className="absolute inset-0" style={{
-        background: "radial-gradient(ellipse 65% 55% at 72% 38%, rgba(255,90,30,0.28) 0%, rgba(255,120,40,0.14) 30%, transparent 65%)"
+        background: "linear-gradient(180deg, transparent 0%, transparent 40%, rgba(255,100,40,0.08) 55%, rgba(255,130,60,0.12) 60%, rgba(200,80,40,0.06) 65%, transparent 75%)"
       }} />
+      {/* Warm horizon glow */}
       <div className="absolute inset-0" style={{
-        background: "radial-gradient(ellipse 90% 60% at 55% 45%, rgba(255,80,20,0.08) 0%, transparent 50%)"
+        background: "radial-gradient(ellipse 70% 25% at 50% 62%, rgba(255,100,30,0.25) 0%, rgba(255,130,50,0.10) 30%, transparent 60%)"
+      }} />
+      {/* Water surface (bottom 20%) */}
+      <div className="absolute bottom-0 left-0 right-0 h-[20%]" style={{
+        background: "linear-gradient(180deg, transparent 0%, rgba(10,20,40,0.4) 20%, rgba(5,10,25,0.8) 50%, #050d1a 100%)"
+      }} />
+      {/* Caustic light patterns on water */}
+      <div className="absolute bottom-0 left-0 right-0 h-[15%] opacity-30" style={{
+        background: "repeating-linear-gradient(115deg, transparent 0px, rgba(0,200,255,0.1) 8px, transparent 16px, rgba(0,200,255,0.05) 24px, transparent 32px)"
       }} />
       {/* City skyline */}
       <svg className="absolute bottom-0 left-0 w-full h-[45%]" viewBox="0 0 1400 320" preserveAspectRatio="xMidYMax slice">
@@ -200,20 +210,43 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
             </svg>
           </motion.div>
 
-          {/* ── Container ship ────────────────────────────────────────────────── */}
-          <motion.svg width="130" height="65" viewBox="0 0 130 65"
-            className="absolute bottom-[5%] right-[5%] z-10"
+          {/* ── Container ship with wake ─────────────────────────────────────── */}
+          <motion.svg width="150" height="80" viewBox="0 0 150 80"
+            className="absolute bottom-[8%] right-[3%] z-10"
             animate={{ y: [0, -3, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
             style={{ filter: "drop-shadow(0 0 10px rgba(0,200,255,0.2))" }}>
-            <path d="M 8 42 L 115 42 L 105 55 L 18 55 Z" fill="#1a233a" stroke="#3b82f6" strokeWidth="0.5" />
-            <rect x="12" y="37" width="103" height="5" fill="#0d1525" />
-            <rect x="15" y="26" width="18" height="11" fill="#ef4444" opacity="0.85" />
-            <rect x="34" y="26" width="18" height="11" fill="#3b82f6" opacity="0.85" />
-            <rect x="53" y="26" width="18" height="11" fill="#10b981" opacity="0.75" />
-            <rect x="72" y="26" width="18" height="11" fill="#f59e0b" opacity="0.85" />
-            <rect x="91" y="26" width="18" height="11" fill="#ef4444" opacity="0.75" />
-            <rect x="108" y="20" width="14" height="17" fill="#1a233a" stroke="#3b82f6" strokeWidth="0.5" />
+            {/* Ship wake (white trail behind the ship) */}
+            <path d="M 0 55 Q 20 52 30 53 L 115 53 L 105 65 L 20 65 Q 10 64 0 62 Z" fill="rgba(0,200,255,0.06)" />
+            <path d="M 10 58 L 115 58 L 105 62 L 20 62 Z" fill="rgba(255,255,255,0.04)" />
+            {/* Hull */}
+            <path d="M 18 45 L 125 45 L 115 58 L 28 58 Z" fill="#1a233a" stroke="#3b82f6" strokeWidth="0.5" />
+            {/* Deck */}
+            <rect x="22" y="40" width="103" height="5" fill="#0d1525" />
+            {/* Containers */}
+            <rect x="25" y="29" width="18" height="11" fill="#ef4444" opacity="0.85" />
+            <rect x="44" y="29" width="18" height="11" fill="#3b82f6" opacity="0.85" />
+            <rect x="63" y="29" width="18" height="11" fill="#10b981" opacity="0.75" />
+            <rect x="82" y="29" width="18" height="11" fill="#f59e0b" opacity="0.85" />
+            <rect x="101" y="29" width="18" height="11" fill="#ef4444" opacity="0.75" />
+            {/* Bridge */}
+            <rect x="118" y="23" width="14" height="17" fill="#1a233a" stroke="#3b82f6" strokeWidth="0.5" />
           </motion.svg>
+
+          {/* ── Concentric energy rings on water (glowing portal effect) ──────── */}
+          <div className="absolute bottom-[10%] left-1/2 -translate-x-1/2 z-5">
+            {[0, 1, 2, 3].map(i => (
+              <motion.div key={i} className="absolute rounded-full border"
+                style={{
+                  width: `${100 + i * 50}px`, height: `${(100 + i * 50) * 0.3}px`,
+                  left: `-${50 + i * 25}px`, top: `-${(15 + i * 7.5)}px`,
+                  borderColor: `rgba(0,229,255,${0.15 - i * 0.03})`,
+                  borderWidth: '1px',
+                }}
+                animate={{ opacity: [0.1, 0.3, 0.1], scale: [0.95, 1.05, 0.95] }}
+                transition={{ duration: 3 + i, repeat: Infinity, delay: i * 0.5 }}
+              />
+            ))}
+          </div>
 
           {/* ── Atmospheric particles ─────────────────────────────────────────── */}
           {Array.from({ length: 15 }).map((_, i) => {
