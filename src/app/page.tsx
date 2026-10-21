@@ -41,6 +41,7 @@ import {
 import { AuroraBackground } from "./_components/cinematic/aurora-background";
 import { CinematicNav } from "./_components/cinematic/cinematic-nav";
 import { CinematicHero } from "./_components/cinematic/cinematic-hero";
+import { CinematicHeroV2 } from "./_components/cinematic/cinematic-hero-v2";
 import { AnimatedHeroPresentation } from "./_components/cinematic/animated-hero-presentation";
 import { SGTXLogo } from "./_components/cinematic/sgtx-logo";
 import { CinematicFooter } from "./_components/cinematic/cinematic-footer";
@@ -228,66 +229,26 @@ export default function LandingPage() {
 
       {/* Main scroll content — 4 concise sections */}
       <main className="relative z-10 flex-1 flex flex-col">
-        {/* ═══ 1. HERO — Animated Presentation + New 3D Cube Logo ═════════════════ */}
-        <section className="relative min-h-screen flex flex-col items-center justify-center px-4 lg:px-8 py-20">
-          {/* New SGTX 3D Cube Logo (large, centered, animated) */}
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="mb-6"
-          >
-            <SGTXLogo size={64} showText={true} animate={true} className="scale-150 origin-center" />
-          </motion.div>
+        {/* ═══ 1. HERO — Pixel-perfect cinematic split layout (from uploaded PNG) ═══ */}
+        <CinematicHeroV2 onExplorePortals={openLauncher} onNavigate={navigate} />
 
-          {/* Headline */}
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="text-4xl lg:text-6xl font-bold text-center text-[#e8f1f8] tracking-tight mb-3"
-          >
-            Sovereign. <span className="text-[#1fc9b0]">Governed.</span> <span className="text-[#e6b84f]">Executed.</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="text-base lg:text-lg text-[#8fa8bd] text-center mb-8 max-w-2xl"
-          >
-            Non-custodial trade execution infrastructure. Banks settle. Customs clear. SGTX orchestrates.
-          </motion.p>
-
-          {/* CTAs */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.6 }}
-            className="flex gap-3 mb-12"
-          >
-            <button
-              onClick={openLauncher}
-              className="px-6 py-3 rounded-lg bg-[#1fc9b0] text-[#050d1a] font-semibold text-sm hover:bg-[#1fc9b0]/90 transition-colors flex items-center gap-2"
+        {/* ═══ 1b. ANIMATED PRESENTATION (from uploaded HTML, below hero) ════════ */}
+        <section className="relative py-16 lg:py-24 px-4 lg:px-8" style={{ background: "linear-gradient(180deg, #050d1a 0%, #0a0f1c 100%)" }}>
+          <div className="max-w-5xl mx-auto">
+            <motion.h2
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+              className="text-center text-2xl lg:text-3xl font-bold text-white mb-2"
             >
-              <Globe2 className="w-4 h-4" /> Explore the 12 Portals
-            </button>
-            <button
-              onClick={() => navigate("access")}
-              className="px-6 py-3 rounded-lg border border-[#1b3a55] text-[#e8f1f8] font-semibold text-sm hover:border-[#1fc9b0] transition-colors"
-            >
-              Request Access
-            </button>
-          </motion.div>
-
-          {/* Animated 20-slide Presentation (from uploaded HTML) */}
-          <AnimatedHeroPresentation className="max-w-5xl w-full" />
+              How SGTX Works
+            </motion.h2>
+            <p className="text-center text-sm text-slate-500 mb-8">
+              Auto-advancing presentation · use controls or arrow keys to navigate
+            </p>
+            <AnimatedHeroPresentation />
+          </div>
         </section>
-
-        {/* Old hero (kept for reference but hidden) */}
-        <div className="hidden">
-          <CinematicHero onExplorePortals={openLauncher} onNavigate={navigate} />
-        </div>
 
         {/* ═══ 2. PROBLEM → SOLUTION ════════════════════════════════════════════ */}
         <ProblemSolution />
