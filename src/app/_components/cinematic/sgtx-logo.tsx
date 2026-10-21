@@ -3,33 +3,17 @@
 import { motion } from "framer-motion";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// SGTX LOGO — 3D Isometric "S" Shape (interlocking folded ribbons)
+// SGTX LOGO — Two Interlocking Hexagonal Rings (figure-8 / infinity symbol)
 // ═══════════════════════════════════════════════════════════════════════════════
-// Rebuilt pixel by pixel from VLM analysis of the uploaded design:
+// From VLM analysis of uploaded Gemini_Generated_Image_eg2fnzeg2fnzeg2f.jpg:
 //
-// SHAPE: A 3D isometric "S" shape — two interlocking folded ribbons/chevrons
-//   forming a continuous loop. 8 vertices, 3 visible faces.
+// SHAPE: Two interlocking C-shaped hexagonal rings forming a figure-8/infinity:
+//   • Shape A (left): thick hexagonal ring, BLUE (#00A8E8 → #01579B), open on right
+//   • Shape B (right): thick hexagonal ring, SILVER/CHROME (#E8E8E8 → #FFFFFF), open on left
+//   • They interlock: each passes over and under the other (3D chain-link)
 //
-// THE 8 VERTICES (in a normalized 200×200 viewBox):
-//   1. (40, 30)   — Top-Left Tip
-//   2. (110, 60)  — Top-Right Inner Corner
-//   3. (170, 20)  — Top-Right Outer Tip
-//   4. (120, 100) — Middle-Right Inner Corner
-//   5. (180, 140) — Bottom-Right Tip
-//   6. (90, 110)  — Bottom-Left Inner Corner
-//   7. (30, 150)  — Bottom-Left Outer Tip
-//   8. (100, 80)  — Middle-Left Inner Corner
-//
-// 3 VISIBLE FACES:
-//   Face 1 (Top/Bright): 1→2→4→8 — lightest, light from top-left
-//   Face 2 (Right/Front): 2→3→5→4 — darkest, in shadow
-//   Face 3 (Bottom Loop): 8→4→5→6→7 — mid-tone
-//
-// COLORS:
-//   Left/inner: electric cyan/blue (#80DEEA → #4FC3F7 → #0288D1)
-//   Right/outer: polished chrome/silver (#E8E8E8 → #FFFFFF)
-//   Edge glow: #00E5FF
-//   Material: polished metal, anodized aluminum
+// MATERIAL: Polished metal, anodized aluminum, chrome-plated steel
+// EDGES: #00E5FF glow with Gaussian blur
 // ═══════════════════════════════════════════════════════════════════════════════
 
 interface SGTXLogoProps {
@@ -47,50 +31,44 @@ export function SGTXLogo({
   animate = true,
   className = "",
 }: SGTXLogoProps) {
-  // Scale factor from the 200×200 reference to the requested size
-  const scale = size / 200;
+  const vb = 200; // viewBox size
 
-  // 8 vertices (normalized, will be scaled)
-  const V = [
-    { x: 40, y: 30 },   // 1: Top-Left Tip
-    { x: 110, y: 60 },  // 2: Top-Right Inner
-    { x: 170, y: 20 },  // 3: Top-Right Outer Tip
-    { x: 120, y: 100 },  // 4: Mid-Right Inner
-    { x: 180, y: 140 },  // 5: Bottom-Right Tip
-    { x: 90, y: 110 },   // 6: Bottom-Left Inner
-    { x: 30, y: 150 },   // 7: Bottom-Left Outer Tip
-    { x: 100, y: 80 },   // 8: Mid-Left Inner
-  ];
+  // Helper: generate hexagon points (pointy-top, centered at cx,cy, radius r)
+  function hexPoints(cx: number, cy: number, r: number): string {
+    const w = r * 0.866;
+    return [
+      `${cx},${cy - r}`,
+      `${cx + w},${cy - r * 0.5}`,
+      `${cx + w},${cy + r * 0.5}`,
+      `${cx},${cy + r}`,
+      `${cx - w},${cy + r * 0.5}`,
+      `${cx - w},${cy - r * 0.5}`,
+    ].join(" ");
+  }
 
-  // 3D depth offset (extrusion direction — down-right)
-  const dx = 12;
-  const dy = 8;
+  // Ring A (BLUE) — left ring, centered at (70, 100), outer radius 50, inner radius 30
+  const ringA_outer = hexPoints(70, 100, 50);
+  const ringA_inner = hexPoints(70, 100, 28);
 
-  // Bottom vertices (extruded)
-  const B = V.map(v => ({ x: v.x + dx, y: v.y + dy }));
+  // Ring B (SILVER) — right ring, centered at (130, 100), outer radius 50, inner radius 30
+  const ringB_outer = hexPoints(130, 100, 50);
+  const ringB_inner = hexPoints(130, 100, 28);
 
-  // 3 face paths
-  const face1 = `M ${V[0].x} ${V[0].y} L ${V[1].x} ${V[1].y} L ${V[3].x} ${V[3].y} L ${V[7].x} ${V[7].y} Z`;
-  const face2 = `M ${V[1].x} ${V[1].y} L ${V[2].x} ${V[2].y} L ${V[4].x} ${V[4].y} L ${V[3].x} ${V[3].y} Z`;
-  const face3 = `M ${V[7].x} ${V[7].y} L ${V[3].x} ${V[3].y} L ${V[4].x} ${V[4].y} L ${V[5].x} ${V[5].y} L ${V[6].x} ${V[6].y} Z`;
+  // 3D depth offset
+  const dx = 4, dy = 3;
 
-  // Outer outline (all 8 vertices in order)
-  const outline = `M ${V[0].x} ${V[0].y} L ${V[1].x} ${V[1].y} L ${V[2].x} ${V[2].y} L ${V[4].x} ${V[4].y} L ${V[5].x} ${V[5].y} L ${V[6].x} ${V[6].y} Z`;
-
-  // 3D side faces (extrusion visible from bottom-right)
-  const side1 = `M ${V[2].x} ${V[2].y} L ${B[2].x} ${B[2].y} L ${B[4].x} ${B[4].y} L ${V[4].x} ${V[4].y} Z`;
-  const side2 = `M ${V[4].x} ${V[4].y} L ${B[4].x} ${B[4].y} L ${B[5].x} ${B[5].y} L ${V[5].x} ${V[5].y} Z`;
-  const side3 = `M ${V[5].x} ${V[5].y} L ${B[5].x} ${B[5].y} L ${B[6].x} ${B[6].y} L ${V[6].x} ${V[6].y} Z`;
-  const side4 = `M ${V[6].x} ${V[6].y} L ${B[6].x} ${B[6].y} L ${B[0].x} ${B[0].y} L ${V[0].x} ${V[0].y} Z`;
-
-  const vbSize = 200;
+  // Bottom (extruded) hexagons
+  const ringA_outerB = hexPoints(70 + dx, 100 + dy, 50);
+  const ringA_innerB = hexPoints(70 + dx, 100 + dy, 28);
+  const ringB_outerB = hexPoints(130 + dx, 100 + dy, 50);
+  const ringB_innerB = hexPoints(130 + dx, 100 + dy, 28);
 
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <motion.svg
         width={size}
-        height={size * 0.9}
-        viewBox={`0 0 ${vbSize} ${vbSize * 0.9}`}
+        height={size}
+        viewBox={`0 0 ${vb} ${vb}`}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         animate={animate ? { y: [0, -2, 0] } : undefined}
@@ -98,82 +76,70 @@ export function SGTXLogo({
         style={{ filter: "drop-shadow(0 0 6px rgba(0,229,255,0.4))" }}
       >
         <defs>
-          {/* Face 1 — Top/Bright (light blue, lightest) */}
-          <linearGradient id="s-face1" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#E8F8FF" />
-            <stop offset="30%" stopColor="#80DEEA" />
-            <stop offset="60%" stopColor="#4FC3F7" />
-            <stop offset="100%" stopColor="#0288D1" />
+          {/* Blue ring gradient (left) */}
+          <linearGradient id="ring-blue" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#80DEEA" />
+            <stop offset="30%" stopColor="#4FC3F7" />
+            <stop offset="60%" stopColor="#0288D1" />
+            <stop offset="100%" stopColor="#01579B" />
           </linearGradient>
-          {/* Face 2 — Right/Front (dark blue, in shadow) */}
-          <linearGradient id="s-face2" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#0277BD" />
-            <stop offset="50%" stopColor="#01579B" />
-            <stop offset="100%" stopColor="#0D47A1" />
-          </linearGradient>
-          {/* Face 3 — Bottom Loop (medium blue) */}
-          <linearGradient id="s-face3" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#29B6F6" />
-            <stop offset="40%" stopColor="#039BE5" />
-            <stop offset="100%" stopColor="#0277BD" />
-          </linearGradient>
-          {/* Chrome/silver for right outer edges */}
-          <linearGradient id="s-chrome" x1="0%" y1="0%" x2="100%" y2="100%">
+          {/* Silver/chrome ring gradient (right) */}
+          <linearGradient id="ring-silver" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="50%" stopColor="#E8E8E8" />
-            <stop offset="100%" stopColor="#B0B0B0" />
-          </linearGradient>
-          {/* Side faces — dark */}
-          <linearGradient id="s-side" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#01579B" />
-            <stop offset="100%" stopColor="#082C5A" />
+            <stop offset="30%" stopColor="#E8E8E8" />
+            <stop offset="60%" stopColor="#B0B0B0" />
+            <stop offset="100%" stopColor="#808080" />
           </linearGradient>
           {/* Specular highlight */}
-          <linearGradient id="s-spec" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.7)" />
+          <linearGradient id="ring-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.5)" />
             <stop offset="30%" stopColor="rgba(255,255,255,0)" />
           </linearGradient>
-          {/* Edge glow filter */}
-          <filter id="s-glow" x="-50%" y="-50%" width="200%" height="200%">
+          {/* Edge glow */}
+          <filter id="ring-glow" x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="0.8" result="blur" />
             <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
         </defs>
 
-        {/* ── 3D side faces (darkest, behind) ─────────────────────────────── */}
-        <path d={side1} fill="url(#s-side)" />
-        <path d={side2} fill="url(#s-side)" opacity="0.8" />
-        <path d={side3} fill="url(#s-side)" opacity="0.6" />
-        <path d={side4} fill="url(#s-side)" opacity="0.7" />
+        {/* ── 3D extrusion side walls (behind, dark) ────────────────────── */}
+        {/* Blue ring side */}
+        <polygon points={ringA_outerB} fill="#01579B" opacity="0.5" />
+        {/* Silver ring side */}
+        <polygon points={ringB_outerB} fill="#404040" opacity="0.5" />
 
-        {/* ── 3 visible faces ────────────────────────────────────────────────── */}
-        {/* Face 3 — Bottom Loop (medium blue) */}
-        <path d={face3} fill="url(#s-face3)" />
-        {/* Face 2 — Right/Front (dark blue, shadow) */}
-        <path d={face2} fill="url(#s-face2)" />
-        {/* Face 1 — Top/Bright (light blue, lightest) */}
-        <path d={face1} fill="url(#s-face1)" />
-        {/* Specular highlight on Face 1 */}
-        <path d={face1} fill="url(#s-spec)" />
-
-        {/* ── Glowing edges (#00E5FF) ────────────────────────────────────────── */}
-        <g filter="url(#s-glow)">
-          {/* Face 1 edges */}
-          <path d={face1} stroke="#00E5FF" strokeWidth="1" fill="none" strokeLinejoin="round" opacity="0.7" />
-          {/* Face 2 edges */}
-          <path d={face2} stroke="#00B8E0" strokeWidth="0.8" fill="none" strokeLinejoin="round" opacity="0.5" />
-          {/* Face 3 edges */}
-          <path d={face3} stroke="#00B8E0" strokeWidth="0.8" fill="none" strokeLinejoin="round" opacity="0.5" />
-          {/* Outer outline */}
-          <path d={outline} stroke="#00E5FF" strokeWidth="1.2" fill="none" strokeLinejoin="round" opacity="0.8" />
-          {/* Inner fold lines (where faces meet) */}
-          <line x1={V[1].x} y1={V[1].y} x2={V[3].x} y2={V[3].y} stroke="#00E5FF" strokeWidth="0.6" opacity="0.4" />
-          <line x1={V[3].x} y1={V[3].y} x2={V[7].x} y2={V[7].y} stroke="#00E5FF" strokeWidth="0.6" opacity="0.4" />
+        {/* ── Ring A (BLUE, left) — hexagonal donut ────────────────────── */}
+        <g fillRule="evenodd">
+          <polygon points={ringA_outer} fill="url(#ring-blue)" />
+          <polygon points={ringA_inner} fill="#050d1a" />
+        </g>
+        {/* Specular on blue ring */}
+        <g fillRule="evenodd" opacity="0.6">
+          <polygon points={ringA_outer} fill="url(#ring-spec)" />
         </g>
 
-        {/* ── Center highlight ──────────────────────────────────────────────── */}
-        <circle cx="100" cy="70" r="3" fill="#00E5FF" opacity="0.6" />
-        <circle cx="100" cy="70" r="1.5" fill="#FFFFFF" opacity="0.8" />
+        {/* ── Ring B (SILVER, right) — hexagonal donut, interlocking ────── */}
+        <g fillRule="evenodd">
+          <polygon points={ringB_outer} fill="url(#ring-silver)" />
+          <polygon points={ringB_inner} fill="#050d1a" />
+        </g>
+        {/* Specular on silver ring */}
+        <g fillRule="evenodd" opacity="0.4">
+          <polygon points={ringB_outer} fill="url(#ring-spec)" />
+        </g>
+
+        {/* ── Glowing edges ────────────────────────────────────────────────── */}
+        <g filter="url(#ring-glow)">
+          {/* Blue ring outline */}
+          <polygon points={ringA_outer} stroke="#00E5FF" strokeWidth="1" fill="none" strokeLinejoin="round" opacity="0.7" />
+          <polygon points={ringA_inner} stroke="#00E5FF" strokeWidth="0.6" fill="none" strokeLinejoin="round" opacity="0.4" />
+          {/* Silver ring outline */}
+          <polygon points={ringB_outer} stroke="#00E5FF" strokeWidth="1" fill="none" strokeLinejoin="round" opacity="0.5" />
+          <polygon points={ringB_inner} stroke="#00E5FF" strokeWidth="0.6" fill="none" strokeLinejoin="round" opacity="0.3" />
+        </g>
+
+        {/* ── Center highlight (where the two rings interlock) ─────────────── */}
+        <circle cx="100" cy="100" r="3" fill="#00E5FF" opacity="0.5" />
       </motion.svg>
 
       {showText && (
