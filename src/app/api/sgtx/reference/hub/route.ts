@@ -51,7 +51,10 @@ function getClientIp(req: NextRequest): string {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-// Catalog of all reference databases — returned when no `db` param is provided
+// Catalog of all reference databases — returned when no `db` param is provided.
+// `raw: true` entries are backed by raw SQL tables created via db.$executeRaw
+// (scripts/sync-world-reference-v3.ts) — they have no Prisma model. Counts are
+// fetched via $queryRawUnsafe instead of the (db as any)[table].count() path.
 const REFERENCE_CATALOG = [
   { db: "countries",       table: "countryData",                     label: "ISO 3166 Countries",              desc: "249 countries + territories with currencies, languages, capitals, coordinates",   queryField: "countryCode" },
   { db: "ports",           table: "port",                            label: "World Seaports",                   desc: "Major container + bulk ports with UN/LOCODE",                                       queryField: "unlocode" },
@@ -70,9 +73,26 @@ const REFERENCE_CATALOG = [
   { db: "codex-pesticide", table: "codexPesticide",                  label: "Codex Pesticides",                 desc: "Codex Alimentarius pesticide database",                                              queryField: "pId/name" },
   { db: "codex-mrl",       table: "codexMrl",                        label: "Codex MRL (Maximum Residue Limits)", desc: "Pesticide × commodity residue limits (mg/kg)",                                    queryField: "pesticideId-commodityCmCode" },
   { db: "jurisdictions",   table: "jurisdiction",                    label: "Jurisdictions",                   desc: "Country-as-jurisdiction with DeFi + PSP policy flags",                               queryField: "countryCode" },
-  { db: "reg-profiles",   table: "countryRegulatoryProfile",         label: "Country Regulatory Profiles",      desc: "Per-country regulatory profiles (CBAM, sanctions, data localization, etc.)",         queryField: "countryCode" },
+  { db: "reg-profiles",   table: "countryRegulatoryProfile",         label: "Country Regulatory Profiles",      desc: "Per-country regulatory profiles + IBAN + payment profile JSON (CRP.importProhibitions blob)", queryField: "countryCode" },
   { db: "country-docs",   table: "countryRequiredDocument",          label: "Country Required Import Documents", desc: "Per-country required import/export documents (commercial invoice, CO, phytosanitary, B/L, etc.)", queryField: "countryCode-documentType" },
   { db: "port-congestion", table: "portCongestionPrediction",         label: "Port Congestion Predictions",       desc: "Real-time-ish port congestion predictions for major container ports",               queryField: "portUnlocode" },
+
+  // === Round 3 (WORLD-REF-SYNC-V3) — 12 new raw-SQL reference tables ===
+  // Created via db.$executeRaw in scripts/sync-world-reference-v3.ts. No Prisma
+  // model is generated for these tables; counts are fetched via $queryRawUnsafe.
+  { db: "shipping-lines",     table: "sgtx_world_shipping_line",        label: "Container Shipping Lines",         desc: "Top 50 global container lines (MSC, Maersk, CMA CGM, COSCO, Hapag-Lloyd, ONE, ...) with SCAC + IMO + TEU capacity + HQ country", queryField: "scac", raw: true },
+  { db: "container-codes",    table: "sgtx_world_container_size_code",   label: "ISO 6346 Container Size Codes",     desc: "ISO 6346 container types (20GP, 40HC, 20RF, 40FR, 20TK, ...) with internal dimensions, payload + volume", queryField: "code", raw: true },
+  { db: "incoterms",          table: "incotermServiceMapping",          label: "Incoterms 2020",                    desc: "11 Incoterms 2020 rules (EXW, FCA, FAS, FOB, CFR, CIF, CPT, CIP, DAP, DPU, DDP) with full responsibilities matrix (risk + cost + insurance transfer points)", queryField: "incoterm" },
+  { db: "currencies",         table: "sgtx_world_currency",              label: "ISO 4217 Currency Codes",          desc: "168 world currencies (active + historical) with code, name, symbol, decimals, country list + status", queryField: "code", raw: true },
+  { db: "languages",          table: "sgtx_world_language",              label: "ISO 639-1 Language Codes",          desc: "112 world languages with ISO 639-1 (2-letter) + ISO 639-3 (3-letter) + English + native names", queryField: "iso6391", raw: true },
+  { db: "imdg",               table: "sgtx_world_imdg_entry",             label: "IMDG Dangerous Goods",              desc: "100 most common UN numbers with proper shipping name, IMDG class, packing group + hazard label", queryField: "unNumber", raw: true },
+  { db: "reefer-temps",      table: "coldChainRequirement",              label: "Reefer Temperature Settings",       desc: "50 common commodities with HS code + temperature setpoint + humidity + ventilation + PTI flag", queryField: "hsCode" },
+  { db: "cargo-types",       table: "sgtx_world_cargo_type",             label: "Cargo Type Catalog",                desc: "30 trade cargo categories (PERISHABLE, DANGEROUS, REEFER, OVERSIZE, PROJECT, BULK, TANK, ...) with handling requirements", queryField: "code", raw: true },
+  { db: "document-types",    table: "sgtx_world_document_type",          label: "Trade Document Types",              desc: "50 international trade documents (Commercial Invoice, B/L, CO, Phytosanitary, LC, eBL, ...) with issuing party + format", queryField: "code", raw: true },
+  { db: "swift-banks",       table: "tenant",                             label: "SWIFT BIC Directory",               desc: "200 major world banks stored as Tenant rows (type=BANK) — JP Morgan, Deutsche Bank, BNP Paribas, Emirates NBD, NBE, ...", queryField: "bankSwift" },
+  { db: "calling-codes",     table: "sgtx_world_calling_code",            label: "Country Calling Codes",             desc: "104 country phone codes with calling prefix + number length + trunk prefix (ISO 3166 country × E.164 code)", queryField: "countryCode", raw: true },
+  { db: "measurement-units", table: "sgtx_world_measurement_unit",        label: "Trade Measurement Units",           desc: "21 trade units (kg, ton, MT, LT, CBM, TEU, FEU, GAL, BBL, nmi, ...) with category + SI conversion", queryField: "code", raw: true },
+  { db: "vessel-types",      table: "sgtx_world_vessel_type",              label: "Merchant Vessel Types",             desc: "15 merchant vessel categories (CONTAINER, BULK_CARRIER, TANKER, REEFER, RORO, PCTC, LNG, ...) with typical TEU/DWT", queryField: "code", raw: true },
 ];
 
 export async function GET(req: NextRequest) {
@@ -98,17 +118,39 @@ export async function GET(req: NextRequest) {
       let lastSyncAt: string | null = null;
       for (const entry of REFERENCE_CATALOG) {
         try {
-          const c = await (db as any)[entry.table].count();
+          let c: number;
+          // Raw-SQL-backed tables: count via $queryRawUnsafe (no Prisma model).
+          if ((entry as any).raw) {
+            const rows = await db.$queryRawUnsafe(`SELECT COUNT(*) AS n FROM "${entry.table}"`) as any[];
+            c = Number(rows[0]?.n ?? 0);
+          } else if (entry.db === "swift-banks") {
+            // Tenant rows with type="BANK" (200 SWIFT-bank rows from v3 stage 10).
+            c = await db.tenant.count({ where: { type: "BANK" } });
+          } else {
+            c = await (db as any)[entry.table].count();
+          }
           counts[entry.db] = c;
           totalRows += c;
           // Most tables have syncedAt — use the latest as "last sync"
-          try {
-            const latest = await (db as any)[entry.table].findFirst({ orderBy: { syncedAt: "desc" }, select: { syncedAt: true } });
-            if (latest?.syncedAt) {
-              const ts = new Date(latest.syncedAt).toISOString();
-              if (!lastSyncAt || ts > lastSyncAt) lastSyncAt = ts;
-            }
-          } catch { /* table has no syncedAt field */ }
+          if (!(entry as any).raw && entry.db !== "swift-banks") {
+            try {
+              const latest = await (db as any)[entry.table].findFirst({ orderBy: { syncedAt: "desc" }, select: { syncedAt: true } });
+              if (latest?.syncedAt) {
+                const ts = new Date(latest.syncedAt).toISOString();
+                if (!lastSyncAt || ts > lastSyncAt) lastSyncAt = ts;
+              }
+            } catch { /* table has no syncedAt field */ }
+          } else {
+            // Raw tables: read MAX(syncedAt) via SQL
+            try {
+              const rows = await db.$queryRawUnsafe(`SELECT MAX("syncedAt") AS ts FROM "${entry.table}"`) as any[];
+              const ts = rows[0]?.ts;
+              if (ts) {
+                const iso = new Date(ts as any).toISOString();
+                if (!lastSyncAt || iso > lastSyncAt) lastSyncAt = iso;
+              }
+            } catch { /* no syncedAt column */ }
+          }
         } catch (e: any) {
           counts[entry.db] = -1; // signal error
         }
@@ -362,12 +404,74 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ ok: true, count: all.length, profiles: all });
       }
 
-      default:
+      // Round 3 — Incoterms 2020 (Prisma IncotermServiceMapping model).
+      // servicesJson packs the full responsibilities matrix per Incoterms 2020.
+      case "incoterms": {
+        if (q) {
+          const upper = q.toUpperCase();
+          const inc = await db.incotermServiceMapping.findUnique({ where: { incoterm: upper } });
+          if (!inc) return NextResponse.json({ ok: false, error: `Incoterm ${upper} not found` }, { status: 404 });
+          const parsed = (() => { try { return JSON.parse(inc.servicesJson); } catch { return null; } })();
+          return NextResponse.json({ ok: true, incoterm: inc, matrix: parsed });
+        }
+        const all = await db.incotermServiceMapping.findMany({ take: limit, orderBy: { incoterm: "asc" } });
+        return NextResponse.json({ ok: true, count: all.length, incoterms: all });
+      }
+
+      // Round 3 — Reefer Temperature Settings (ColdChainRequirement Prisma model,
+      // destinationCountry="GLOBAL" denotes the commodity default profile).
+      case "reefer-temps": {
+        if (q) {
+          const rows = await db.coldChainRequirement.findMany({ where: { hsCode: q }, take: limit, orderBy: { hsCode: "asc" } });
+          return NextResponse.json({ ok: true, count: rows.length, reefer_settings: rows });
+        }
+        const all = await db.coldChainRequirement.findMany({ take: limit, orderBy: { hsCode: "asc" } });
+        return NextResponse.json({ ok: true, count: all.length, reefer_settings: all });
+      }
+
+      // === Round 3 raw-SQL tables — generic handler for any raw table ===
+      default: {
+        const entry = REFERENCE_CATALOG.find(e => e.db === dbParam);
+        if (!entry) {
+          return NextResponse.json({
+            ok: false,
+            error: `Unknown database '${dbParam}'. Valid: ${REFERENCE_CATALOG.map(e => e.db).join(", ")}`,
+            code: "UNKNOWN_DB",
+          }, { status: 400 });
+        }
+        // Raw SQL table — return first `limit` rows (optionally filtered by q).
+        if ((entry as any).raw) {
+          const field = entry.queryField;
+          if (q) {
+            const rows = await db.$queryRawUnsafe(
+              `SELECT * FROM "${entry.table}" WHERE "${field}" LIKE ? OR CAST("${field}" AS TEXT) LIKE ? LIMIT ?`,
+              q, `%${q}%`, limit,
+            );
+            return NextResponse.json({ ok: true, count: Array.isArray(rows) ? rows.length : 0, rows });
+          }
+          const rows = await db.$queryRawUnsafe(`SELECT * FROM "${entry.table}" LIMIT ?`, limit);
+          return NextResponse.json({ ok: true, count: Array.isArray(rows) ? rows.length : 0, rows });
+        }
+        if (entry.db === "swift-banks") {
+          const where: any = { type: "BANK" };
+          if (q) {
+            const upper = q.toUpperCase();
+            where.OR = [
+              { bankSwift: { contains: upper } },
+              { legalName: { contains: upper } },
+            ];
+            delete where.type;
+            where.type = "BANK";
+          }
+          const banks = await db.tenant.findMany({ where, take: limit, orderBy: { bankSwift: "asc" } });
+          return NextResponse.json({ ok: true, count: banks.length, banks });
+        }
         return NextResponse.json({
           ok: false,
-          error: `Unknown database '${dbParam}'. Valid: ${REFERENCE_CATALOG.map(e => e.db).join(", ")}`,
-          code: "UNKNOWN_DB",
-        }, { status: 400 });
+          error: `Database '${dbParam}' is listed in the catalog but no query handler exists for it yet.`,
+          code: "NO_HANDLER",
+        }, { status: 501 });
+      }
     }
   } catch (e: any) {
     return NextResponse.json({ error: e?.message, code: "QUERY_ERROR" }, { status: 500 });
