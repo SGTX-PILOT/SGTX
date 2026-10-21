@@ -3,7 +3,8 @@
 import { useState, useEffect, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Zap, Menu, X, Command } from "lucide-react";
-import { SGTXLogo as SGTX3DCubeLogo } from "./sgtx-logo";
+// Only logo: sgtx-the-logo.png (from uploaded Gemini_Generated_Image_gyi1i8gyi1i8gyi1.jpg)
+// All other logos deleted. This is the SOLE logo for the entire platform.
 
 interface CinematicNavProps {
   onExplorePortals: () => void;
@@ -95,7 +96,7 @@ export function CinematicNav({ onExplorePortals, onNavigate }: CinematicNavProps
         <div className="max-w-[1400px] mx-auto px-5 lg:px-8 h-16 lg:h-[68px] flex items-center justify-between">
           {/* Logo — EXACT from uploaded Gemini design (icon + SGTX text) */}
           <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex items-center hover:opacity-90 transition-opacity">
-            <img src="/sgtx-header-logo.png" alt="SGTX — Sovereign Governed Trade Execution" className="h-10 lg:h-12 w-auto" style={{ filter: "drop-shadow(0 0 6px rgba(0,212,255,0.25))" }} />
+            <img src="/sgtx-the-logo.png" alt="SGTX — Sovereign Governed Trade Execution" className="h-10 lg:h-12 w-auto" style={{ filter: "drop-shadow(0 0 6px rgba(0,212,255,0.25))" }} />
           </button>
 
           {/* Desktop nav */}
@@ -159,7 +160,7 @@ export function CinematicNav({ onExplorePortals, onNavigate }: CinematicNavProps
             className="fixed inset-0 z-[60] md:hidden bg-[rgba(3,6,15,0.96)] backdrop-blur-2xl flex flex-col"
           >
             <div className="h-16 flex items-center justify-between px-5 border-b border-white/[0.06]">
-              <img src="/sgtx-header-logo.png" alt="SGTX — Sovereign Governed Trade Execution" className="h-9 w-auto" style={{ filter: "drop-shadow(0 0 6px rgba(0,212,255,0.25))" }} />
+              <img src="/sgtx-the-logo.png" alt="SGTX — Sovereign Governed Trade Execution" className="h-9 w-auto" style={{ filter: "drop-shadow(0 0 6px rgba(0,212,255,0.25))" }} />
               <button onClick={() => setMobileOpen(false)} className="p-2 text-slate-300" aria-label="Close menu">
                 <X className="w-5 h-5" />
               </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { SGTXLogo, FullLockup } from "./brand-identity";
+// Only logo: sgtx-the-logo.png (from uploaded Gemini_Generated_Image_gyi1i8gyi1i8gyi1.jpg)
 
 interface Props {
   onNavigate: (route: string) => void;
@@ -19,9 +19,9 @@ export function CinematicFooter({ onNavigate }: Props) {
     <footer className="relative mt-auto border-t border-white/[0.06] bg-[rgba(2,4,12,0.6)] backdrop-blur-xl">
       <div className="max-w-[1400px] mx-auto px-5 lg:px-8 py-8 lg:py-10">
         <div className="grid grid-cols-1 lg:grid-cols-[1.5fr,1fr,1fr] gap-8">
-          {/* Brand — uploaded full lockup image (pixel-perfect) */}
+          {/* Brand — SOLE logo from uploaded Gemini design */}
           <div>
-            <FullLockup maxWidth={280} glow />
+            <img src="/sgtx-the-logo.png" alt="SGTX" className="h-8 w-auto" style={{ filter: "drop-shadow(0 0 6px rgba(0,212,255,0.2))" }} />
             <p className="mt-4 text-[11.5px] text-slate-500 leading-relaxed max-w-sm">
               Sovereign Governed Trade Execution Infrastructure.
               Non-custodial. Non-marketplace. Constitutionally bound.

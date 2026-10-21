@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { ArrowRight, Play, Banknote, Sliders, ShieldCheck } from "lucide-react";
-import { SGTXLogo } from "./sgtx-logo";
+// Only logo: sgtx-the-logo.png (from uploaded Gemini_Generated_Image_gyi1i8gyi1i8gyi1.jpg)
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // SGTX CINEMATIC HERO — REBUILT pixel by pixel in SVG/CSS (no images)
@@ -154,10 +154,10 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
             }} />
           </div>
 
-          {/* ── 3D Logo Icon (EXACT from uploaded Gemini design — icon only) ─── */}
+          {/* ── 3D Logo (SOLE logo — from uploaded Gemini design) ───────────── */}
           <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute top-[8%] z-20" style={{ filter: "drop-shadow(0 0 20px rgba(0,229,255,0.4))" }}>
-            <img src="/sgtx-icon-only.png" alt="SGTX 3D logo icon" className="w-[100px] lg:w-[130px] h-auto" />
+            className="absolute top-[6%] z-20" style={{ filter: "drop-shadow(0 0 20px rgba(0,229,255,0.4))" }}>
+            <img src="/sgtx-the-logo.png" alt="SGTX" className="w-[120px] lg:w-[160px] h-auto" />
           </motion.div>
 
           {/* ── Chrome "SGTX" text (CSS metallic + 3D extrusion) ─────────────── */}

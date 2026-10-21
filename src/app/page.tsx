@@ -43,7 +43,6 @@ import { CinematicNav } from "./_components/cinematic/cinematic-nav";
 import { CinematicHero } from "./_components/cinematic/cinematic-hero";
 import { CinematicHeroV2 } from "./_components/cinematic/cinematic-hero-v2";
 import { AnimatedHeroPresentation } from "./_components/cinematic/animated-hero-presentation";
-import { SGTXLogo } from "./_components/cinematic/sgtx-logo";
 import { CinematicFooter } from "./_components/cinematic/cinematic-footer";
 import { CountUp } from "./_components/ui-ext/count-up";
 
