@@ -142,70 +142,32 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
           </motion.div>
         </div>
 
-        {/* ═══ RIGHT: 3D Visual (positioned graphic, NOT a background) ══════════ */}
+        {/* ═══ RIGHT: 3D Hero Visual (EXACT crop from uploaded design PNG) ══════ */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.85, x: 30 }}
+          initial={{ opacity: 0, scale: 0.9, x: 30 }}
           animate={{ opacity: 1, scale: 1, x: 0 }}
           transition={{ duration: 1.2, delay: 0.3, ease: "easeOut" }}
           className="relative flex items-center justify-center h-[350px] lg:h-[500px]"
         >
           {/* Glow behind the 3D graphic */}
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-[60%] h-[60%] rounded-full" style={{
-              background: "radial-gradient(circle, rgba(0,212,255,0.12) 0%, transparent 70%)",
-              filter: "blur(30px)",
+            <div className="w-[70%] h-[70%] rounded-full" style={{
+              background: "radial-gradient(circle, rgba(0,212,255,0.15) 0%, transparent 70%)",
+              filter: "blur(40px)",
             }} />
           </div>
 
-          {/* The actual 3D render (Gemini-generated crystalline hexagonal logo) */}
+          {/* The EXACT 3D hero visual from the uploaded design (cropped from PNG) */}
           <motion.img
-            src="/sgtx-hero-3d.jpg"
-            alt="SGTX 3D crystalline hexagonal logo"
-            className="relative z-10 max-w-full max-h-full object-contain"
-            animate={{ y: [0, -8, 0] }}
+            src="/sgtx-hero-visual.png"
+            alt="SGTX 3D hero — chrome logo, city skyline, cargo ship, orbital ring"
+            className="relative z-10 max-w-full max-h-full object-contain rounded-2xl"
+            animate={{ y: [0, -6, 0] }}
             transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
             style={{
-              filter: "drop-shadow(0 0 30px rgba(0,212,255,0.3)) drop-shadow(0 8px 20px rgba(0,0,0,0.6))",
+              filter: "drop-shadow(0 0 25px rgba(0,212,255,0.25)) drop-shadow(0 8px 20px rgba(0,0,0,0.5))",
             }}
           />
-
-          {/* Orbital ring (SVG, rotating) */}
-          <motion.div
-            className="absolute top-[55%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-5"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-          >
-            <svg width="380" height="100" viewBox="0 0 380 100" fill="none">
-              <defs>
-                <linearGradient id="horizon-g2" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#00d4ff" stopOpacity="0" />
-                  <stop offset="50%" stopColor="#00d4ff" stopOpacity="0.7" />
-                  <stop offset="100%" stopColor="#00d4ff" stopOpacity="0" />
-                </linearGradient>
-                <filter id="horizon-glow2"><feGaussianBlur stdDeviation="3" /></filter>
-              </defs>
-              <ellipse cx="190" cy="50" rx="180" ry="38" stroke="url(#horizon-g2)" strokeWidth="2.5" fill="none" filter="url(#horizon-glow2)" />
-              {Array.from({ length: 10 }).map((_, i) => {
-                const a = (i / 10) * Math.PI * 2;
-                return <circle key={i} cx={190 + Math.cos(a) * 180} cy={50 + Math.sin(a) * 38} r={i % 3 === 0 ? 2.5 : 1.5} fill="#00d4ff" opacity={0.5 + (i % 4) * 0.15} />;
-              })}
-            </svg>
-          </motion.div>
-
-          {/* Container ship (SVG) */}
-          <motion.svg width="120" height="60" viewBox="0 0 120 60"
-            className="absolute bottom-[5%] right-[5%] z-10"
-            animate={{ y: [0, -3, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-            style={{ filter: "drop-shadow(0 0 10px rgba(0,200,255,0.2))" }}>
-            <path d="M 8 40 L 105 40 L 97 52 L 16 52 Z" fill="#1a233a" stroke="#3b82f6" strokeWidth="0.5" />
-            <rect x="12" y="35" width="93" height="5" fill="#0d1525" />
-            <rect x="14" y="25" width="16" height="10" fill="#ef4444" opacity="0.85" />
-            <rect x="31" y="25" width="16" height="10" fill="#3b82f6" opacity="0.85" />
-            <rect x="48" y="25" width="16" height="10" fill="#10b981" opacity="0.75" />
-            <rect x="65" y="25" width="16" height="10" fill="#f59e0b" opacity="0.85" />
-            <rect x="82" y="25" width="16" height="10" fill="#ef4444" opacity="0.75" />
-            <rect x="98" y="20" width="12" height="15" fill="#1a233a" stroke="#3b82f6" strokeWidth="0.5" />
-          </motion.svg>
         </motion.div>
       </div>
 
