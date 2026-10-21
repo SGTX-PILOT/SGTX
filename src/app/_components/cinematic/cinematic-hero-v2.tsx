@@ -195,57 +195,84 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
             }} />
           </motion.div>
 
-          {/* ── 3D Isometric Cube (chrome FILLED surfaces, not wireframe) ─────── */}
-          <motion.svg width="90" height="90" viewBox="0 0 90 90"
+          {/* ── 3D Hexagonal Logo (cyan/blue, NOT a cube) ─────────────────────── */}
+          <motion.svg width="100" height="120" viewBox="0 0 100 120"
             className="absolute top-[6%] left-[50%] -translate-x-1/2 z-20"
             animate={{ y: [0, -8, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-            style={{ filter: "drop-shadow(0 0 20px rgba(0,200,255,0.45)) drop-shadow(0 4px 8px rgba(0,0,0,0.5))" }}>
+            style={{ filter: "drop-shadow(0 0 22px rgba(0,212,255,0.5)) drop-shadow(0 4px 10px rgba(0,0,0,0.5))" }}>
             <defs>
-              {/* Chrome metallic gradients — bright, filled surfaces */}
-              <linearGradient id="cube-top-v3" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#d8e0e8" />
-                <stop offset="40%" stopColor="#8a98a8" />
-                <stop offset="70%" stopColor="#5a6878" />
-                <stop offset="100%" stopColor="#3a4858" />
+              <linearGradient id="hero-hex-a" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#a0e8ff" />
+                <stop offset="40%" stopColor="#00d4ff" />
+                <stop offset="100%" stopColor="#0099cc" />
               </linearGradient>
-              <linearGradient id="cube-left-v3" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#6a7888" />
-                <stop offset="50%" stopColor="#3a4858" />
-                <stop offset="100%" stopColor="#1a2838" />
+              <linearGradient id="hero-hex-b" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#00b8e0" />
+                <stop offset="50%" stopColor="#007aa8" />
+                <stop offset="100%" stopColor="#005577" />
               </linearGradient>
-              <linearGradient id="cube-right-v3" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#8a98a8" />
-                <stop offset="50%" stopColor="#4a5868" />
-                <stop offset="100%" stopColor="#2a3848" />
+              <linearGradient id="hero-hex-c" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#006699" />
+                <stop offset="50%" stopColor="#004466" />
+                <stop offset="100%" stopColor="#002233" />
               </linearGradient>
-              {/* Specular highlight gradient for top face */}
-              <linearGradient id="cube-spec" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="rgba(255,255,255,0.5)" />
+              <linearGradient id="hero-hex-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="rgba(255,255,255,0.6)" />
                 <stop offset="30%" stopColor="rgba(255,255,255,0)" />
               </linearGradient>
-              <filter id="cube-edge-glow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="0.8" result="blur" />
+              <filter id="hero-hex-glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <filter id="hero-core-glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
                 <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
               </filter>
             </defs>
-            {/* Top face — brightest chrome */}
-            <path d="M 45 15 L 70 27 L 45 39 L 20 27 Z" fill="url(#cube-top-v3)" />
-            {/* Specular highlight on top face */}
-            <path d="M 45 15 L 70 27 L 45 39 L 20 27 Z" fill="url(#cube-spec)" />
-            {/* Left face — medium chrome */}
-            <path d="M 20 27 L 45 39 L 45 65 L 20 53 Z" fill="url(#cube-left-v3)" />
-            {/* Right face — slightly brighter than left */}
-            <path d="M 70 27 L 45 39 L 45 65 L 70 53 Z" fill="url(#cube-right-v3)" />
-            {/* Edges — subtle teal glow (not dominant, surfaces are the focus) */}
-            <g filter="url(#cube-edge-glow)" opacity="0.7">
-              <path d="M 45 15 L 70 27 L 45 39 L 20 27 Z" stroke="#00d4ff" strokeWidth="1" fill="none" strokeLinejoin="round" />
-              <path d="M 20 27 L 45 39 L 45 65 L 20 53 Z" stroke="#00b8e0" strokeWidth="0.8" fill="none" strokeLinejoin="round" />
-              <path d="M 70 27 L 45 39 L 45 65 L 70 53 Z" stroke="#00b8e0" strokeWidth="0.8" fill="none" strokeLinejoin="round" />
-            </g>
-            {/* Gold accent on top-right edge */}
-            <path d="M 45 15 L 70 27" stroke="#e6b84f" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-            {/* Center seal dot */}
-            <circle cx="45" cy="25" r="2.5" fill="#e6b84f" />
+            {(() => {
+              const cx = 50, cy = 40, r = 25, w = r * 0.866, depth = r * 0.4;
+              const T = [
+                { x: cx, y: cy - r }, { x: cx + w, y: cy - r * 0.5 },
+                { x: cx + w, y: cy + r * 0.5 }, { x: cx, y: cy + r },
+                { x: cx - w, y: cy + r * 0.5 }, { x: cx - w, y: cy - r * 0.5 },
+              ];
+              const B = T.map(v => ({ x: v.x, y: v.y + depth }));
+              const center = { x: cx, y: cy };
+              const faceA = `M ${center.x} ${center.y} L ${T[5].x} ${T[5].y} L ${T[0].x} ${T[0].y} L ${T[1].x} ${T[1].y} Z`;
+              const faceB = `M ${center.x} ${center.y} L ${T[1].x} ${T[1].y} L ${T[2].x} ${T[2].y} L ${T[3].x} ${T[3].y} Z`;
+              const faceC = `M ${center.x} ${center.y} L ${T[3].x} ${T[3].y} L ${T[4].x} ${T[4].y} L ${T[5].x} ${T[5].y} Z`;
+              const sideR = `M ${T[1].x} ${T[1].y} L ${T[2].x} ${T[2].y} L ${B[2].x} ${B[2].y} L ${B[1].x} ${B[1].y} Z`;
+              const sideBR = `M ${T[2].x} ${T[2].y} L ${T[3].x} ${T[3].y} L ${B[3].x} ${B[3].y} L ${B[2].x} ${B[2].y} Z`;
+              const sideBL = `M ${T[3].x} ${T[3].y} L ${T[4].x} ${T[4].y} L ${B[4].x} ${B[4].y} L ${B[3].x} ${B[3].y} Z`;
+              const hexOutline = `M ${T[0].x} ${T[0].y} L ${T[1].x} ${T[1].y} L ${T[2].x} ${T[2].y} L ${T[3].x} ${T[3].y} L ${T[4].x} ${T[4].y} L ${T[5].x} ${T[5].y} Z`;
+              return (
+                <>
+                  {/* 3D side faces (behind, darker) */}
+                  <path d={sideR} fill="#005577" />
+                  <path d={sideBR} fill="#003355" />
+                  <path d={sideBL} fill="#002233" />
+                  {/* Top face — SINGLE hexagonal face (no internal divisions) */}
+                  <path d={hexOutline} fill="url(#hero-hex-a)" />
+                  <path d={hexOutline} fill="url(#hero-hex-spec)" />
+                  <path d={hexOutline} fill="url(#hero-hex-c)" opacity="0.3" />
+                  {/* Glowing edges */}
+                  <g filter="url(#hero-hex-glow)">
+                    <path d={hexOutline} stroke="#00d4ff" strokeWidth="1.5" fill="none" strokeLinejoin="round" />
+                    {/* Bottom edges */}
+                    <line x1={B[1].x} y1={B[1].y} x2={B[2].x} y2={B[2].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
+                    <line x1={B[2].x} y1={B[2].y} x2={B[3].x} y2={B[3].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
+                    <line x1={B[3].x} y1={B[3].y} x2={B[4].x} y2={B[4].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
+                    <line x1={T[1].x} y1={T[1].y} x2={B[1].x} y2={B[1].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
+                    <line x1={T[2].x} y1={T[2].y} x2={B[2].x} y2={B[2].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
+                    <line x1={T[3].x} y1={T[3].y} x2={B[3].x} y2={B[3].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
+                    <line x1={T[4].x} y1={T[4].y} x2={B[4].x} y2={B[4].y} stroke="#0099cc" strokeWidth="0.8" opacity="0.4" />
+                  </g>
+                  {/* Glowing core */}
+                  <circle cx={center.x} cy={center.y} r="5" fill="#00d4ff" filter="url(#hero-core-glow)" />
+                  <circle cx={center.x} cy={center.y} r="2.5" fill="#ffffff" opacity="0.9" />
+                </>
+              );
+            })()}
           </motion.svg>
 
           {/* ── Curved glowing horizon with network nodes (not just a ring) ── */}
