@@ -164,78 +164,121 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
         <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1, delay: 0.3 }}
           className="relative flex items-center justify-center h-[420px] lg:h-[520px]">
 
-          {/* ── Chrome "SGTX" text (metallic gradient + glow) ────────────────── */}
+          {/* ── Chrome "SGTX" text (3D extruded metallic look) ───────────────── */}
           <motion.div animate={{ y: [0, -5, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
             className="relative z-10">
-            <h2 className="text-7xl lg:text-8xl xl:text-9xl font-black tracking-wider" style={{
-              background: "linear-gradient(170deg, #f0f6ff 0%, #c0d0e0 15%, #8fa0b8 35%, #b0c4d8 50%, #7a8fa8 65%, #d0dce8 85%, #f0f6ff 100%)",
+            {/* Shadow/extrusion layers (behind the text, offset down) */}
+            <h2 className="text-7xl lg:text-8xl xl:text-9xl font-black tracking-wider absolute inset-0" style={{
+              color: "#0a1a2a",
+              transform: "translateY(4px)",
+              letterSpacing: "0.06em",
+              filter: "blur(2px)",
+              opacity: 0.6,
+            }}>
+              SGTX
+            </h2>
+            {/* Main metallic text */}
+            <h2 className="text-7xl lg:text-8xl xl:text-9xl font-black tracking-wider relative" style={{
+              background: "linear-gradient(175deg, #ffffff 0%, #d0dce8 12%, #8fa0b8 30%, #b0c4d8 45%, #6a8098 60%, #c0d0e0 75%, #e8f1f8 90%, #ffffff 100%)",
               WebkitBackgroundClip: "text",
               WebkitTextFillColor: "transparent",
-              filter: "drop-shadow(0 0 25px rgba(0,200,255,0.3)) drop-shadow(0 2px 8px rgba(0,0,0,0.6))",
+              filter: "drop-shadow(0 0 25px rgba(0,200,255,0.35)) drop-shadow(0 4px 12px rgba(0,0,0,0.7))",
               letterSpacing: "0.06em",
+              textShadow: "0 1px 0 rgba(255,255,255,0.1)",
             }}>
               SGTX
             </h2>
             {/* Specular highlight line across the top of the text */}
-            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-white/60 to-transparent" style={{ filter: "blur(1px)" }} />
+            <div className="absolute top-1 left-2 right-2 h-[3px] rounded-full" style={{
+              background: "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.8) 50%, transparent 100%)",
+              filter: "blur(1.5px)",
+            }} />
           </motion.div>
 
-          {/* ── 3D Isometric Cube (floating above the text) ────────────────────── */}
-          <motion.svg width="80" height="80" viewBox="0 0 80 80"
-            className="absolute top-[8%] left-[50%] -translate-x-1/2 z-20"
+          {/* ── 3D Isometric Cube (chrome FILLED surfaces, not wireframe) ─────── */}
+          <motion.svg width="90" height="90" viewBox="0 0 90 90"
+            className="absolute top-[6%] left-[50%] -translate-x-1/2 z-20"
             animate={{ y: [0, -8, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-            style={{ filter: "drop-shadow(0 0 18px rgba(0,200,255,0.45))" }}>
+            style={{ filter: "drop-shadow(0 0 20px rgba(0,200,255,0.45)) drop-shadow(0 4px 8px rgba(0,0,0,0.5))" }}>
             <defs>
-              <linearGradient id="cube-top-3" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#2a4a6a" />
-                <stop offset="50%" stopColor="#1a3a5c" />
-                <stop offset="100%" stopColor="#0a1f33" />
+              {/* Chrome metallic gradients — bright, filled surfaces */}
+              <linearGradient id="cube-top-v3" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#d8e0e8" />
+                <stop offset="40%" stopColor="#8a98a8" />
+                <stop offset="70%" stopColor="#5a6878" />
+                <stop offset="100%" stopColor="#3a4858" />
               </linearGradient>
-              <linearGradient id="cube-left-3" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#152e4a" />
-                <stop offset="100%" stopColor="#050d1a" />
+              <linearGradient id="cube-left-v3" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#6a7888" />
+                <stop offset="50%" stopColor="#3a4858" />
+                <stop offset="100%" stopColor="#1a2838" />
               </linearGradient>
-              <linearGradient id="cube-right-3" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#1e3a55" />
-                <stop offset="100%" stopColor="#050d1a" />
+              <linearGradient id="cube-right-v3" x1="100%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#8a98a8" />
+                <stop offset="50%" stopColor="#4a5868" />
+                <stop offset="100%" stopColor="#2a3848" />
               </linearGradient>
-              <filter id="cube-glow-3" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="1.2" result="blur" />
+              {/* Specular highlight gradient for top face */}
+              <linearGradient id="cube-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="rgba(255,255,255,0.5)" />
+                <stop offset="30%" stopColor="rgba(255,255,255,0)" />
+              </linearGradient>
+              <filter id="cube-edge-glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="0.8" result="blur" />
                 <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
               </filter>
             </defs>
-            <path d="M 40 18 L 62 28 L 40 38 L 18 28 Z" fill="url(#cube-top-3)" />
-            <path d="M 18 28 L 40 38 L 40 60 L 18 50 Z" fill="url(#cube-left-3)" />
-            <path d="M 62 28 L 40 38 L 40 60 L 62 50 Z" fill="url(#cube-right-3)" />
-            <g filter="url(#cube-glow-3)">
-              <path d="M 40 18 L 62 28 L 40 38 L 18 28 Z" stroke="#00d4ff" strokeWidth="1.5" fill="none" strokeLinejoin="round" />
-              <path d="M 18 28 L 40 38 L 40 60 L 18 50 Z" stroke="#00d4ff" strokeWidth="1.5" fill="none" strokeLinejoin="round" />
-              <path d="M 62 28 L 40 38 L 40 60 L 62 50 Z" stroke="#00d4ff" strokeWidth="1.5" fill="none" strokeLinejoin="round" />
+            {/* Top face — brightest chrome */}
+            <path d="M 45 15 L 70 27 L 45 39 L 20 27 Z" fill="url(#cube-top-v3)" />
+            {/* Specular highlight on top face */}
+            <path d="M 45 15 L 70 27 L 45 39 L 20 27 Z" fill="url(#cube-spec)" />
+            {/* Left face — medium chrome */}
+            <path d="M 20 27 L 45 39 L 45 65 L 20 53 Z" fill="url(#cube-left-v3)" />
+            {/* Right face — slightly brighter than left */}
+            <path d="M 70 27 L 45 39 L 45 65 L 70 53 Z" fill="url(#cube-right-v3)" />
+            {/* Edges — subtle teal glow (not dominant, surfaces are the focus) */}
+            <g filter="url(#cube-edge-glow)" opacity="0.7">
+              <path d="M 45 15 L 70 27 L 45 39 L 20 27 Z" stroke="#00d4ff" strokeWidth="1" fill="none" strokeLinejoin="round" />
+              <path d="M 20 27 L 45 39 L 45 65 L 20 53 Z" stroke="#00b8e0" strokeWidth="0.8" fill="none" strokeLinejoin="round" />
+              <path d="M 70 27 L 45 39 L 45 65 L 70 53 Z" stroke="#00b8e0" strokeWidth="0.8" fill="none" strokeLinejoin="round" />
             </g>
-            <path d="M 40 18 L 62 28" stroke="#e6b84f" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-            <circle cx="40" cy="25" r="2.5" fill="#e6b84f" />
+            {/* Gold accent on top-right edge */}
+            <path d="M 45 15 L 70 27" stroke="#e6b84f" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            {/* Center seal dot */}
+            <circle cx="45" cy="25" r="2.5" fill="#e6b84f" />
           </motion.svg>
 
-          {/* ── Orbital ring (animated neon-blue rotation) ─────────────────────── */}
-          <motion.div className="absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-5"
-            animate={{ rotate: 360 }} transition={{ duration: 15, repeat: Infinity, ease: "linear" }}>
-            <svg width="360" height="100" viewBox="0 0 360 100" fill="none">
+          {/* ── Curved glowing horizon with network nodes (not just a ring) ── */}
+          <motion.div className="absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-5"
+            animate={{ rotate: 360 }} transition={{ duration: 20, repeat: Infinity, ease: "linear" }}>
+            <svg width="400" height="120" viewBox="0 0 400 120" fill="none">
               <defs>
-                <linearGradient id="ring-g" x1="0%" y1="0%" x2="100%" y2="0%">
+                <linearGradient id="horizon-g" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="#00d4ff" stopOpacity="0" />
-                  <stop offset="30%" stopColor="#00d4ff" stopOpacity="0.4" />
-                  <stop offset="50%" stopColor="#00d4ff" stopOpacity="0.9" />
-                  <stop offset="70%" stopColor="#00d4ff" stopOpacity="0.4" />
+                  <stop offset="20%" stopColor="#00d4ff" stopOpacity="0.3" />
+                  <stop offset="50%" stopColor="#00d4ff" stopOpacity="0.8" />
+                  <stop offset="80%" stopColor="#00d4ff" stopOpacity="0.3" />
                   <stop offset="100%" stopColor="#00d4ff" stopOpacity="0" />
                 </linearGradient>
-                <filter id="ring-glow"><feGaussianBlur stdDeviation="2" /></filter>
+                <filter id="horizon-glow"><feGaussianBlur stdDeviation="3" /></filter>
               </defs>
-              <ellipse cx="180" cy="50" rx="170" ry="38" stroke="url(#ring-g)" strokeWidth="2.5" fill="none" filter="url(#ring-glow)" />
-              <ellipse cx="180" cy="50" rx="170" ry="38" stroke="#00d4ff" strokeWidth="0.8" fill="none" opacity="0.3" />
-              {/* Light trail dots */}
-              <circle cx="350" cy="50" r="3.5" fill="#00d4ff" />
-              <circle cx="345" cy="52" r="2.5" fill="#00d4ff" opacity="0.6" />
-              <circle cx="340" cy="54" r="1.5" fill="#00d4ff" opacity="0.3" />
+              {/* Main horizon curve (wider, more prominent) */}
+              <ellipse cx="200" cy="60" rx="190" ry="42" stroke="url(#horizon-g)" strokeWidth="3" fill="none" filter="url(#horizon-glow)" />
+              {/* Inner curve (thinner) */}
+              <ellipse cx="200" cy="60" rx="190" ry="42" stroke="#00d4ff" strokeWidth="0.8" fill="none" opacity="0.4" />
+              {/* Network nodes (glowing dots along the curve) */}
+              {Array.from({ length: 12 }).map((_, i) => {
+                const angle = (i / 12) * Math.PI * 2;
+                const cx = 200 + Math.cos(angle) * 190;
+                const cy = 60 + Math.sin(angle) * 42;
+                const r = i % 3 === 0 ? 3 : 1.5;
+                const opacity = 0.5 + (i % 4) * 0.15;
+                return <circle key={i} cx={cx} cy={cy} r={r} fill="#00d4ff" opacity={opacity} />;
+              })}
+              {/* Bright light trail at the leading edge */}
+              <circle cx="390" cy="60" r="4" fill="#00d4ff" />
+              <circle cx="385" cy="62" r="3" fill="#00d4ff" opacity="0.6" />
+              <circle cx="380" cy="64" r="2" fill="#00d4ff" opacity="0.3" />
             </svg>
           </motion.div>
 

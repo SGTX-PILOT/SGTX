@@ -75,17 +75,20 @@ export function SGTXLogo({
       >
         <defs>
           <linearGradient id="sgtx-top" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#1a3a5c" />
-            <stop offset="50%" stopColor="#0f2a44" />
-            <stop offset="100%" stopColor="#0a1f33" />
+            <stop offset="0%" stopColor="#d8e0e8" />
+            <stop offset="40%" stopColor="#8a98a8" />
+            <stop offset="70%" stopColor="#5a6878" />
+            <stop offset="100%" stopColor="#3a4858" />
           </linearGradient>
           <linearGradient id="sgtx-left" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#0a1f33" />
-            <stop offset="100%" stopColor="#050d1a" />
+            <stop offset="0%" stopColor="#6a7888" />
+            <stop offset="50%" stopColor="#3a4858" />
+            <stop offset="100%" stopColor="#1a2838" />
           </linearGradient>
           <linearGradient id="sgtx-right" x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#0f2a44" />
-            <stop offset="100%" stopColor="#050d1a" />
+            <stop offset="0%" stopColor="#8a98a8" />
+            <stop offset="50%" stopColor="#4a5868" />
+            <stop offset="100%" stopColor="#2a3848" />
           </linearGradient>
           <filter id="sgtx-glow" x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="1.5" result="blur" />
