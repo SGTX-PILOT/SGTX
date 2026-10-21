@@ -2662,3 +2662,62 @@ button:focus-visible,
   from { transform: rotateY(-25deg) rotateX(15deg); }
   to { transform: rotateY(335deg) rotateX(15deg); }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+// SGTX v18 THEME — Pixel-perfect from uploaded design (Oct 2026)
+// Color palette: deep navy + teal + gold + red accents
+// Based on the uploaded HTML animation + PNG design reference
+// ═══════════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* SGTX v18 core palette */
+  --sgtx-bg: #050d1a;        /* deep navy (darkest) */
+  --sgtx-bg2: #0a1f33;       /* navy (medium) */
+  --sgtx-ink: #e8f1f8;       /* light text */
+  --sgtx-mut: #8fa8bd;       /* muted text */
+  --sgtx-teal: #1fc9b0;      /* teal accent (primary action) */
+  --sgtx-gold: #e6b84f;      /* gold accent (secondary/highlight) */
+  --sgtx-red: #ff6b6b;       /* red accent (errors/danger) */
+  --sgtx-line: #1b3a55;      /* border line */
+  --sgtx-panel: #0d2740;     /* panel background */
+}
+
+/* ── Glassmorphism card utility (from the PNG design) ─────────────────── */
+.sgtx-glass {
+  background: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  box-shadow: 0 0 20px rgba(31, 201, 176, 0.1);
+}
+
+/* ── Grid overlay (faint technical grid pattern) ───────────────────────── */
+.sgtx-grid-overlay {
+  background-image:
+    linear-gradient(rgba(27, 58, 85, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(27, 58, 85, 0.25) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+/* ── Radial gradient hero background (from the PNG) ─────────────────────── */
+.sgtx-hero-bg {
+  background: radial-gradient(ellipse at 30% 20%, #0f3a4d 0%, #0a1f33 40%, #050d1a 100%);
+}
+
+/* ── Teal glow utility ──────────────────────────────────────────────────── */
+.sgtx-glow-teal {
+  box-shadow: 0 0 15px rgba(31, 201, 176, 0.4);
+}
+.sgtx-glow-gold {
+  box-shadow: 0 0 15px rgba(230, 184, 79, 0.4);
+}
+
+/* ── Text color utilities ───────────────────────────────────────────────── */
+.sgtx-text-teal { color: var(--sgtx-teal); }
+.sgtx-text-gold { color: var(--sgtx-gold); }
+.sgtx-text-red { color: var(--sgtx-red); }
+.sgtx-text-mut { color: var(--sgtx-mut); }
+.sgtx-text-ink { color: var(--sgtx-ink); }
+.sgtx-bg-deep { background-color: var(--sgtx-bg); }
+.sgtx-bg-navy { background-color: var(--sgtx-bg2); }
+.sgtx-border-line { border-color: var(--sgtx-line); }

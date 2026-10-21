@@ -3,7 +3,7 @@
 import { useState, useEffect, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Zap, Menu, X, Command } from "lucide-react";
-import { SGTXLogo } from "./brand-identity";
+import { SGTXLogo as SGTX3DCubeLogo } from "./sgtx-logo";
 
 interface CinematicNavProps {
   onExplorePortals: () => void;
@@ -93,13 +93,10 @@ export function CinematicNav({ onExplorePortals, onNavigate }: CinematicNavProps
         }`}
       >
         <div className="max-w-[1400px] mx-auto px-5 lg:px-8 h-16 lg:h-[68px] flex items-center justify-between">
-          {/* Logo — unified SGTX brand lockup */}
-          <SGTXLogo
-            size="sm"
-            animated={scrolled}
-            showTagline
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          />
+          {/* Logo — NEW SGTX 3D Cube (pixel-perfect from uploaded design) */}
+          <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex items-center gap-2 hover:opacity-90 transition-opacity">
+            <SGTX3DCubeLogo size={32} showText={true} animate={true} />
+          </button>
 
           {/* Desktop nav */}
           <nav className="hidden md:flex items-center gap-1" aria-label="Section navigation">
@@ -162,7 +159,7 @@ export function CinematicNav({ onExplorePortals, onNavigate }: CinematicNavProps
             className="fixed inset-0 z-[60] md:hidden bg-[rgba(3,6,15,0.96)] backdrop-blur-2xl flex flex-col"
           >
             <div className="h-16 flex items-center justify-between px-5 border-b border-white/[0.06]">
-              <SGTXLogo size="sm" animated showTagline={false} />
+              <SGTX3DCubeLogo size={28} showText={true} animate={true} />
               <button onClick={() => setMobileOpen(false)} className="p-2 text-slate-300" aria-label="Close menu">
                 <X className="w-5 h-5" />
               </button>
