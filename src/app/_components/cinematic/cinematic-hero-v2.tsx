@@ -243,6 +243,7 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
                   borderWidth: '1px',
                 }}
                 animate={{ opacity: [0.1, 0.3, 0.1], scale: [0.95, 1.05, 0.95] }}
+                initial={{ opacity: 0.1, scale: 0.95 }}
                 transition={{ duration: 3 + i, repeat: Infinity, delay: i * 0.5 }}
               />
             ))}

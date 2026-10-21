@@ -2721,3 +2721,213 @@ button:focus-visible,
 .sgtx-bg-deep { background-color: var(--sgtx-bg); }
 .sgtx-bg-navy { background-color: var(--sgtx-bg2); }
 .sgtx-border-line { border-color: var(--sgtx-line); }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+// SGTX ANIMATED PRESENTATION — moved from <style jsx> to globals.css
+// Ensures the presentation graphics (cards, chips, nodes, lines) render
+// properly in the Next.js App Router with Turbopack.
+// ═══════════════════════════════════════════════════════════════════════════════ */
+
+.sgtx-stage {
+  container-type: size;
+}
+.sgtx-grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(#1b3a55 1px, transparent 1px), linear-gradient(90deg, #1b3a55 1px, transparent 1px);
+  background-size: 5cqw 5cqw;
+  opacity: 0.25;
+  animation: sgtx-drift 14s linear infinite;
+  pointer-events: none;
+}
+@keyframes sgtx-drift {
+  to { background-position: 5cqw 5cqw; }
+}
+.sgtx-slide {
+  position: absolute;
+  inset: 0;
+  padding: 5cqw 6cqw 13cqh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+.sgtx-slide.sgtx-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sgtx-a {
+  opacity: 0;
+  transform: translateY(2cqh);
+}
+.sgtx-on .sgtx-a {
+  animation: sgtx-in 0.7s ease forwards;
+  animation-delay: calc(var(--d, 0) * 1s);
+}
+@keyframes sgtx-in {
+  to { opacity: 1; transform: none; }
+}
+.sgtx-h1 {
+  font-size: 7cqw;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  color: #e8f1f8;
+  font-weight: 800;
+}
+.sgtx-h2 {
+  font-size: 3.6cqw;
+  margin-bottom: 2.2cqh;
+  line-height: 1.15;
+  color: #e8f1f8;
+  font-weight: 700;
+}
+.sgtx-teal { color: #1fc9b0; }
+.sgtx-gold { color: #e6b84f; }
+.sgtx-red { color: #ff6b6b; }
+.sgtx-sub {
+  font-size: 2cqw;
+  color: #8fa8bd;
+  margin-top: 1.6cqh;
+  max-width: 80cqw;
+  line-height: 1.35;
+}
+.sgtx-grid {
+  display: grid;
+  gap: 1.4cqw;
+  width: 100%;
+}
+.sgtx-card {
+  background: rgba(31, 201, 176, 0.08);
+  border: 1px solid rgba(31, 201, 176, 0.35);
+  border-radius: 1cqw;
+  padding: 1.3cqw 1.2cqw;
+  font-size: 1.65cqw;
+  line-height: 1.25;
+  color: #e8f1f8;
+  text-align: left;
+}
+.sgtx-card b {
+  display: block;
+  font-size: 1.9cqw;
+  margin-bottom: 0.4cqh;
+  color: #e6b84f;
+}
+.sgtx-card.sgtx-bad {
+  background: rgba(255, 107, 107, 0.08);
+  border-color: rgba(255, 107, 107, 0.4);
+}
+.sgtx-card.sgtx-bad b {
+  color: #ff6b6b;
+}
+.sgtx-fix {
+  display: block;
+  margin-top: 0.8cqh;
+  color: #1fc9b0;
+  font-size: 1.45cqw;
+}
+.sgtx-mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.sgtx-gtid {
+  font-size: 4cqw;
+  letter-spacing: 0.03em;
+  display: flex;
+  gap: 0.5cqw;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.sgtx-seg {
+  padding: 0.6cqw 1.1cqw;
+  border-radius: 0.8cqw;
+  border: 1px solid #1fc9b0;
+  background: rgba(31, 201, 176, 0.1);
+}
+.sgtx-lab {
+  display: block;
+  font-size: 1.3cqw;
+  color: #8fa8bd;
+  font-family: system-ui, sans-serif;
+  letter-spacing: 0;
+  margin-top: 0.5cqh;
+}
+.sgtx-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8cqw;
+  justify-content: center;
+  align-items: center;
+}
+.sgtx-chip {
+  padding: 0.7cqw 1.2cqw;
+  border: 1px solid #1b3a55;
+  border-radius: 5cqw;
+  font-size: 1.6cqw;
+  background: rgba(10, 31, 51, 0.8);
+  color: #e8f1f8;
+}
+.sgtx-on .sgtx-chip.sgtx-a {
+  animation: sgtx-in 0.5s ease forwards, sgtx-lit 0.6s ease forwards;
+  animation-delay: calc(var(--d) * 1s), calc(var(--d) * 1s + 0.3s);
+}
+@keyframes sgtx-lit {
+  to {
+    border-color: #1fc9b0;
+    color: #1fc9b0;
+    box-shadow: 0 0 1.5cqw rgba(31, 201, 176, 0.5);
+  }
+}
+.sgtx-node {
+  padding: 1.4cqw 2cqw;
+  border-radius: 1cqw;
+  border: 1px solid #e6b84f;
+  background: rgba(230, 184, 79, 0.08);
+  font-size: 2cqw;
+  color: #e8f1f8;
+  display: inline-block;
+}
+.sgtx-node.sgtx-sg {
+  border-color: #1fc9b0;
+  background: rgba(31, 201, 176, 0.1);
+}
+.sgtx-line {
+  height: 0.4cqw;
+  width: 9cqw;
+  background: repeating-linear-gradient(90deg, #1fc9b0 0 1cqw, transparent 1cqw 1.8cqw);
+  animation: sgtx-flow 1s linear infinite;
+}
+@keyframes sgtx-flow {
+  to { background-position: 1.8cqw 0; }
+}
+.sgtx-hash {
+  font-size: 1.3cqw;
+  color: #8fa8bd;
+  margin-top: 2cqh;
+}
+.sgtx-big {
+  font-size: 2.4cqw;
+  margin-top: 2cqh;
+}
+.sgtx-cap {
+  position: absolute;
+  left: 4cqw;
+  right: 4cqw;
+  bottom: 3.5cqh;
+  text-align: center;
+  font-size: 1.9cqw;
+  line-height: 1.35;
+  padding: 1.1cqh 2cqw;
+  border-radius: 1cqw;
+  background: rgba(2, 7, 15, 0.72);
+  border: 1px solid #1b3a55;
+  z-index: 3;
+  color: #e8f1f8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sgtx-grid-bg, .sgtx-line {
+    animation: none;
+  }
+}
