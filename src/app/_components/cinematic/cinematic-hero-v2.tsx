@@ -154,10 +154,10 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
             }} />
           </div>
 
-          {/* ── 3D Logo Icon (EXACT from uploaded Gemini design) ─────────────── */}
+          {/* ── 3D Logo Icon (EXACT from uploaded Gemini design — icon only) ─── */}
           <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
             className="absolute top-[8%] z-20" style={{ filter: "drop-shadow(0 0 20px rgba(0,229,255,0.4))" }}>
-            <img src="/sgtx-icon-ref.png" alt="SGTX 3D logo" className="w-[100px] lg:w-[130px] h-auto" />
+            <img src="/sgtx-icon-only.png" alt="SGTX 3D logo icon" className="w-[100px] lg:w-[130px] h-auto" />
           </motion.div>
 
           {/* ── Chrome "SGTX" text (CSS metallic + 3D extrusion) ─────────────── */}
