@@ -42,6 +42,7 @@ import { AuroraBackground } from "./_components/cinematic/aurora-background";
 import { CinematicNav } from "./_components/cinematic/cinematic-nav";
 import { CinematicHero } from "./_components/cinematic/cinematic-hero";
 import { CinematicHeroV2 } from "./_components/cinematic/cinematic-hero-v2";
+import { WebGPUHero } from "./_components/cinematic/webgpu-hero";
 import { AnimatedHeroPresentation } from "./_components/cinematic/animated-hero-presentation";
 import { CinematicFooter } from "./_components/cinematic/cinematic-footer";
 import { CountUp } from "./_components/ui-ext/count-up";
@@ -228,8 +229,8 @@ export default function LandingPage() {
 
       {/* Main scroll content — 4 concise sections */}
       <main className="relative z-10 flex-1 flex flex-col">
-        {/* ═══ 1. HERO — Pixel-perfect cinematic split layout (from uploaded PNG) ═══ */}
-        <CinematicHeroV2 onExplorePortals={openLauncher} onNavigate={navigate} />
+        {/* ═══ 1. HERO — Three.js WebGPU 3D scene (TSL / WebGPURenderer) ═══════ */}
+        <WebGPUHero onExplorePortals={openLauncher} onNavigate={navigate} />
 
         {/* ═══ 1b. ANIMATED PRESENTATION (from uploaded HTML, below hero) ════════ */}
         <section className="relative py-16 lg:py-24 px-4 lg:px-8" style={{ background: "linear-gradient(180deg, #050d1a 0%, #0a0f1c 100%)" }}>
