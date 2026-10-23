@@ -344,7 +344,7 @@ async function postHandler(req: NextRequest, ctx: BrainHandlerContext) {
     // the signature intent. A real QES requires integration with a
     // Qualified Trust Service Provider (Egypt Trust, Misr, etc.) which
     // verifies signer identity and issues a qualified certificate.
-    const platformSecret = process.env.SGTX_SESSION_SECRET || "sgtx-dev-secret-key-2026-DO-NOT-USE-IN-PROD";
+    const platformSecret = process.env.SGTX_SESSION_SECRET || (process.env.NODE_ENV === "production" ? undefined : "sgtx-dev-secret-key-2026-DO-NOT-USE-IN-PROD");
     const signerKey = crypto
       .createHmac("sha256", platformSecret)
       .update(signerGtid)

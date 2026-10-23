@@ -29,7 +29,7 @@ export async function verifyTokenEdge(token: string): Promise<any | null> {
     const secret =
       body.type === "refresh"
         ? process.env.SGTX_REFRESH_SECRET || "sgtx-dev-refresh-secret-2026-DO-NOT-USE-IN-PROD"
-        : process.env.SGTX_SESSION_SECRET || "sgtx-dev-secret-key-2026-DO-NOT-USE-IN-PROD";
+        : process.env.SGTX_SESSION_SECRET || (process.env.NODE_ENV === "production" ? undefined : "sgtx-dev-secret-key-2026-DO-NOT-USE-IN-PROD");
     const key = await getHmacKey(secret);
     const enc = new TextEncoder();
     const data = enc.encode(header + "." + payload);

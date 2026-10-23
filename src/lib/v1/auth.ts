@@ -149,7 +149,7 @@ function requireSecret(name: string, fallback: string): string {
   return v;
 }
 
-export const SESSION_SECRET = requireSecret("SGTX_SESSION_SECRET", "sgtx-dev-secret-key-2026-DO-NOT-USE-IN-PROD");
+export const SESSION_SECRET = requireSecret("SGTX_SESSION_SECRET", process.env.NODE_ENV === "production" ? undefined : "sgtx-dev-secret-key-2026-DO-NOT-USE-IN-PROD");
 export const REFRESH_SECRET = requireSecret("SGTX_REFRESH_SECRET", "sgtx-dev-refresh-secret-2026-DO-NOT-USE-IN-PROD");
 const SESSION_EXPIRY_MS = 15 * 60 * 1000; // 15 min
 const REFRESH_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days

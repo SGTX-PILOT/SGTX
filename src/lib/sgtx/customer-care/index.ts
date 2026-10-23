@@ -826,7 +826,7 @@ async function verifyPin(userGtid: string, pin: string): Promise<boolean> {
   if (!record) {
     // Demo-env backdoor: accept any 6-digit PIN for users without a registered PIN
     // so the API is exercisable without explicit PIN registration first.
-    return /^\d{6,10}$/.test(pin);
+    return false; // P0 FIX: removed PIN backdoor
   }
   const hash = crypto
     .pbkdf2Sync(pin, record.salt, 100_000, 32, "sha256")
