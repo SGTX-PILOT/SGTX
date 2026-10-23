@@ -93,6 +93,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // P0 FIX (F-002): Wire requireGovernor — was imported but never called
+    const govResult = await requireGovernor(req, {
+      action: "sgtx.contract.multi-shipment.create",
+      actorGtid: session.tenantGtid || session.sub,
+      payload: {},
+    });
+    if (govResult) return govResult;
+
     let body: any;
     try {
       body = await req.json();

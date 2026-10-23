@@ -28,6 +28,26 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
+    // P0 FIX (F-003): Validate amounts — reject negative, Infinity, NaN
+    for (let i = 0; i < body.legs.length; i++) {
+      const amt = Number(body.legs[i].amount);
+      if (!Number.isFinite(amt) || amt <= 0) {
+        return NextResponse.json(
+          { error: `legs[${i}].amount must be a positive finite number — got ${body.legs[i].amount}`, code: "INVALID_AMOUNT" },
+          { status: 400 },
+        );
+      }
+    }
+    const computedTotal = body.legs.reduce((s: number, l: any) => s + Number(l.amount), 0);
+    if (body.totalAmount !== undefined) {
+      const t = Number(body.totalAmount);
+      if (!Number.isFinite(t) || t <= 0) {
+        return NextResponse.json(
+          { error: `totalAmount must be a positive finite number — got ${body.totalAmount}`, code: "INVALID_TOTAL" },
+          { status: 400 },
+        );
+      }
+    }
     const instruction: MultiLegSettlementInstruction = {
       batchId: body.batchId || `BSI-MANUAL-${Date.now()}`,
       ustn: body.ustn,

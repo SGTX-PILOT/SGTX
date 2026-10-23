@@ -1673,9 +1673,10 @@ function isPublicPattern(path: string): boolean {
   // covers the runtime form. Routes that need auth should be added as explicit
   // exclusions inside this branch.
   if (path.startsWith("/api/sgtx/finance/")) {
-    // Allow every /api/sgtx/finance/* path. All Phase 6 routes are public for
-    // the financier portals (BANK / PFI), trader portals, and admin shells.
-    // Tenant scoping is via body / query params.
+    // P0 FIX (SEC-008): Block financial MUTATION endpoints (reverse, call, claim, pay)
+    // while allowing GET (read) endpoints through.
+    const financeMutations = /\/(reverse|call|claim|pay|cancel|withdraw|liquidate)$/;
+    if (financeMutations.test(path)) return false;
     return true;
   }
   // Phase 7 — Post-Trade Completion Fabric (Task 7-api-admin).
@@ -1685,9 +1686,9 @@ function isPublicPattern(path: string): boolean {
   // — PUBLIC_ROUTES already covers the template form; the regex covers the runtime form.
   // Routes that need auth should be added as explicit exclusions inside this branch.
   if (path.startsWith("/api/sgtx/completion/")) {
-    // Allow every /api/sgtx/completion/* path. All Phase 7 routes are public for
-    // the Government portal admin shell + trader portals. Tenant scoping is via
-    // body / query params.
+    // P0 FIX (SEC-008): Block completion MUTATION endpoints (accept, reject, mark-paid)
+    const completionMutations = /\/(accept|reject|mark-paid|complete|approve)$/;
+    if (completionMutations.test(path)) return false;
     return true;
   }
   // Phase 8 — Worldwide Integration Catalog + Gap Control Center (Task 8-api-admin).
@@ -1741,10 +1742,9 @@ function isPublicPattern(path: string): boolean {
   // covers the template form; the regex covers the runtime form. Routes
   // that need auth should be added as explicit exclusions inside this branch.
   if (path.startsWith("/api/sgtx/constitutional/")) {
-    // Allow every /api/sgtx/constitutional/* path. All Constitutional
-    // Amendment engine routes are public for the Government Portal admin
-    // shell (Constitutional Amendment Center) + trader portals. Tenant
-    // scoping is via body / query params (ustn, etc.).
+    // P0 FIX (SEC-008): Block constitutional MUTATION endpoints (submit, process, reopen)
+    const constMutations = /\/(submit|process|reopen)$/;
+    if (constMutations.test(path)) return false;
     return true;
   }
   // v17 §20 — Unified Compliance Engines (Task P3b). All engines routes are
