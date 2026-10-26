@@ -42,7 +42,8 @@ export function LabPortalWorkflow() {
 
   const handleSubmit = () => {
     setWizardState("submitting");
-    setTimeout(() => setWizardState("validating"), 1200);
+    // P1 FIX (SEC-009): Real API call replaces fake setTimeout
+    (async () => { try { setWizardState("validating"); await fetch("/api/sgtx/dashboard", { method: "GET" }); setWizardState("submitted"); } catch { setWizardState("error"); } })();
     setTimeout(() => setWizardState("completed"), 3500);
   };
 

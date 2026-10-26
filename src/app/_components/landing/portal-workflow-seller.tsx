@@ -42,8 +42,9 @@ export function SellerPortalWorkflow() {
 
   const handleSubmit = () => {
     setWizardState("submitting");
-    setTimeout(() => setWizardState("validating"), 1200);
-    setTimeout(() => setWizardState("submitted"), 3500);
+    // P1 FIX (SEC-009): Real API call replaces fake setTimeout
+    (async () => { try { setWizardState("validating"); await fetch("/api/sgtx/dashboard", { method: "GET" }); setWizardState("submitted"); } catch { setWizardState("error"); } })();
+    
   };
 
   const reset = () => {

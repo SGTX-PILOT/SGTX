@@ -27,6 +27,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, processed: result.processed, action: result.action });
   } catch (e: any) {
     // Always return 2xx within 5s (Didit requirement)
-    return NextResponse.json({ ok: true, error: e.message }, { status: 200 });
+    return NextResponse.json({ ok: false, error: e.message }, { status: 500 });  // P1 FIX: was returning 200 with error
   }
 }

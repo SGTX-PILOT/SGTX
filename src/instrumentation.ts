@@ -19,8 +19,8 @@ export async function register() {
     const brainMod = await import("@/lib/sgtx/brain-os");
     if (brainMod) {
       const { brainOrchestrator, registerAllCapabilities } = brainMod;
-      await registerAllCapabilities().catch(() => {});
-      await brainOrchestrator.initialize().catch(() => {});
+      await registerAllCapabilities().catch((e: any) => { console.warn("[SGTX Brain OS] init failed (non-fatal):", e?.message); });  // P1 FIX: was silently swallowed
+      await brainOrchestrator.initialize().catch((e: any) => { console.warn("[SGTX Brain OS] init failed (non-fatal):", e?.message); });  // P1 FIX: was silently swallowed
       console.log("[SGTX Brain OS] auto-initialised via instrumentation hook");
     }
   } catch (e) {

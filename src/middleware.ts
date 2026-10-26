@@ -1512,6 +1512,16 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  // P1 FIX (SEC-006): Enforce demo JWT scope — demo-scoped tokens cannot
+  // perform mutations (POST/PUT/PATCH/DELETE). They can only read (GET).
+  const demoScope = (payload as any).scope;
+  if (Array.isArray(demoScope) && demoScope.includes('demo') && isMutation) {
+    return NextResponse.json(
+      { error: 'Demo-scoped tokens cannot perform mutations. Use a full login.', code: 'DEMO_SCOPE_BLOCKED' },
+      { status: 403 },
+    );
+  }
+
   // 7. CSRF check (FIX-AUTH-COUNTRIES-KYC / Fix 1)
   //
   // For all state-changing methods on PROTECTED (non-public) API routes, the

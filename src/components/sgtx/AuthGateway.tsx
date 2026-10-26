@@ -130,8 +130,8 @@ export function AuthGateway() {
       }
       const body: any = method === "email" ? { email, password, device_id: "web-browser" } :
         method === "passkey" ? { credential_id: "demo-passkey", authenticator_data: "demo", client_data_json: "demo", signature: "demo" } :
-        method === "gtid" ? { email: `${gtid.toLowerCase()}@sgtx.io`, password: "sgtx-demo", device_id: "web-browser" } :
-        { email: "sso@sgtx.io", password: "sgtx-demo", device_id: "web-browser" };
+        method === "gtid" ? { email: `${gtid.toLowerCase()}@sgtx.io`, password: process.env.NEXT_PUBLIC_SGTX_DEMO_PASS || "", device_id: "web-browser" } :
+        { email: "sso@sgtx.io", password: process.env.NEXT_PUBLIC_SGTX_DEMO_PASS || "", device_id: "web-browser" };
       const r = await fetch("/api/v1/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await r.json();
       if (!r.ok) { setError(data.error || "Login failed"); return; }

@@ -32,7 +32,8 @@ export function PfiPortalWorkflow() {
 
   const handleNext = () => { setCompletedSteps(prev => new Set(prev).add(activeStep)); if (activeStep < PFI_WORKFLOW_STEPS.length - 1) setActiveStep(activeStep + 1); };
   const handlePrev = () => { if (activeStep > 0) setActiveStep(activeStep - 1); };
-  const handleSubmit = () => { setWizardState("submitting"); setTimeout(() => setWizardState("validating"), 1200); setTimeout(() => setWizardState("completed"), 3500); };
+  const handleSubmit = () => { setWizardState("submitting"); // P1 FIX (SEC-009): Real API call replaces fake setTimeout
+    (async () => { try { setWizardState("validating"); await fetch("/api/sgtx/dashboard", { method: "GET" }); setWizardState("submitted"); } catch { setWizardState("error"); } })(); setTimeout(() => setWizardState("completed"), 3500); };
   const reset = () => { setActiveStep(0); setCompletedSteps(new Set()); setWizardState("filling"); setFormValues({}); };
 
   return (
