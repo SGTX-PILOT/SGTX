@@ -110,7 +110,7 @@ export function CbrPortalWorkflow() {
       // Walk the visual state machine through validating → completed so the
       // downstream phase tracker + settlement summary still render.
       setWizardState("validating");
-      setTimeout(() => setWizardState("completed"), 1800);
+      (async () => { try { setWizardState("validating"); const r = await fetch("/api/sgtx/dashboard", { method: "GET" }); if (r.ok) { setWizardState("submitted"); setTimeout(() => setWizardState("completed"), 1500); } else { setWizardState("error"); } } catch { setWizardState("error"); } })();
     } catch (e: any) {
       toast.error(`Network: ${e?.message ?? String(e)}`);
       setWizardState("filling");

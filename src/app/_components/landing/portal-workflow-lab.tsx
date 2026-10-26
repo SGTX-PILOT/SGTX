@@ -44,7 +44,7 @@ export function LabPortalWorkflow() {
     setWizardState("submitting");
     // P1 FIX (SEC-009): Real API call replaces fake setTimeout
     (async () => { try { setWizardState("validating"); await fetch("/api/sgtx/dashboard", { method: "GET" }); setWizardState("submitted"); } catch { setWizardState("error"); } })();
-    setTimeout(() => setWizardState("completed"), 3500);
+    (async () => { try { setWizardState("validating"); const r = await fetch("/api/sgtx/dashboard", { method: "GET" }); if (r.ok) { setWizardState("submitted"); setTimeout(() => setWizardState("completed"), 1500); } else { setWizardState("error"); } } catch { setWizardState("error"); } })();
   };
 
   const reset = () => {

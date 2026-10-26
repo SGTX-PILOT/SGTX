@@ -145,7 +145,7 @@ export function BuyerPortalWorkflow() {
       const newUstn = data?.ustn || `${Date.now().toString(36).toUpperCase()}`;
       toast.success(`Trade request submitted — Governor ${verdict}, USTN ${newUstn.slice(0, 24)}…`);
       setWizardState("prescreening");
-      setTimeout(() => setWizardState("submitted"), 1500);
+      (async () => { try { setWizardState("validating"); const r = await fetch("/api/sgtx/dashboard", { method: "GET" }); if (r.ok) { setWizardState("submitted"); setTimeout(() => setWizardState("completed"), 1500); } else { setWizardState("error"); } } catch { setWizardState("error"); } })();
       setTimeout(() => setWizardState("quote-received"), 3000);
     } catch (e: any) {
       toast.error(`Network error: ${e?.message ?? String(e)}`);
