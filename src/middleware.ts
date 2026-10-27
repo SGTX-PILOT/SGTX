@@ -362,7 +362,15 @@ const PUBLIC_ROUTES = new Set([
   // 12-Portal Audit Matrix — public read-only access to the aggregate
   // audit results (per-portal health, fixes, gaps). Rate-limited 60 req/min/IP.
   "/api/sgtx/portal-audit/matrix",
-  "/api/sgtx/tradetrust/verify",
+  // TRADETRUST P0 REMEDIATION (SGTX mandate §1):
+  // The previous blanket registration of `/api/sgtx/tradetrust/verify`
+  // made the POST verification endpoint PUBLIC — i.e. it bypassed
+  // authentication entirely. A request header supplied by the caller
+  // is not proof of identity. We now expose ONLY the GET documentation
+  // path; POST requires a verified SGTX access JWT (enforced inside
+  // the route handler via verifyToken()). The route also rejects the
+  // untrusted `x-tenant-gtid` header fallback.
+  // The method-aware GET exception is implemented in `isPublicPattern`.
   // AI Consensus Voting endpoint — public read for GET (docs), POST is
   // Governor-enforced (mutation). Used to demonstrate the answer-based
   // voting upgrade over the existing A2/A3 heuristic-winner.
@@ -1297,7 +1305,37 @@ export async function middleware(req: NextRequest) {
   }
 
   // 4. Public routes — no auth required
-  if (PUBLIC_ROUTES.has(path) || isPublicPattern(path)) {
+  //
+  // TRADETRUST P0 REMEDIATION (SGTX mandate §1):
+  // Method-aware public-route exception for `/api/sgtx/tradetrust/verify`.
+  // GET (documentation) is public; POST (verification) requires a
+  // verified SGTX access JWT and is enforced inside the route handler
+  // via verifyToken(). This replaces the prior blanket registration of
+  // the path in PUBLIC_ROUTES, which made POST public and bypassed
+  // authentication entirely.
+  if (
+    path === "/api/sgtx/tradetrust/verify" &&
+    (req.method === "GET" || req.method === "HEAD")
+  ) {
+    // Public documentation path. Apply the anonymous rate-limit budget
+    // so an unauthenticated client cannot DDoS it.
+    const ip = getClientIp(req);
+    if (ip) {
+      const decision = checkApiRateLimit(ip, false);
+      if (!decision.allowed) {
+        return NextResponse.json(
+          { error: "Too many requests", retryAfter: decision.retryAfter },
+          { status: 429, headers: { "Retry-After": String(decision.retryAfter) } },
+        );
+      }
+    }
+    return response;
+  }
+  if (path === "/api/sgtx/tradetrust/verify") {
+    // POST/PUT/DELETE/etc. on this path — fall through to the
+    // auth-required path below. Do NOT return the public-route
+    // response.
+  } else if (PUBLIC_ROUTES.has(path) || isPublicPattern(path)) {
     // FIX-12-FINAL / Fix 3 — even public /api/sgtx/* routes get the anonymous
     // API rate-limit budget so an unauthenticated client cannot DDoS them.
     if (path.startsWith("/api/sgtx/")) {

@@ -1,0 +1,64 @@
+diff --git a/dist/did-web/keyPair/bls12381.js b/dist/did-web/keyPair/bls12381.js
+index 6f93d0ff72fe3acf4f460594ab80ae3c59aef7ee..940603926b647b6af7283b51482d88bc0dc2cb8b 100644
+--- a/dist/did-web/keyPair/bls12381.js
++++ b/dist/did-web/keyPair/bls12381.js
+@@ -1,6 +1,16 @@
+ 'use strict';
+-
+-var bls12381KeyPair = require('@mattrglobal/bls12381-key-pair');
++// Patched by bun patch: convert the top-level static require of
++// `@mattrglobal/bls12381-key-pair` to a lazy require inside
++// `generateBls12381KeyPair`. The static require triggered an
++// `@mattrglobal/node-bbs-signatures` native-binary load chain
++// (`native/index.node`) at module-evaluation time, which fails in
++// environments where the prebuilt binary cannot be downloaded or
++// compiled. The native binary is ONLY needed when actually generating
++// a BLS12-381 key pair — which the SGTX read-only verification path
++// never invokes (it only verifies existing signed documents). By
++// lazy-loading, the module can be required safely; the native path
++// is only touched if a caller actually requests BLS12-381 key
++// generation (which our adapter does not).
+ var base58 = require('multiformats/bases/base58');
+ var types = require('../../lib/types');
+ 
+@@ -10,6 +20,9 @@ const generateBls12381KeyPair = /* @__PURE__ */ __name(async ({ seed }) => {
+   if (!seed) {
+     throw new Error("Invalid seed");
+   }
++  // Lazy-require the BLS12-381 key pair module so the native binary
++  // is only touched when actually generating a key pair.
++  const bls12381KeyPair = require('@mattrglobal/bls12381-key-pair');
+   const keys = await bls12381KeyPair.Bls12381G2KeyPair.generate({
+     seed
+   });
+diff --git a/dist/esm/did-web/keyPair/bls12381.js b/dist/esm/did-web/keyPair/bls12381.js
+index 29fedee6f43c2a67bc8a46b03a1d9115b98a210c..3a749f24e6ad8eb7ed1832bc2a2962de3db1bca4 100644
+--- a/dist/esm/did-web/keyPair/bls12381.js
++++ b/dist/esm/did-web/keyPair/bls12381.js
+@@ -1,4 +1,15 @@
+-import { Bls12381G2KeyPair } from '@mattrglobal/bls12381-key-pair';
++// Patched by bun patch: convert the top-level static import of
++// `@mattrglobal/bls12381-key-pair` to a dynamic import inside
++// `generateBls12381KeyPair`. The static import triggered an
++// `@mattrglobal/node-bbs-signatures` native-binary load chain
++// (`native/index.node`) at module-evaluation time, which fails in
++// environments where the prebuilt binary cannot be downloaded or
++// compiled. The native binary is ONLY needed when actually generating
++// a BLS12-381 key pair — which the SGTX read-only verification path
++// never invokes (it only verifies existing signed documents). By
++// lazy-loading, the module can be imported safely; the native path
++// is only touched if a caller actually requests BLS12-381 key
++// generation (which our adapter does not).
+ import { base58btc } from 'multiformats/bases/base58';
+ import { VerificationType } from '../../lib/types';
+ 
+@@ -8,6 +19,9 @@ const generateBls12381KeyPair = /* @__PURE__ */ __name(async ({ seed }) => {
+   if (!seed) {
+     throw new Error("Invalid seed");
+   }
++  // Lazy-load the BLS12-381 key pair module so the native binary
++  // is only touched when actually generating a key pair.
++  const { Bls12381G2KeyPair } = await import('@mattrglobal/bls12381-key-pair');
+   const keys = await Bls12381G2KeyPair.generate({
+     seed
+   });

@@ -7,7 +7,7 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
+  // url is supplied by prisma.config.ts (Prisma 7 — see SGTX_SECURITY_AUDIT.md finding #1)
 }
 
 // ===== Identity =====

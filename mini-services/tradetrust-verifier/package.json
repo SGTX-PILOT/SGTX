@@ -1,0 +1,19 @@
+{
+  "name": "sgtx-tradetrust-verifier",
+  "version": "1.0.0",
+  "description": "SGTX TradeTrust read-only TrustVC verifier mini-service. Isolates the @trustvc/trustvc SDK (and its transitive native-binary + JSON-LD legacy deps) from the main SGTX Next.js bundle. Invoked by the SGTX API route POST /api/sgtx/tradetrust/verify via http://localhost:3005/verify. The mini-service performs ONLY read-only verification — it imports no signer, registry contract factory, mint/transfer/surrender/burn helper, or wallet.",
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot index.ts",
+    "start": "bun index.ts"
+  },
+  "dependencies": {
+    "@trustvc/trustvc": "2.15.4",
+    "core-js": "2.6.12"
+  },
+  "patchedDependencies": {
+    "@trustvc/w3c-vc@2.6.0": "../../patches/@trustvc%2Fw3c-vc@2.6.0.patch",
+    "@trustvc/w3c-issuer@2.3.0": "../../patches/@trustvc%2Fw3c-issuer@2.3.0.patch",
+    "@trustvc/w3c-issuer@1.2.4": "../../patches/@trustvc%2Fw3c-issuer@1.2.4.patch"
+  }
+}

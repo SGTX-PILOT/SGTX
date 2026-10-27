@@ -80,7 +80,7 @@ interface PublicKeyEntry {
   validFrom: string;
   validTo: string;
   purpose: "loom" | "qes" | "archival" | "trust-passport" | "release-authorization";
-  status: "inactive"  // P1 FIX: not active until real key is generated | "rotating" | "expired";
+  status: "inactive" | "rotating" | "expired";  // P1 FIX: keys start inactive until real key is generated
   notes?: string;
 }
 
@@ -116,7 +116,7 @@ async function getActiveKeys(): Promise<PublicKeyEntry[]> {
     validFrom: ED25519_VALID_FROM,
     validTo: ED25519_VALID_TO,
     purpose: "loom",
-    status: "inactive"  // P1 FIX: not active until real key is generated,
+    status: "inactive",  // P1 FIX: not active until real key is generated
     notes:
       "Used for Governor Loom decisions, Trust Passport signatures, and Evidence Package signatures. " +
       "Verify signatures via the /api/v1/verify/loom endpoint (full chain replay).",
@@ -129,7 +129,7 @@ async function getActiveKeys(): Promise<PublicKeyEntry[]> {
     validFrom: ED25519_VALID_FROM,
     validTo: ED25519_VALID_TO,
     purpose: "trust-passport",
-    status: "inactive"  // P1 FIX: not active until real key is generated,
+    status: "inactive",  // P1 FIX: not active until real key is generated
     notes: "Same underlying key as sgtx-platform-ed25519-001 — used for Trust Passport signatures.",
   });
   keys.push({
@@ -140,7 +140,7 @@ async function getActiveKeys(): Promise<PublicKeyEntry[]> {
     validFrom: ED25519_VALID_FROM,
     validTo: ED25519_VALID_TO,
     purpose: "release-authorization",
-    status: "inactive"  // P1 FIX: not active until real key is generated,
+    status: "inactive",  // P1 FIX: not active until real key is generated
     notes: "Same underlying key as sgtx-platform-ed25519-001 — used for Part 8 container release authorisation tokens.",
   });
 
@@ -156,7 +156,7 @@ async function getActiveKeys(): Promise<PublicKeyEntry[]> {
     validFrom: DILITHIUM3_VALID_FROM,
     validTo: DILITHIUM3_VALID_TO,
     purpose: "archival",
-    status: "inactive"  // P1 FIX: not active until real key is generated,
+    status: "inactive",  // P1 FIX: not active until real key is generated
     notes:
       "Post-quantum archival signature key (simulated — production will use liboqs-backed CRYSTALS-Dilithium3). " +
       "Currently the PQC signer falls back to Ed25519 with a 'dilithium3:' prefix tag; verification requires " +
@@ -170,7 +170,7 @@ async function getActiveKeys(): Promise<PublicKeyEntry[]> {
     validFrom: DILITHIUM3_VALID_FROM,
     validTo: DILITHIUM3_VALID_TO,
     purpose: "qes",
-    status: "inactive"  // P1 FIX: not active until real key is generated,
+    status: "inactive",  // P1 FIX: not active until real key is generated
     notes:
       "Hybrid post-quantum QES key (ed25519 + dilithium3). Same underlying simulated key as sgtx-pqc-dilithium3-001.",
   });
