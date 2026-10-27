@@ -1,4 +1,4 @@
-const USTN_PATTERN = /^SGTX-[A-Z]{2}-\\d{2}-[A-Z0-9]{3,4}-\\d+$/;
+const USTN_PATTERN = /^SGTX-[A-Z]{2}-\d{2}-[A-Z0-9]{3,4}-\d+$/;
 const ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 
 export function parseConfig(env = process.env) {
@@ -13,7 +13,6 @@ export function parseConfig(env = process.env) {
     trustedIssuerDids,
   };
 }
-
 export function validateConfig(config) {
   const errors = [];
   if (config.mode !== 'READ_ONLY_POC') errors.push('SGTX_TRADETRUST_MODE must equal READ_ONLY_POC.');
@@ -24,19 +23,16 @@ export function validateConfig(config) {
   if (config.trustedIssuerDids?.some((did) => typeof did !== 'string' || !/^did:[a-z0-9]+:.+/.test(did))) errors.push('Every trusted issuer entry must be a DID string.');
   return errors;
 }
-
 export function extractIssuerId(document) {
   const issuer = document?.issuer;
   if (typeof issuer === 'string') return issuer;
   if (issuer && typeof issuer === 'object' && typeof issuer.id === 'string') return issuer.id;
   return null;
 }
-
 export function getTransferableRecordStatus(document) {
   const statuses = Array.isArray(document?.credentialStatus) ? document.credentialStatus : document?.credentialStatus ? [document.credentialStatus] : [];
   return statuses.find((status) => status && status.type === 'TransferableRecords') ?? null;
 }
-
 export function validateEnvelope(envelope, config) {
   const errors = [];
   if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) return { ok: false, errors: ['Input envelope must be a JSON object.'] };
@@ -64,11 +60,9 @@ export function validateEnvelope(envelope, config) {
   }
   return { ok: errors.length === 0, errors };
 }
-
 function fragmentStatus(fragments, type, name) {
   return fragments.filter((fragment) => fragment?.type === type && (!name || fragment?.name === name));
 }
-
 export function evaluateFragments(fragments) {
   if (!Array.isArray(fragments)) return { ok: false, errors: ['TrustVC did not return a verification-fragment array.'], checks: [] };
   const errors = [];
@@ -91,7 +85,6 @@ export function evaluateFragments(fragments) {
   }));
   return { ok: errors.length === 0, errors: [...new Set(errors)], checks };
 }
-
 export function evaluateTemporalValidity(document, now = new Date()) {
   const checks = [];
   const lowerBound = document?.validFrom ?? document?.issuanceDate ?? null;
@@ -110,56 +103,34 @@ export function evaluateTemporalValidity(document, now = new Date()) {
   } else checks.push({ field: 'validUntil/expirationDate', result: 'NOT_PRESENT' });
   return { ok: true, checks, errors: [] };
 }
-
 export function buildReport({ envelope, config, rpcChainId = null, sdkResult = null, preflightErrors = [], outcomeOverride = null, temporalCheck = null }) {
   const document = envelope?.document && typeof envelope.document === 'object' ? envelope.document : {};
   const status = getTransferableRecordStatus(document);
   const issuer = extractIssuerId(document);
   const outcome = outcomeOverride ?? (preflightErrors.length ? 'REJECTED' : sdkResult?.ok ? 'VERIFIED' : 'REJECTED');
   return {
-    schemaVersion: '1.0',
-    mode: 'READ_ONLY_POC',
-    generatedAt: new Date().toISOString(),
+    schemaVersion: '1.0', mode: 'READ_ONLY_POC', generatedAt: new Date().toISOString(),
     ustn: typeof envelope?.ustn === 'string' ? envelope.ustn : null,
     document: {
       format: envelope?.documentFormat ?? null,
       externalDocumentId: typeof document.id === 'string' ? document.id : null,
-      issuerDid: issuer,
-      credentialStatusType: status?.type ?? null,
-      tokenId: status?.tokenId ?? null,
+      issuerDid: issuer, credentialStatusType: status?.type ?? null, tokenId: status?.tokenId ?? null,
       tokenRegistryAddress: status?.tokenRegistry ?? null,
       documentDeclaredChainId: Number.isSafeInteger(Number(status?.tokenNetwork?.chainId)) ? Number(status.tokenNetwork.chainId) : null,
     },
-    verification: {
-      outcome,
-      preflightErrors,
-      rpcChainId,
-      fragments: sdkResult?.checks ?? [],
-      verificationErrors: sdkResult?.errors ?? [],
-      temporalValidity: temporalCheck ?? 'NOT_CHECKED',
-    },
+    verification: { outcome, preflightErrors, rpcChainId, fragments: sdkResult?.checks ?? [], verificationErrors: sdkResult?.errors ?? [], temporalValidity: temporalCheck ?? 'NOT_CHECKED' },
     stateBoundaries: {
-      sgtxUstnExistence: 'NOT_CHECKED',
-      currentHolder: 'NOT_CHECKED',
-      currentBeneficiaryOrOwner: 'NOT_CHECKED',
-      legalEffect: 'NOT_DETERMINED',
-      customsState: 'NOT_CHECKED',
-      bankSettlementState: 'NOT_CHECKED',
+      sgtxUstnExistence: 'NOT_CHECKED', currentHolder: 'NOT_CHECKED', currentBeneficiaryOrOwner: 'NOT_CHECKED',
+      legalEffect: 'NOT_DETERMINED', customsState: 'NOT_CHECKED', bankSettlementState: 'NOT_CHECKED',
       cargoReleaseAuthorization: 'NOT_GRANTED',
     },
     reconciliation: {
       status: 'UNRESOLVED',
       reason: 'This PoC is not connected to the authoritative SGTX USTN lookup or reconciliation control plane. A syntax-valid USTN and verified external credential do not establish a MATCHED trade state.',
     },
-    execution: {
-      transactionsSent: false,
-      registryWriteMethodsEnabled: false,
-      productionEnabled: false,
-      releaseAuthorized: false,
-    },
+    execution: { transactionsSent: false, registryWriteMethodsEnabled: false, productionEnabled: false, releaseAuthorized: false },
   };
 }
-
 export function validateUstnFormat(ustn) {
   return typeof ustn === 'string' && USTN_PATTERN.test(ustn);
 }
