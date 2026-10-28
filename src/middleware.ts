@@ -1,49 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyTokenEdge } from "@/lib/v1/auth-edge";
 
-// ============ Edge-compatible JWT verification (Web Crypto API) ============
-// The middleware runs in the Edge Runtime which doesn't support Node's `crypto` module.
-// We use the Web Crypto API (SubtleCrypto) for HMAC-SHA256 verification.
+// ============ Edge-compatible JWT verification ============
+// SGTX Final Acceptance Corrections §1: the edge-compatible verifier is
+// defined ONCE in `src/lib/v1/auth-edge.ts` and imported by both the
+// middleware AND any route handler that needs to re-verify the JWT
+// (defense-in-depth). This ensures the middleware and route handler
+// token-verification semantics cannot silently diverge.
+//
+// The shared verifier:
+//   • Fails closed in production when SGTX_SESSION_SECRET or
+//     SGTX_REFRESH_SECRET is unset or empty (no dev-secret fallback
+//     in production).
+//   • Uses the Web Crypto API (SubtleCrypto) — no Node `crypto` module,
+//     so it runs on the Edge Runtime.
+//   • Restricts the imported CryptoKey to "verify" usage only (defence-
+//     in-depth: even if the key object were exfiltrated, it could not
+//     be used to mint new tokens).
+//   • Caches the imported key across requests (perf optimization).
 
 const isProd = process.env.NODE_ENV === "production";
-
-// Cache the imported key (Web Crypto key needs async import)
-let cachedKey: CryptoKey | null = null;
-let cachedSecret: string | null = null;
-
-async function getHmacKey(secret: string): Promise<CryptoKey> {
-  if (cachedKey && cachedSecret === secret) return cachedKey;
-  const enc = new TextEncoder();
-  cachedKey = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign", "verify"],
-  );
-  cachedSecret = secret;
-  return cachedKey;
-}
-
-async function verifyTokenEdge(token: string): Promise<any | null> {
-  try {
-    const [header, payload, signature] = token.split(".");
-    if (!header || !payload || !signature) return null;
-    const body = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
-    // Use refresh secret for refresh tokens, session secret otherwise
-    const secret = body.type === "refresh"
-      ? (process.env.SGTX_REFRESH_SECRET || "sgtx-dev-refresh-secret-2026-DO-NOT-USE-IN-PROD")
-      : (process.env.SGTX_SESSION_SECRET || (process.env.NODE_ENV === "production" ? undefined : "sgtx-dev-secret-key-2026-DO-NOT-USE-IN-PROD"));
-    const key = await getHmacKey(secret);
-    const enc = new TextEncoder();
-    const data = enc.encode(header + "." + payload);
-    // Decode base64url signature to ArrayBuffer
-    const sigBuf = Uint8Array.from(atob(signature.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
-    const valid = await crypto.subtle.verify("HMAC", key, sigBuf, data);
-    if (!valid) return null;
-    if (body.exp && Date.now() > body.exp * 1000) return null;
-    return body;
-  } catch { return null; }
-}
 
 // ============ Public routes ============
 const PUBLIC_ROUTES = new Set([
