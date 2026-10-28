@@ -333,7 +333,7 @@ jobs:
         env:
           DATABASE_URL: "file:./ci-test.db"
       - name: Push schema to CI test DB
-        run: bunx prisma db push --skip-generate
+        run: bunx prisma db push
         env:
           DATABASE_URL: "file:./ci-test.db"
       - name: Seed demo tenants for E2E
