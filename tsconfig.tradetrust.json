@@ -10,7 +10,9 @@
     "src/lib/sgtx/tradetrust/trustvc-adapter.ts",
     "src/lib/sgtx/tradetrust/index.ts",
     "src/app/api/sgtx/tradetrust/verify/route.ts",
-    "mini-services/tradetrust-verifier/index.ts"
+    "mini-services/tradetrust-verifier/index.ts",
+    "src/lib/v1/auth-edge.ts",
+    "src/lib/v1/auth.ts"
   ],
   "exclude": [
     "node_modules",
