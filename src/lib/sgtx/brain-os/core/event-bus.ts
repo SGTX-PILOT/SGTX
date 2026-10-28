@@ -30,8 +30,6 @@ class EventBusImpl {
     const event: BrainEvent<T> = {
       id: `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       type, aggregateId, payload,
-      // @ts-expect-error — causationId on metadata type
-      // @ts-expect-error — Object literal may only specify known properties, and 'causationId' does not exi...
       metadata: { source: metadata?.source || "unknown", correlationId: metadata?.correlationId, causationId: (metadata as any)?.causationId, timestamp: new Date().toISOString(), tenantGtid: metadata?.tenantGtid },
     };
     this.inFlight++;

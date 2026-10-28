@@ -37,8 +37,6 @@ export async function POST(req: NextRequest) {
         data: {
           tenantGtid: trade.buyerGtid,
           category: "SELLER_ACCEPTED",
-          // @ts-expect-error — string not assignable to number
-          // @ts-expect-error — Type 'string' is not assignable to type 'number'.
           priority: "HIGH",
           title: "Seller accepted your request",
           message: `Seller has accepted your trade request.`,
@@ -53,9 +51,7 @@ export async function POST(req: NextRequest) {
           await db.inboxItem.create({
             data: {
               tenantGtid: trade.buyerGtid,
-              // @ts-expect-error — string not assignable to number
               category: "CLARIFICATION_REQUEST",
-              // @ts-expect-error — Type 'string' is not assignable to type 'number'.
               priority: "HIGH",
               title: `Seller question: ${q.field || "General"}`,
               message: q.question || "",
@@ -69,10 +65,8 @@ export async function POST(req: NextRequest) {
       newStatus = "SELLER_PROPOSED_CHANGES";
       await db.inboxItem.create({
         data: {
-          // @ts-expect-error — string not assignable to number
           tenantGtid: trade.buyerGtid,
           category: "SELLER_CHANGE_PROPOSAL",
-          // @ts-expect-error — Type 'string' is not assignable to type 'number'.
           priority: "HIGH",
           title: "Seller proposed changes",
           message: `Seller has proposed modifications. Review the changes.`,
@@ -83,11 +77,9 @@ export async function POST(req: NextRequest) {
     } else if (action === "DECLINE") {
       newStatus = "SELLER_DECLINED";
       await db.inboxItem.create({
-        // @ts-expect-error — string not assignable to number
         data: {
           tenantGtid: trade.buyerGtid,
           category: "SELLER_DECLINED",
-          // @ts-expect-error — Type 'string' is not assignable to type 'number'.
           priority: "MEDIUM",
           title: "Seller declined your request",
           message: `Reason: ${declineReason || "Not specified"}.`,

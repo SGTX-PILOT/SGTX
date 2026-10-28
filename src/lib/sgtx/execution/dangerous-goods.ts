@@ -221,8 +221,6 @@ export async function declareDangerousGoods(
         flashpointC: input.flashpointC ?? null,
         marinePollutant: input.marinePollutant,
         segregationCode: input.segregationCode?.trim() || null,
-        // @ts-expect-error — emergencyContact on TradeContainerUpdate
-        // @ts-expect-error — Object literal may only specify known properties, and 'emergencyContact' does no...
         emergencyContact: input.emergencyContact.trim(),
         limitedQuantities: input.limitedQuantities,
       },

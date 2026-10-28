@@ -316,10 +316,7 @@ export function BuyerNegotiationPanel({
           price: payload.price,
           terms: payload.terms,
           reason: payload.reason,
-          // @ts-expect-error — tenantGtid on quote object
-          // @ts-expect-error — Property 'tenantGtid' does not exist on type '{ price: number; terms: string; re...
           counterPartyGtid: payload?.tenantGtid,
-          // @ts-expect-error — Property 'tenantGtid' does not exist on type '{ price: number; terms: string; re...
           buyerGtid: payload?.tenantGtid,
         }),
       });
@@ -366,10 +363,8 @@ export function BuyerNegotiationPanel({
         body: JSON.stringify({
           ustn,
           quotationId: currentOffer ? qId(currentOffer) : undefined,
-          // @ts-expect-error — tenantGtid on duration object
           duration: payload.duration,
           reason: payload.reason,
-          // @ts-expect-error — Property 'tenantGtid' does not exist on type '{ duration: string; reason?: strin...
           requesterGtid: payload?.tenantGtid,
         }),
       });
