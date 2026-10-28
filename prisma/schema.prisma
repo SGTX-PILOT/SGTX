@@ -353,6 +353,7 @@ model TradeContainer {
   unNumber String?
   packingGroup String?
   sealVerifiedAt DateTime?
+  sealVerifiedBy String?
   sealBreakReason String?
   vgmMethod String?
   vgmVerifiedAt DateTime?
