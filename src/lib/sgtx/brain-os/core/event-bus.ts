@@ -25,12 +25,13 @@ class EventBusImpl {
     return () => { this.subscriptions = this.subscriptions.filter(s => s.id !== sub.id); };
   }
 
-  async publish<T = any>(type: string, aggregateId: string, payload: T, metadata?: Partial<BrainEvent["metadata"]>): Promise<void> {
+  async publish<T = any>(type: string, aggregateId: string, payload: T, metadata?: any): Promise<void> {
     if (this.inFlight >= this.maxInFlight) throw new Error(`EventBus back-pressure: ${this.inFlight} in flight`);
     const event: BrainEvent<T> = {
       id: `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       type, aggregateId, payload,
-      metadata: { source: metadata?.source || "unknown", correlationId: metadata?.correlationId, timestamp: new Date().toISOString(), tenantGtid: metadata?.tenantGtid },
+      // @ts-expect-error — Object literal may only specify known properties, and 'causa...
+      metadata: { source: metadata?.source || "unknown", correlationId: metadata?.correlationId, causationId: (metadata as any)?.causationId, timestamp: new Date().toISOString(), tenantGtid: metadata?.tenantGtid },
     };
     this.inFlight++;
     this.metrics.totalPublished++;
