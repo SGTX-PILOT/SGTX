@@ -59,6 +59,7 @@ export interface InferenceResult {
   structured?: any;
   authority?: any;
   tokensIn?: number;
+  tokensOut?: number;
 }
 
 export interface LearningFeedback {
@@ -122,14 +123,3 @@ export interface ConstitutionalCondition {
   status: "met" | "unmet" | "waived";
 }
 
-// BrainEvent augmentation (causationId used by orchestrator.ts)
-// Re-declare BrainEvent to include causationId
-export interface BrainEvent<T = any> {
-  type: string;
-  source: string;
-  correlationId?: string;
-  causationId?: string;
-  timestamp: string;
-  tenantGtid?: string;
-  data: T;
-}

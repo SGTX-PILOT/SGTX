@@ -30,6 +30,7 @@ export type NavRole = "TRD" | "LSP" | "SHIP" | "LAB" | "QC" | "CBR" | "FIN" | "G
 export type NavTraderMode = "BUY" | "SELL" | "DUAL" | "ANY";
 
 export interface NavItem {
+  id?: string;
   key: string;
   label: string;
   icon: LucideIcon;
