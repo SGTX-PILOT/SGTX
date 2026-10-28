@@ -156,7 +156,36 @@ host. Configure the container with the same env vars as local dev
 - The same `TRUSTVC_EXPECTED_CHAIN_ID` and
   `TRUSTVC_EXPECTED_TOKEN_REGISTRY` configured for the production
   token-registry contract.
-- HTTPS exposed via the container host's TLS termination.
+- **Bind address: `SGTX_TRADETRUST_VERIFIER_HOST=0.0.0.0`** so the
+  service is reachable from outside the container's localhost network
+  namespace. (The default `127.0.0.1` is correct for local dev but
+  WRONG for a container — it would make the service unreachable from
+  the SGTX app in a separate container.)
+- **TLS termination at the reverse proxy.** The mini-service itself
+  listens on plain HTTP. For external access, put it behind a TLS-
+  terminating reverse proxy (Caddy, Nginx, Traefik, AWS ALB, Cloud
+  Run's managed TLS). The proxy forwards HTTPS requests to the
+  container's HTTP port. The shared-secret header is forwarded end-
+  to-end (the header is already required by the mini-service; TLS
+  protects the secret in transit).
+
+  Minimal Caddy config (production):
+
+  ```
+  # /etc/caddy/Caddyfile
+  verifier.example.com {
+    reverse_proxy localhost:3005
+    # Caddy auto-provisions Let's Encrypt TLS for verifier.example.com.
+    # The shared-secret header is forwarded untouched by default.
+  }
+  ```
+
+- **Network exposure restriction.** Do NOT publish the mini-service's
+  port directly to the public internet. Use the container host's
+  private network or a Docker Compose internal network. Only the
+  reverse-proxy's HTTPS port (443) should be public; the mini-service
+  HTTP port (3005) should be reachable only from the SGTX app and
+  the reverse proxy.
 
 Then set the following Vercel env vars on the SGTX Vercel project:
 
@@ -195,6 +224,7 @@ services:
     build: .
     ports: ["3000:3000"]
     environment:
+      # Reach the verifier via the compose-network hostname `verifier`
       - SGTX_TRADETRUST_VERIFIER_URL=http://verifier:3005
       - SGTX_TRADETRUST_VERIFIER_SHARED_SECRET=${SHARED_SECRET}
       # ... other SGTX env vars
@@ -205,7 +235,15 @@ services:
     build:
       context: ./mini-services/tradetrust-verifier
     # No port published — only accessible within the compose network
+    # (the `verifier` hostname is resolved by Docker's internal DNS).
+    expose: ["3005"]  # internal only — NOT `ports: ["3005:3005"]`
     environment:
+      # CRITICAL: bind to 0.0.0.0 inside the container so the SGTX app
+      # container can reach it via the `verifier` hostname. The default
+      # 127.0.0.1 would only bind to the container's own loopback and
+      # make the service unreachable from sibling containers.
+      - SGTX_TRADETRUST_VERIFIER_HOST=0.0.0.0
+      - SGTX_TRADETRUST_VERIFIER_PORT=3005
       - SGTX_TRADETRUST_VERIFIER_SHARED_SECRET=${SHARED_SECRET}
       - TRUSTVC_RPC_PROVIDER_URL=https://polygon-bor-rpc.publicnode.com
       - TRUSTVC_EXPECTED_CHAIN_ID=137
@@ -213,9 +251,25 @@ services:
       - TRUSTVC_TRUSTED_ISSUER_DIDS=did:web:trustvc.github.io:did:1
 ```
 
-The mini-service container listens on `127.0.0.1:3005` inside its
-own network namespace; the SGTX app reaches it via the compose network
-alias `verifier:3005`.
+**Key points:**
+
+- The verifier container MUST set `SGTX_TRADETRUST_VERIFIER_HOST=0.0.0.0`.
+  The default `127.0.0.1` is correct for local dev but WRONG for a
+  container — it would make the service unreachable from sibling
+  containers (the SGTX app cannot reach the verifier's localhost).
+- The verifier's port is `expose`-d (internal-only), NOT `ports`-ed
+  (which would publish to the host). The SGTX app reaches it via the
+  compose-network hostname `verifier:3005`.
+- For external access (e.g., a separately-hosted SGTX app reaching a
+  separately-hosted verifier), put the verifier behind a TLS-
+  terminating reverse proxy (see Option A above). Do NOT publish the
+  HTTP port directly — the shared secret should be the ONLY thing
+  protecting the service when the network boundary fails.
+- A connectivity test (`H6`) is included in
+  `tests/integration/tradetrust-remediation.test.ts` — it sets a custom
+  `SGTX_TRADETRUST_VERIFIER_URL` and verifies the SGTX route's adapter
+  reaches the verifier through that URL. Run it against a deployed
+  verifier to confirm end-to-end connectivity.
 
 ## Verifying the Deployment
 

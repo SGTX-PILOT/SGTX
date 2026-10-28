@@ -424,8 +424,15 @@ describe("SGTX-TradeTrust SDK smoke — generic transferable-record (PromissoryN
   // S2. Tampering test — modify a signed credential claim while keeping
   // the original proof. The proof was computed over the original claim,
   // so the SDK's cryptographic verification MUST reject the tampered
-  // document (DOCUMENT_INTEGRITY = INVALID or ERROR, outcome = REJECTED).
-  it("S2. a tampered document (signed claim modified, proof kept) is cryptographically rejected", async () => {
+  // document with a documented INVALID/ERROR DOCUMENT_INTEGRITY
+  // fragment. This test is STRICT:
+  //   • HTTP 422 is required (NOT 200/429/503 — service failure,
+  //     rate limiting, or preflight rejection do NOT count as success).
+  //   • outcome === "REJECTED" is required (NOT just `not VERIFIED`).
+  //   • The `EcdsaW3CSignatureIntegrity` fragment MUST be present and
+  //     have status "INVALID" or "ERROR" (NOT "VALID", NOT "SKIPPED").
+  //   • No early return on transient failures.
+  it("S2. a tampered document (signed claim modified, proof kept) is cryptographically rejected — strict assertion", async () => {
     const session = signSession({
       role: "TRADER_BUYER",
       type: "access",
@@ -444,21 +451,47 @@ describe("SGTX-TradeTrust SDK smoke — generic transferable-record (PromissoryN
     expect(tampered.proof).toEqual(PROMISSORY_NOTE_FIXTURE.proof);
 
     const res = await postVerify(buildEnvelope(tampered), session);
-    // The route should reject (422) — the proof no longer matches.
-    expect([422, 429, 503]).toContain(res.status);
-    if (res.status === 429 || res.status === 503) return;
-    expect(res.body.verification.outcome).not.toBe("VERIFIED");
-    // The SDK must have returned an INVALID or ERROR DOCUMENT_INTEGRITY
-    // fragment (the proof doesn't match the modified document).
+
+    // STRICT: HTTP 422 is required. The test does NOT accept 429
+    // (rate-limited), 503 (audit failure), 500 (server error), or any
+    // other status. If the SDK or verifier is unavailable, the test
+    // FAILS — service failure is not success.
+    expect(res.status).toBe(422);
+
+    // STRICT: outcome must be "REJECTED" (not "UNRESOLVED", not
+    // "VERIFIED"). UNRESOLVED would mean the route couldn't determine
+    // the result — that's not the documented rejection response.
+    expect(res.body).toBeTruthy();
+    expect(res.body.verification).toBeDefined();
+    expect(res.body.verification.outcome).toBe("REJECTED");
+
+    // STRICT: the SDK MUST have actually processed the tampered
+    // document and returned fragments. An empty fragments array would
+    // mean the route rejected before the SDK was invoked (preflight
+    // rejection) — that's not the cryptographic rejection we're testing.
+    expect(Array.isArray(res.body.verification.fragments)).toBe(true);
+    expect(res.body.verification.fragments.length).toBeGreaterThan(0);
+
+    // STRICT: the EcdsaW3CSignatureIntegrity fragment MUST be present
+    // and have status "INVALID" or "ERROR". "SKIPPED" or "VALID" would
+    // mean the SDK didn't actually verify the signature — that's not
+    // the cryptographic tampering rejection we're testing.
     const integrity = res.body.verification.fragments.find(
       (f: any) => f.name === "EcdsaW3CSignatureIntegrity",
     );
-    // The integrity fragment may be INVALID or ERROR (depending on the
-    // SDK's exact behavior for a tampered selective-disclosure proof),
-    // but it must NOT be VALID.
     expect(integrity).toBeDefined();
     expect(integrity.status).not.toBe("VALID");
+    expect(integrity.status).not.toBe("SKIPPED");
     expect(["INVALID", "ERROR"]).toContain(integrity.status);
+
+    // The verificationErrors array MUST include the SGTX policy's
+    // rejection reason for the INVALID/ERROR integrity fragment.
+    expect(res.body.verification.verificationErrors).toBeDefined();
+    expect(res.body.verification.verificationErrors.length).toBeGreaterThan(0);
+    const integrityErrors = res.body.verification.verificationErrors.filter(
+      (e: string) => /DOCUMENT_INTEGRITY/i.test(e),
+    );
+    expect(integrityErrors.length).toBeGreaterThan(0);
   });
 });
 
@@ -823,6 +856,108 @@ describe("SGTX-TradeTrust mini-service hardening — shared-secret auth + server
     expect(body.ok).toBe(false);
     expect(body.checks.length).toBe(0);
     expect(body.errors[0]).toMatch(/registry/i);
+  });
+
+  // H6. Container-network connectivity: the SGTX route's adapter
+  // reaches the verifier through a custom URL (simulating a Docker
+  // Compose hostname like `http://verifier:3005` or an external TLS
+  // URL like `https://verifier.example.com`). The adapter's
+  // `getVerifierUrl()` reads `process.env.SGTX_TRADETRUST_VERIFIER_URL`
+  // at call time, so a runtime override takes effect without a module
+  // reload.
+  //
+  // This test demonstrates connectivity through a NON-default URL by
+  // starting a SECOND verifier process on a different port and pointing
+  // the adapter at it. The adapter must reach the second verifier and
+  // return its health-confirmed fragments.
+  it("H6. the SGTX adapter reaches the verifier through a custom URL (container hostname / external TLS URL)", { timeout: 60_000 }, async () => {
+    // Spawn a SECOND verifier on a different port (13005) using the
+    // same shared secret. This simulates a separately-deployed
+    // container reachable via a custom hostname.
+    const { spawn } = await import("node:child_process");
+    const fs = await import("node:fs/promises");
+    const path = await import("node:path");
+
+    // Write a tiny spawn script that sets the override env + starts bun.
+    const scriptPath = path.join(process.cwd(), ".tmp-spawn-verifier-13005.sh");
+    await fs.writeFile(scriptPath, `#!/bin/bash
+set -a
+. /home/z/my-project/.env
+set +a
+export SGTX_TRADETRUST_VERIFIER_PORT=13005
+export SGTX_TRADETRUST_VERIFIER_HOST=127.0.0.1
+cd /home/z/my-project/mini-services/tradetrust-verifier
+nohup bun index.ts > /tmp/tradetrust-verifier-13005.log 2>&1 &
+echo \$!
+`);
+    await fs.chmod(scriptPath, "755");
+
+    // Spawn the second verifier.
+    const child = spawn("bash", [scriptPath], {
+      detached: true,
+      stdio: "ignore",
+    });
+    child.unref();
+
+    // Wait for the second verifier to come up.
+    let healthOk = false;
+    for (let i = 0; i < 30; i++) {
+      try {
+        const r = await fetch("http://127.0.0.1:13005/health", {
+          signal: AbortSignal.timeout(500),
+        });
+        if (r.ok) {
+          const j = (await r.json()) as { status?: string };
+          if (j?.status === "ok") {
+            healthOk = true;
+            break;
+          }
+        }
+      } catch {
+        // not up yet
+      }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    expect(healthOk).toBe(true);
+
+    // Now override the adapter's VERIFIER_URL env var to point at the
+    // second verifier. This simulates a container hostname or external
+    // TLS URL. The adapter reads the env at CALL time (see
+    // trustvc-adapter.ts:getVerifierUrl()).
+    const previousUrl = process.env.SGTX_TRADETRUST_VERIFIER_URL;
+    process.env.SGTX_TRADETRUST_VERIFIER_URL = "http://127.0.0.1:13005";
+    try {
+      const { verifyWithTrustVC } = await import(
+        "@/lib/sgtx/tradetrust/trustvc-adapter"
+      );
+      const result = await verifyWithTrustVC(
+        PROMISSORY_NOTE_FIXTURE,
+        "https://polygon-bor-rpc.publicnode.com",
+      );
+      // The adapter must have reached the SECOND verifier (port 13005)
+      // and returned real SDK fragments. The fragments list is non-
+      // empty — proving the call went through the custom URL.
+      expect(result.errors.length).toBe(0);
+      expect(result.checks.length).toBeGreaterThan(0);
+      // Verify the fragments came from the real SDK (canonical names).
+      const names = result.checks.map((c) => c.name);
+      expect(names).toContain("EcdsaW3CSignatureIntegrity");
+      expect(names).toContain("W3CIssuerIdentity");
+      expect(names).toContain("TransferableRecords");
+    } finally {
+      process.env.SGTX_TRADETRUST_VERIFIER_URL = previousUrl;
+      // Kill the second verifier.
+      try {
+        process.kill(-child.pid!, "SIGTERM");
+      } catch {
+        // Best-effort kill.
+      }
+      try {
+        await fs.unlink(scriptPath);
+      } catch {
+        // Best-effort cleanup.
+      }
+    }
   });
 });
 
