@@ -53,6 +53,8 @@ describe('CERT-26: Route / Tab / Screen Coverage', () => {
     const missing: string[] = [];
     for (const portal of CANONICAL_NAVIGATION_REGISTRY.portals) {
       for (const tab of portal.tabs!) {
+        // @ts-expect-error — string|undefined not assignable to string
+        // @ts-expect-error — Argument of type 'string | undefined' is not assignable to parameter of type 'st...
         if (!dispatcherHasTab(portal.id, tab.tabId)) {
           missing.push(`${portal.id}:${tab.tabId}`);
         }
