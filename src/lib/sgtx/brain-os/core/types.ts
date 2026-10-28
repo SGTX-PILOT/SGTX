@@ -2,7 +2,7 @@
 // The intelligence operating system that orchestrates the entire SGTX platform.
 // Every feature, add-on, and compliance module is controlled by the Brain.
 
-export type AuthorityLevel = "A0" | "A1" | "A2" | "A3" | "A4" | "A5";
+export type AuthorityLevel = "A0" | "A1" | "2" | "A3" | "A4" | "A5";
 export type ConstitutionalVerdict = "ALLOW" | "CONDITIONAL" | "DENY";
 
 export interface BrainEvent<T = any> {
@@ -41,11 +41,6 @@ export interface InferenceRequest {
   authority: AuthorityLevel;
   maxTokens?: number;
   correlationId?: string;
-  jsonSchema?: any;
-  fallbackToWeb?: boolean;
-  temperature?: number;
-  responseFormat?: string;
-  structured?: boolean;
 }
 
 export interface InferenceResult {
@@ -56,10 +51,6 @@ export interface InferenceResult {
   costUsd: number;
   fallbackUsed: boolean;
   correlationId?: string;
-  structured?: any;
-  authority?: any;
-  tokensIn?: number;
-  tokensOut?: number;
 }
 
 export interface LearningFeedback {
@@ -71,7 +62,6 @@ export interface LearningFeedback {
   deviationScore: number;
   feedbackSource: "system" | "human" | "outcome-monitor";
   createdAt: string;
-  metadata?: any;
 }
 
 export interface ModelVersion {
@@ -79,13 +69,9 @@ export interface ModelVersion {
   modelName: string;
   version: string;
   stage: "candidate" | "shadow" | "canary" | "production" | "deprecated";
-  status?: string;
   accuracy: number;
   sampleSize: number;
   validatedAt?: string;
-  deployedAt?: string | null;
-  validationStatus?: string;
-  performanceMetrics?: any;
 }
 
 export interface KnowledgeEntry {
@@ -96,35 +82,4 @@ export interface KnowledgeEntry {
   source: string;
   sampleSize: number;
   createdAt: string;
-  metadata?: any;
 }
-
-// Adapter interface for model inference (used by validation-gate.ts + federated.ts)
-export interface ModelAdapter {
-  id: string;
-  infer(input: InferenceRequest): Promise<InferenceResult>;
-}
-
-// Brain event type alias (used by brain-os index.ts)
-export type BrainEventType = string;
-
-// ── Additional type exports for codebase compatibility ──────────────────────
-
-// Constitutional gate types (used by constitutional-gate.ts)
-export interface ConstitutionalDecision {
-  verdict: "ALLOW" | "CONDITIONAL" | "DENY";
-  decisionId?: string;
-  conditions: ConstitutionalCondition[];
-  reason: string;
-  rationale?: string;
-  loomHash?: string;
-  signature?: string;
-  moduleVersions?: any;
-}
-
-export interface ConstitutionalCondition {
-  condition_id: string;
-  label: string;
-  status: "met" | "unmet" | "waived";
-}
-
