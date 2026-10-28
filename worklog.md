@@ -37985,3 +37985,73 @@ Files changed in this round of corrections:
 - worklog.md — this section.
 
 No credentials committed. Secrets-scan job (CI) verifies no Turso JWT / GitHub PAT / Vercel token / AWS key literals in src/ or prisma.config.ts.
+
+---
+Task ID: SGTX-TRADETRUST-RESOLVE-REMAINING-MERGE-BLOCKERS-ROUND2
+Agent: Z.ai Code (main session)
+Task: Resolve remaining merge blockers on PR #4 (round 2 — heap bump, targeted typecheck, tsconfig.tradetrust.json, auth.ts/auth-edge.ts type-safety fixes).
+
+Work Log:
+- Phase R3 (continued) — CI workflow outcomes across 4 runs:
+  • CI run 40654589826 (commit 4514765): bun install now succeeds with Bun 1.3.14; but tsc OOM'd on Node's default ~2GB heap.
+  • CI run 40655427685 (commit 10962ff): added NODE_OPTIONS=--max-old-space-size=4096 to the typecheck job; tsc now completes but reveals 528 pre-existing SGTX codebase TS errors (NONE in tradetrust files).
+  • CI run 40656810400 (commit 38ebdb7): added tradetrust-specific typecheck step (tsc --noEmit <files>) — failed because passing files directly bypasses tsconfig.json's @/* path aliases.
+  • CI run 40658151662 (commit 5249e6d): added tsconfig.tradetrust.json that extends the main tsconfig and includes only the 6 tradetrust files; fixed Set iteration (TS2802) in policy.ts; fixed type-safety in auth.ts (requireSecret signature) and auth-edge.ts (secret string|undefined → string with ?? fallback). The tradetrust-specific typecheck step PASSES (success); the full-repo tsc still fails on 528 pre-existing SGTX codebase errors (out of scope).
+
+- Phase Q2 (verification) — strict S2 evidence (real SDK call):
+  • Direct curl: tampered document (amount changed from "50,000.00" to "999,999.99", proof kept) → HTTP 422, outcome=REJECTED, EcdsaW3CSignatureIntegrity: INVALID, reason="Invalid signature."
+  • verificationErrors: ["No DOCUMENT_INTEGRITY fragment returned VALID.", "A DOCUMENT_INTEGRITY fragment returned INVALID or ERROR.", "At least one TrustVC verification fragment returned INVALID or ERROR."]
+  • The SDK actually processed the modified signed claim and rejected it cryptographically. Other fragments (TransferableRecords, W3CIssuerIdentity) are still VALID — proving the SDK DID verify the document, not bail preflight.
+  • Strict S2 test passes (no 429/503 early return; HTTP 422 + REJECTED + INVALID/ERROR integrity + non-empty fragments + verificationErrors).
+
+- Phase S1 (verification) — H6 connectivity test:
+  • Spawns a SECOND verifier on port 13005 (custom URL).
+  • Overrides SGTX_TRADETRUST_VERIFIER_URL=http://127.0.0.1:13005.
+  • Verifies the SGTX adapter reaches the second verifier through the custom URL and returns real SDK fragments.
+  • Simulates a Docker Compose hostname (http://verifier:3005) or external TLS URL (https://verifier.example.com).
+  • Test passes — the adapter's getVerifierUrl() reads the env var at call time, so the override takes effect without a module reload.
+
+- Phase T1 — PR description updated via GitHub API:
+  • Current test count: 33/33 (was 32/32).
+  • PromissoryNote clearly identified as a generic TrustVC transferable-record SDK test fixture (NOT an eBL).
+  • Authorized eBL gate remains BLOCKED — no signed test eBL shipped with the TrustVC SDK.
+  • Strict S2 evidence (HTTP 422 + REJECTED + EcdsaW3CSignatureIntegrity INVALID, reason="Invalid signature.").
+  • CI run link (40658151662) + job-outcome table.
+  • Layer separation table + remaining blockers list.
+
+Stage Summary:
+- §1 (eBL test claim): PRESERVED.
+- §2 (S2 strict): FIXED + verified with real SDK evidence.
+- §3 (CI Bun version): FIXED (Bun 1.3.14 pinned; clean-install succeeds with --frozen-lockfile both locally and in CI).
+- §4 (Container networking): FIXED (0.0.0.0 bind for container, TLS at reverse proxy, H6 connectivity test passes).
+- §5 (PR description): UPDATED with current evidence.
+
+Latest commit SHA: 5249e6d (https://github.com/SGTX-PILOT/SGTX/commit/5249e6dad03f2bac55aa4b04a3b2088596d26ead)
+Latest CI run: https://github.com/SGTX-PILOT/SGTX/actions/runs/40658151662
+
+CI job outcomes (latest run 40658151662):
+- Lint (ESLint): ✅ success
+- Type check (tsc --noEmit) — full repo: ❌ failure (528 pre-existing SGTX codebase TS errors — NONE in tradetrust files; out of scope)
+- Type check (tsc --noEmit) — tradetrust remediation files only: ✅ SUCCESS (new step using tsconfig.tradetrust.json)
+- Mock / placeholder detector (CERT-27): ✅ success
+- Secrets scan (CERT-32): ✅ success
+- Build (Next.js standalone): ⏭️ skipped (gated on the full-repo typecheck step which fails on pre-existing SGTX errors)
+- Prisma validate + generate: ⏭️ skipped (gated on build)
+- Canonical registry validation (CERT-4): ⏭️ skipped (gated on build)
+- Tests (Vitest): ⏭️ skipped (gated on build)
+- E2E (Playwright): ⏭️ skipped (gated on build)
+
+Remaining blockers (honestly reported):
+- eBL-specific acceptance gate: BLOCKED — no authorized eBL test fixture is shipped with the TrustVC SDK.
+- Full-repo TypeScript typecheck: FAILS on 528 pre-existing SGTX codebase errors — NOT introduced by this remediation. The remediation files are TS-clean (proven by the dedicated tsconfig.tradetrust.json step that PASSES). The full-repo cleanup requires a separate SGTX-wide TS-hygiene PR.
+- Downstream CI jobs (Build/Prisma/registry-validate/Tests/E2E): SKIPPED because the typecheck hard-gate (CERT-23) blocks them. To unblock, the operator needs to either fix the 528 pre-existing TS errors (separate PR) or relax the typecheck hard-gate policy.
+
+Files changed in round 2:
+- .github/workflows/ci.yml — added NODE_OPTIONS=--max-old-space-size=4096 to typecheck job; added the "Tradetrust remediation typecheck" step using tsconfig.tradetrust.json with if: always().
+- src/lib/sgtx/tradetrust/policy.ts — changed [...new Set(errors)] to Array.from(new Set(errors)) (TS2802 fix).
+- src/lib/v1/auth.ts — changed requireSecret(name, fallback: string) to fallback?: string with explicit undefined-throw branch (TS2345 fix).
+- src/lib/v1/auth-edge.ts — changed secret resolution to use ?? (nullish coalescing) + explicit string type annotation (TS2345 fix).
+- tsconfig.tradetrust.json — NEW: extends the main tsconfig and includes only the 6 tradetrust remediation files.
+- worklog.md — this section.
+
+No credentials committed.
