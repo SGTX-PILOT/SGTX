@@ -34,7 +34,7 @@ function csrf() {
     : "test-csrf-002";
 }
 
-type WizardState = "filling" | "submitting" | "prescreening" | "submitted" | "quote-received";
+type WizardState = "filling" | "submitting" | "prescreening" | "submitted" | "quote-received" | "error" | "validating" | "completed";
 
 export function BuyerPortalWorkflow() {
   const [activeStep, setActiveStep] = useState(0);

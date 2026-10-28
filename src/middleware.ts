@@ -1527,6 +1527,12 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  // Declared early (right after token verification) so both the demo-scope
+  // guard below and the CSRF check further down can use it without
+  // used-before-declaration TS errors.
+  const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+  const isMutation = MUTATION_METHODS.has(req.method);
+
   // P1 FIX (SEC-006): Enforce demo JWT scope — demo-scoped tokens cannot
   // perform mutations (POST/PUT/PATCH/DELETE). They can only read (GET).
   const demoScope = (payload as any).scope;
@@ -1549,7 +1555,6 @@ export async function middleware(req: NextRequest) {
   // The middleware edge runtime cannot import the Node-side
   // `validateCsrfToken()` (which uses Buffer + timingSafeEqual); we inline an
   // equivalent comparison using Web Crypto primitives.
-  const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
   const CSRF_EXEMPT_PREFIXES = [
     "/api/v1/auth/login",
     "/api/v1/auth/refresh",
@@ -1560,7 +1565,6 @@ export async function middleware(req: NextRequest) {
     "/api/v1/auth/sso/",
     "/api/v1/onboarding", // onboarding-start uses its own one-shot token
   ];
-  const isMutation = MUTATION_METHODS.has(req.method);
   const isCsrfExempt = CSRF_EXEMPT_PREFIXES.some((p) => path === p || path.startsWith(p));
   if (isMutation && !isCsrfExempt && payload.csrf) {
     const headerToken = req.headers.get("x-csrf-token");

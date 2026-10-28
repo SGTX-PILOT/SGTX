@@ -60,7 +60,9 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
           </linearGradient>
         </defs>
         {(() => {
-          const blds = [];
+          // Explicit type annotation: without it, TS infers `never[]` and
+          // rejects .push() calls with JSX.Element below.
+          const blds: React.ReactNode[] = [];
           let x = 0;
           const heights = [140,200,90,260,120,180,80,220,160,100,240,130,90,280,110,190,70,230,150,100,210,120,260,90,170,240,110,200,80,250,140,190,100,220,130];
           for (let i = 0; i < 35; i++) {

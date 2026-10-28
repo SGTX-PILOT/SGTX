@@ -2082,8 +2082,10 @@ function MockActionButton({
 }
 
 // Re-export for type-only consumers (keeps tree-shaking happy).
+// NOTE: `MultiModalSurfaceProps` is already `export`ed at its declaration
+// site above, so it is intentionally omitted from this list to avoid an
+// "Export declaration conflicts with exported declaration" TS error.
 export type {
-  MultiModalSurfaceProps,
   TransportMode,
   LegStatus,
   Leg,

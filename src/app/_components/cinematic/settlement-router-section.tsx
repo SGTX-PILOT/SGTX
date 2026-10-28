@@ -361,10 +361,15 @@ function OptionCard({ option: opt, isTop }: { option: SettlementOption; isTop: b
 function FinanceChecklistCard({ checklist, label }: { checklist: any; label: string }) {
   if (!checklist) return null;
 
-  const byCategory = checklist.requirements.reduce((acc: Record<string, any[]>, r: any) => {
+  // Annotate the variable type (not just the accumulator): because
+  // `checklist.requirements` is `any`, the `.reduce()` call returns `any`,
+  // which makes `Object.entries(byCategory).map(...)` below yield
+  // `reqs: unknown` (TS18046) — the cast on the initial value alone is not
+  // enough to escape the `any`-return of reduce.
+  const byCategory: Record<string, any[]> = checklist.requirements.reduce((acc: Record<string, any[]>, r: any) => {
     (acc[r.category] ||= []).push(r);
     return acc;
-  }, {});
+  }, {} as Record<string, any[]>);
 
   return (
     <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">

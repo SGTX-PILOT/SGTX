@@ -21,7 +21,15 @@ function FloatingShapes() {
   const elapsedRef = useRef(0); // manual time tracking (avoids deprecated THREE.Clock)
 
   const shapes = useMemo(() => {
-    const items = [];
+    // Explicit type annotation: without it, TS infers `never[]` and rejects
+    // the .push({...}) call below (Element not assignable to never).
+    interface FloatingShape {
+      geo: THREE.BufferGeometry;
+      pos: [number, number, number];
+      speed: number;
+      rotSpeed: number;
+    }
+    const items: FloatingShape[] = [];
     const geometries = [
       new THREE.OctahedronGeometry(0.4, 0),
       new THREE.TetrahedronGeometry(0.35, 0),

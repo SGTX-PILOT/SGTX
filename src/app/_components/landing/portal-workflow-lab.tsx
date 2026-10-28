@@ -17,7 +17,7 @@ import {
 } from "@/lib/sgtx/landing/lab-workflow-data";
 import { SectionHeading } from "./sections-foundation";
 
-type WizardState = "filling" | "submitting" | "validating" | "completed";
+type WizardState = "filling" | "submitting" | "validating" | "completed" | "error" | "submitted";
 
 export function LabPortalWorkflow() {
   const [activeStep, setActiveStep] = useState(0);

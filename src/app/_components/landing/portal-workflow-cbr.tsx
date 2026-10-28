@@ -32,7 +32,7 @@ function cbrCsrf() {
     : "test-csrf-cbr";
 }
 
-type WizardState = "filling" | "submitting" | "validating" | "completed";
+type WizardState = "filling" | "submitting" | "validating" | "completed" | "error" | "submitted";
 
 export function CbrPortalWorkflow() {
   const [activeStep, setActiveStep] = useState(0);

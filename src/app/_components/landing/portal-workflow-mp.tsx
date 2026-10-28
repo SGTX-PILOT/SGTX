@@ -18,7 +18,7 @@ import {
 } from "@/lib/sgtx/landing/mp-workflow-data";
 import { SectionHeading } from "./sections-foundation";
 
-type WizardState = "filling" | "submitting" | "validating" | "completed";
+type WizardState = "filling" | "submitting" | "validating" | "completed" | "error" | "submitted";
 
 export function MpPortalWorkflow() {
   const [activeStep, setActiveStep] = useState(0);

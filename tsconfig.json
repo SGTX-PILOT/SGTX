@@ -41,6 +41,7 @@
     "examples",
     "scripts",
     "skills",
-    "mini-services"
+    "mini-services",
+    ".next/dev"
   ]
 }
