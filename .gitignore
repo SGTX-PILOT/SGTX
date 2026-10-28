@@ -86,3 +86,8 @@ disputes-verified.png
 sgtx-brain-rs/target/
 public/sgtx-landing.png
 public/sgtx-landing.webp
+
+# Build artifacts
+tsconfig.tradetrust.tsbuildinfo
+next.pid
+dev.log
