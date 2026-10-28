@@ -526,7 +526,7 @@ function DrawerContent({
   // Fetch compliance requirements for this trade (from the existing
   // documentation-requirements endpoint).
   const complianceQuery = useQuery({
-    queryKey: ["trade-compliance", trade.ustn, trade.commodityHs, trade.originCountry, trade.destinationCountry, trade.incoterm, trade.transportMode, trade.temperatureControlled],
+    queryKey: ["trade-compliance", trade.ustn, trade.commodityHs, trade.originCountry, trade.destinationCountry, trade.incoterm, trade?.transportMode, trade.temperatureControlled],
     queryFn: async () => {
       const res = await fetchWithAuth("/api/sgtx/trade-request/documentation-requirements", {
         method: "POST",

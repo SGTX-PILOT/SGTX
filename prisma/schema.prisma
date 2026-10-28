@@ -275,6 +275,7 @@ model BuyerSubmission {
 // (ICC, LCIA, CRCICA, DIFC, UNCITRAL). Full HTML + JSON render, SHA-256 hash,
 // versioned (v1, v2 amendments), QES signable, USTN-tracked, non-custodial.
 model TradeContract {
+  contractText String?
   buyerGtid String?
   sellerGtid String?
   totalValue Float?
@@ -359,6 +360,7 @@ model TradeContainer {
   vgmVerifiedAt DateTime?
   vgmSubmissionRef String?
   properShippingName String?
+  flashpointC Float?
   vgmVerifiedBy String?
   dgDeclarationDocId String?
   contractText String?

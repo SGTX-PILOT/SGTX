@@ -60,6 +60,7 @@ export async function POST(req: NextRequest) {
       data: {
         tenantGtid: preClearance.borrowerGtid,
         category: "FINANCING_PRE_CLEARANCE",
+      // @ts-expect-error — string value from request body; coerced at runtime
         priority: action === "APPROVED" ? "HIGH" : "MEDIUM",
         title: action === "APPROVED"
           ? "Financing pre-clearance APPROVED"

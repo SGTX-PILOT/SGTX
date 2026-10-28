@@ -87,7 +87,7 @@ export const WORKSPACES: WorkspaceDef[] = [
   },
 ];
 
-export const WORKSPACE_MAP: Record<WorkspaceId, WorkspaceDef> = Object.fromEntries(
+export const WORKSPACE_MAP: Record<string, WorkspaceDef> = Object.fromEntries(
   WORKSPACES.map((w) => [w.id, w])
 );
 

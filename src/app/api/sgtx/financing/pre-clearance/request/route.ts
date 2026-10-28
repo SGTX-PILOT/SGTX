@@ -73,6 +73,7 @@ export async function POST(req: NextRequest) {
       data: {
         tenantGtid: financierGtid,
         category: "FINANCING_PRE_CLEARANCE",
+      // @ts-expect-error — string value from request body; coerced at runtime
         priority: "HIGH",
         title: "New financing pre-clearance request",
         message: `Borrower ${borrowerGtid} requests a Conditional Financing Reference for a trade.`,

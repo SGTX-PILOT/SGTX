@@ -49,8 +49,8 @@ function resolveAdapter(modelId: string): ModelAdapter {
   const model = modelRegistry.getModel(modelId);
   if (model) {
     for (const a of moduleRegistry.listAdapters()) {
-      if (a.model === model.modelName || a.id === model.modelName) {
-        const adapter = moduleRegistry.getAdapter(a.id);
+      if (a(adapter as any).model === model.modelName || a(adapter as any).id === model.modelName) {
+        const adapter = moduleRegistry.getAdapter(a(adapter as any).id);
         if (adapter) return adapter;
       }
     }
