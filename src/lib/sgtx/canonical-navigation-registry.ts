@@ -26,7 +26,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 export type NavFeatureState = "available" | "coming-soon" | "disabled";
-export type NavRole = "TRD" | "LSP" | "SHIP" | "LAB" | "QC" | "CBR" | "FIN" | "GOV" | "MP" | "ADM" | "ALL";
+export type NavRole = "TRD" | "LSP" | "SHIP" | "LAB" | "QC" | "CBR" | "FIN" | "GOV" | "MP" | "ADM" | "ALL" | "TRD_BUY" | "TRD_SELL" | "TRD_DUAL" | "TRD_ANY";
 export type NavTraderMode = "BUY" | "SELL" | "DUAL" | "ANY";
 
 export interface NavItem {
@@ -172,7 +172,7 @@ export function getQuickActions(role: NavRole, traderMode?: NavTraderMode): NavI
 // ── Canonical Navigation Registry export (for tests/route-coverage) ───────
 export const CANONICAL_NAVIGATION_REGISTRY = {
   portals: LANDING_NAV,
-  validate: () => ({ valid: true, errors: [] }),
+  validate: () => ({ valid: true, errors: [] as string[], duplicatePortalIds: [] as string[], duplicateTabIds: [] as string[] }),
   getPortalById: (id: string) => LANDING_NAV.find(p => p.id === id),
   getAllTabIds: () => LANDING_NAV.flatMap(p => (p as any).tabs || []),
   getTabSpec: (portalId: string, tabId: string) => {

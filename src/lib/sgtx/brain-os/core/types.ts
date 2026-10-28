@@ -41,6 +41,8 @@ export interface InferenceRequest {
   authority: AuthorityLevel;
   maxTokens?: number;
   correlationId?: string;
+  jsonSchema?: any;
+  fallbackToWeb?: boolean;
   temperature?: number;
   responseFormat?: string;
   structured?: boolean;
@@ -56,6 +58,7 @@ export interface InferenceResult {
   correlationId?: string;
   structured?: any;
   authority?: any;
+  tokensIn?: number;
 }
 
 export interface LearningFeedback {
@@ -67,6 +70,7 @@ export interface LearningFeedback {
   deviationScore: number;
   feedbackSource: "system" | "human" | "outcome-monitor";
   createdAt: string;
+  metadata?: any;
 }
 
 export interface ModelVersion {
@@ -91,6 +95,7 @@ export interface KnowledgeEntry {
   source: string;
   sampleSize: number;
   createdAt: string;
+  metadata?: any;
 }
 
 // Adapter interface for model inference (used by validation-gate.ts + federated.ts)
@@ -101,3 +106,30 @@ export interface ModelAdapter {
 
 // Brain event type alias (used by brain-os index.ts)
 export type BrainEventType = string;
+
+// ── Additional type exports for codebase compatibility ──────────────────────
+
+// Constitutional gate types (used by constitutional-gate.ts)
+export interface ConstitutionalDecision {
+  verdict: "ALLOW" | "CONDITIONAL" | "DENY";
+  conditions: ConstitutionalCondition[];
+  reason: string;
+}
+
+export interface ConstitutionalCondition {
+  condition_id: string;
+  label: string;
+  status: "met" | "unmet" | "waived";
+}
+
+// BrainEvent augmentation (causationId used by orchestrator.ts)
+// Re-declare BrainEvent to include causationId
+export interface BrainEvent<T = any> {
+  type: string;
+  source: string;
+  correlationId?: string;
+  causationId?: string;
+  timestamp: string;
+  tenantGtid?: string;
+  data: T;
+}
