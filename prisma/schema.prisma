@@ -358,6 +358,8 @@ model TradeContainer {
   vgmMethod String?
   vgmVerifiedAt DateTime?
   vgmSubmissionRef String?
+  properShippingName String?
+  vgmVerifiedBy String?
   dgDeclarationDocId String?
   contractText String?
   id            String   @id @default(cuid())

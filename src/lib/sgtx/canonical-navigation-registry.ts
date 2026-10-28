@@ -43,6 +43,10 @@ export interface NavItem {
   breadcrumb: string[];
   analyticsKey: string;
   description?: string;
+  tabs?: NavItem[];
+  defaultTenantGtid?: string;
+  role?: string;
+  name?: string;
 }
 
 // ── Public landing page navigation ──────────────────────────────────────────

@@ -1,7 +1,7 @@
 // SGTX Multimodal Shipment API — chain retrieval
 // GET /api/sgtx/execution/multimodal/[ustn]
 //
-// Returns the full shipment chain for a USTN, ordered by `legSequence`.
+// Returns the full shipment chain for a USTN, ordered by `sequence`.
 // Each leg includes its transport mode + mode-specific fields
 // (vesselName/vesselImo for SEA, awbNumber/flightNumber for AIR,
 // cmrNumber/truckLicensePlate for ROAD, railConsignmentNote/trainNumber
@@ -31,7 +31,7 @@ export async function GET(
 
     const shipments = await db.shipment.findMany({
       where: { ustn },
-      orderBy: [{ legSequence: "asc" }, { sequence: "asc" }],
+      orderBy: [{ sequence: "asc" }, { sequence: "asc" }],
       include: {
         trade: {
           select: { ustn: true, commodity: true, tradeValueUsd: true, incoterm: true, status: true },
@@ -48,7 +48,7 @@ export async function GET(
 
     const chain = shipments.map((s: any) => ({
       id: s.id,
-      legSequence: s.legSequence,
+      sequence: s.sequence,
       parentShipmentId: s.parentShipmentId,
       sequence: s.sequence,
       transportMode: s.transportMode,
@@ -88,7 +88,7 @@ export async function GET(
 
     return NextResponse.json({
       ustn,
-      trade: shipments[0]?.trade || null,
+      trade: shipments[0]?.tradeId || null,
       legCount: chain.length,
       chain,
     });
