@@ -274,6 +274,11 @@ model BuyerSubmission {
 // (ICC, LCIA, CRCICA, DIFC, UNCITRAL). Full HTML + JSON render, SHA-256 hash,
 // versioned (v1, v2 amendments), QES signable, USTN-tracked, non-custodial.
 model TradeContract {
+  buyerGtid String?
+  sellerGtid String?
+  totalValue Float?
+  currency String?
+  incoterm String?
   id                String   @id @default(cuid())
   contractId        String   @unique // SC-YYYYMMDD-NNN
   tradeId           String
@@ -337,6 +342,13 @@ model Shipment {
 // ===== Trade Containers (per-container cargo manifest from Phase 1 form) =====
 model TradeContainer {
   lots Lot[]
+  sealNumber1 String?
+  sealBrokenAt DateTime?
+  vgmKg Float?
+  vgmExempt Boolean @default(false)
+  isDangerous Boolean @default(false)
+  dgDeclarationDocId String?
+  contractText String?
   id            String   @id @default(cuid())
   tradeId       String
   trade         Trade     @relation(fields: [tradeId], references: [id], onDelete: Cascade)
