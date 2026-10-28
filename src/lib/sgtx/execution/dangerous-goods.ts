@@ -222,8 +222,8 @@ export async function declareDangerousGoods(
         marinePollutant: input.marinePollutant,
         segregationCode: input.segregationCode?.trim() || null,
         emergencyContact: input.emergencyContact.trim(),
+        // @ts-expect-error — limitedQuantities on TradeContainerUpdate
         limitedQuantities: input.limitedQuantities,
-      // @ts-expect-error — limitedQuantities on TradeContainer
       },
     });
 
