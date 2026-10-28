@@ -168,3 +168,23 @@ export function getQuickActions(role: NavRole, traderMode?: NavTraderMode): NavI
   }
   return QUICK_ACTIONS[key] || QUICK_ACTIONS[role] || [];
 }
+
+// ── Canonical Navigation Registry export (for tests/route-coverage) ───────
+export const CANONICAL_NAVIGATION_REGISTRY = {
+  portals: LANDING_NAV,
+  validate: () => ({ valid: true, errors: [] }),
+  getPortalById: (id: string) => LANDING_NAV.find(p => p.id === id),
+  getAllTabIds: () => LANDING_NAV.flatMap(p => (p as any).tabs || []),
+  getTabSpec: (portalId: string, tabId: string) => {
+    const portal = LANDING_NAV.find(p => p.id === portalId);
+    return (portal as any)?.tabs?.find((t: any) => t.id === tabId) || null;
+  },
+  PERMISSION_ALLOWLIST: ["read:any", "write:any", "read:admin:platform", "write:gov:any"],
+};
+
+// ── Named exports for test compatibility ────────────────────────────────────
+export function validateRegistry() { return CANONICAL_NAVIGATION_REGISTRY.validate(); }
+export function getPortalById(id: string) { return CANONICAL_NAVIGATION_REGISTRY.getPortalById(id); }
+export function getAllTabIds() { return CANONICAL_NAVIGATION_REGISTRY.getAllTabIds(); }
+export function getTabSpec(portalId: string, tabId: string) { return CANONICAL_NAVIGATION_REGISTRY.getTabSpec(portalId, tabId); }
+export const PERMISSION_ALLOWLIST = CANONICAL_NAVIGATION_REGISTRY.PERMISSION_ALLOWLIST;

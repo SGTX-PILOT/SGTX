@@ -55,6 +55,7 @@ export interface InferenceResult {
   fallbackUsed: boolean;
   correlationId?: string;
   structured?: any;
+  authority?: any;
 }
 
 export interface LearningFeedback {
@@ -99,4 +100,4 @@ export interface ModelAdapter {
 }
 
 // Brain event type alias (used by brain-os index.ts)
-export type BrainEventType = BrainEvent;
+export type BrainEventType = string;
