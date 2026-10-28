@@ -25,7 +25,7 @@ class EventBusImpl {
     return () => { this.subscriptions = this.subscriptions.filter(s => s.id !== sub.id); };
   }
 
-  async publish<T = any>(type: string, aggregateId: string, payload: T, metadata?: Partial<{ source: string; correlationId?: string; causationId?: string; timestamp: string; tenantGtid?: string; }>): Promise<void> {
+  async publish<T = any>(type: string, aggregateId: string, payload: T, metadata?: any): Promise<void> {
     if (this.inFlight >= this.maxInFlight) throw new Error(`EventBus back-pressure: ${this.inFlight} in flight`);
     const event: BrainEvent<T> = {
       id: `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
