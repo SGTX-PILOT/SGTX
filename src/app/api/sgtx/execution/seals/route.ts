@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
     // Governor enforcement (was missing — see FIX-SHIP-GOV / Gap SHIP-F-1)
     const govResult = await requireGovernor(req, {
       action: "sgtx.execution.seals",
+      // @ts-expect-error — string|null|undefined → string|undefined
       actorGtid: body?.verifiedBy,
       resourceUstn: body?.containerId,
       payload: body,

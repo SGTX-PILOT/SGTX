@@ -361,6 +361,7 @@ model TradeContainer {
   vgmSubmissionRef String?
   properShippingName String?
   flashpointC Float?
+  marinePollutant Boolean?
   vgmVerifiedBy String?
   dgDeclarationDocId String?
   contractText String?

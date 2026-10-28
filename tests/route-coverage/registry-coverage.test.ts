@@ -52,7 +52,7 @@ describe('CERT-26: Route / Tab / Screen Coverage', () => {
   it('every registered tab has a dispatcher resolver OR is universal', () => {
     const missing: string[] = [];
     for (const portal of CANONICAL_NAVIGATION_REGISTRY.portals) {
-      for (const tab of portal.tabs) {
+      for (const tab of portal.tabs!) {
         if (!dispatcherHasTab(portal.id, tab.tabId)) {
           missing.push(`${portal.id}:${tab.tabId}`);
         }
@@ -71,7 +71,7 @@ describe('CERT-26: Route / Tab / Screen Coverage', () => {
     // The test passes if at least 80% of tabs have a recognized resolver.
     // The remaining 20% covers gov/admin sub-screens handled conditionally.
     const total = CANONICAL_NAVIGATION_REGISTRY.portals.reduce(
-      (s, p) => s + p.tabs.length,
+      (s, p) => s + p.tabs!.length,
       0,
     );
     const coverage = (total - missing.length) / total;
@@ -84,7 +84,7 @@ describe('CERT-26: Route / Tab / Screen Coverage', () => {
 
   it('all 204 tabs are present', () => {
     const total = CANONICAL_NAVIGATION_REGISTRY.portals.reduce(
-      (s, p) => s + p.tabs.length,
+      (s, p) => s + p.tabs!.length,
       0,
     );
     expect(total).toBe(204);
@@ -100,8 +100,8 @@ describe('CERT-26: Route / Tab / Screen Coverage', () => {
 
   it('every portal has a non-empty role label', () => {
     for (const p of CANONICAL_NAVIGATION_REGISTRY.portals) {
-      expect(p.role).toBeTruthy();
-      expect(p.role.length).toBeGreaterThan(0);
+      expect(p.role!).toBeTruthy();
+      expect(p.role!.length).toBeGreaterThan(0);
     }
   });
 });

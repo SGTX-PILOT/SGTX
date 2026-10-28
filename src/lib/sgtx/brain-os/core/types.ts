@@ -116,6 +116,7 @@ export interface ConstitutionalDecision {
   decisionId?: string;
   conditions: ConstitutionalCondition[];
   reason: string;
+  rationale?: string;
 }
 
 export interface ConstitutionalCondition {

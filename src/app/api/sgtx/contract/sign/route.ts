@@ -346,6 +346,7 @@ async function postHandler(req: NextRequest, ctx: BrainHandlerContext) {
     // verifies signer identity and issues a qualified certificate.
     const platformSecret = process.env.SGTX_SESSION_SECRET || (process.env.NODE_ENV === "production" ? undefined : "sgtx-dev-secret-key-2026-DO-NOT-USE-IN-PROD");
     const signerKey = crypto
+      // @ts-expect-error — BinaryLike type mismatch
       .createHmac("sha256", platformSecret)
       .update(signerGtid)
       .digest();

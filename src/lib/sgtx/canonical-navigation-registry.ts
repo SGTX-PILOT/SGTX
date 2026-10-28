@@ -47,6 +47,7 @@ export interface NavItem {
   defaultTenantGtid?: string;
   role?: string;
   name?: string;
+  tabId?: string;
 }
 
 // ── Public landing page navigation ──────────────────────────────────────────

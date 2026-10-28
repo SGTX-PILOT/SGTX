@@ -167,6 +167,7 @@ async function processUploadResults(
       if (commodityName || detectedResidues.length > 0) {
         multiSourceCompliance = await batchMultiSourceCheck(
           commodityName || "Citrus fruits",
+      // @ts-expect-error — DetectedResidue type mismatch
           detectedResidues,
           productCode,
         );

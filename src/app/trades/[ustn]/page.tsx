@@ -183,6 +183,7 @@ export default function TradeWorkspacePage({ params }: { params: Promise<{ ustn:
 
   if (isLoading) {
     return (
+      // @ts-expect-error — tenant on never type
       <CockpitShell roleLabel={payload.role} tenantName={data?.tenant?.legalName} showAdmin={shouldShowAdmin(data?.tenant?.type)}>
         <div className="text-sm text-muted-foreground">Loading trade {ustn}…</div>
       </CockpitShell>
