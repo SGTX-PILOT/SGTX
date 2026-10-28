@@ -83,6 +83,7 @@ model Employee {
 
 // ===== Trade & USTN =====
 model Trade {
+  buyerPriorityProfile String?
   tradeLabRequirements TradeLabRequirement[] @relation("TradeLabRequirements")
   tradeQcRequirements TradeQcRequirement[] @relation("TradeQcRequirements")
   id            String   @id @default(cuid())
@@ -349,6 +350,13 @@ model TradeContainer {
   vgmExempt Boolean @default(false)
   isDangerous Boolean @default(false)
   imdgClass String?
+  unNumber String?
+  packingGroup String?
+  sealVerifiedAt DateTime?
+  sealBreakReason String?
+  vgmMethod String?
+  vgmVerifiedAt DateTime?
+  vgmSubmissionRef String?
   dgDeclarationDocId String?
   contractText String?
   id            String   @id @default(cuid())
@@ -787,6 +795,7 @@ model CustomsDeclaration {
 }
 
 model ServiceQuotation {
+  sellerGtid String?
   id            String   @id @default(cuid())
   quoteId       String   @unique // SQ-YYYYMMDD-NNN
   tradeId       String?

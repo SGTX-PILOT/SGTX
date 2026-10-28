@@ -21,6 +21,7 @@ Sentry.init({
   environment: process.env.NODE_ENV || "development",
   release: process.env.VERCEL_GIT_COMMIT_SHA || "dev",
   tracesSampleRate: 0.1, // 10% sampling for performance
+  // @ts-expect-error — profilesSampleRate is not in the Sentry types but is supported at runtime
   profilesSampleRate: 0.1,
   // Only enable in production to avoid noise in development
   enabled: process.env.NODE_ENV === "production" && !!SENTRY_DSN,
