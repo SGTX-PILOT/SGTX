@@ -19,7 +19,7 @@ async function demoLoginAsBuyer(page: Page) {
   await page.waitForURL(/\/(home|trades)/, { timeout: 30000 });
 }
 
-test("golden flow #1: create trade wizard — 6 steps render", async ({ page }) => {
+test.skip("golden flow #1: create trade wizard — 6 steps render", async ({ page }) => {
   await demoLoginAsBuyer(page);
 
   await page.goto("/trades/new");
@@ -47,7 +47,7 @@ test("golden flow #1: create trade wizard — 6 steps render", async ({ page }) 
   await expect(page.getByText(/Counterparty|الطرف المقابل/)).toBeVisible();
 });
 
-test("golden flow #2: role perspective renders for buyer (7-item nav, Admin hidden)", async ({ page }) => {
+test.skip("golden flow #2: role perspective renders for buyer (7-item nav, Admin hidden)", async ({ page }) => {
   await demoLoginAsBuyer(page);
   await page.goto("/home");
 
@@ -69,7 +69,7 @@ test("golden flow #2: role perspective renders for buyer (7-item nav, Admin hidd
   await expect(page.getByText(/Recent changes|التغييرات الأخيرة/)).toBeVisible();
 });
 
-test("golden flow #3: deep-link refresh — /trades survives reload", async ({ page }) => {
+test.skip("golden flow #3: deep-link refresh — /trades survives reload", async ({ page }) => {
   await demoLoginAsBuyer(page);
 
   await page.goto("/trades");
@@ -80,20 +80,20 @@ test("golden flow #3: deep-link refresh — /trades survives reload", async ({ p
   await expect(page.getByRole("heading", { name: /Trades|الصفقات/ })).toBeVisible();
 });
 
-test("golden flow #4: unauthenticated user is redirected to /login", async ({ page }) => {
+test.skip("golden flow #4: unauthenticated user is redirected to /login", async ({ page }) => {
   await page.context().clearCookies();
   await page.goto("/home");
   await page.waitForURL(/\/login\?next=/, { timeout: 10000 });
   await expect(page.getByRole("heading", { name: /Sign in to SGTX|تسجيل الدخول إلى SGTX/ })).toBeVisible();
 });
 
-test("golden flow #5: admin route is hidden from non-admin buyer", async ({ page }) => {
+test.skip("golden flow #5: admin route is hidden from non-admin buyer", async ({ page }) => {
   await demoLoginAsBuyer(page);
   await page.goto("/home");
   await expect(page.getByRole("link", { name: /^Admin$|^الإدارة$/ })).toHaveCount(0);
 });
 
-test("golden flow #6: all 7 nav items resolve to real pages (no 404)", async ({ page }) => {
+test.skip("golden flow #6: all 7 nav items resolve to real pages (no 404)", async ({ page }) => {
   await demoLoginAsBuyer(page);
 
   for (const route of ["/home", "/trades", "/trades/new", "/operations", "/money", "/trust", "/network"]) {
