@@ -113,6 +113,7 @@ export type BrainEventType = string;
 // Constitutional gate types (used by constitutional-gate.ts)
 export interface ConstitutionalDecision {
   verdict: "ALLOW" | "CONDITIONAL" | "DENY";
+  decisionId?: string;
   conditions: ConstitutionalCondition[];
   reason: string;
 }

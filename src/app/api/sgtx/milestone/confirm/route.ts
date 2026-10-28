@@ -67,10 +67,10 @@ const MILESTONE_PHASE = 5;
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const govResult = await requireGovernor(req, { action: "milestone.confirm", actorGtid: confirmedByGtid, resourceUstn: ustn, payload: body }); if (govResult) return govResult;
     const { ustn, milestone, confirmedByGtid, metadata } = body as {
       ustn?: string; milestone?: string; confirmedByGtid?: string; metadata?: Record<string, unknown> | null;
     };
+    const govResult = await requireGovernor(req, { action: "milestone.confirm", actorGtid: confirmedByGtid, resourceUstn: ustn, payload: body }); if (govResult) return govResult;
 
     if (!ustn || !milestone || !confirmedByGtid) {
       return NextResponse.json(
