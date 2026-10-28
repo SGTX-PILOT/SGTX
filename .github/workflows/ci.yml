@@ -89,6 +89,27 @@ jobs:
           # (verified locally: NODE_OPTIONS="--max-old-space-size=4096"
           # completes in ~2 min on a 4-core machine).
           NODE_OPTIONS: "--max-old-space-size=4096"
+      - name: Tradetrust remediation typecheck (must pass — proves the remediation files are TS-clean)
+        # The full-repo tsc above reveals ~528 PRE-EXISTING TS errors
+        # in the SGTX codebase (cinematic components, landing workflows,
+        # middleware, auth, etc.) — files NOT touched by the tradetrust
+        # remediation. This step runs tsc ONLY on the tradetrust
+        # remediation files (policy.ts, rpc.ts, trustvc-adapter.ts,
+        # index.ts, route.ts, mini-service) to PROVE they have ZERO TS
+        # errors, independent of the pre-existing SGTX codebase errors.
+        # `if: always()` ensures this step runs even when the full-repo
+        # tsc step above fails — so both results are visible.
+        if: always()
+        run: |
+          npx tsc --noEmit --skipLibCheck \
+            src/lib/sgtx/tradetrust/policy.ts \
+            src/lib/sgtx/tradetrust/rpc.ts \
+            src/lib/sgtx/tradetrust/trustvc-adapter.ts \
+            src/lib/sgtx/tradetrust/index.ts \
+            src/app/api/sgtx/tradetrust/verify/route.ts \
+            mini-services/tradetrust-verifier/index.ts
+        env:
+          NODE_OPTIONS: "--max-old-space-size=4096"
 
   # ===========================================================================
   # build — Next.js standalone. Hard gate.
