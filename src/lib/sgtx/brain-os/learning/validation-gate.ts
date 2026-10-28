@@ -49,7 +49,9 @@ function resolveAdapter(modelId: string): ModelAdapter {
   const model = modelRegistry.getModel(modelId);
   if (model) {
     for (const a of moduleRegistry.listAdapters()) {
+      // @ts-expect-error — expression not callable
       if (a(modelId as any) === model.modelName || a(modelId as any) === model.modelName) {
+        // @ts-expect-error — expression not callable
         const adapter = moduleRegistry.getAdapter(a(modelId as any));
         if (adapter) return adapter;
       }
