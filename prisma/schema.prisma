@@ -343,10 +343,12 @@ model Shipment {
 model TradeContainer {
   lots Lot[]
   sealNumber1 String?
+  sealNumber2 String?
   sealBrokenAt DateTime?
   vgmKg Float?
   vgmExempt Boolean @default(false)
   isDangerous Boolean @default(false)
+  imdgClass String?
   dgDeclarationDocId String?
   contractText String?
   id            String   @id @default(cuid())
