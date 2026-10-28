@@ -229,16 +229,21 @@ async function getAuditCount(actorGtid: string): Promise<number> {
 // ─── Health prerequisites ────────────────────────────────────────────────────
 // CI guard: if the dev server or verifier isn't running (CI environment),
 // skip ALL tradetrust tests gracefully instead of failing with "fetch failed".
+//
+// NOTE (test-infra fix): evaluated with TOP-LEVEL await so the value is
+// known at COLLECTION time. `describe.skipIf(...)` conditions are evaluated
+// when the describe block is REGISTERED — a file-level `beforeAll` callback
+// runs AFTER registration, so a beforeAll-assigned flag was always `false`
+// at registration time and all gated suites silently ALWAYS skipped (the
+// 22 service-dependent tests never ran, even locally with services up).
 let servicesReachable = false;
-beforeAll(async () => {
-  try {
-    const res = await fetch(`${API_BASE}/api/sgtx/health`, { signal: AbortSignal.timeout(3_000) });
-    servicesReachable = res.ok;
-  } catch { servicesReachable = false; }
-  if (!servicesReachable) {
-    console.log("[tradetrust tests] Services not reachable — skipping (CI environment without dev server).");
-  }
-}, 10_000);
+try {
+  const res = await fetch(`${API_BASE}/api/sgtx/health`, { signal: AbortSignal.timeout(3_000) });
+  servicesReachable = res.ok;
+} catch { servicesReachable = false; }
+if (!servicesReachable) {
+  console.log("[tradetrust tests] Services not reachable — skipping (CI environment without dev server).");
+}
 
 describe.skipIf(!servicesReachable)("SGTX-TradeTrust prerequisites — services reachable", () => {
   it("the main SGTX dev server is reachable", async () => {
