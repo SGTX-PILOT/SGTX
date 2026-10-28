@@ -343,3 +343,6 @@ jobs:
           SGTX_REFRESH_SECRET: "ci-refresh-secret-32-chars-minimum-aa"
           CRON_SECRET: "ci-cron-secret-32-chars-minimum-aaaaaaa"
           SGTX_PLATFORM_KEY: "ci-platform-key-32-chars-minimum-aaaaa"
+          SGTX_DEV_BYPASS_AUTH: "true"
+          SGTX_ENABLE_DEMO_LOGIN: "true"
+          NEXT_TELEMETRY_DISABLED: "1"
