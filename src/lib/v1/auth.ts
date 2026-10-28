@@ -135,11 +135,11 @@ export function getRevocationSetSize(): number {
   return revokedJtis.size;
 }
 
-function requireSecret(name: string, fallback: string): string {
+function requireSecret(name: string, fallback?: string): string {
   const v = process.env[name];
   if (!v) {
-    if (isProd) {
-      throw new Error(`FATAL: ${name} environment variable is required in production. Server refusing to start.`);
+    if (isProd || fallback === undefined) {
+      throw new Error(`FATAL: ${name} environment variable is required. Server refusing to start.`);
     }
     return fallback; // dev-only fallback
   }

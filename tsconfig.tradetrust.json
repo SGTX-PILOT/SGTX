@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": [
+    "src/lib/sgtx/tradetrust/policy.ts",
+    "src/lib/sgtx/tradetrust/rpc.ts",
+    "src/lib/sgtx/tradetrust/trustvc-adapter.ts",
+    "src/lib/sgtx/tradetrust/index.ts",
+    "src/app/api/sgtx/tradetrust/verify/route.ts",
+    "mini-services/tradetrust-verifier/index.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next",
+    "tests"
+  ]
+}
