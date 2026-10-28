@@ -120,12 +120,19 @@ export async function verifyWithTrustVC(
     };
   }
 
-  // Call the real verifier.
+  // Call the real verifier. Send the shared-secret auth header so the
+  // mini-service can authenticate this call. The mini-service ignores
+  // the caller-supplied `rpcProviderUrl` (uses server-side config) —
+  // we still send it for backward compatibility, but it has no effect.
+  const sharedSecret = process.env.SGTX_TRADETRUST_VERIFIER_SHARED_SECRET ?? "";
   let res: Response;
   try {
     res = await fetch(`${getVerifierUrl()}/verify`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        "x-sgtx-verifier-secret": sharedSecret,
+      },
       body: JSON.stringify({ document, rpcProviderUrl }),
       signal: AbortSignal.timeout(VERIFIER_TIMEOUT_MS),
     });
@@ -135,6 +142,16 @@ export async function verifyWithTrustVC(
       ok: false,
       errors: [
         `TrustVC verifier HTTP call failed: ${message}. Verification was not completed — outcome must be UNRESOLVED.`,
+      ],
+      checks: [],
+      sdkVersion: "trustvc@2.15.4 (pinned, isolated)",
+    };
+  }
+  if (res.status === 401) {
+    return {
+      ok: false,
+      errors: [
+        "TrustVC verifier rejected the shared-secret auth header. Check that SGTX_TRADETRUST_VERIFIER_SHARED_SECRET is set identically on the SGTX route and the verifier mini-service. Verification was not attempted — outcome must be UNRESOLVED.",
       ],
       checks: [],
       sdkVersion: "trustvc@2.15.4 (pinned, isolated)",

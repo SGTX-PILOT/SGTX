@@ -5,10 +5,12 @@
 //
 // SECURITY POSTURE (P0 remediation mandate §1 + §4):
 //   • Authentication: a verified, non-expired, non-revoked SGTX access
-//     JWT is REQUIRED. The untrusted `x-tenant-gtid` header fallback is
-//     REMOVED. Refresh tokens and onboarding tokens are REJECTED. The
-//     middleware public-route exception for this path is now method-aware:
-//     GET remains public (documentation), POST requires a session.
+//     JWT is REQUIRED (exact `type === "access"`). The untrusted
+//     `x-tenant-gtid` header fallback is REMOVED. Refresh, onboarding,
+//     and any other token type are REJECTED (exact match, not a
+//     denylist). The middleware public-route exception for this path is
+//     now method-aware: GET remains public (documentation), POST
+//     requires a session.
 //   • Authorization: caller's `role` must be USER/OWNER/ADMIN/
 //     PLATFORM_ADMIN (anonymous callers cannot reach this point — they
 //     are rejected at the session extraction step). No tenant-scope
@@ -104,10 +106,17 @@ function extractSession(req: NextRequest): VerifiedSession | null {
   if (!token) return null;
   const payload = verifyToken(token);
   if (!payload) return null;
-  // Reject refresh and onboarding tokens — these are not session-scoped
-  // access tokens and the SGTX security model does not authorize them
-  // for this endpoint.
-  if (payload.type === "refresh" || payload.type === "onboarding") {
+  // SGTX mandate §3 (Final Acceptance Corrections): enforce EXACT
+  // access-token type. The SGTX authentication model defines three
+  // token types via `signToken()` in `@/lib/v1/auth`:
+  //   • "access"     — session-scoped access JWT (signed with SESSION_SECRET)
+  //   • "refresh"    — refresh JWT (signed with REFRESH_SECRET)
+  //   • "onboarding" — one-shot onboarding JWT (signed with SESSION_SECRET)
+  // Only `type === "access"` is authorized for this endpoint. Any other
+  // type (including unexpected values like "weird", "demo", "admin",
+  // or anything else) is rejected. We do NOT rely on rejecting only
+  // refresh + onboarding — we require an exact match.
+  if (payload.type !== "access") {
     return null;
   }
   // Derive identity and tenant scope EXCLUSIVELY from the verified JWT.
@@ -182,7 +191,7 @@ export async function GET() {
     authentication: {
       required: true,
       scheme: "Bearer <sgtx-access-jwt>",
-      note: "Refresh tokens and onboarding tokens are rejected. The x-tenant-gtid header is ignored.",
+      note: "Exact type === \"access\" required (refresh / onboarding / unexpected types all rejected). The x-tenant-gtid header is ignored.",
     },
     body: {
       ustn: "string — SGTX identifier (syntax-validated, not existence-checked)",

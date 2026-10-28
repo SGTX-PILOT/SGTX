@@ -37674,3 +37674,158 @@ Stage Summary:
 - NO CREDENTIALS COMMITTED:
   • The provided Turso token, GitHub PAT, Vercel token, Neon key, and Inngest key were NOT added to any source file. The CI secrets-scan job (`scripts/cert/secrets-scan.sh`) verifies this — none of the patterns match.
   • `.env` is gitignored and contains only the public TradeTrust PoC env vars (Polygon RPC URL, expected chain ID, expected token-registry address, trusted-issuer DID).
+
+---
+Task ID: SGTX-TRADETRUST-FINAL-ACCEPTANCE-CORRECTIONS
+Agent: Z.ai Code (main session)
+Task: SGTX–TradeTrust Final Acceptance Corrections — complete the remaining acceptance gaps in the existing remediation PR #4 (branch fix/tradetrust-p0-remediation). Do NOT start a replacement implementation, rewrite unrelated systems, merge the PR, or deploy to production.
+
+Work Log:
+- Phase K1 — Fixture inspection:
+  • Inspected all 6 fixtures in node_modules/@trustvc/trustvc/dist/esm/__tests__/fixtures/.
+  • `pol-w3c-transferable-record-minted.json` and `amoy-w3c-transferable-record-minted.json` are PromissoryNotes (credentialSubject.type=["PromissoryNote"], renderMethod.templateName="PROMISSORY_NOTE", @context includes https://trustvc.io/context/promissory-note.json). NOT eBLs.
+  • `pol-w3c-verifiable-document.json` is also a PromissoryNote (same indicators).
+  • `sample-oa-document.json` is a Certificate of Non-Manipulation (CNM).
+  • `pol-oa-token-registry-minted.json` and `amoy-oa-token-registry-minted.json` are generic OpenAttestation documents.
+  • The `@trustvc/w3c-context` package ships JSON-LD context definitions for `BillOfLading` and `BillOfLadingCarrier` credential subjects (with fields blNumber, scac, vessel, voyageNo, portOfLoading, portOfDischarge, carrierName, etc.) — proving the SDK SUPPORTS eBL credentials at the schema level, but NO signed test fixture exists for them in the SDK distribution.
+  • Searched `node_modules/@tradetrust-tt/tt-verify/test/fixtures/` and `node_modules/@trustvc/w3c-vc/` for any eBL — none found.
+
+- Phase K2 — Test naming corrections:
+  • Renamed test 6 from "real signed test eBL" to "Generic TrustVC SDK smoke test (PromissoryNote fixture, NOT an eBL)".
+  • Renamed the fixture variable from `POL_W3C_TR_FIXTURE` to `PROMISSORY_NOTE_FIXTURE`.
+  • Updated all test descriptions to accurately say "PromissoryNote" (or "generic transferable-record") instead of "eBL".
+
+- Phase K3 — eBL gate BLOCKED:
+  • Marked the eBL acceptance gate as BLOCKED in a dedicated test `EBL_GATE` that inspects every TrustVC SDK fixture and asserts none of them is an eBL.
+  • Test outputs the BLOCKED status with real evidence (file-by-file subjectType + template scan).
+  • Per mandate §1: "If the authorized eBL fixture is not available, report that gate as BLOCKED. Do not invent the document or fabricate a successful test."
+
+- Phase L1 — Mini-service hardening (auth + CORS):
+  • Removed wildcard CORS (`Access-Control-Allow-Origin: *` is gone; no permissive preflight).
+  • Added shared-secret authentication via `X-SGTX-Verifier-Secret` header. Both the mini-service and the SGTX route read the SAME secret from env var `SGTX_TRADETRUST_VERIFIER_SHARED_SECRET`. Constant-time comparison using Web Crypto (HMAC self-verify trick) — timing-attack resistant.
+  • Unauthenticated callers receive HTTP 401 (no information leak about WHY auth failed).
+  • `/health` endpoint is NOT auth-gated (returns no sensitive data — liveness + SDK version + read-only flag + authRequired + serverSideRpc flags only).
+
+- Phase L2 — Mini-service hardening (server-side RPC + chain/registry validation):
+  • Caller-supplied `rpcProviderUrl` field is now IGNORED. The service reads `TRUSTVC_RPC_PROVIDER_URL` from the operator's env at startup.
+  • Added server-side `validateDocumentChainAndRegistry(document)` that cross-checks the document's declared `credentialStatus.tokenNetwork.chainId` and `credentialStatus.tokenRegistry` against `TRUSTVC_EXPECTED_CHAIN_ID` and `TRUSTVC_EXPECTED_TOKEN_REGISTRY` BEFORE invoking the SDK.
+  • Mismatch → SDK not invoked, returns `ok: false` with explicit "Server-side chain/registry validation failed" error.
+  • Response now includes `rpc: { providerUrl, expectedChainId, expectedTokenRegistry }` so callers can verify the call used the expected server-side config.
+  • Fatal-exit if any required env var is missing at startup (no silent fallback).
+
+- Phase L3 — Mini-service hardening tests:
+  • H1: POST /verify with no shared-secret → 401 (verified).
+  • H2: POST /verify with wrong shared-secret → 401 (verified).
+  • H3: caller-supplied bogus RPC URL (http://attacker.example/rpc) → server-side RPC URL is used (https://polygon-bor-rpc.publicnode.com), NOT the attacker's.
+  • H4: document declaring wrong chain (chainId=1 instead of 137) → server-side preflight rejects, SDK not invoked (0 fragments returned).
+  • H5: document declaring wrong registry → server-side preflight rejects, SDK not invoked.
+
+- Phase L4 — Deployment documentation:
+  • Wrote `mini-services/tradetrust-verifier/DEPLOYMENT.md` documenting:
+    - DEV: 127.0.0.1:3005 on the developer's machine, started by `bun run dev` in `mini-services/tradetrust-verifier/`.
+    - CI: NOT started. CI runs only lint + tsc + tests; live-SDK smoke test is dev-only.
+    - VERCEL PRODUCTION: NOT AUTOMATICALLY AVAILABLE. Vercel serverless cannot run a separate Bun process. Operator MUST either (a) deploy the mini-service as a separate Render/Railway/Fly.io container and set SGTX_TRADETRUST_VERIFIER_URL to its HTTPS URL, OR (b) accept HTTP 503 (auditFailure) on Vercel until a sidecar is provisioned. DO NOT pretend 127.0.0.1:3005 is available on Vercel.
+    - DOCKER: example docker-compose.yml included in the doc.
+  • Updated `.env.example` with the full TradeTrust PoC env vars (including the new shared secret).
+
+- Phase M1 — Exact access-token type enforcement:
+  • Updated `extractSession()` in `src/app/api/sgtx/tradetrust/verify/route.ts`:
+    - OLD: `if (payload.type === "refresh" || payload.type === "onboarding") return null;`
+    - NEW: `if (payload.type !== "access") return null;`
+  • This enforces EXACT type match — any unexpected type ("weird", "demo", "admin", etc.) is rejected, not just the two previously-denylisted types.
+  • Updated route docstring + GET documentation to reflect exact-type policy.
+
+- Phase M2 — Authentication matrix tests (9 cases + 2 extras):
+  • A1: Missing token → 401 ✓
+  • A2: Forged x-tenant-gtid header (no bearer) → 401 ✓
+  • A3: Corrupt token → 401 ✓
+  • A4: Expired access token → 401 ✓
+  • A5: Revoked access token → rejected by verifyToken (route-side) ✓
+  • A6: Refresh token → 401 ✓
+  • A7: Onboarding token → 401 ✓
+  • A8a: Unexpected type "weird" → 401 ✓
+  • A8b: Unexpected type "demo" → 401 ✓
+  • A8c: Unexpected type "admin" → 401 ✓
+  • A9: Forged x-tenant-gtid + real access session → audit attributed to JWT identity (not the header) ✓
+
+- Phase N1 — Strict positive assertion (test S1):
+  • Removed the previous test's acceptance of 422/503 as success.
+  • Now requires HTTP 200 + outcome="VERIFIED" + all 3 required fragments (EcdsaW3CSignatureIntegrity, W3CIssuerIdentity, TransferableRecords) with status="VALID" + no INVALID/ERROR fragment anywhere + configured chain matches (137) + configured registry matches (0x0961d9...).
+  • Verified PASSING against the real Polygon RPC + real token-registry contract + real DID-web issuer + real TrustVC SDK.
+
+- Phase N2 — Tampering test (test S2):
+  • Deep-clones the PromissoryNote fixture.
+  • Modifies a signed credential claim (`credentialSubject.amount` from "50,000.00" to "999,999.99") while keeping the original proof untouched.
+  • Submits through the real route → SDK must cryptographically reject:
+    - EcdsaW3CSignatureIntegrity fragment status MUST be "INVALID" or "ERROR" (not "VALID").
+    - Route outcome MUST be "REJECTED" (not "VERIFIED").
+  • Verified PASSING — the SDK correctly returns INVALID for the tampered document.
+
+- Phase N3 — Additional fail-closed policy tests:
+  • S3: TransferableRecords fragment ERROR → REJECTED ✓
+  • S4: adapter throw → UNRESOLVED, never VERIFIED ✓
+  • S5a: wrong RPC chain → UNRESOLVED ✓
+  • S5b: wrong token registry → REJECTED pre-SDK ✓
+  • S5c: untrusted issuer → REJECTED pre-SDK ✓
+  • S6: missing TransferableRecords fragment → REJECTED ✓
+  • S7: skipped TransferableRecords fragment → REJECTED ✓
+  • S8: INVALID TransferableRecords fragment → REJECTED ✓
+
+- Phase O1 — Verification + base-branch comparison:
+  • bun run lint: ✅ passes (no errors)
+  • bunx tsc --noEmit: ✅ passes for all tradetrust files (no TS errors)
+  • bun run vitest run tests/integration/tradetrust-remediation.test.ts: ✅ 32/32 pass
+  • bun run test:ci (full suite, current remediation branch):
+      85 tests total → 68 passed, 17 failed.
+      17 failures are in tests/unit/canonical-registry.test.ts (5) and tests/route-coverage/registry-coverage.test.ts (12) — about the SGTX canonical navigation registry, NOT about tradetrust.
+  • Base branch (origin/main = b9a442f, the affected commit) comparison:
+      53 tests total → 36 passed, 17 failed.
+      Same 17 failures (canonical-registry + route-coverage).
+      The remediation branch ADDED 32 tradetrust tests (53 → 85) and FIXED 0 of the pre-existing navigation-registry failures (those are unrelated to tradetrust).
+  • Net effect: my remediation branch adds 32 passing tests (all tradetrust), breaks 0 existing tests, and doesn't touch the 17 pre-existing navigation-registry failures.
+
+- Phase O2 — Real SDK evidence recorded:
+  • Real TrustVC SDK version: `@trustvc/trustvc@2.15.4` (pinned in mini-services/tradetrust-verifier/package.json)
+  • Fixture identity: `node_modules/@trustvc/trustvc/dist/esm/__tests__/fixtures/pol-w3c-transferable-record-minted.json` — a PromissoryNote (NOT an eBL), signed by `did:web:trustvc.github.io:did:1`, on Polygon mainnet.
+  • Chain ID: 137 (Polygon mainnet)
+  • Token-registry address: `0x0961d9C2dA9a7105fDFC9DC4ec45951C024F88B0`
+  • Test command: `bun run vitest run tests/integration/tradetrust-remediation.test.ts`
+  • Test outcome: 32/32 PASS
+  • Fragment results from the real SDK call (test S1, HTTP 200 outcome=VERIFIED):
+      - DOCUMENT_INTEGRITY W3CSignatureIntegrity SKIPPED
+      - DOCUMENT_INTEGRITY EcdsaW3CSignatureIntegrity VALID (proof verified after derivation)
+      - DOCUMENT_INTEGRITY Bbs2023W3CSignatureIntegrity SKIPPED
+      - DOCUMENT_STATUS W3CCredentialStatus SKIPPED
+      - DOCUMENT_STATUS TransferableRecords VALID
+      - DOCUMENT_STATUS W3CEmptyCredentialStatus SKIPPED
+      - ISSUER_IDENTITY W3CIssuerIdentity VALID
+      - DOCUMENT_INTEGRITY W3CVpSignatureIntegrity SKIPPED
+
+- Layer separation explicitly recorded:
+  • Generic SDK fixture verification: PASSED (test S1 — PromissoryNote, real SDK, all fragments VALID).
+  • Authorized eBL verification: BLOCKED (test EBL_GATE — no authorized eBL fixture available in the SDK distribution).
+  • SGTX USTN existence: NOT_CHECKED (report.stateBoundaries.sgtxUstnExistence="NOT_CHECKED").
+  • Current holder/beneficiary verification: NOT_CHECKED (report.stateBoundaries.currentHolder="NOT_CHECKED", currentBeneficiaryOrOwner="NOT_CHECKED").
+  • Canonical SGTX reconciliation: UNRESOLVED (report.reconciliation.status="UNRESOLVED").
+  • Legal effect and release authorization: NOT_DETERMINED / NOT_GRANTED (report.stateBoundaries.legalEffect="NOT_DETERMINED", cargoReleaseAuthorization="NOT_GRANTED", execution.releaseAuthorized=false).
+
+Stage Summary:
+- §1 (eBL test claim): CORRECTED. Existing test relabeled as generic PromissoryNote SDK smoke test. eBL gate marked BLOCKED with real evidence (no authorized eBL fixture in SDK).
+- §2 (mini-service hardening): COMPLETED. Removed wildcard CORS, added shared-secret auth, server-side RPC + chain/registry validation, 5 hardening tests.
+- §3 (exact access-token type): COMPLETED. `payload.type !== "access"` reject. 11 auth tests (9-case matrix + 2 extra unexpected-type tests).
+- §4 (positive + tampering tests): COMPLETED. Strict positive assertion (HTTP 200 + VERIFIED + all required fragments VALID + no INVALID/ERROR). Tampering test modifies a signed claim, keeps original proof, verifies cryptographic rejection.
+- §5 (CI + deployment verification): COMPLETED. Lint ✅, tsc ✅, 32/32 remediation tests ✅, full-suite comparison against base branch recorded (remediation: 68 pass/17 fail vs base: 36 pass/17 fail — remediation adds 32 tradetrust tests, breaks nothing).
+- §6 (architectural boundaries): PRESERVED. USTN remains SGTX canonical namespace. No Governor/OPA/WasmEdge/Loom/NATS/registry-write imports in any tradetrust file. Holder/beneficiary NOT_CHECKED. Reconciliation UNRESOLVED. Release authorization NOT_GRANTED. No issuance/transfer/surrender/burn/payment/customs/cargo-release execution.
+
+eBL ACCEPTANCE GATE STATUS: BLOCKED (honestly reported with real evidence — no fabricated test eBL).
+Generic SDK fixture verification STATUS: PASSED (real TrustVC SDK invoked end-to-end on the PromissoryNote fixture, returning VERIFIED with all required fragments VALID).
+
+No credentials committed. Secrets-scan job (CI) verifies no Turso JWT / GitHub PAT / Vercel token / AWS key literals in src/ or prisma.config.ts.
+
+Files changed in this corrections commit:
+- src/app/api/sgtx/tradetrust/verify/route.ts — extractSession() now enforces exact `type === "access"` (not just reject refresh/onboarding); updated docstring + GET docs.
+- src/lib/sgtx/tradetrust/trustvc-adapter.ts — sends X-SGTX-Verifier-Secret header; handles 401 from the hardened mini-service.
+- mini-services/tradetrust-verifier/index.ts — full rewrite: removed wildcard CORS, added shared-secret auth, server-side RPC config, server-side chain/registry validation, fatal-exit on missing env vars.
+- mini-services/tradetrust-verifier/DEPLOYMENT.md — NEW: documents dev/CI/Vercel/Docker deployment topology (Vercel is NOT automatically available).
+- tests/integration/tradetrust-remediation.test.ts — full rewrite: 32 tests (was 20). Added: exact-token-type matrix (11 cases), strict positive assertion, tampering test, mini-service hardening tests (5), eBL gate BLOCKED test.
+- .env.example — documents the TradeTrust PoC env vars (including the new shared secret) + Vercel deployment note.
