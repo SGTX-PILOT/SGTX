@@ -95,19 +95,15 @@ jobs:
         # middleware, auth, etc.) — files NOT touched by the tradetrust
         # remediation. This step runs tsc ONLY on the tradetrust
         # remediation files (policy.ts, rpc.ts, trustvc-adapter.ts,
-        # index.ts, route.ts, mini-service) to PROVE they have ZERO TS
-        # errors, independent of the pre-existing SGTX codebase errors.
+        # index.ts, route.ts, mini-service) using a dedicated
+        # tsconfig.tradetrust.json that extends the main tsconfig (so
+        # the @/* path aliases resolve). PROVES the remediation files
+        # have ZERO TS errors, independent of the pre-existing SGTX
+        # codebase errors.
         # `if: always()` ensures this step runs even when the full-repo
         # tsc step above fails — so both results are visible.
         if: always()
-        run: |
-          npx tsc --noEmit --skipLibCheck \
-            src/lib/sgtx/tradetrust/policy.ts \
-            src/lib/sgtx/tradetrust/rpc.ts \
-            src/lib/sgtx/tradetrust/trustvc-adapter.ts \
-            src/lib/sgtx/tradetrust/index.ts \
-            src/app/api/sgtx/tradetrust/verify/route.ts \
-            mini-services/tradetrust-verifier/index.ts
+        run: npx tsc --noEmit -p tsconfig.tradetrust.json
         env:
           NODE_OPTIONS: "--max-old-space-size=4096"
 

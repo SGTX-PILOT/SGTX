@@ -402,7 +402,9 @@ export function evaluateFragments(
   }));
   return {
     ok: errors.length === 0,
-    errors: [...new Set(errors)],
+    // Use Array.from() instead of [...set] spread to avoid requiring
+    // --downlevelIteration or target >= es2015 (TS2802).
+    errors: Array.from(new Set(errors)),
     checks,
   };
 }
