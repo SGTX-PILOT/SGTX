@@ -17,7 +17,7 @@ import {
 } from "@/lib/sgtx/landing/seller-workflow-data";
 import { SectionHeading } from "./sections-foundation";
 
-type WizardState = "filling" | "submitting" | "validating" | "submitted";
+type WizardState = "filling" | "submitting" | "validating" | "submitted" | "error";
 
 export function SellerPortalWorkflow() {
   const [activeStep, setActiveStep] = useState(0);

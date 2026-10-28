@@ -199,7 +199,7 @@ function ConstitutionTab() {
           The 38-point transaction constitution is Layer 0 (immutable). Changes require 3-of-5 multisig + 30-day public notice. The Platform Governance Authority is bound by its own rules — no unilateral override.
         </p>
         <div className="grid grid-cols-3 gap-3 mt-3">
-          <div><div className="text-[16px] font-bold text-white">{PLATFORM_METRICS.constitutionPoints}</div><div className="text-[9px] text-slate-500">Total points</div></div>
+          <div><div className="text-[16px] font-bold text-white">{PLATFORM_METRICS.constitutionalPoints}</div><div className="text-[9px] text-slate-500">Total points</div></div>
           <div><div className="text-[16px] font-bold text-amber-300">{PLATFORM_METRICS.activeAmendments}</div><div className="text-[9px] text-slate-500">Active amendments</div></div>
           <div><div className="text-[16px] font-bold text-emerald-300">{PLATFORM_METRICS.multisigThreshold}/{PLATFORM_METRICS.multisigKeyholders}</div><div className="text-[9px] text-slate-500">Multisig threshold</div></div>
         </div>

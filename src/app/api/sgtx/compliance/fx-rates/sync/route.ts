@@ -16,7 +16,7 @@ export async function GET() {
       orderBy: { syncedAt: "desc" },
       take: 10,
     });
-    const totals = await db.fxRate.groupBy({
+    const totals = await (db as any).fxRate.groupBy({
       by: ["source"],
       _count: true,
     });

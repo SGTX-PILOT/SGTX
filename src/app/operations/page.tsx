@@ -24,7 +24,7 @@
 // returns the tenant type). Unknown types see an honest empty state.
 
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { CockpitShell, shouldShowAdmin } from "@/components/cockpit/CockpitShell";
 import { useSession, fetchWithAuth } from "@/lib/cockpit/session";
@@ -5544,13 +5544,13 @@ function ShipContractRateManager({
                     </TableCell>
                     <TableCell className="text-[0.65rem]">{r.validityMonths} mo</TableCell>
                     <TableCell className="text-[0.65rem] text-right font-mono">
-                      {fmtMoney(r.baseFee)}
+                      {fmtMoney(r.baseFee, "USD")}
                     </TableCell>
                     <TableCell className="text-[0.65rem] text-right font-mono">
-                      {r.addOnUsd > 0 ? fmtMoney(r.addOnUsd) : "—"}
+                      {r.addOnUsd > 0 ? fmtMoney(r.addOnUsd, "USD") : "—"}
                     </TableCell>
                     <TableCell className="text-[0.65rem] text-right font-mono font-semibold">
-                      {fmtMoney(r.totalFee)}
+                      {fmtMoney(r.totalFee, "USD")}
                     </TableCell>
                     <TableCell className="text-[0.65rem]">
                       <Badge variant="outline" className={cn("text-[0.55rem]", statusBadge(r.status))}>

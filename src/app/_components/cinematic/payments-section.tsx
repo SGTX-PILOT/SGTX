@@ -426,10 +426,15 @@ function CryptoTab({ profile }: { profile: CountryPaymentProfile }) {
 function FinanceTab({ checklist, destinationCode, setDestinationCode }: { checklist: any; destinationCode?: string; setDestinationCode: (v?: string) => void }) {
   if (!checklist) return <div className="text-slate-500 text-[12px]">No checklist available.</div>;
 
-  const byCategory = checklist.requirements.reduce((acc: Record<string, any[]>, r: any) => {
+  // Annotate the variable type (not just the accumulator): because
+  // `checklist.requirements` is `any`, the `.reduce()` call returns `any`,
+  // which makes `Object.entries(byCategory).map(...)` below yield
+  // `reqs: unknown` (TS18046) — the cast on the initial value alone is not
+  // enough to escape the `any`-return of reduce.
+  const byCategory: Record<string, any[]> = checklist.requirements.reduce((acc: Record<string, any[]>, r: any) => {
     (acc[r.category] ||= []).push(r);
     return acc;
-  }, {});
+  }, {} as Record<string, any[]>);
 
   return (
     <div className="space-y-4">

@@ -105,7 +105,7 @@ export async function syncFxRates(): Promise<FxRatesSyncResult> {
           try {
             await Promise.all(
               batch.map(([quote, rate]) =>
-                db.fxRate.upsert({
+                (db as any).fxRate.upsert({
                   where: {
                     base_quote_source: { base: "USD", quote, source: "open.er-api.com" },
                   },
@@ -144,7 +144,7 @@ export async function syncFxRates(): Promise<FxRatesSyncResult> {
         try {
           await Promise.all(
             batch.map((r) =>
-              db.fxRate.upsert({
+              (db as any).fxRate.upsert({
                 where: {
                   base_quote_source: { base: "EUR", quote: r.quote, source: "ecb" },
                 },
@@ -206,35 +206,35 @@ export async function getLatestFxRate(
   try {
     // Direct USD-based lookup.
     if (fromU === "USD") {
-      const r = await db.fxRate.findUnique({
+      const r = await (db as any).fxRate.findUnique({
         where: { base_quote_source: { base: "USD", quote: toU, source: "open.er-api.com" } },
       });
       if (r) return { rate: r.rate, source: r.source, syncedAt: r.syncedAt.toISOString() };
     }
     if (toU === "USD") {
-      const r = await db.fxRate.findUnique({
+      const r = await (db as any).fxRate.findUnique({
         where: { base_quote_source: { base: "USD", quote: fromU, source: "open.er-api.com" } },
       });
       if (r) return { rate: 1 / r.rate, source: r.source, syncedAt: r.syncedAt.toISOString() };
     }
     // EUR-based (ECB)
     if (fromU === "EUR") {
-      const r = await db.fxRate.findUnique({
+      const r = await (db as any).fxRate.findUnique({
         where: { base_quote_source: { base: "EUR", quote: toU, source: "ecb" } },
       });
       if (r) return { rate: r.rate, source: r.source, syncedAt: r.syncedAt.toISOString() };
     }
     if (toU === "EUR") {
-      const r = await db.fxRate.findUnique({
+      const r = await (db as any).fxRate.findUnique({
         where: { base_quote_source: { base: "EUR", quote: fromU, source: "ecb" } },
       });
       if (r) return { rate: 1 / r.rate, source: r.source, syncedAt: r.syncedAt.toISOString() };
     }
     // Cross-rate via USD (from -> USD -> to)
-    const fromUsd = await db.fxRate.findUnique({
+    const fromUsd = await (db as any).fxRate.findUnique({
       where: { base_quote_source: { base: "USD", quote: fromU, source: "open.er-api.com" } },
     });
-    const toUsd = await db.fxRate.findUnique({
+    const toUsd = await (db as any).fxRate.findUnique({
       where: { base_quote_source: { base: "USD", quote: toU, source: "open.er-api.com" } },
     });
     if (fromUsd && toUsd && toUsd.rate > 0) {
