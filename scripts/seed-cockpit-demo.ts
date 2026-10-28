@@ -14,7 +14,7 @@
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { PrismaClient } from "@prisma/client";
 
-const adapter = new PrismaLibSql({ url: "file:./db/custom.db" });
+const adapter = new PrismaLibSql({ url: process.env.DATABASE_URL || "file:./db/custom.db" });
 const db = new PrismaClient({ adapter, log: ["error"] } as any);
 
 const DEMO_TENANTS = [
