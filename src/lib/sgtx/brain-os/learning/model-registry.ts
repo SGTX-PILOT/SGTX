@@ -44,6 +44,9 @@ class ModelRegistryImpl {
         costPerInference: 0,
         sampleSize: 0,
       },
+      stage: "candidate",
+      accuracy: 0,
+      sampleSize: 0,
       validationStatus: "pending",
     };
     this.versions.set(id, model);

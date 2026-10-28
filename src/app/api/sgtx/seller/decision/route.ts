@@ -37,7 +37,6 @@ export async function POST(req: NextRequest) {
         data: {
           tenantGtid: trade.buyerGtid,
           category: "SELLER_ACCEPTED",
-      // @ts-expect-error — string value from request body; coerced at runtime
           priority: "HIGH",
           title: "Seller accepted your request",
           message: `Seller has accepted your trade request.`,
@@ -52,7 +51,6 @@ export async function POST(req: NextRequest) {
           await db.inboxItem.create({
             data: {
               tenantGtid: trade.buyerGtid,
-      // @ts-expect-error — string value from request body; coerced at runtime
               category: "CLARIFICATION_REQUEST",
               priority: "HIGH",
               title: `Seller question: ${q.field || "General"}`,
@@ -67,7 +65,6 @@ export async function POST(req: NextRequest) {
       newStatus = "SELLER_PROPOSED_CHANGES";
       await db.inboxItem.create({
         data: {
-      // @ts-expect-error — string value from request body; coerced at runtime
           tenantGtid: trade.buyerGtid,
           category: "SELLER_CHANGE_PROPOSAL",
           priority: "HIGH",
@@ -80,7 +77,6 @@ export async function POST(req: NextRequest) {
     } else if (action === "DECLINE") {
       newStatus = "SELLER_DECLINED";
       await db.inboxItem.create({
-      // @ts-expect-error — string value from request body; coerced at runtime
         data: {
           tenantGtid: trade.buyerGtid,
           category: "SELLER_DECLINED",

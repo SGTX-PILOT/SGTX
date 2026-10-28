@@ -41,7 +41,7 @@ describe('CERT-4: Canonical Navigation Registry', () => {
 
   it('has 204 total tabs (existing blueprint target)', () => {
     const total = CANONICAL_NAVIGATION_REGISTRY.portals.reduce(
-      (sum, p) => sum + p.tabs.length,
+      (sum, p) => sum + p.tabs!.length,
       0,
     );
     expect(total).toBe(204);
