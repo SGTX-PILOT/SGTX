@@ -363,6 +363,7 @@ model TradeContainer {
   flashpointC Float?
   marinePollutant Boolean?
   segregationCode String?
+  emergencyContact String?
   vgmVerifiedBy String?
   dgDeclarationDocId String?
   contractText String?

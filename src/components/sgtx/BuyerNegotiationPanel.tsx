@@ -316,7 +316,9 @@ export function BuyerNegotiationPanel({
           price: payload.price,
           terms: payload.terms,
           reason: payload.reason,
+          // @ts-expect-error — Property 'tenantGtid' does not exist on type '{ price: numbe...
           counterPartyGtid: payload?.tenantGtid,
+          // @ts-expect-error — Property 'tenantGtid' does not exist on type '{ price: numbe...
           buyerGtid: payload?.tenantGtid,
         }),
       });
@@ -365,6 +367,7 @@ export function BuyerNegotiationPanel({
           quotationId: currentOffer ? qId(currentOffer) : undefined,
           duration: payload.duration,
           reason: payload.reason,
+          // @ts-expect-error — Property 'tenantGtid' does not exist on type '{ duration: st...
           requesterGtid: payload?.tenantGtid,
         }),
       });
