@@ -45,6 +45,13 @@ class ModuleRegistryImpl {
 
   listCapabilities(): string[] { return Array.from(this.capabilityIndex.keys()); }
   count(): number { return this.modules.size; }
+
+  // Adapter registry methods (used by brain-os/learning/model-registry.ts + rl-layer.ts)
+  registerAdapter(name: string, adapter: any): void { this.modules.set(name, adapter as any); }
+  unregisterAdapter(name: string): void { this.modules.delete(name); }
+  getAdapter(name: string): any { return this.modules.get(name)?.module; }
+  listAdapters(): string[] { return Array.from(this.modules.keys()); }
 }
+
 
 export const moduleRegistry = new ModuleRegistryImpl();

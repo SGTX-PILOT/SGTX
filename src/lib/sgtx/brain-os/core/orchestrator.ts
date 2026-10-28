@@ -105,6 +105,13 @@ class BrainOrchestratorImpl {
       eventBus: eventBus.getMetrics(),
     };
   }
+
+  // Infer method (used by api/sgtx/brain-os/infer/route.ts)
+  async infer(input: any): Promise<any> {
+    const mod = moduleRegistry.getModuleByCapability("infer");
+    if (mod?.invoke) return mod.invoke("infer", input);
+    throw new Error("No infer module registered");
+  }
 }
 
 export const brainOrchestrator = new BrainOrchestratorImpl();
