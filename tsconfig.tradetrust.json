@@ -12,11 +12,11 @@
     "src/app/api/sgtx/tradetrust/verify/route.ts",
     "mini-services/tradetrust-verifier/index.ts",
     "src/lib/v1/auth-edge.ts",
-    "src/lib/v1/auth.ts"
+    "src/lib/v1/auth.ts",
+    "tests/integration/edge-auth-fallback.test.ts"
   ],
   "exclude": [
     "node_modules",
-    ".next",
-    "tests"
+    ".next"
   ]
 }

@@ -55,6 +55,14 @@ function signJwt(payload: Record<string, unknown>, secret: string): string {
   return `${header}.${body}.${sig}`;
 }
 
+// Module-level env snapshot — avoids `this` context typing issues in
+// beforeEach/afterEach.
+let _origEnv: {
+  NODE_ENV: string | undefined;
+  SGTX_SESSION_SECRET: string | undefined;
+  SGTX_REFRESH_SECRET: string | undefined;
+} | null = null;
+
 /** Set up env vars for a test, then re-import auth-edge so the module-level `isProd` picks up NODE_ENV. */
 async function importVerifier(env: {
   NODE_ENV?: string;
@@ -64,7 +72,9 @@ async function importVerifier(env: {
   // Clear env vars first so stale values from prior tests don't leak.
   delete process.env.SGTX_SESSION_SECRET;
   delete process.env.SGTX_REFRESH_SECRET;
-  if (env.NODE_ENV !== undefined) process.env.NODE_ENV = env.NODE_ENV;
+  // `process.env.NODE_ENV` is typed as read-only in newer @types/node —
+  // use a cast to assign.
+  if (env.NODE_ENV !== undefined) (process.env as Record<string, string | undefined>).NODE_ENV = env.NODE_ENV;
   if (env.SGTX_SESSION_SECRET !== undefined) process.env.SGTX_SESSION_SECRET = env.SGTX_SESSION_SECRET;
   if (env.SGTX_REFRESH_SECRET !== undefined) process.env.SGTX_REFRESH_SECRET = env.SGTX_REFRESH_SECRET;
   vi.resetModules();
@@ -74,21 +84,19 @@ async function importVerifier(env: {
 // ─── Tests ─────────────────────────────────────────────────────────────────────
 describe("SGTX edge auth — shared verifier (verifyTokenEdge) regression tests", () => {
   beforeEach(() => {
-    // Save original env so we can restore it after each test.
-    this._origEnv = {
+    _origEnv = {
       NODE_ENV: process.env.NODE_ENV,
       SGTX_SESSION_SECRET: process.env.SGTX_SESSION_SECRET,
       SGTX_REFRESH_SECRET: process.env.SGTX_REFRESH_SECRET,
     };
   });
   afterEach(() => {
-    // Restore env
-    if (this._origEnv) {
-      process.env.NODE_ENV = this._origEnv.NODE_ENV;
-      if (this._origEnv.SGTX_SESSION_SECRET === undefined) delete process.env.SGTX_SESSION_SECRET;
-      else process.env.SGTX_SESSION_SECRET = this._origEnv.SGTX_SESSION_SECRET;
-      if (this._origEnv.SGTX_REFRESH_SECRET === undefined) delete process.env.SGTX_REFRESH_SECRET;
-      else process.env.SGTX_REFRESH_SECRET = this._origEnv.SGTX_REFRESH_SECRET;
+    if (_origEnv) {
+      (process.env as Record<string, string | undefined>).NODE_ENV = _origEnv.NODE_ENV;
+      if (_origEnv.SGTX_SESSION_SECRET === undefined) delete process.env.SGTX_SESSION_SECRET;
+      else process.env.SGTX_SESSION_SECRET = _origEnv.SGTX_SESSION_SECRET;
+      if (_origEnv.SGTX_REFRESH_SECRET === undefined) delete process.env.SGTX_REFRESH_SECRET;
+      else process.env.SGTX_REFRESH_SECRET = _origEnv.SGTX_REFRESH_SECRET;
     }
     vi.resetModules();
   });
@@ -271,7 +279,7 @@ describe("SGTX edge auth — shared verifier (verifyTokenEdge) regression tests"
     expect(payload.sub).toBe("demo-user");
   });
 
-  // 6b. The verifier is exported and importable (middleware + route share it).
+  // 7. The verifier is exported and importable (middleware + route share it).
   it("7. verifyTokenEdge is exported from auth-edge.ts (middleware + route share the SAME verifier)", async () => {
     const mod = await importVerifier({
       NODE_ENV: "production",
