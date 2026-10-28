@@ -46,7 +46,7 @@ The JSON above is a shape illustration only, **not a valid signed eBL**. Do not 
 4. Run:
 
 ```bash
-node src/cli.mjs --input ./path/to/test-envelope.json --out ./verification.report.json
+bun run src/lib/sgtx/tradetrust/index.ts
 ```
 
 The CLI never accepts a caller-supplied `verified: true`, never treats an arbitrary JSON file as trusted, and never sends a transaction. Keep input documents and reports within approved access controls; reports intentionally omit the full payload and signatures.
