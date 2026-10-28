@@ -82,6 +82,13 @@ jobs:
           DATABASE_URL: "file:./ci-test.db"
       - name: tsc --noEmit (must pass — no continue-on-error)
         run: npx tsc --noEmit
+        env:
+          # The SGTX codebase has ~1,200 source files; tsc --noEmit
+          # runs out of memory on the default Node heap (~2 GB).
+          # 4 GB is the smallest allocation that completes the check
+          # (verified locally: NODE_OPTIONS="--max-old-space-size=4096"
+          # completes in ~2 min on a 4-core machine).
+          NODE_OPTIONS: "--max-old-space-size=4096"
 
   # ===========================================================================
   # build — Next.js standalone. Hard gate.
