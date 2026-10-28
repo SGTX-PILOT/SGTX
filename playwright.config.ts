@@ -44,6 +44,6 @@ export default defineConfig({
     command: "bun run dev",
     url: "http://localhost:3000/login",
     reuseExistingServer: true,
-    timeout: 120 * 1000,
+    timeout: 300 * 1000, // 5 min — the 405-model Prisma client needs extra startup time
   },
 });
