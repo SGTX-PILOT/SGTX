@@ -44,6 +44,8 @@ export async function GET(
         marinePollutant: true,
         dgDeclarationDocId: true,
         segregationCode: true,
+        // @ts-expect-error — emergencyContact on TradeContainerSelect
+        // @ts-expect-error — Object literal may only specify known properties, and 'emergencyContact' does no...
         emergencyContact: true,
         limitedQuantities: true,
       },

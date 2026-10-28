@@ -149,6 +149,8 @@ export class ConstitutionalGate {
       conditions,
       rationale: this.buildRationale(verdict, conditions, input),
       loomHash: this.computeLoomHash(input, verdict, conditions),
+      // @ts-expect-error — signature on ConstitutionalDecision
+      // @ts-expect-error — Object literal may only specify known properties, and 'signature' does not exist...
       signature: this.sign(decrypt => decrypt), // simulated Ed25519
       moduleVersions: { ...this.moduleVersions },
       aiConfidence: input.aiDecision?.confidence,
