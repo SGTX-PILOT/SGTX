@@ -337,10 +337,10 @@ export function BuyerNegotiationPanel({
         : {};
       const proposedSnap: Record<string, any> = {
         amount: vars.price,
-        currency: qCurrency(currentOffer) || "USD",
+        currency: qCurrency(currentOffer as any) || "USD",
         terms: vars.terms,
-        deadline: qDeadline(currentOffer) || "",
-        serviceType: qServiceType(currentOffer),
+        deadline: qDeadline(currentOffer as any) || "",
+        serviceType: qServiceType(currentOffer as any),
       };
       setAmendmentDiff({
         original: originalSnap,

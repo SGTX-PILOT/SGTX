@@ -31,7 +31,7 @@ export async function GET(
 
     const shipments = await db.shipment.findMany({
       where: { ustn },
-      orderBy: [{ sequence: "asc" }, { sequence: "asc" }],
+      orderBy: [{ sequence: "asc" }],
       include: {
         trade: {
           select: { ustn: true, commodity: true, tradeValueUsd: true, incoterm: true, status: true },
@@ -50,7 +50,6 @@ export async function GET(
       id: s.id,
       sequence: s.sequence,
       parentShipmentId: s.parentShipmentId,
-      sequence: s.sequence,
       transportMode: s.transportMode,
       status: s.status,
       originPort: s.originPort,

@@ -120,7 +120,7 @@ export function CountryFlag({
   }
 
   // --- Render: image mode (default)
-  const imgSrc = getFlagUrl(resolvedAlpha2, imgPx);
+  const imgSrc = getFlagUrl(resolvedAlpha2, imgPx as 16 | 32 | 48 | 64 | "svg" | undefined);
   return (
     <span className={wrapperCls}>
       <img

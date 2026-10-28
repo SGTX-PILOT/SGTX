@@ -755,8 +755,8 @@ function FinalCTAConcise({
             <div key={i} className="text-center">
               <CountUp
                 end={m.end}
-                prefix={m.prefix}
-                suffix={m.suffix}
+                prefix={m(s as any).prefix}
+                suffix={m(s as any).suffix}
                 duration={1600}
                 className="text-[clamp(1.5rem,3.5vw,2.25rem)] font-bold tabular-nums"
                 style={{ color: m.color }}

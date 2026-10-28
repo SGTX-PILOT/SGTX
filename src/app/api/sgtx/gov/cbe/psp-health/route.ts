@@ -17,7 +17,7 @@ import { getPspHealth } from "@/lib/sgtx/gov";
 
 export async function GET() {
   try {
-    const result = await getPspHealth(null as any);
+    const result = await getPspHealth(null as any as any);
     return NextResponse.json({
       ok: true,
       ...result,

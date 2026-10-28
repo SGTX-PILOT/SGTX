@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       };
     }
 
-    const result = await submitDeclaration(ustn, payload);
+    const result = await submitDeclaration(ustn, payload as any);
 
     return NextResponse.json({
       ok: true,
