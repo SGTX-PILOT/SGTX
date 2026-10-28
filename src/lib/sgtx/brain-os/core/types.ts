@@ -117,6 +117,7 @@ export interface ConstitutionalDecision {
   conditions: ConstitutionalCondition[];
   reason: string;
   rationale?: string;
+  loomHash?: string;
 }
 
 export interface ConstitutionalCondition {

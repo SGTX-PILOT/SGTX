@@ -316,7 +316,6 @@ export function BuyerNegotiationPanel({
           price: payload.price,
           terms: payload.terms,
           reason: payload.reason,
-      // @ts-expect-error — tenantGtid on quote object
           counterPartyGtid: payload?.tenantGtid,
           buyerGtid: payload?.tenantGtid,
         }),

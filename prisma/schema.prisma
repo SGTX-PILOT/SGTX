@@ -84,6 +84,7 @@ model Employee {
 // ===== Trade & USTN =====
 model Trade {
   buyerPriorityProfile String?
+  transportMode String?
   tradeLabRequirements TradeLabRequirement[] @relation("TradeLabRequirements")
   tradeQcRequirements TradeQcRequirement[] @relation("TradeQcRequirements")
   id            String   @id @default(cuid())
@@ -125,7 +126,6 @@ model Trade {
   specialInstructions String? // free-text + AI-extracted structured (JSON) categories
 
   // Part 4.7 — Transport & Logistics
-  transportMode String?  // OCEAN | AIR | RAIL | TRUCK | MULTIMODAL
   equipmentType String?  // STANDARD | REEFER | HC | OPEN_TOP | FLAT_RACK | TANK | ULD_PALLET | DRY_VAN | BOX_WAGON | ...
   equipmentCount Int?
   alternativePorts String? // JSON array of UN/LOCODEs
@@ -362,6 +362,7 @@ model TradeContainer {
   properShippingName String?
   flashpointC Float?
   marinePollutant Boolean?
+  segregationCode String?
   vgmVerifiedBy String?
   dgDeclarationDocId String?
   contractText String?
