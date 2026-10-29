@@ -493,6 +493,30 @@ jobs:
             echo "ERROR: integration tests were skipped — services-up job must not skip."
             exit 1
           fi
+      - name: Dump verifier + dev server logs + raw /verify response (diagnostic, always)
+        if: always()
+        run: |
+          echo "=== verifier process alive? ==="
+          [ -f /tmp/verifier.pid ] && kill -0 "$(cat /tmp/verifier.pid)" 2>/dev/null && echo "verifier: ALIVE" || echo "verifier: DEAD"
+          [ -f /tmp/devserver.pid ] && kill -0 "$(cat /tmp/devserver.pid)" 2>/dev/null && echo "devserver: ALIVE" || echo "devserver: DEAD"
+          echo ""
+          echo "=== /tmp/verifier.log (FULL — shows SDK errors / crashes) ==="
+          cat /tmp/verifier.log 2>/dev/null || echo "(no verifier log)"
+          echo ""
+          echo "=== /tmp/devserver.log (tail 30) ==="
+          tail -30 /tmp/devserver.log 2>/dev/null || echo "(no devserver log)"
+          echo ""
+          echo "=== RAW /verify response (no parsing — see exactly what the verifier returns) ==="
+          FIXTURE="node_modules/@trustvc/trustvc/dist/esm/__tests__/fixtures/pol-w3c-transferable-record-minted.json"
+          if [ -f "$FIXTURE" ]; then
+            curl -sS -m 60 -w "\n--- HTTP %{http_code} ---\n" -X POST \
+              -H "Content-Type: application/json" \
+              -H "x-sgtx-verifier-secret: ci-verifier-shared-secret" \
+              --data "{\"document\":$(cat $FIXTURE),\"rpcProviderUrl\":\"https://polygon-bor-rpc.publicnode.com\"}" \
+              http://127.0.0.1:3005/verify || echo "(curl failed — verifier unreachable)"
+          else
+            echo "FIXTURE NOT FOUND"
+          fi
       - name: Stop services
         if: always()
         run: |
