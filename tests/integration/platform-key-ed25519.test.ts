@@ -38,9 +38,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // vi.unstubAllEnvs() restores every env var stubbed via vi.stubEnv back to
+  // its original value. The direct process.env assignments below are therefore
+  // redundant — AND process.env.NODE_ENV is typed read-only in @types/node
+  // (TS2540), so assigning to it directly fails the full-repo typecheck.
   vi.unstubAllEnvs();
-  process.env.NODE_ENV = ORIGINAL_NODE_ENV;
-  process.env.SGTX_PLATFORM_KEY = ORIGINAL_PLATFORM_KEY;
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
