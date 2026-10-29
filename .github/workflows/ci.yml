@@ -491,6 +491,7 @@ jobs:
             tests/integration/tradetrust-remediation.test.ts \
             tests/integration/edge-auth-fallback.test.ts \
             tests/integration/platform-key-ed25519.test.ts \
+            tests/integration/public-key-interop.test.ts \
             --reporter=verbose 2>&1 | tee /tmp/vitest.out
           # Fail if any test was skipped.
           if grep -E "^\s*×|skipped|[0-9]+ skipped" /tmp/vitest.out | grep -q "skip"; then

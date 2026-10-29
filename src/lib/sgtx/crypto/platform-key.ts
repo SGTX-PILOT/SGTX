@@ -166,10 +166,37 @@ export async function getPlatformPublicKey(): Promise<Uint8Array> {
 /**
  * Hex-encoded platform public key. Exposed by the trust-passport public-key
  * route for offline verification by external verifiers.
+ *
+ * Format: RAW 32-byte Ed25519 public key, lowercase hex (64 chars). NOT PEM,
+ * NOT DER — the bare public-key bytes as consumed by @noble/ed25519
+ * `verifyAsync(signature, message, publicKey)` and equivalent RFC 8032
+ * verifiers.
  */
 export async function getPlatformPublicKeyHex(): Promise<string> {
   const pub = await getPlatformPublicKey();
   return Buffer.from(pub).toString("hex");
+}
+
+/**
+ * Genuine Ed25519 SubjectPublicKeyInfo (SPKI) PEM representation of the
+ * platform public key, produced by Node's standard `crypto` library
+ * (`createPublicKey(...).export({ type: "spki", format: "pem" })`).
+ *
+ * This is a REAL PEM: base64-encoded DER (44 bytes: 12-byte Ed25519 SPKI
+ * prefix `302a300506032b6570032100` + 32-byte raw public key), wrapped in
+ * `-----BEGIN PUBLIC KEY-----` / `-----END PUBLIC KEY-----` envelope.
+ * Parseable by any standard library: OpenSSL, Node
+ * `crypto.createPublicKey({ key: pem, format: "pem" })`, WebCrypto
+ * `importKey("spki", ...)`, Python `cryptography`, Go `crypto/x509`, etc.
+ *
+ * (COO acceptance correction §2: the previous route placed RAW HEXADECIMAL
+ * key material between PEM headers — that is not valid standard PEM. This
+ * function provides the genuine SPKI serialization; the published
+ * `public_key_hex` field remains a separately-documented raw-key format.)
+ */
+export function getPlatformPublicKeyPem(): string {
+  const pubKeyObject = createPublicKey(getPrivateKeyObject());
+  return pubKeyObject.export({ type: "spki", format: "pem" }).toString();
 }
 
 // ─── ASYNC signing/verification (real Ed25519 via @noble/ed25519) ────────────
