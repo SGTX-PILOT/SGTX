@@ -242,6 +242,16 @@ try {
   servicesReachable = res.ok;
 } catch { servicesReachable = false; }
 if (!servicesReachable) {
+  if (process.env.CI_FORCE_INTEGRATION === "1") {
+    // The services-up CI job sets this flag. If services are unreachable
+    // there, it is a real failure (the job's whole purpose is to run
+    // these tests against live services) — throw so the workflow fails
+    // instead of silently passing on skips.
+    throw new Error(
+      "[tradetrust tests] CI_FORCE_INTEGRATION=1 but services are unreachable. " +
+        "The integration job must not skip — investigate the dev server / verifier startup.",
+    );
+  }
   console.log("[tradetrust tests] Services not reachable — skipping (CI environment without dev server).");
 }
 

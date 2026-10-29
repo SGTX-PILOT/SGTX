@@ -144,7 +144,7 @@ jobs:
           SGTX_SESSION_SECRET: "ci-session-secret-32-chars-minimum-aaaa"
           SGTX_REFRESH_SECRET: "ci-refresh-secret-32-chars-minimum-aa"
           CRON_SECRET: "ci-cron-secret-32-chars-minimum-aaaaaaa"
-          SGTX_PLATFORM_KEY: "ci-platform-key-32-chars-minimum-aaaaa"
+          SGTX_PLATFORM_KEY: "3da7ca4df79a98dc1107af9e2afcb60a51fb3dca6882722b14895241770af8af"  # valid 64-hex Ed25519 seed (sha256 of a fixed CI string); required by the P0 platform-key remediation which rejects non-64-hex keys even in dev/test
           NEXT_TELEMETRY_DISABLED: "1"
 
   # ===========================================================================
@@ -352,7 +352,128 @@ jobs:
           SGTX_SESSION_SECRET: "ci-session-secret-32-chars-minimum-aaaa"
           SGTX_REFRESH_SECRET: "ci-refresh-secret-32-chars-minimum-aa"
           CRON_SECRET: "ci-cron-secret-32-chars-minimum-aaaaaaa"
-          SGTX_PLATFORM_KEY: "ci-platform-key-32-chars-minimum-aaaaa"
+          SGTX_PLATFORM_KEY: "3da7ca4df79a98dc1107af9e2afcb60a51fb3dca6882722b14895241770af8af"  # valid 64-hex Ed25519 seed (sha256 of a fixed CI string); required by the P0 platform-key remediation which rejects non-64-hex keys even in dev/test
           SGTX_DEV_BYPASS_AUTH: "true"
           SGTX_ENABLE_DEMO_LOGIN: "true"
           NEXT_TELEMETRY_DISABLED: "1"
+
+  # ===========================================================================
+  # integration-services-up — runs the service-dependent integration tests
+  # (TradeTrust auth matrix, S1/S2 SDK + tamper rejection, mini-service
+  # hardening, edge-auth fallback, platform-key Ed25519 regression) against
+  # LIVE dev server + verifier mini-service started inside the CI runner.
+  #
+  # This job exists BECAUSE the standard `tests` job cannot run these tests
+  # (they require a running Next.js server + the isolated TrustVC verifier
+  # sidecar). Previously these tests silently skipped in CI (gating defect,
+  # fixed on this branch) — the green `tests` job did NOT cover them. This
+  # job makes unexpected skips FAIL the workflow (no silent pass-through).
+  #
+  # Gated on typecheck + build (does NOT weaken them — adds a new gate).
+  # ===========================================================================
+  integration-services-up:
+    name: Integration (services up, skip = fail)
+    runs-on: ubuntu-latest
+    needs: [typecheck, build]
+    timeout-minutes: 20
+    env:
+      # Single test DB for the dev server + the seed.
+      DATABASE_URL: "file:./ci-integration.db"
+      PRISMA_DB_URL: "file:./ci-integration.db"
+      NODE_ENV: "test"
+      # Valid 64-hex Ed25519 seeds (32 bytes) — required by the P0 platform-key
+      # remediation, which rejects non-64-hex keys even in dev/test.
+      SGTX_SESSION_SECRET: "ci-integration-session-secret-32-chars-aaaa"
+      SGTX_REFRESH_SECRET: "ci-integration-refresh-secret-32-char-aaaa"
+      SGTX_PLATFORM_KEY: "3da7ca4df79a98dc1107af9e2afcb60a51fb3dca6882722b14895241770af8af"
+      CRON_SECRET: "ci-integration-cron-secret-32-chars-aaaaa"
+      SGTX_ENABLE_DEMO_LOGIN: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      # TrustVC verifier sidecar (operator-controlled, server-side RPC).
+      SGTX_TRADETRUST_VERIFIER_URL: "http://127.0.0.1:3005"
+      SGTX_TRADETRUST_VERIFIER_SHARED_SECRET: "ci-verifier-shared-secret"
+      TRUSTVC_RPC_PROVIDER_URL: "https://polygon-rpc.com"
+      TRUSTVC_EXPECTED_CHAIN_ID: "137"
+      TRUSTVC_EXPECTED_TOKEN_REGISTRY: "0x0961d9C2dA9a7105fDFC9DC4ec45951C024F88B0"
+      TRUSTVC_TRUSTED_ISSUER_DIDS: "did:web:trustvc.github.io:did:1"
+      # Test-harness pointer to the live dev server.
+      SGTX_TEST_API_BASE: "http://localhost:3000"
+      # When set, the integration test files treat an unexpected skip as a
+      # failure (the services-reachability gate throws instead of skipping).
+      CI_FORCE_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3.14"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.bun/install/cache
+            node_modules
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}-v1
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - run: bun install --frozen-lockfile
+      - run: bunx prisma generate
+      - name: Push schema to CI integration DB
+        run: bunx prisma db push
+      - name: Seed demo tenants (cockpit set — provides the GTIDs the tradetrust auth matrix + audit tests rely on)
+        run: bun run scripts/seed-cockpit-demo.ts
+      - name: Start TrustVC verifier sidecar (background)
+        run: |
+          cd mini-services/tradetrust-verifier
+          bun install --frozen-lockfile
+          nohup bun index.ts > /tmp/verifier.log 2>&1 &
+          echo $! > /tmp/verifier.pid
+          cd "$GITHUB_WORKSPACE"
+      - name: Start Next.js dev server (background)
+        run: |
+          nohup bun run dev > /tmp/devserver.log 2>&1 &
+          echo $! > /tmp/devserver.pid
+      - name: Wait for services to be reachable (90 s budget)
+        run: |
+          deadline=$(( $(date +%s) + 90 ))
+          while [ $(date +%s) -lt $deadline ]; do
+            dev_ok=$(curl -fs -m 5 -o /dev/null http://localhost:3000/api/sgtx/health && echo 1 || echo 0)
+            ver_ok=$(curl -fs -m 5 -o /dev/null http://127.0.0.1:3005/health && echo 1 || echo 0)
+            echo "dev=$dev_ok verifier=$ver_ok"
+            if [ "$dev_ok" = "1" ] && [ "$ver_ok" = "1" ]; then
+              echo "Both services healthy."
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "ERROR: services did not become healthy within 90 s."
+          echo "=== dev server log (tail) ==="
+          tail -40 /tmp/devserver.log || true
+          echo "=== verifier log (tail) ==="
+          tail -40 /tmp/verifier.log || true
+          exit 1
+      - name: Warm the tradetrust route (Turbopack first-compile can exceed the 3 s services-reachability ping)
+        run: |
+          curl -fs -m 60 -o /dev/null http://localhost:3000/api/sgtx/tradetrust/verify || true
+          curl -fs -m 60 -o /dev/null http://localhost:3000/api/sgtx/health || true
+      - name: Run service-dependent integration tests (skip = fail)
+        run: |
+          set -o pipefail
+          # The --reporter=verbose output is parsed to count skipped tests.
+          # Any skip in this job is a failure: the services are up, so skips
+          # indicate the test harness silently skipped a real test (the exact
+          # defect this job exists to prevent).
+          bun run vitest run \
+            tests/integration/tradetrust-remediation.test.ts \
+            tests/integration/edge-auth-fallback.test.ts \
+            tests/integration/platform-key-ed25519.test.ts \
+            --reporter=verbose 2>&1 | tee /tmp/vitest.out
+          # Fail if any test was skipped.
+          if grep -E "^\s*×|skipped|[0-9]+ skipped" /tmp/vitest.out | grep -q "skip"; then
+            echo "ERROR: integration tests were skipped — services-up job must not skip."
+            exit 1
+          fi
+      - name: Stop services
+        if: always()
+        run: |
+          [ -f /tmp/devserver.pid ] && kill "$(cat /tmp/devserver.pid)" 2>/dev/null || true
+          [ -f /tmp/verifier.pid ] && kill "$(cat /tmp/verifier.pid)" 2>/dev/null || true
+
