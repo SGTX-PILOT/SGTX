@@ -281,41 +281,69 @@ export function verifyPlatformSignatureSync(
 // Production: requires SGTX_PLATFORM_KEY (fail-closed if unset — no DEV
 // fallback). Non-production: env var or DEV fallback.
 function verifyLegacySync(data: string, signature: string): boolean {
+  try {
+    const sigHex = signature.slice(SIGNATURE_PREFIX_LEGACY.length);
+    if (sigHex.length === 64) {
+      // Old SYNC path (pre-remediation signWithPlatformKeySync): homemade hash
+      // SHA-256(data + ":" + secret). Requires the secret to verify.
+      return verifyLegacyHashSync(data, sigHex);
+    }
+    if (sigHex.length === 128) {
+      // Old ASYNC path (pre-remediation signWithPlatformKey): REAL Ed25519
+      // 64-byte signature under the legacy prefix. The old async code was
+      // already real Ed25519 via @noble/ed25519. Verified against the
+      // platform public key (same as v2, just a different prefix).
+      return verifyLegacyEd25519Sync(data, sigHex);
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+// Old sync homemade hash: SHA-256(data + ":" + secret).slice(0,128).
+// Production: SGTX_PLATFORM_KEY (fail-closed if unset — no DEV fallback in prod).
+// Non-production: env var or DEV fallback for local historical-evidence continuity.
+function verifyLegacyHashSync(data: string, sigHex: string): boolean {
   const secret = process.env.SGTX_PLATFORM_KEY;
   if (!secret || secret.length === 0) {
     if (isProd) {
-      // Cannot verify legacy historical evidence without the production key.
-      // Fail closed — do NOT fall back to the DEV key in production.
       return false;
     }
-    // Non-production: use the DEV fallback so local historical evidence
-    // produced under the dev key remains queryable.
-    return verifyLegacyWithSecret(data, signature, DEV_PRIVATE_KEY_HEX);
+    return verifyLegacyHashWithSecret(data, sigHex, DEV_PRIVATE_KEY_HEX);
   }
-  return verifyLegacyWithSecret(data, signature, secret);
+  return verifyLegacyHashWithSecret(data, sigHex, secret);
 }
 
-function verifyLegacyWithSecret(
+function verifyLegacyHashWithSecret(
   data: string,
-  signature: string,
+  sigHex: string,
   secret: string,
 ): boolean {
   try {
-    const sigHex = signature.slice(SIGNATURE_PREFIX_LEGACY.length);
-    // SHA-256 hex digest = 64 chars (32 bytes). The original v1 code's
-    // `.slice(0, 128)` was a no-op on a 64-char string, so legacy sigs are
-    // 64 hex chars, not 128. Reject anything else.
-    if (sigHex.length !== 64) return false;
     const expected = createHash("sha256")
       .update(data + ":" + secret)
-      .digest("hex");
-    // slice(0,128) is preserved for parity with the original v1 algorithm
-    // (no-op on a 64-char string, but kept explicit).
-    const expectedSlice = expected.slice(0, 128);
+      .digest("hex")
+      .slice(0, 128);
     const a = Buffer.from(sigHex);
-    const b = Buffer.from(expectedSlice);
+    const b = Buffer.from(expected);
     if (a.length !== b.length) return false;
     return timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
+
+// Old async real Ed25519: 128-hex (64-byte) signature under the legacy prefix.
+// Verified against the platform public key. Fail-closed if the platform key is
+// missing/invalid (cannot derive the public key).
+function verifyLegacyEd25519Sync(data: string, sigHex: string): boolean {
+  try {
+    const sig = Buffer.from(sigHex, "hex");
+    if (sig.length !== 64) return false;
+    const msg = Buffer.from(data, "utf8");
+    const pubKey = createPublicKey(getPrivateKeyObject());
+    return cryptoVerify(null, msg, pubKey, sig);
   } catch {
     return false;
   }

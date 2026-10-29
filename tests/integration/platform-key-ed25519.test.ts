@@ -371,3 +371,79 @@ describe("7. Governor DENY + authorization invariants (tamper-evidence)", () => 
     expect(before.verdict).toBe(after.verdict);
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 8. Legacy ASYNC verification — old `ed25519:` + 128-hex (real Ed25519) sigs
+// ─────────────────────────────────────────────────────────────────────────────
+// The pre-remediation ASYNC code (signWithPlatformKey) was ALREADY real
+// Ed25519 via @noble/ed25519 — it just prefixed `ed25519:` instead of the
+// new `ed25519:v2:`. Historical async-signed records (QES hybrid envelopes,
+// PQC signatures, etc.) carry 128-hex real-Ed25519 sigs under the legacy
+// prefix. The legacy verifier MUST handle these (verify-only) — not just the
+// 64-hex homemade-hash sync sigs.
+describe("8. Legacy ASYNC (128-hex real Ed25519) verification", () => {
+  it("an old-async legacy sig (ed25519: + 128-hex Ed25519) verifies via the legacy path", async () => {
+    const pk = await freshPlatformKey();
+    // Produce a real Ed25519 sig via the NEW async path, then strip `v2:` to
+    // simulate an old-async legacy sig.
+    const data = "historical-qes-envelope-pre-cutover";
+    const v2Sig = await pk.signWithPlatformKey(data);       // ed25519:v2:<128-hex>
+    expect(pk.isV2Signature(v2Sig)).toBe(true);
+    const legacyAsyncSig = "ed25519:" + v2Sig.slice("ed25519:v2:".length); // ed25519:<128-hex>
+    expect(pk.isLegacySignature(legacyAsyncSig)).toBe(true);
+    expect(legacyAsyncSig.length).toBe("ed25519:".length + 128); // 8 + 128 = 136
+    // The legacy verifier MUST verify this (it's real Ed25519, just legacy-prefixed).
+    expect(pk.verifyPlatformSignatureSync(data, legacyAsyncSig)).toBe(true);
+    expect(await pk.verifyPlatformSignature(data, legacyAsyncSig)).toBe(true);
+  });
+
+  it("a tampered payload invalidates an old-async legacy Ed25519 sig", async () => {
+    const pk = await freshPlatformKey();
+    const original = "historical-pqc-signature-pre-cutover";
+    const v2Sig = await pk.signWithPlatformKey(original);
+    const legacyAsyncSig = "ed25519:" + v2Sig.slice("ed25519:v2:".length);
+    expect(pk.verifyPlatformSignatureSync(original, legacyAsyncSig)).toBe(true);
+    expect(pk.verifyPlatformSignatureSync(original + "tampered", legacyAsyncSig)).toBe(false);
+  });
+
+  it("an old-async legacy sig produced under SEED_A does NOT verify under SEED_B", async () => {
+    vi.stubEnv("SGTX_PLATFORM_KEY", SEED_A);
+    const pkA = await freshPlatformKey();
+    const data = "legacy-async-cross-key";
+    const v2SigA = await pkA.signWithPlatformKey(data);
+    const legacyAsyncSigA = "ed25519:" + v2SigA.slice("ed25519:v2:".length);
+
+    vi.stubEnv("SGTX_PLATFORM_KEY", SEED_B);
+    const pkB = await freshPlatformKey();
+    expect(pkB.verifyPlatformSignatureSync(data, legacyAsyncSigA)).toBe(false);
+    expect(await pkB.verifyPlatformSignature(data, legacyAsyncSigA)).toBe(false);
+  });
+
+  it("a legacy sig with an unrecognized length (neither 64 nor 128 hex) is rejected", async () => {
+    const pk = await freshPlatformKey();
+    // 100 hex chars — neither old sync (64) nor old async (128).
+    const bogus = "ed25519:" + "a".repeat(100);
+    expect(pk.verifyPlatformSignatureSync("data", bogus)).toBe(false);
+  });
+
+  it("old-sync (64-hex hash) AND old-async (128-hex Ed25519) legacy sigs both verify (coexistence)", async () => {
+    const pk = await freshPlatformKey();
+    const { createHash } = await import("crypto");
+    const data = "coexistence-check";
+
+    // Old-sync: ed25519: + SHA-256(data+":"+secret) (64 hex)
+    const secret = SEED_A;
+    const syncHash = createHash("sha256").update(data + ":" + secret).digest("hex").slice(0, 128);
+    const oldSyncSig = "ed25519:" + syncHash;
+    expect(oldSyncSig.length).toBe(8 + 64);
+
+    // Old-async: ed25519: + real Ed25519 (128 hex)
+    const v2Sig = await pk.signWithPlatformKey(data);
+    const oldAsyncSig = "ed25519:" + v2Sig.slice("ed25519:v2:".length);
+    expect(oldAsyncSig.length).toBe(8 + 128);
+
+    // BOTH must verify via the legacy dispatcher.
+    expect(pk.verifyPlatformSignatureSync(data, oldSyncSig)).toBe(true);
+    expect(pk.verifyPlatformSignatureSync(data, oldAsyncSig)).toBe(true);
+  });
+});
