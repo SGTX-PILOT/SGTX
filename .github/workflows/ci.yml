@@ -389,6 +389,10 @@ jobs:
       CRON_SECRET: "ci-integration-cron-secret-32-chars-aaaaa"
       SGTX_ENABLE_DEMO_LOGIN: "true"
       NEXT_TELEMETRY_DISABLED: "1"
+      # REQUIRED by the tradetrust runner (validateConfig in policy.ts):
+      # if SGTX_TRADETRUST_MODE != "READ_ONLY_POC", the runner fast-fails
+      # with UNRESOLVED before reaching the verifier/SDK.
+      SGTX_TRADETRUST_MODE: "READ_ONLY_POC"
       # TrustVC verifier sidecar (operator-controlled, server-side RPC).
       SGTX_TRADETRUST_VERIFIER_URL: "http://127.0.0.1:3005"
       SGTX_TRADETRUST_VERIFIER_SHARED_SECRET: "ci-verifier-shared-secret"
