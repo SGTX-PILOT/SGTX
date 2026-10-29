@@ -908,13 +908,15 @@ describe.skipIf(!servicesReachable)("SGTX-TradeTrust mini-service hardening — 
 
     // Write a tiny spawn script that sets the override env + starts bun.
     const scriptPath = path.join(process.cwd(), ".tmp-spawn-verifier-13005.sh");
+    // Portable spawn script: inherits the current process env (which has
+    // SGTX_TRADETRUST_VERIFIER_SHARED_SECRET + TRUSTVC_* set — by the CI
+    // workflow env block in CI, or by the test runner locally). Uses
+    // process.cwd() (the project root) rather than a hardcoded absolute
+    // path so it works in both the dev sandbox AND the CI runner.
     await fs.writeFile(scriptPath, `#!/bin/bash
-set -a
-. /home/z/my-project/.env
-set +a
 export SGTX_TRADETRUST_VERIFIER_PORT=13005
 export SGTX_TRADETRUST_VERIFIER_HOST=127.0.0.1
-cd /home/z/my-project/mini-services/tradetrust-verifier
+cd "${process.cwd()}/mini-services/tradetrust-verifier"
 nohup bun index.ts > /tmp/tradetrust-verifier-13005.log 2>&1 &
 echo \$!
 `);
