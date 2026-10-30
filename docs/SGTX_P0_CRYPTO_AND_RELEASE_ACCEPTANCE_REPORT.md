@@ -235,28 +235,39 @@ The prior report incorrectly stated 2FA enforcement requires GitHub Team. **Offi
 
 | CI run | Commit | Conclusion | URL |
 |--------|--------|------------|-----|
-| #363 | `31155bc` (§4 strict validation) | ✅ SUCCESS (10/10 jobs) | https://github.com/SGTX-PILOT/SGTX/actions/runs/41031416521 |
-| #365 | `fce823d` (prior report) | ✅ SUCCESS (10/10 jobs) | https://github.com/SGTX-PILOT/SGTX/actions/runs/41033397587 |
-| #366 | `1fb619f` (§1 legacy fix) | In progress | https://github.com/SGTX-PILOT/SGTX/actions/runs/41034788178 |
-| *(pending)* | This commit (ADR+report corrections) | Pending | — |
+| #363 | `31155bc` (§4 strict validation) | ✅ SUCCESS (10/10 jobs; Integration 102/0 skip at that commit) | https://github.com/SGTX-PILOT/SGTX/actions/runs/41031416521 |
+| #365 | `fce823d` (prior report) | ✅ SUCCESS (10/10; Integration 113/0 skip; Vitest 127 pass/39 expected skip) | https://github.com/SGTX-PILOT/SGTX/actions/runs/41033397587 |
+| #366 | `1fb619f` (§1 legacy fix) | Cancelled — superseded by #367 (not a failure) | https://github.com/SGTX-PILOT/SGTX/actions/runs/41034788178 |
+| #367 | `e07d90f` (§3-§8 corrections) | ✅ SUCCESS (10/10; Integration 113/0 skip; Vitest 127 pass/39 skip) | https://github.com/SGTX-PILOT/SGTX/actions/runs/41065632769 |
+| #368 | `150e0ae` (final corrections A-F) | Cancelled — superseded by #369 (not a failure) | — |
+| **#369** | **`b969870` (final state: all corrections)** | **✅ SUCCESS (10/10 jobs; Integration 115 passed / 0 skipped; Vitest 129 passed / 39 skipped / 0 failed; 2 test-summary artifacts uploaded)** | https://github.com/SGTX-PILOT/SGTX/actions/runs/41092665615 |
 
-**All 10 CI jobs (run #363):** typecheck ✅, lint ✅, mock-detector ✅, secrets-scan ✅, build ✅, prisma ✅, integration-services-up ✅, vitest ✅, e2e ✅, registry ✅.
+**All 10 CI jobs (runs #363, #365, #367, #369):** typecheck ✅, lint ✅, mock-detector ✅, secrets-scan ✅, build ✅, prisma ✅, integration-services-up ✅, vitest ✅, e2e ✅, registry ✅. Runs #364/#366/#368 were cancelled by GitHub (superseded by newer pushes on the same branch) — cancelled ≠ failed.
+
+**Downloadable test evidence (run #369 workflow artifacts):**
+- `test-summary-vitest` (7,253 B — full Vitest output): https://api.github.com/repos/SGTX-PILOT/SGTX/actions/artifacts/12994807823/zip
+- `test-summary-integration-services-up` (6,450 B — vitest.out + verifier.log + devserver.log): https://api.github.com/repos/SGTX-PILOT/SGTX/actions/artifacts/12993579965/zip
+
+Artifact-verified contents: Integration **115 passed (115), 0 skipped** (33 tradetrust + 52 platform-key + 16 interop + 14 edge-auth = 115 ✓); Vitest **129 passed | 39 skipped (168)**; zero skip markers (↓) in the integration output; S1 VERIFIED (224 ms); S2 REJECTED (257 ms).
 
 ---
 
 ## 12. Test Totals
 
+**Run #369 (commit `b969870` — FINAL state; figures extracted from the downloaded test-summary artifacts):**
+
 | Suite | Tests | Passed | Skipped | Failed |
 |-------|-------|--------|---------|--------|
-| platform-key-ed25519 | 50 (was 39, +11 §1) | 50 | 0 | 0 |
+| platform-key-ed25519 (incl. 9.10 repo-wide audit, 9.12 old-async dev-key, 9.13 partial-hex) | **52** | 52 | 0 | 0 |
 | public-key-interop | 16 | 16 | 0 | 0 |
 | edge-auth-fallback | 14 | 14 | 0 | 0 |
-| tradetrust-remediation (Integration job) | 33 | 33 | 0 | 0 |
-| tradetrust-remediation (Vitest job) | 33 | 11 | 22 | 0 |
-| **Integration job total** | **102** | **102** | **0** | **0** |
-| **Vitest job total** | **155** | **116** | **39** | **0** |
+| tradetrust-remediation | 33 | 33 | 0 | 0 |
+| **Integration job total (#369)** | **115** | **115** | **0** | **0** |
+| **Vitest job total (#369)** | **168** | **129** | **39** | **0** |
 
-- **Zero unexpected skips.** The 39 Vitest skips are tradetrust integration tests that require the verifier service (not started in the Vitest job); they run with 0-skip in the Integration job (102 passed, 0 skipped).
+Progression: platform-key tests 28 (`29116cd`) → 39 (`31155bc`, §4) → 50 (`1fb619f`, §1) → 52 (`150e0ae`, final corrections C/D). Integration total 102 (#363) → 113 (#367) → 115 (#369).
+
+- **Zero unexpected skips.** The 39 Vitest skips are tradetrust integration tests that require the verifier service (not started in the Vitest job); they run with 0-skip in the Integration job (115 passed, 0 skipped at #369).
 - **S1 (VERIFIED):** real TrustVC SDK `@trustvc/trustvc@2.15.4` + live Polygon RPC → `TransferableRecords: VALID`, `EcdsaW3CSignatureIntegrity: VALID`, `W3CIssuerIdentity: VALID`.
 - **S2 (REJECTED):** tampered signed claim → cryptographic rejection (strict assertion passed).
 
