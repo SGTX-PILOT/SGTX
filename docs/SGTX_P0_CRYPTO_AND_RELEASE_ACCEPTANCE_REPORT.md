@@ -1,7 +1,7 @@
 # SGTX P0 Cryptographic & Release Acceptance Report (Corrected)
 
 **Report ID:** `SGTX_P0_CRYPTO_AND_RELEASE_ACCEPTANCE_REPORT`
-**Date:** 2026-10-30 (corrected per COO mandate §1-§8)
+**Date:** 2026-10-30 (final corrections A-F: A5 label, repo-wide audit, old-async + partial-hex tests, NATS ADR §9/§10, QES finding, OPA inventory, CI artifacts — branch head `150e0ae`)
 **For:** COO review
 **Repository:** `SGTX-PILOT/SGTX`
 **PR:** [#5](https://github.com/SGTX-PILOT/SGTX/pull/5) (DRAFT / HELD)
@@ -14,6 +14,15 @@
 ## 1. Executive Summary
 
 This is the **corrected** report per the COO's final cryptographic review corrections (§1-§8). The prior report (`fce823d`) contained stale metadata and several analytical errors that are corrected here. No merge, deploy, key rotation, or tag modification occurred.
+
+**Final corrections A-F applied (commit `150e0ae`):**
+- **A:** ADR-NATS §9/§10 rewritten — permanent NATS replacement is NOT an available approval option; recommends Option A (real NATS, full-conformance target) with a time-boxed PoC-phase deviation.
+- **B:** A5 source label corrected (`governor/index.ts:99`) — now truthfully states "in-process TypeScript constitutional check (WasmEdge runtime not deployed)" instead of the false "WAS compile time" claim.
+- **C:** Tests 9.12 (old-async dev-key compat: old-derived-seed Ed25519 sigs CANNOT verify under the new fallback) + 9.13 (partial-hex legacy verification fails) added. Platform-key tests: 50 → 52.
+- **D:** Test 9.10 replaced with a repository-wide call-site inventory (scans all src/ files; asserts the complete verifier-reference inventory; distinguishes verifyQES from verifyQesSignature).
+- **E:** `docs/QES-VERIFICATION-FINDING.md` — separate security finding: the QES verify route's helper does DB string comparison, not independent cryptographic verification or TSP chain validation. Remediation recommendation documented; endpoint must not be represented as validating a qualified signature.
+- **F:** ADR-OPA appendix — complete 8-policy Rego inventory: 0/8 compile under Rego v1; 3/8 parse only with --v0-compatible; 5/8 fail even v0 mode; 0/8 loaded at runtime; TS-embedded strings are divergent summarizations; security/index.ts makes false "OPA enforces" claims.
+- **G:** Report metadata corrected (this document) + CI test-summary artifacts added to the workflow (runs #368+ upload downloadable test evidence).
 
 **Corrections applied in this cycle:**
 - **§1:** Closed the legacy verification validation bypass — `verifyLegacyHashSync()` now applies `HEX_64_RE` validation (malformed keys rejected in all environments). Call-site audit confirmed legacy verification is historical inspection only (zero authorization callers). 11 new regression tests.
