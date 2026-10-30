@@ -1,4 +1,18 @@
-# ADR-WasmEdge — WasmEdge Constitutional Engine for Pipeline Stage #6
+# ADR-WasmEdge: Constitutional Execution Runtime
+
+> **⚠️ COO MANDATE §8 CORRECTION (2026-10-30):** This ADR does NOT authorize a
+> permanent replacement of WasmEdge. For the PoC phase, the in-process TypeScript
+> simulation may remain **explicitly documented as a simulation**. For **full SGTX
+> architecture conformance**, WasmEdge MUST be implemented as the actual
+> constitutional execution runtime. Any proposed amendment to the authoritative
+> architecture requires an explicit COO decision. This ADR remains PROPOSED.
+>
+> **Recommendation corrected:** Option B (retain in-process TS) is acceptable for
+> the **PoC phase only**. Full conformance requires Option A (real WasmEdge). The
+> previous draft's recommendation of Option B as the final position is corrected
+> to: Option B is a temporary PoC-phase deviation, NOT a permanent substitution.
+
+---
 
 - **ADR number:** ADR-WasmEdge
 - **Status:** PROPOSED — awaiting operator decision

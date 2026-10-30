@@ -1,4 +1,19 @@
-# ADR-NATS — NATS Event Broker for Pipeline Stage #11
+# ADR-NATS: Canonical Event Bus
+
+> **⚠️ COO MANDATE §8 CORRECTION (2026-10-30):** This ADR does NOT authorize a
+> permanent replacement of NATS. For the PoC phase, the Inngest + DB-backed event
+> spine may remain **explicitly documented as a substitution**. For **full SGTX
+> architecture conformance**, NATS MUST remain the canonical event bus. Inngest
+> may supplement asynchronous workflow scheduling but MUST NOT silently replace
+> the canonical NATS event layer. Any proposed amendment to the authoritative
+> architecture requires an explicit COO decision. This ADR remains PROPOSED.
+>
+> **Recommendation corrected:** Option B (Inngest + DB spine) is acceptable for
+> the **PoC phase only**. Full conformance requires Option A (real NATS). The
+> previous draft's recommendation of Option B as the final position is corrected
+> to: Option B is a temporary PoC-phase substitution, NOT a permanent replacement.
+
+---
 
 - **ADR number:** ADR-NATS
 - **Status:** PROPOSED — awaiting operator decision
