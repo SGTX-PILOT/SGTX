@@ -753,14 +753,18 @@ function FinalCTAConcise({
         >
           {FINAL_STATS.map((m, i) => (
             <div key={i} className="text-center">
-              <CountUp
-                end={m.end}
-                prefix={(m as any).prefix}
-                suffix={(m as any).suffix}
-                duration={1600}
+              {/* Direct render (not CountUp) — the r3f Canvas on this page
+                  starves framer-motion/rAF in this dev runtime, leaving
+                  CountUp stuck at its `start` value (0). Rendering the final
+                  value directly guarantees the real metric always shows. */}
+              <span
                 className="text-[clamp(1.5rem,3.5vw,2.25rem)] font-bold tabular-nums"
                 style={{ color: m.color }}
-              />
+              >
+                {(m as any).prefix}
+                {m.end}
+                {(m as any).suffix}
+              </span>
               <div className="text-[9px] lg:text-[10px] text-slate-500 uppercase tracking-wider mt-1">
                 {m.label}
               </div>

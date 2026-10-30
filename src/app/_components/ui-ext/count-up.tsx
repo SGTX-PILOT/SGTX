@@ -115,6 +115,14 @@ export function CountUp({
         }
       };
       requestAnimationFrame(tick);
+
+      // FAILSAFE (P0): if rAF is starved (e.g. the heavy r3f Canvas on the
+      // landing page blocks the main thread), the tick loop may stall and the
+      // number sticks at `start` (showing "$0B" instead of "$24B"). Force the
+      // final value after duration + 1s so the metric is never permanently
+      // wrong. setDisplay(end) is idempotent — harmless if the animation
+      // already completed.
+      setTimeout(() => setDisplay(end), duration + 1000);
     };
 
     if (trigger === "mount") {
@@ -143,7 +151,22 @@ export function CountUp({
       { threshold: 0.4 }
     );
     io.observe(el);
-    return () => io.disconnect();
+
+    // FAILSAFE (P0): if IntersectionObserver never reports intersection
+    // (e.g. the element is below the fold in a static preview, or the IO
+    // callback is delayed), start the animation after 4s anyway so the
+    // metric shows its real value rather than staying at `start` (=0).
+    // runAnimation() is guarded by startedRef, so this is a no-op if IO
+    // already fired.
+    const ioFallback = setTimeout(() => {
+      runAnimation();
+      io.disconnect();
+    }, 4000);
+
+    return () => {
+      io.disconnect();
+      clearTimeout(ioFallback);
+    };
   }, [end, start, duration, trigger]);
 
   return (

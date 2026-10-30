@@ -2931,3 +2931,56 @@ button:focus-visible,
     animation: none;
   }
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   FRAMER-MOTION SSR FAILSAFE (P0 — preview visibility)
+   ────────────────────────────────────────────────────────────────────────────
+   framer-motion server-renders `initial={{opacity:0,…}}` as inline styles
+   (e.g. style="opacity:0;transform:translateY(20px)"). The client JS is meant
+   to animate these to opacity:1, but in this dev runtime (React 19 + Next 16
+   Turbopack + heavy r3f Canvas starving the main thread) the animation loop
+   never fires and 35+ elements stay permanently invisible — the page looks
+   "empty" despite the DOM being fully populated.
+
+   Fix: a keyframe animation, scoped to in-flow content regions
+   (main/section/header/footer/nav), that matches elements whose inline style
+   STILL contains "opacity:0" after a 1.2s grace period and forces them to
+   opacity:1. CSS animations override inline styles while running and (with
+   `forwards`) after completing — this is the one reliable way to override
+   inline opacity:0 from CSS.
+
+   If framer-motion already updated the inline style to opacity:1 (working
+   case), the [style*="opacity:0"] selector no longer matches and this rule
+   never fires — so healthy entrance animations are preserved. Dialog/popover
+   portals ([role=dialog], [data-state]) are intentionally not in scope, so
+   modals that legitimately start hidden are not forced open.
+   ════════════════════════════════════════════════════════════════════════════ */
+@keyframes sgtx-motion-failsafe {
+  to { opacity: 1; }
+}
+main [style*="opacity:0"],
+main [style*="opacity: 0"],
+section [style*="opacity:0"],
+section [style*="opacity: 0"],
+header [style*="opacity:0"],
+header [style*="opacity: 0"],
+footer [style*="opacity:0"],
+footer [style*="opacity: 0"],
+nav [style*="opacity:0"],
+nav [style*="opacity: 0"] {
+  animation: sgtx-motion-failsafe 0.45s 1.2s forwards !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  main [style*="opacity:0"],
+  main [style*="opacity: 0"],
+  section [style*="opacity:0"],
+  section [style*="opacity: 0"],
+  header [style*="opacity:0"],
+  header [style*="opacity: 0"],
+  footer [style*="opacity:0"],
+  footer [style*="opacity: 0"],
+  nav [style*="opacity:0"],
+  nav [style*="opacity: 0"] {
+    animation: sgtx-motion-failsafe 0.01s 0s forwards !important;
+  }
+}
