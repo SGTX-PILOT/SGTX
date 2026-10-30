@@ -258,14 +258,14 @@ Artifact-verified contents: Integration **115 passed (115), 0 skipped** (33 trad
 
 | Suite | Tests | Passed | Skipped | Failed |
 |-------|-------|--------|---------|--------|
-| platform-key-ed25519 (incl. 9.10 repo-wide audit, 9.12 old-async dev-key, 9.13 partial-hex) | **52** | 52 | 0 | 0 |
+| platform-key-ed25519 (incl. 9.10 repo-wide audit, 9.12 old-async dev-key, 9.13 partial-hex, 10.x A5-label regression) | **54** | 54 | 0 | 0 |
 | public-key-interop | 16 | 16 | 0 | 0 |
 | edge-auth-fallback | 14 | 14 | 0 | 0 |
 | tradetrust-remediation | 33 | 33 | 0 | 0 |
 | **Integration job total (#369)** | **115** | **115** | **0** | **0** |
 | **Vitest job total (#369)** | **168** | **129** | **39** | **0** |
 
-Progression: platform-key tests 28 (`29116cd`) → 39 (`31155bc`, §4) → 50 (`1fb619f`, §1) → 52 (`150e0ae`, final corrections C/D). Integration total 102 (#363) → 113 (#367) → 115 (#369).
+Progression: platform-key tests 28 (`29116cd`) → 39 (`31155bc`, §4) → 50 (`1fb619f`, §1) → 52 (`150e0ae`, corrections C/D) → 54 (A5-label regression tests, COO correction B). Integration total 102 (#363) → 113 (#367) → 115 (#369).
 
 - **Zero unexpected skips.** The 39 Vitest skips are tradetrust integration tests that require the verifier service (not started in the Vitest job); they run with 0-skip in the Integration job (115 passed, 0 skipped at #369).
 - **S1 (VERIFIED):** real TrustVC SDK `@trustvc/trustvc@2.15.4` + live Polygon RPC → `TransferableRecords: VALID`, `EcdsaW3CSignatureIntegrity: VALID`, `W3CIssuerIdentity: VALID`.

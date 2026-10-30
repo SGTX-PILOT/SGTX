@@ -797,3 +797,43 @@ describe("9. Legacy verification validation correction (COO mandate §1) + audit
     expect(pk.verifyPlatformSignatureSync(data, "ed25519:" + hashWithSeedA)).toBe(false);
   });
 });
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 10. A5 LABEL REGRESSION (COO correction B) — the Governor source label must
+// not claim a WASM compile-time gate that does not exist. WasmEdge is not
+// deployed; the A5 autonomous-execution prohibition is an in-process
+// TypeScript runtime check. The previous label ("blocked at WASM compile
+// time") was materially false — this test prevents its return.
+// ─────────────────────────────────────────────────────────────────────────────
+describe("10. A5 label regression (COO correction B)", () => {
+  it("the Governor A5 denial label does NOT claim a WASM compile-time gate", async () => {
+    const fs = await import("fs");
+    const src = fs.readFileSync("src/lib/sgtx/governor/index.ts", "utf8");
+    // The false label must never return:
+    expect(src).not.toContain("blocked at WASM compile time");
+    // The truthful label must be present — it identifies the check as an
+    // in-process TypeScript runtime check and references ADR-WasmEdge:
+    expect(src).toMatch(/A5 FORBIDDEN: Autonomous execution blocked by the in-process TypeScript constitutional check/);
+    expect(src).toMatch(/WasmEdge runtime not deployed[^\n]*ADR-WasmEdge/);
+    expect(src).toMatch(/this is a runtime check, not a WASM compile-time gate/);
+    // The A5 check itself must still exist and DENY autonomous execution:
+    expect(src).toContain("a5_violation");
+    expect(src).toContain("input.autonomous === true");
+  });
+
+  it("the A5 check remains a RUNTIME TypeScript DENY for autonomous execution (structural + behavioural)", async () => {
+    const fs = await import("fs");
+    const src = fs.readFileSync("src/lib/sgtx/governor/index.ts", "utf8");
+    // Structural: autonomous=true must produce an a5_violation DENY:
+    expect(src).toMatch(/if \(input\.autonomous === true\) \{\s*return \{ verdict: "DENY", conditions: \[\{ condition_id: "a5_violation"/);
+    // The denial label must be the truthful runtime-check text:
+    const m = src.match(/condition_id: "a5_violation", label: "([^"]+)"/);
+    expect(m).toBeTruthy();
+    if (m) {
+      expect(m[1]).toContain("in-process TypeScript constitutional check");
+      expect(m[1]).toContain("WasmEdge runtime not deployed");
+      expect(m[1]).not.toMatch(/^.*blocked at WASM compile time/);
+    }
+  });
+});
