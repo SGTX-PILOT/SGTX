@@ -671,12 +671,68 @@ describe("9. Legacy verification validation correction (COO mandate §1) + audit
     expect(pk.verifyPlatformSignatureSync("v2-still-works", pk.signWithPlatformKeySync("v2-still-works"))).toBe(true);
   });
 
-  it("AUDIT: legacy verification is NOT used for current authorization — Governor does not call verifyPlatformSignature", async () => {
+  it("AUDIT (repository-wide): verifyPlatformSignature/verifyPlatformSignatureSync have NO authorization callers — complete inventory", async () => {
+    // REPOSITORY-WIDE CALL-SITE INVENTORY (COO correction D):
+    // Scans every .ts/.tsx file under src/ (excluding tests) and asserts the
+    // complete set of files that reference the platform-key verification
+    // functions. Documented inventory (verified by this test):
+    //
+    //   verifyPlatformSignature (async):
+    //     - src/lib/sgtx/crypto/qes-hybrid.ts (3 calls — ALL inside verifyQES(),
+    //       which is invoked ONLY by selfTestQES() in the same file; the HTTP
+    //       route /api/sgtx/qes/verify does NOT call verifyQES — it calls
+    //       verifyQesSignature, a different helper; see docs/QES-VERIFICATION-FINDING.md)
+    //     - src/lib/sgtx/brain-os/crypto/pqc-signatures.ts (2 calls — PQC
+    //       verify wrapper; no route consumes it for authorization)
+    //   verifyPlatformSignatureSync (sync):
+    //     - ZERO non-test callers
+    //   Authorization paths (Governor, break-glass, legal-recovery, QES route,
+    //   all mutation routes): ZERO verification calls — they SIGN decisions
+    //   (v2) or use JWT verifyToken; they never consume a legacy hash match
+    //   as authorization evidence.
     const fs = await import("fs");
+    const path = await import("path");
+
+    const roots = ["src"];
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(p);
+        else if (/\.tsx?$/.test(entry.name) && !/\.test\./.test(entry.name)) files.push(p);
+      }
+    };
+    roots.forEach(walk);
+
+    const referencing = files.filter((f) => {
+      const src = fs.readFileSync(f, "utf8");
+      return src.includes("verifyPlatformSignature") || src.includes("verifyPlatformSignatureSync");
+    });
+
+    // The exact, complete inventory of non-test files referencing the verifiers:
+    const EXPECTED = [
+      "src/lib/sgtx/brain-os/crypto/pqc-signatures.ts", // 2 calls in PQC verify wrapper
+      "src/lib/sgtx/crypto/platform-key.ts",            // the module itself (definitions)
+      "src/lib/sgtx/crypto/qes-hybrid.ts",              // 3 calls inside verifyQES (called only by selfTestQES)
+    ].sort();
+    expect(referencing.sort()).toEqual(EXPECTED);
+
+    // Governor signs but never verifies for authorization:
     const governorSource = fs.readFileSync("src/lib/sgtx/governor/index.ts", "utf8");
     expect(governorSource).not.toContain("verifyPlatformSignature");
     expect(governorSource).not.toContain("verifyPlatformSignatureSync");
-    expect(governorSource).toMatch(/signWithPlatformKey|signEd25519/);
+
+    // The QES HTTP route does NOT call verifyQES (it calls verifyQesSignature):
+    const qesRoute = fs.readFileSync("src/app/api/sgtx/qes/verify/route.ts", "utf8");
+    expect(qesRoute).not.toContain("verifyQES(");
+    expect(qesRoute).toContain("verifyQesSignature");
+
+    // selfTestQES (the only verifyQES caller) is internal to qes-hybrid.ts:
+    const callers = files.filter((f) => {
+      const src = fs.readFileSync(f, "utf8");
+      return src.includes("selfTestQES") && !f.endsWith("qes-hybrid.ts");
+    });
+    expect(callers).toEqual([]);
   });
 
   it("HISTORICAL DEV-KEY COMPATIBILITY (§2): old dev fallback records CANNOT be verified — fallback changed", async () => {
@@ -688,5 +744,56 @@ describe("9. Legacy verification validation correction (COO mandate §1) + audit
     const data = "old-dev-record";
     const oldSyncHash = createHash("sha256").update(data + ":" + OLD_DEV_FALLBACK).digest("hex").slice(0, 128);
     expect(pk.verifyPlatformSignatureSync(data, "ed25519:" + oldSyncHash)).toBe(false);
+  });
+
+  it("HISTORICAL DEV-KEY COMPAT (§2, async): old-async Ed25519 sigs under the OLD derived seed CANNOT verify under the new fallback", async () => {
+    // The old main (a7720eb) derived the async Ed25519 seed as
+    //   sha256(OLD_DEV_FALLBACK)  (because the 66-char fallback is not 64-hex)
+    // and signed with @noble/ed25519 under the prefix "ed25519:" (128-hex).
+    // Under the NEW code the dev fallback seed is 3a52f5ed... — a different
+    // key pair — so old-async dev records MUST fail verification.
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", "");
+    const pk = await freshPlatformKey();
+    const { createHash } = await import("crypto");
+    const ed = await import("@noble/ed25519");
+    const OLD_DEV_FALLBACK = "9d2d2f2e2b3a4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e";
+    // Reproduce the OLD async derivation exactly:
+    const oldDerivedSeedHex = createHash("sha256").update(OLD_DEV_FALLBACK).digest("hex");
+    expect(oldDerivedSeedHex.length).toBe(64);
+    const data = "old-dev-async-record";
+    const msg = new TextEncoder().encode(data);
+    const sig = await ed.signAsync(msg, new Uint8Array(Buffer.from(oldDerivedSeedHex, "hex")));
+    const oldAsyncSig = "ed25519:" + Buffer.from(sig).toString("hex"); // old prefix, 128-hex
+    // Legacy dispatcher routes 128-hex to verifyLegacyEd25519Sync, which
+    // derives the public key from the CURRENT (new) fallback seed — the old
+    // signature was produced under a DIFFERENT key, so it MUST fail:
+    expect(pk.verifyPlatformSignatureSync(data, oldAsyncSig)).toBe(false);
+    expect(await pk.verifyPlatformSignature(data, oldAsyncSig)).toBe(false);
+    // Sanity: the same signature DOES verify against the old-derived public
+    // key (proving the test produces a genuine old-format signature):
+    const oldPub = await ed.getPublicKeyAsync(new Uint8Array(Buffer.from(oldDerivedSeedHex, "hex")));
+    expect(await ed.verifyAsync(sig, msg, oldPub)).toBe(true);
+  });
+
+  it("partial-hex key (64 chars containing non-hex): legacy hash verification FAILS", async () => {
+    // COO correction C: a 64-character value that LOOKS like a hex seed but
+    // contains non-hex characters must be rejected by the legacy verifier —
+    // not truncated, padded, or silently used as the hash secret.
+    vi.stubEnv("NODE_ENV", "development");
+    const PARTIAL = "104d541877f404aeefd80ae610e71732885837711ab41caa1cd72b828237b5zz"; // 64 chars, ends 'zz'
+    vi.stubEnv("SGTX_PLATFORM_KEY", PARTIAL);
+    const pk = await freshPlatformKey();
+    const { createHash } = await import("crypto");
+    const data = "partial-hex-legacy-test";
+    // Even an attacker who knows the exact partial-hex value cannot get a
+    // legacy hash accepted — the verifier rejects the malformed key first:
+    const hashWithPartial = createHash("sha256").update(data + ":" + PARTIAL).digest("hex").slice(0, 128);
+    expect(pk.verifyPlatformSignatureSync(data, "ed25519:" + hashWithPartial)).toBe(false);
+    expect(await pk.verifyPlatformSignature(data, "ed25519:" + hashWithPartial)).toBe(false);
+    // And a legacy hash computed with a DIFFERENT (valid) secret also fails —
+    // the partial-hex configuration never verifies anything:
+    const hashWithSeedA = createHash("sha256").update(data + ":" + SEED_A).digest("hex").slice(0, 128);
+    expect(pk.verifyPlatformSignatureSync(data, "ed25519:" + hashWithSeedA)).toBe(false);
   });
 });

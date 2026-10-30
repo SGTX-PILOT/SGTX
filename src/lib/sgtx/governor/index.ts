@@ -96,7 +96,7 @@ function constitutionalRules(input: any): { verdict: Verdict; conditions: Govern
   }
   // A5 prohibition — no autonomous execution
   if (input.autonomous === true) {
-    return { verdict: "DENY", conditions: [{ condition_id: "a5_violation", label: "A5 FORBIDDEN: Autonomous execution blocked at WASM compile time.", status: "unmet" }] };
+    return { verdict: "DENY", conditions: [{ condition_id: "a5_violation", label: "A5 FORBIDDEN: Autonomous execution blocked by the in-process TypeScript constitutional check (WasmEdge runtime not deployed — see ADR-WasmEdge; this is a runtime check, not a WASM compile-time gate).", status: "unmet" }] };
   }
   return { verdict: "ALLOW", conditions };
 }

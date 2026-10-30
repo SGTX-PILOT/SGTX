@@ -201,27 +201,48 @@ The idempotency key is part of the CanonicalEvent schema, not the transport. Dup
 
 ---
 
-## 9. Recommendation
+## 9. Recommendation (corrected per COO mandate §8)
 
-**Recommend Option B — formally approve Inngest + DB-backed canonical event spine as the event-layer architectural substitution, with the mandatory remediation in §8.**
+**Recommend Option A — deploy a real NATS broker as the canonical event bus — as the full-conformance target, with a time-boxed PoC-phase deviation.**
+
+**A permanent replacement of NATS is NOT an available approval option.** Per the COO's explicit instruction: "NATS must remain the canonical event bus. Inngest may supplement asynchronous workflow scheduling but must not silently replace the canonical NATS event layer." No version of Option B that permanently substitutes Inngest + DB-spine for NATS is presented for approval.
+
+### What is being recommended
+
+1. **PoC phase (interim, time-boxed):** the Inngest + DB-backed event spine may continue operating as an **explicitly documented, temporary deviation** — clearly labelled a simulation/substitution of the canonical NATS layer, never represented as the approved final architecture. The mandatory corrections below must be completed during this phase.
+2. **Full conformance (the only terminal state):** a real NATS broker (managed or self-hosted HA) is deployed and remains the canonical event bus. Inngest may then be retained **solely** as a supplementary asynchronous workflow scheduler (cron, durable jobs) layered on top of the NATS event backbone — not as a replacement for it.
 
 ### Justification
 
-1. **NATS is a transport; integrity lives in the Loom hash chain, which is already DB-backed.** The blueprint's Stage #10 (LOOM) and §12-18 canonical-event requirements are satisfied by `src/lib/sgtx/event-spine/`. Substituting the transport does not weaken the integrity guarantee.
-2. **The substitution is, for the current requirements, stronger than NATS on ordering.** The DB spine provides append-only, hash-chained ordering (§17) directly. NATS would require an additional persistence layer to achieve the same guarantee.
-3. **Serverless fit is decisive.** The platform is deployed on Vercel. A persistent NATS broker is incompatible with the serverless model and would force a containerised redeployment of the entire event-publish path. Inngest is purpose-built for serverless cron + durable jobs; the DB spine is already deployed.
-4. **The Inngest substitution is already production-configured.** `INNGEST_SIGNING_KEY` and `INNGEST_EVENT_KEY` are in prod env. The 5 cron jobs in `inngest/route.ts` are operational. Rolling this back to deploy NATS would be a net regression in operational maturity.
-5. **No execution path is unlocked by the substitution.** Per `docs/ARCHITECTURE-CONFORMANCE.md` §"No bypass", Stage #12 (AUTHORIZED EXECUTION) gates all mutations independently of the transport. The event layer carries signed, Loom-anchored events; the transport choice does not change whether execution is authorized.
-6. **Upgrade path preserved.** If a future requirement adds a real-time second consumer (analytics, cross-service decoupling), a NATS broker can be deployed in front of the existing DB spine without changing the spine's integrity model. The spine remains the source of truth; NATS becomes a fan-out transport on top of it.
+1. **The authoritative architecture is not negotiable through this ADR.** Blueprint v18 Stage #11 specifies NATS as the canonical event bus. Per COO mandate §8, any amendment to the authoritative architecture requires an explicit COO decision — this ADR does not carry that decision and does not propose one.
+2. **Integrity vs. transport.** The DB spine's append-only, hash-chained ordering (§12-18) provides strong data integrity today; that fact supports the *safety* of the interim deviation, not its *permanence*. The canonical bus requirement is architectural, not merely an integrity requirement.
+3. **Serverless constraint is a deployment property, not an architecture amendment.** The Vercel serverless deployment model makes a persistent NATS broker inconvenient — that is a real operational cost that justifies a *phased* migration, not a permanent substitution.
+4. **No execution path is unlocked by the deviation.** Stage #12 (AUTHORIZED EXECUTION) gates all mutations independently of the transport. The interim deviation does not create an authorization bypass.
 
-### Mandatory conditions attached to the recommendation
+### Mandatory corrections during the PoC-phase deviation
 
-- The `feelock-nats` directory rename (§8 step 1) is **non-negotiable**. The current name is materially misleading; an auditor or new engineer would assume a NATS client exists.
-- The cross-reference corrections in `wasm-modules.ts` (§8 step 3) and `feelock-nats/index.ts` header (§8 step 2) must be completed before this ADR is marked ACCEPTED.
-- **Revisit trigger:** if a future requirement introduces a second asynchronous consumer of the same event stream (e.g., a real-time analytics subscriber, a cross-service notification), the DB-spine-only model must be revisited. At that point, either deploy NATS as a fan-out transport on top of the spine, or add a CDC stream (Turso native CDC / Postgres logical replication). The spine remains the source of truth either way.
+- Rename the `feelock-nats` module to remove the misleading NATS client implication (non-negotiable).
+- Correct the `feelock-nats/index.ts` header claim ("Stored in NATS JetStream KV") to state Prisma `FeeLock` is the source of truth.
+- Correct the `wasm-modules.ts:9` NATS-subject reference.
+- Update `docs/ARCHITECTURE-CONFORMANCE.md` row #11 to read: "NATS: NOT IMPLEMENTED — Inngest + DB-backed spine operating as an explicitly documented TEMPORARY PoC-phase deviation; canonical NATS deployment required for full conformance."
+- Every externally visible surface (API responses, UI, docs) must label the event layer as a deviation, not as NATS.
+
+### Migration path to full conformance (Option A)
+
+- Phase 1: deploy a NATS broker (managed or self-hosted HA) alongside the app (containerised deployment required — the Vercel serverless constraint must be resolved by the operator, e.g., a dedicated event service).
+- Phase 2: dual-write events to both the DB spine and NATS; consumers migrate incrementally. The DB spine remains the tamper-evident record (Loom anchor); NATS becomes the canonical distribution bus.
+- Phase 3: Inngest retains only supplementary workflow scheduling (cron/durable jobs) and is explicitly documented as supplementary.
+- Rollback: at any phase, disabling the NATS publisher reverts to the DB-spine-only deviation — no data loss (the spine is append-only).
 
 ---
 
 ## 10. Explicit decision required from the operator
 
-**DECISION REQUIRED:** Does the operator (a) approve Option B — formally accept the Inngest (cron-driven async jobs) + DB-backed canonical event spine (synchronous tamper-evident ordered events) as the approved architectural substitution for Stage #11 NATS, conditional on (i) renaming the `feelock-nats` module to remove the misleading NATS implication, (ii) correcting the `wasm-modules.ts` hot-reload NATS subject reference, and (iii) documenting the substitution in `docs/ARCHITECTURE-CONFORMANCE.md` — or (b) direct deployment of a real NATS broker (managed or self-hosted HA) and migration of event publishers and consumers per Option A, accepting the forced containerised deployment and the operational cost of a persistent broker?
+**The decision requested is NOT "approve the Inngest substitution."** The only decisions available are:
+
+1. **Timeline decision:** authorize the timeline and infrastructure for Option A (real NATS deployment) — i.e., approve the PoC-phase deviation's duration and the migration plan above. The deviation ends when Phase 3 completes.
+2. **Immediate-conformance decision:** direct that the NATS broker be deployed now, shortening or eliminating the PoC-phase deviation.
+
+**Not offered for approval:** permanent architectural substitution of NATS by Inngest + DB-backed event spine. That would require an explicit amendment to the authoritative SGTX architecture (Blueprint v18), which only the COO can grant — and this ADR explicitly does not request it.
+
+**DECISION REQUIRED:** Does the operator (a) approve the Option A migration plan and its timeline (PoC-phase deviation with mandatory corrections, terminated by real NATS deployment), or (b) direct immediate NATS deployment? A permanent Inngest substitution is not among the available options.

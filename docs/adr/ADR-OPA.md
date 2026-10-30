@@ -133,6 +133,48 @@ Option B is **PoC-phase only**. Per COO mandate §8, full SGTX architecture conf
 
 ---
 
+
+---
+
+## Appendix — Repository Rego Policy Inventory (COO correction F)
+
+A complete inventory of the Rego policies in the repository, their parse/compile status under a real OPA engine (v1.4.2), and their runtime-loading status.
+
+### Inventory table
+
+| # | File (core/governor/policies/) | Package | Size | `opa check` (Rego v1) | `opa check --v0-compatible` | Loaded at runtime? |
+|---|-------------------------------|---------|------|----------------------|------------------------------|--------------------|
+| 1 | `permissions.rego` | `sgtx.permissions` | 8,662 B | ❌ 21 errors (`if` keyword required) | ❌ fails | **NO** |
+| 2 | `fee.rego` | `sgtx.fee` | 5,150 B | ❌ (`if` keyword required) | ✅ parses | **NO** |
+| 3 | `financing.rego` | `sgtx.financing` | 6,119 B | ❌ 25 errors (`if` keyword required) | ❌ fails | **NO** |
+| 4 | `distressed.rego` | `sgtx.distressed` | 5,006 B | ❌ (`not` keyword syntax error, line 102) | ❌ fails | **NO** |
+| 5 | `multiship.rego` | `sgtx.multiship` | 4,066 B | ❌ (`if` keyword required) | ✅ parses | **NO** |
+| 6 | `logistics.rego` | `sgtx.logistics` | 4,887 B | ❌ (`not` keyword syntax error, line 82) | ❌ fails | **NO** |
+| 7 | `broker.rego` | `sgtx.broker` | 4,848 B | ❌ 24 errors (`if` keyword required) | ❌ fails | **NO** |
+| 8 | `reserve.rego` | `sgtx.reserve` | 6,867 B | ❌ (`if` keyword required) | ✅ parses | **NO** |
+
+### Compilation findings
+
+- **Zero of eight** policies compile under current Rego (v1) syntax — all use the pre-1.0 rule syntax (`allow { ... }` without the mandatory `if` keyword).
+- **Three of eight** (`fee.rego`, `multiship.rego`, `reserve.rego`) parse only with OPA's `--v0-compatible` flag (legacy mode).
+- **Five of eight** fail even in v0-compatible mode; `distressed.rego` (line 102) and `logistics.rego` (line 82) contain genuine `not`-keyword syntax errors.
+- **None of the eight files is loaded, parsed, or executed at runtime.** The only consumer is `src/app/api/sgtx/opa/policies/[name]/route.ts`, which reads file **content for display/serving via the policies API** — it does not compile or evaluate them.
+
+### Executed-policy comparison (TypeScript vs. Rego)
+
+The policies that actually execute are hand-coded TypeScript:
+
+- `src/lib/sgtx/governor/index.ts:231` — `opaEvaluate(input)`: a simplified RBAC table (`actionPerms`) plus inline checks. This is what runs on every Governor decision.
+- `src/lib/sgtx/governor/policies.ts` — embeds 8 `content` string blocks **named** after the .rego files (`permissions.rego`, `fee.rego`, ...). These embedded strings are **substantially shorter, divergent summarizations** (264–1,174 chars) of the standalone files (2,868–8,662 chars) — they are display-only content, never parsed by a Rego engine, and they do not match the standalone .rego files.
+
+**Drift conclusion:** the authoritative-looking standalone Rego files (a) do not compile, (b) are never executed, and (c) differ from both the TS-embedded display strings and the actually-executed TypeScript logic. Three separate artefacts exist per policy name — the standalone .rego, the TS-embedded content string, and the executed TS logic — with no mechanism ensuring they agree. `src/lib/sgtx/security/index.ts` additionally makes claims such as "OPA Rego `permissions.rego` enforces RBAC" (lines 304, 447, 535, 612, 869) that are not true at runtime.
+
+### Remediation implications (folded into Options A/B above)
+
+- Under **Option A** (real OPA): all eight policies must be rewritten in valid Rego (v1 or v0-compatible), compiled (`opa build -t wasm` or loaded into an OPA server), and the executed decision must come from the engine — the TS `opaEvaluate` becomes a thin adapter. The `security/index.ts` claims become true or must be corrected.
+- Under **Option B** (PoC-phase documented simulation): the misleading artefacts must be reconciled — either delete the non-compiling standalone .rego files and the divergent TS-embedded strings, or clearly mark both as non-executed documentation; `security/index.ts` claims must be corrected to past tense/aspirational; and the conformance matrix must state that policy execution is TypeScript only.
+
+
 ## Explicit Decision Required from the Operator
 
 1. Choose **Option A1** (OPA server sidecar), **Option A2** (compiled Wasm + custom host), or **Option B** (retain in-process TS simulation for PoC).
