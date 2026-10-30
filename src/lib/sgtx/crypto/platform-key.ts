@@ -93,8 +93,12 @@ const HEX_64_RE = /^[0-9a-fA-F]{64}$/;
  *   Missing, empty, or non-64-hex → throws FATAL (server refuses to start).
  *   No DEV fallback in production.
  *
- * Non-production: SGTX_PLATFORM_KEY if present + valid; otherwise the documented
- *   DEV fallback seed (for local demo + CI flows).
+ * Non-production: SGTX_PLATFORM_KEY if present + valid 64-hex; otherwise the
+ *   documented DEV fallback seed (for local demo + CI flows). A present but
+ *   malformed (non-64-hex) value FAILS IMMEDIATELY with a clear configuration
+ *   error — it is never silently hashed, truncated, padded, or accepted as a
+ *   key (COO mandate §4: removes the ambiguity where a malformed configured
+ *   value proceeded with a warning before downstream key construction failed).
  */
 export function getPrivateKeySeedHex(): string {
   const envKey = process.env.SGTX_PLATFORM_KEY;
@@ -112,15 +116,20 @@ export function getPrivateKeySeedHex(): string {
     return envKey.toLowerCase();
   }
   // Non-production: env var if set + valid, else dev fallback.
+  //   - Present + valid 64-hex  -> accept (lowercased).
+  //   - Present + malformed     -> FAIL IMMEDIATELY with a clear configuration
+  //     error. We do NOT silently hash, truncate, pad, or accept arbitrary
+  //     passphrases as a key (COO mandate §4: remove the ambiguity where a
+  //     malformed configured value proceeds with a warning before downstream key
+  //     construction fails). The historical lenient posture is removed — a
+  //     misconfigured dev/CI key surfaces as an explicit, actionable error.
+  //   - Missing/empty            -> use the documented DEV fallback seed
+  //     (dev/CI only — NEVER honoured in production, enforced above).
   if (envKey && envKey.length > 0) {
     if (!HEX_64_RE.test(envKey)) {
-      // Be lenient in dev — warn but use it (do not break the local demo flow).
-      // This is the same lenient posture that allowed arbitrary passphrases
-      // historically; it is REJECTED in production (see above).
-      console.warn(
-        `[platform-key] SGTX_PLATFORM_KEY is not a 32-byte hex string in dev (len=${envKey.length}); using it as-is. This value would be REJECTED in production.`,
+      throw new Error(
+        `FATAL: SGTX_PLATFORM_KEY must be a 32-byte hex string (64 hex chars) for Ed25519. Received ${envKey.length} chars in non-production. Refusing to start — set a valid 64-hex seed or unset SGTX_PLATFORM_KEY to use the documented development fallback. Silent hashing, truncation, or padding of malformed values is not permitted.`,
       );
-      return envKey;
     }
     return envKey.toLowerCase();
   }

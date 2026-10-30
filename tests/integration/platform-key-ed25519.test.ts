@@ -447,3 +447,109 @@ describe("8. Legacy ASYNC (128-hex real Ed25519) verification", () => {
     expect(pk.verifyPlatformSignatureSync(data, oldAsyncSig)).toBe(true);
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 8. Strict non-production key validation (COO mandate §4)
+// ─────────────────────────────────────────────────────────────────────────────
+// A malformed SGTX_PLATFORM_KEY (present but not a valid 32-byte hex seed) must
+// FAIL IMMEDIATELY in ALL environments — dev/test included. The previous lenient
+// posture (console.warn + use the value as-is) is removed: no silent hashing,
+// truncation, padding, or acceptance of arbitrary passphrases. Only a MISSING
+// (unset/empty) key in dev/test falls back to the documented DEV seed.
+//
+// This block covers every cell of the COO §4 required-behaviour table. The
+// production cases are also exercised in block 4 + block 5; they are repeated
+// here with distinct malformed values as defence-in-depth regression coverage.
+// ─────────────────────────────────────────────────────────────────────────────
+describe("8. Strict non-production key validation (COO mandate §4)", () => {
+  it("dev/test + missing key -> uses documented DEV fallback (signing succeeds)", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", undefined as unknown as string);
+    const pk = await freshPlatformKey();
+    const sig = pk.signWithPlatformKeySync("dev-demo-payload");
+    expect(sig.startsWith("ed25519:v2:")).toBe(true);
+    expect(pk.verifyPlatformSignatureSync("dev-demo-payload", sig)).toBe(true);
+  });
+
+  it("dev/test + empty key -> uses documented DEV fallback", async () => {
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("SGTX_PLATFORM_KEY", "");
+    const pk = await freshPlatformKey();
+    const sig = pk.signWithPlatformKeySync("empty-key-dev");
+    expect(sig.startsWith("ed25519:v2:")).toBe(true);
+  });
+
+  it("dev/test + malformed (non-hex passphrase) key -> FAILS IMMEDIATELY (no warn+use)", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", "my-passphrase-not-a-real-ed25519-seed");
+    const pk = await freshPlatformKey();
+    await expect(pk.signWithPlatformKey("data")).rejects.toThrow(/FATAL.*32-byte hex/);
+    expect(() => pk.signWithPlatformKeySync("data")).toThrow(/FATAL.*32-byte hex/);
+  });
+
+  it("dev/test + short hexadecimal key (16 bytes / 32 hex) -> FAILS IMMEDIATELY", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", "104d541877f404aeefd80ae610e71732"); // 32 hex = 16 bytes
+    const pk = await freshPlatformKey();
+    await expect(pk.signWithPlatformKey("data")).rejects.toThrow(/FATAL.*32-byte hex/);
+    expect(() => pk.signWithPlatformKeySync("data")).toThrow(/FATAL.*32-byte hex/);
+  });
+
+  it("dev/test + long hexadecimal key (64 bytes / 128 hex) -> FAILS IMMEDIATELY", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", SEED_A + SEED_A); // 128 hex = 64 bytes
+    const pk = await freshPlatformKey();
+    await expect(pk.signWithPlatformKey("data")).rejects.toThrow(/FATAL.*32-byte hex/);
+    expect(() => pk.signWithPlatformKeySync("data")).toThrow(/FATAL.*32-byte hex/);
+  });
+
+  it("dev/test + partial-hex input (64 chars but contains non-hex) -> FAILS IMMEDIATELY", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    // 64 chars long but 'zz' at the end is not hex -> must fail, not be truncated/padded.
+    vi.stubEnv("SGTX_PLATFORM_KEY", "104d541877f404aeefd80ae610e71732885837711ab41caa1cd72b828237b5zz");
+    const pk = await freshPlatformKey();
+    await expect(pk.signWithPlatformKey("data")).rejects.toThrow(/FATAL.*32-byte hex/);
+    expect(() => pk.signWithPlatformKeySync("data")).toThrow(/FATAL.*32-byte hex/);
+  });
+
+  it("dev/test + valid 32-byte hex seed -> ACCEPTED (signing succeeds)", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", SEED_A);
+    const pk = await freshPlatformKey();
+    const sig = pk.signWithPlatformKeySync("valid-seed-dev");
+    expect(sig.startsWith("ed25519:v2:")).toBe(true);
+    expect(pk.verifyPlatformSignatureSync("valid-seed-dev", sig)).toBe(true);
+  });
+
+  it("production + short hex key -> FAILS CLOSED (same strict rule as dev)", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SGTX_PLATFORM_KEY", "3195bae8b2b07d0b01173d828bbb3910"); // 32 hex = 16 bytes
+    const pk = await freshPlatformKey();
+    await expect(pk.signWithPlatformKey("data")).rejects.toThrow(/FATAL.*32-byte hex/);
+    expect(() => pk.signWithPlatformKeySync("data")).toThrow(/FATAL.*32-byte hex/);
+  });
+
+  it("production + long hex key -> FAILS CLOSED", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SGTX_PLATFORM_KEY", SEED_B + SEED_B); // 128 hex = 64 bytes
+    const pk = await freshPlatformKey();
+    await expect(pk.signWithPlatformKey("data")).rejects.toThrow(/FATAL.*32-byte hex/);
+    expect(() => pk.signWithPlatformKeySync("data")).toThrow(/FATAL.*32-byte hex/);
+  });
+
+  it("production + non-hex input -> FAILS CLOSED (never silently SHA-256-derived)", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SGTX_PLATFORM_KEY", "arbitrary-passphrase-value");
+    const pk = await freshPlatformKey();
+    await expect(pk.signWithPlatformKey("data")).rejects.toThrow(/FATAL.*32-byte hex/);
+    expect(() => pk.signWithPlatformKeySync("data")).toThrow(/FATAL.*32-byte hex/);
+  });
+
+  it("the documented DEV fallback is NEVER accepted in production (no env -> throw, not fallback)", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SGTX_PLATFORM_KEY", undefined as unknown as string);
+    const pk = await freshPlatformKey();
+    await expect(pk.signWithPlatformKey("data")).rejects.toThrow(/FATAL.*SGTX_PLATFORM_KEY/);
+    expect(() => pk.signWithPlatformKeySync("data")).toThrow(/FATAL.*SGTX_PLATFORM_KEY/);
+  });
+});
