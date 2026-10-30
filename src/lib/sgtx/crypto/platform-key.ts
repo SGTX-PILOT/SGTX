@@ -344,9 +344,20 @@ function verifyLegacyHashSync(data: string, sigHex: string): boolean {
   const secret = process.env.SGTX_PLATFORM_KEY;
   if (!secret || secret.length === 0) {
     if (isProd) {
-      return false;
+      return false; // fail closed — no DEV fallback in production
     }
     return verifyLegacyHashWithSecret(data, sigHex, DEV_PRIVATE_KEY_HEX);
+  }
+  // Consistent configuration enforcement (COO mandate §1): a malformed
+  // configured SGTX_PLATFORM_KEY must NOT be accepted by ANY verification
+  // path. The same HEX_64_RE gate as getPrivateKeySeedHex() applies here.
+  // A non-64-hex value (passphrase, short, long, partial-hex) is rejected
+  // in ALL environments — never silently used as the legacy hash secret.
+  // Legitimate historical evidence is preserved ONLY when the configured
+  // key is the approved valid 64-hex value (the same value that produced
+  // the original old-sync hash signatures).
+  if (!HEX_64_RE.test(secret)) {
+    return false; // malformed key — fail closed (never accept for legacy verification)
   }
   return verifyLegacyHashWithSecret(data, sigHex, secret);
 }

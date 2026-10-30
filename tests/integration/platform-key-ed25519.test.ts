@@ -553,3 +553,140 @@ describe("8. Strict non-production key validation (COO mandate §4)", () => {
     expect(() => pk.signWithPlatformKeySync("data")).toThrow(/FATAL.*SGTX_PLATFORM_KEY/);
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 9. Legacy verification validation correction (COO mandate §1) + call-site audit
+// ─────────────────────────────────────────────────────────────────────────────
+// verifyLegacyHashSync() previously accessed SGTX_PLATFORM_KEY directly without
+// HEX_64_RE validation — a malformed configured key could be silently used as the
+// legacy hash secret. The correction closes this bypass: malformed keys are rejected
+// in ALL environments. Historical evidence is preserved ONLY with a valid 64-hex key.
+//
+// Call-site audit: verifyPlatformSignature/verifyPlatformSignatureSync are NOT called
+// by the Governor, break-glass, legal-recovery, or any mutation route. verifyQES has
+// ZERO callers. A legacy hash match CANNOT become current authorization evidence.
+// ─────────────────────────────────────────────────────────────────────────────
+describe("9. Legacy verification validation correction (COO mandate §1) + audit", () => {
+  it("valid 64-hex key: old-sync legacy hash verification succeeds for a legitimate historical fixture", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", SEED_A);
+    const pk = await freshPlatformKey();
+    const { createHash } = await import("crypto");
+    const data = "historical-governor-decision-2026";
+    const oldSyncHash = createHash("sha256").update(data + ":" + SEED_A).digest("hex").slice(0, 128);
+    const legacySig = "ed25519:" + oldSyncHash;
+    expect(pk.verifyPlatformSignatureSync(data, legacySig)).toBe(true);
+    expect(await pk.verifyPlatformSignature(data, legacySig)).toBe(true);
+  });
+
+  it("valid 64-hex key: old-async legacy Ed25519 verification succeeds", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", SEED_A);
+    const pk = await freshPlatformKey();
+    const data = "historical-async-evidence";
+    const v2Sig = await pk.signWithPlatformKey(data);
+    const legacyAsyncSig = "ed25519:" + v2Sig.slice("ed25519:v2:".length);
+    expect(pk.verifyPlatformSignatureSync(data, legacyAsyncSig)).toBe(true);
+    expect(await pk.verifyPlatformSignature(data, legacyAsyncSig)).toBe(true);
+  });
+
+  it("malformed non-hex key: legacy hash verification FAILS (validation bypass closed)", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", "my-passphrase-not-a-real-key");
+    const pk = await freshPlatformKey();
+    const { createHash } = await import("crypto");
+    const data = "test-data";
+    const hashWithPassphrase = createHash("sha256").update(data + ":" + "my-passphrase-not-a-real-key").digest("hex").slice(0, 128);
+    const legacySig = "ed25519:" + hashWithPassphrase;
+    expect(pk.verifyPlatformSignatureSync(data, legacySig)).toBe(false);
+    expect(await pk.verifyPlatformSignature(data, legacySig)).toBe(false);
+  });
+
+  it("short hexadecimal key (32 chars): legacy hash verification FAILS", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", "104d541877f404aeefd80ae610e71732");
+    const pk = await freshPlatformKey();
+    const { createHash } = await import("crypto");
+    const data = "short-key-test";
+    const hashWithShort = createHash("sha256").update(data + ":" + "104d541877f404aeefd80ae610e71732").digest("hex").slice(0, 128);
+    expect(pk.verifyPlatformSignatureSync(data, "ed25519:" + hashWithShort)).toBe(false);
+  });
+
+  it("long hexadecimal key (128 chars): legacy hash verification FAILS", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", SEED_A + SEED_A);
+    const pk = await freshPlatformKey();
+    const { createHash } = await import("crypto");
+    const data = "long-key-test";
+    const hashWithLong = createHash("sha256").update(data + ":" + SEED_A + SEED_A).digest("hex").slice(0, 128);
+    expect(pk.verifyPlatformSignatureSync(data, "ed25519:" + hashWithLong)).toBe(false);
+  });
+
+  it("malformed production key: NO legacy signature can be accepted", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SGTX_PLATFORM_KEY", "arbitrary-passphrase");
+    const pk = await freshPlatformKey();
+    const { createHash } = await import("crypto");
+    const data = "prod-malformed-test";
+    const forgedHash = createHash("sha256").update(data + ":" + "arbitrary-passphrase").digest("hex").slice(0, 128);
+    const forgedSig = "ed25519:" + forgedHash;
+    expect(pk.verifyPlatformSignatureSync(data, forgedSig)).toBe(false);
+    expect(await pk.verifyPlatformSignature(data, forgedSig)).toBe(false);
+  });
+
+  it("missing production key: legacy verification fails closed", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", SEED_A);
+    const pkDev = await freshPlatformKey();
+    const { createHash } = await import("crypto");
+    const data = "prod-missing-key-test";
+    const devHash = createHash("sha256").update(data + ":" + SEED_A).digest("hex").slice(0, 128);
+    const legacySig = "ed25519:" + devHash;
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SGTX_PLATFORM_KEY", "");
+    const pkProd = await freshPlatformKey();
+    expect(pkProd.verifyPlatformSignatureSync(data, legacySig)).toBe(false);
+  });
+
+  it("missing development key: only the documented DEV fallback is permitted", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", "");
+    const pk = await freshPlatformKey();
+    const { createHash } = await import("crypto");
+    const DEV_SEED = "3a52f5ed06846a660f44a23dde74f0921c00ac89d8936a29b683a9a9e0fca97b";
+    const data = "dev-fallback-legacy-test";
+    const devHash = createHash("sha256").update(data + ":" + DEV_SEED).digest("hex").slice(0, 128);
+    expect(pk.verifyPlatformSignatureSync(data, "ed25519:" + devHash)).toBe(true);
+    const otherHash = createHash("sha256").update(data + ":" + "some-other-secret").digest("hex").slice(0, 128);
+    expect(pk.verifyPlatformSignatureSync(data, "ed25519:" + otherHash)).toBe(false);
+  });
+
+  it("current v2 Ed25519 signatures remain independently verifiable (not affected by legacy fix)", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", SEED_A);
+    const pk = await freshPlatformKey();
+    const sig = await pk.signWithPlatformKey("v2-still-works");
+    expect(sig.startsWith("ed25519:v2:")).toBe(true);
+    expect(await pk.verifyPlatformSignature("v2-still-works", sig)).toBe(true);
+    expect(pk.verifyPlatformSignatureSync("v2-still-works", pk.signWithPlatformKeySync("v2-still-works"))).toBe(true);
+  });
+
+  it("AUDIT: legacy verification is NOT used for current authorization — Governor does not call verifyPlatformSignature", async () => {
+    const fs = await import("fs");
+    const governorSource = fs.readFileSync("src/lib/sgtx/governor/index.ts", "utf8");
+    expect(governorSource).not.toContain("verifyPlatformSignature");
+    expect(governorSource).not.toContain("verifyPlatformSignatureSync");
+    expect(governorSource).toMatch(/signWithPlatformKey|signEd25519/);
+  });
+
+  it("HISTORICAL DEV-KEY COMPATIBILITY (§2): old dev fallback records CANNOT be verified — fallback changed", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("SGTX_PLATFORM_KEY", "");
+    const pk = await freshPlatformKey();
+    const { createHash } = await import("crypto");
+    const OLD_DEV_FALLBACK = "9d2d2f2e2b3a4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e";
+    const data = "old-dev-record";
+    const oldSyncHash = createHash("sha256").update(data + ":" + OLD_DEV_FALLBACK).digest("hex").slice(0, 128);
+    expect(pk.verifyPlatformSignatureSync(data, "ed25519:" + oldSyncHash)).toBe(false);
+  });
+});
