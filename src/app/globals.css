@@ -1,4 +1,12 @@
-@import "tailwindcss";
+/* ── SOURCE BOUNDARY (inotify hardening — 2026-10-31 incident) ──
+   Tailwind v4's automatic content detection scans the ENTIRE project root,
+   including mini-services/tradetrust-verifier/node_modules (tens of thousands
+   of files). On this sandbox (fs.inotify.max_user_watches=8192, unraiseable)
+   that exhausts the watcher budget and crashes Turbopack mid-compile.
+   Restricting the scan to src/ keeps class detection complete for the app
+   while eliminating the overflow. Add new roots here if code moves. */
+@import "tailwindcss" source(none);
+@source "../";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -2322,21 +2330,33 @@ html.dark .glass-input::placeholder { color: #64748b; }
    to unique names (cinematic-, sovereign-dark-) to prevent collisions.
    =================================================================== */
 
-/* ── 1. Deep-space background + grid overlay (EXACT hex per VLM spec) ─── */
+/* ── 1. Deep-space background + grid overlay — light institutional base;
+      the legacy cinematic navy applies only under html.dark ─── */
 .bg-space {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(circle at 10% 20%, rgba(4, 120, 87, 0.035) 0%, transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(4, 120, 87, 0.02) 0%, transparent 40%);
+  background-attachment: fixed;
+}
+html.dark .bg-space {
   background-color: #020617;
   background-image:
     radial-gradient(circle at 10% 20%, rgba(37, 99, 235, 0.15) 0%, transparent 40%),
     radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 40%);
-  background-attachment: fixed;
 }
 
 .grid-overlay {
   background-image:
-    linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+    linear-gradient(rgba(28, 25, 23, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(28, 25, 23, 0.03) 1px, transparent 1px);
   background-size: 56px 56px;
   background-position: center center;
+}
+html.dark .grid-overlay {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
 }
 
 .grid-overlay-fade {
@@ -2344,11 +2364,19 @@ html.dark .glass-input::placeholder { color: #64748b; }
           mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black 30%, transparent 80%);
 }
 
-/* ── 2. Glass panels — dark frosted with hairline border ─────────── */
+/* ── 2. Glass panels — light frosted stone; dark legacy under html.dark ─── */
 .glass-panel {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(20px) saturate(1.2);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  border: 1px solid rgba(231, 229, 228, 0.95);
+  box-shadow:
+    0 12px 40px -12px rgba(28, 25, 23, 0.12),
+    0 2px 6px rgba(28, 25, 23, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+html.dark .glass-panel {
   background: linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(2, 6, 23, 0.78) 100%);
-  backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
   border: 1px solid rgba(148, 163, 184, 0.12);
   box-shadow:
     0 8px 40px -12px rgba(0, 0, 0, 0.6),
@@ -2357,11 +2385,18 @@ html.dark .glass-input::placeholder { color: #64748b; }
 }
 
 .glass-card {
-  background: rgba(15, 23, 42, 0.7);
-  backdrop-filter: blur(12px) saturate(1.5);
-  -webkit-backdrop-filter: blur(12px) saturate(1.5);
-  border: 1px solid rgba(56, 189, 248, 0.2);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  border: 1px solid rgba(231, 229, 228, 0.95);
   border-radius: 12px;
+  box-shadow:
+    0 1px 2px rgba(28, 25, 23, 0.04),
+    0 12px 32px -12px rgba(28, 25, 23, 0.10);
+}
+html.dark .glass-card {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(56, 189, 248, 0.2);
   box-shadow:
     0 0 20px rgba(56, 189, 248, 0.15),
     0 4px 12px rgba(0, 0, 0, 0.3);
@@ -2371,8 +2406,15 @@ html.dark .glass-input::placeholder { color: #64748b; }
   transition: all 0.3s ease;
 }
 .glass-card-hover:hover {
-  background: rgba(30, 41, 59, 0.8);
+  background: #ffffff;
   transform: translateY(-2px);
+  border-color: rgba(4, 120, 87, 0.3);
+  box-shadow:
+    0 1px 2px rgba(28, 25, 23, 0.05),
+    0 18px 40px -12px rgba(28, 25, 23, 0.14);
+}
+html.dark .glass-card-hover:hover {
+  background: rgba(30, 41, 59, 0.8);
   border-color: rgba(56, 189, 248, 0.4);
   box-shadow:
     0 0 30px rgba(56, 189, 248, 0.25),
@@ -2380,22 +2422,40 @@ html.dark .glass-input::placeholder { color: #64748b; }
 }
 
 .glass-input {
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(245, 245, 244, 0.9);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  color: #e2e8f0;
+  border: 1px solid rgba(214, 211, 209, 0.9);
+  color: #1c1917;
   transition: border-color 250ms ease, box-shadow 250ms ease;
 }
-.glass-input::placeholder { color: #64748b; }
+.glass-input::placeholder { color: #a8a29e; }
 .glass-input:focus {
+  border-color: rgba(4, 120, 87, 0.55);
+  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.15);
+  background: #ffffff;
+}
+html.dark .glass-input {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #e2e8f0;
+}
+html.dark .glass-input::placeholder { color: #64748b; }
+html.dark .glass-input:focus {
   border-color: rgba(96, 165, 250, 0.55);
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
   background: rgba(15, 23, 42, 0.7);
 }
 
-/* ── 3. Gradient blue text + buttons ─────────────────────────────── */
+/* ── 3. Gradient text + buttons — sovereign emerald on light ────── */
 .text-gradient-blue {
+  background: linear-gradient(135deg, #059669 0%, #047857 45%, #065f46 100%);
+  -webkit-background-clip: text;
+          background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+html.dark .text-gradient-blue {
   background: linear-gradient(135deg, #60a5fa 0%, #818cf8 35%, #c084fc 70%, #f472b6 100%);
   -webkit-background-clip: text;
           background-clip: text;
@@ -2404,6 +2464,13 @@ html.dark .glass-input::placeholder { color: #64748b; }
 }
 
 .text-gradient-blue-cyan {
+  background: linear-gradient(135deg, #10b981 0%, #059669 60%, #047857 100%);
+  -webkit-background-clip: text;
+          background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+html.dark .text-gradient-blue-cyan {
   background: linear-gradient(135deg, #38bdf8 0%, #818cf8 60%, #c084fc 100%);
   -webkit-background-clip: text;
           background-clip: text;
@@ -2412,39 +2479,63 @@ html.dark .glass-input::placeholder { color: #64748b; }
 }
 
 .btn-gradient {
-  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 50%, #8b5cf6 100%);
+  background: linear-gradient(135deg, #047857 0%, #059669 55%, #047857 100%);
   color: #ffffff;
-  border: 1px solid rgba(99, 102, 241, 0.4);
+  border: 1px solid rgba(4, 120, 87, 0.4);
   box-shadow:
-    0 4px 20px -4px rgba(59, 130, 246, 0.45),
+    0 4px 20px -4px rgba(4, 120, 87, 0.4),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
   transition: transform 200ms ease, box-shadow 200ms ease, filter 200ms ease;
 }
 .btn-gradient:hover {
   transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow:
+    0 8px 30px -6px rgba(4, 120, 87, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.btn-gradient:active { transform: translateY(0); }
+.btn-gradient:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+html.dark .btn-gradient {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 50%, #8b5cf6 100%);
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  box-shadow:
+    0 4px 20px -4px rgba(59, 130, 246, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+html.dark .btn-gradient:hover {
   filter: brightness(1.08);
   box-shadow:
     0 8px 30px -6px rgba(99, 102, 241, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
-.btn-gradient:active { transform: translateY(0); }
-.btn-gradient:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
 .btn-secondary-dark {
-  background: rgba(30, 41, 59, 0.65);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  color: #e2e8f0;
+  /* Light institutional secondary — stone surface, emerald hover edge */
+  background: #ffffff;
+  border: 1px solid rgba(214, 211, 209, 0.9);
+  color: #44403c;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   transition: all 200ms ease;
 }
 .btn-secondary-dark:hover {
+  background: #fafaf9;
+  border-color: rgba(4, 120, 87, 0.35);
+  color: #1c1917;
+}
+html.dark .btn-secondary-dark {
+  background: rgba(30, 41, 59, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #e2e8f0;
+}
+html.dark .btn-secondary-dark:hover {
   background: rgba(51, 65, 85, 0.85);
   border-color: rgba(96, 165, 250, 0.35);
   color: #ffffff;
 }
 
-/* ── 4. Sovereign emblem (hexagonal blue logo) ───────────────────── */
+/* ── 4. Sovereign emblem (hexagonal — emerald on light, blue legacy under dark) ── */
 .sovereign-emblem {
   position: relative;
   width: 36px;
@@ -2452,8 +2543,14 @@ html.dark .glass-input::placeholder { color: #64748b; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #8b5cf6 100%);
+  background: linear-gradient(135deg, #065f46 0%, #047857 50%, #059669 100%);
   clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  box-shadow:
+    0 0 18px -2px rgba(4, 120, 87, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+html.dark .sovereign-emblem {
+  background: linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #8b5cf6 100%);
   box-shadow:
     0 0 18px -2px rgba(59, 130, 246, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
@@ -2524,26 +2621,39 @@ html.dark .glass-input::placeholder { color: #64748b; }
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 60% 35% at 30% 65%, rgba(59, 130, 246, 0.12), transparent 70%),
-    radial-gradient(ellipse 50% 25% at 70% 75%, rgba(168, 85, 247, 0.10), transparent 70%);
+    radial-gradient(ellipse 60% 35% at 30% 65%, rgba(4, 120, 87, 0.07), transparent 70%),
+    radial-gradient(ellipse 50% 25% at 70% 75%, rgba(5, 150, 105, 0.05), transparent 70%);
   pointer-events: none;
 }
+html.dark .cinematic-ship-silhouette {
+  background:
+    radial-gradient(ellipse 60% 35% at 30% 65%, rgba(59, 130, 246, 0.12), transparent 70%),
+    radial-gradient(ellipse 50% 25% at 70% 75%, rgba(168, 85, 247, 0.10), transparent 70%);
+}
 
-/* ── 8. Tab navigation for auth pages ────────────────────────────── */
+/* ── 8. Tab navigation for auth pages — light institutional ── */
 .auth-tab {
   position: relative;
   padding: 8px 14px;
   font-size: 13px;
   font-weight: 500;
-  color: #94a3b8;
+  color: #78716c;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 8px;
   cursor: pointer;
   transition: color 200ms ease, background 200ms ease, border-color 200ms ease;
 }
-.auth-tab:hover { color: #cbd5e1; background: rgba(148, 163, 184, 0.06); }
+.auth-tab:hover { color: #44403c; background: rgba(120, 113, 108, 0.07); }
 .auth-tab.active {
+  color: #047857;
+  background: rgba(4, 120, 87, 0.08);
+  border-color: rgba(4, 120, 87, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(4, 120, 87, 0.14), 0 0 12px -4px rgba(4, 120, 87, 0.25);
+}
+html.dark .auth-tab { color: #94a3b8; }
+html.dark .auth-tab:hover { color: #cbd5e1; background: rgba(148, 163, 184, 0.06); }
+html.dark .auth-tab.active {
   color: #ffffff;
   background: rgba(59, 130, 246, 0.10);
   border-color: rgba(96, 165, 250, 0.32);
@@ -2557,17 +2667,23 @@ html.dark .glass-input::placeholder { color: #64748b; }
 
 /* ── 10. Pill / chip used in nav and hero ────────────────────────── */
 .pill-dark {
+  /* Light institutional pill — soft stone */
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(245, 245, 244, 0.9);
+  border: 1px solid rgba(214, 211, 209, 0.9);
   font-size: 11px;
-  color: #cbd5e1;
+  color: #57534e;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+}
+html.dark .pill-dark {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
 }
 
 /* ── 11. Cinematic scrollbar (dark variant) ──────────────────────── */
@@ -2582,6 +2698,9 @@ html.dark .glass-input::placeholder { color: #64748b; }
 /* ── 12. Section divider gradient hairline ────────────────────────── */
 .hairline-gradient {
   height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(4, 120, 87, 0.4), rgba(5, 150, 105, 0.3), transparent);
+}
+html.dark .hairline-gradient {
   background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.45), rgba(168, 85, 247, 0.35), transparent);
 }
 

@@ -27,12 +27,12 @@ const RegistrationGateway = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="flex-1 flex items-center justify-center text-sm text-slate-400 py-20"
+        className="flex-1 flex items-center justify-center text-sm text-stone-500 py-20"
         role="status"
         aria-live="polite"
       >
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           Loading sovereign onboarding…
         </div>
       </div>
@@ -51,18 +51,18 @@ export default function JoinPage() {
   const { t, dir } = useCockpitLocale();
 
   return (
-    <div dir={dir} className="relative min-h-screen text-slate-100 overflow-x-hidden" style={{ background: "#020617" }}>
+    <div dir={dir} className="relative min-h-screen bg-space text-stone-900 overflow-x-hidden">
       {/* Background grid overlay */}
       <div className="fixed inset-0 grid-overlay grid-overlay-fade pointer-events-none" aria-hidden />
-      {/* Ambient gradient washes */}
+      {/* Ambient gradient washes — sovereign emerald, barely-there */}
       <div className="fixed inset-0 pointer-events-none" aria-hidden>
         <div
           className="absolute top-0 left-1/4 w-[60%] h-[50%]"
-          style={{ background: "radial-gradient(ellipse, rgba(16,185,129,0.16), transparent 60%)" }}
+          style={{ background: "radial-gradient(ellipse, rgba(4,120,87,0.06), transparent 60%)" }}
         />
         <div
           className="absolute bottom-0 right-1/4 w-[60%] h-[50%]"
-          style={{ background: "radial-gradient(ellipse, rgba(139,92,246,0.12), transparent 60%)" }}
+          style={{ background: "radial-gradient(ellipse, rgba(5,150,105,0.04), transparent 60%)" }}
         />
       </div>
 
@@ -77,8 +77,8 @@ export default function JoinPage() {
               {/* Cinematic animated SovereignSigil SVG — same as the landing page hero */}
               <SovereignSigil size={36} showWordmark={false} />
               <div className="flex flex-col leading-none">
-                <span className="text-base font-bold tracking-tight text-white">SGTX</span>
-                <span className="text-[9px] tracking-[0.18em] text-slate-400 uppercase">Sovereign Trade OS</span>
+                <span className="text-base font-bold tracking-tight text-stone-900">SGTX</span>
+                <span className="text-[9px] tracking-[0.18em] text-stone-500 uppercase">Sovereign Trade OS</span>
               </div>
             </Link>
             <Link
@@ -97,12 +97,12 @@ export default function JoinPage() {
               <span className="status-dot" aria-hidden />
               Sovereign Onboarding · 6 Steps · ~4 Minutes
             </div>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-stone-900 leading-tight">
               Join the{" "}
               <span className="text-gradient-blue">Sovereign</span>{" "}
               Trade Operating System
             </h1>
-            <p className="mt-3 text-sm text-slate-400 max-w-xl mx-auto">
+            <p className="mt-3 text-sm text-stone-600 max-w-xl mx-auto">
               Tell us about your entity. We&apos;ll issue your GTID, generate your Ed25519
               keypair, and route you to a sovereign sandbox portal — all in one sitting.
             </p>
@@ -125,13 +125,13 @@ export default function JoinPage() {
             <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
               {TRUST_BADGES.map((b) => (
                 <span key={b.label} className="pill-dark text-[10px] py-1.5 px-3">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-400" aria-hidden />
-                  <span className="font-semibold text-slate-200">{b.label}</span>
-                  <span className="text-slate-500">· {b.sub}</span>
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" aria-hidden />
+                  <span className="font-semibold text-stone-700">{b.label}</span>
+                  <span className="text-stone-400">· {b.sub}</span>
                 </span>
               ))}
             </div>
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] text-slate-500">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] text-stone-400">
               <span>SGTX · Sovereign Governed Trade Execution · {t("footer.nonCustodial")}</span>
               <div className="flex items-center gap-3">
                 <span className="pill-dark text-[10px] py-1 px-2">ISO 27001</span>

@@ -44,10 +44,10 @@ const DEMO_PORTALS = [
 
 // Left-column feature items
 const LEFT_FEATURES = [
-  { icon: ShieldCheck, label: "Sovereign Governed", desc: "Every action signed with Ed25519, validated by OPA + WasmEdge.", color: "#a78bfa" },
-  { icon: Lock,        label: "Non-Custodial by Design", desc: "We never hold funds, documents, or your private keys.", color: "#60a5fa" },
-  { icon: KeyRound,    label: "AI-Powered Intelligence", desc: "Multi-provider LLM with zero vendor lock-in.", color: "#34d399" },
-  { icon: Code2,       label: "Zero-Cost Stack", desc: "Open standards only — no per-seat or per-API fees.", color: "#fbbf24" },
+  { icon: ShieldCheck, label: "Sovereign Governed", desc: "Every action signed with Ed25519, validated by OPA + WasmEdge.", color: "#047857" },
+  { icon: Lock,        label: "Non-Custodial by Design", desc: "We never hold funds, documents, or your private keys.", color: "#0891b2" },
+  { icon: KeyRound,    label: "AI-Powered Intelligence", desc: "Multi-provider LLM with zero vendor lock-in.", color: "#d97706" },
+  { icon: Code2,       label: "Zero-Cost Stack", desc: "Open standards only — no per-seat or per-API fees.", color: "#78716c" },
 ];
 
 // Footer trust badges
@@ -135,18 +135,18 @@ export default function LoginPage() {
   }
 
   return (
-    <div dir={dir} className="relative min-h-screen bg-space text-slate-100 overflow-y-auto">
+    <div dir={dir} className="relative min-h-screen bg-space text-stone-900 overflow-y-auto">
       {/* Background grid overlay */}
       <div className="fixed inset-0 grid-overlay grid-overlay-fade pointer-events-none" aria-hidden />
-      {/* Ambient gradient washes */}
+      {/* Ambient gradient washes — sovereign emerald, barely-there */}
       <div className="fixed inset-0 pointer-events-none" aria-hidden>
         <div
           className="absolute top-0 left-0 w-[60%] h-[60%]"
-          style={{ background: "radial-gradient(ellipse, rgba(59,130,246,0.18), transparent 60%)" }}
+          style={{ background: "radial-gradient(ellipse, rgba(4,120,87,0.06), transparent 60%)" }}
         />
         <div
           className="absolute bottom-0 right-0 w-[60%] h-[60%]"
-          style={{ background: "radial-gradient(ellipse, rgba(168,85,247,0.14), transparent 60%)" }}
+          style={{ background: "radial-gradient(ellipse, rgba(5,150,105,0.04), transparent 60%)" }}
         />
       </div>
 
@@ -157,15 +157,15 @@ export default function LoginPage() {
             <Link href="/" className="flex items-center gap-2.5 group">
               <span className="sovereign-emblem" aria-hidden />
               <div className="flex flex-col leading-none">
-                <span className="text-base font-bold tracking-tight text-white">SGTX</span>
-                <span className="text-[9px] tracking-[0.18em] text-slate-400 uppercase">Sovereign Governed Trading Execution</span>
+                <span className="text-base font-bold tracking-tight text-stone-900">SGTX</span>
+                <span className="text-[9px] tracking-[0.18em] text-stone-500 uppercase">Sovereign Governed Trading Execution</span>
               </div>
             </Link>
             <Link
               href="/join"
-              className="text-[12px] text-slate-300 hover:text-white transition inline-flex items-center gap-1.5"
+              className="text-[12px] text-stone-600 hover:text-stone-900 transition inline-flex items-center gap-1.5"
             >
-              New to SGTX? <span className="text-blue-400 font-medium">Create an account</span>
+              New to SGTX? <span className="text-emerald-700 font-medium">Create an account</span>
               <ChevronRight className="w-3 h-3" aria-hidden />
             </Link>
           </div>
@@ -180,12 +180,12 @@ export default function LoginPage() {
                 <span className="status-dot" aria-hidden />
                 Sovereign Authentication · Ed25519 · Zero Custody
               </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.1] text-white">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.1] text-stone-900">
                 Access the{" "}
                 <span className="text-gradient-blue">Sovereign</span>{" "}
                 Operating System for Global Trade Execution
               </h1>
-              <p className="mt-5 text-sm sm:text-base text-slate-400 leading-relaxed">
+              <p className="mt-5 text-sm sm:text-base text-stone-600 leading-relaxed">
                 One identity. Twelve institutional roles. Every login signed, every
                 session governed, every jurisdiction respected.
               </p>
@@ -203,14 +203,14 @@ export default function LoginPage() {
                       <f.icon className="w-4 h-4" style={{ color: f.color }} aria-hidden />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[12px] font-semibold text-white">{f.label}</div>
-                      <div className="text-[11px] text-slate-400 mt-0.5 leading-snug">{f.desc}</div>
+                      <div className="text-[12px] font-semibold text-stone-900">{f.label}</div>
+                      <div className="text-[11px] text-stone-500 mt-0.5 leading-snug">{f.desc}</div>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-6 flex items-center gap-3 text-[11px] text-slate-500">
+              <div className="mt-6 flex items-center gap-3 text-[11px] text-stone-500">
                 <Lock className="w-3.5 h-3.5" aria-hidden />
                 <span>Non-custodial · We never hold your funds, documents, or keys.</span>
               </div>
@@ -221,12 +221,12 @@ export default function LoginPage() {
               <div className="glass-panel rounded-2xl p-6 sm:p-8 max-w-md mx-auto">
                 {/* Heading */}
                 <div className="mb-5">
-                  <h2 className="text-2xl font-bold text-white">Welcome Back</h2>
-                  <p className="text-[12px] text-slate-400 mt-1">Sign in securely to your sovereign workspace.</p>
+                  <h2 className="text-2xl font-bold text-stone-900">Welcome Back</h2>
+                  <p className="text-[12px] text-stone-500 mt-1">Sign in securely to your sovereign workspace.</p>
                 </div>
 
                 {/* Tabs */}
-                <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-900/40 border border-slate-800/40 mb-5">
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-stone-100 border border-stone-200 mb-5">
                   <button
                     onClick={() => setTab("email")}
                     className={`auth-tab flex-1 ${tab === "email" ? "active" : ""}`}
@@ -251,11 +251,11 @@ export default function LoginPage() {
                 {tab === "email" && (
                   <form onSubmit={submit} className="space-y-4">
                     <div>
-                      <label htmlFor="email" className="block text-[11px] font-medium text-slate-300 mb-1.5">
+                      <label htmlFor="email" className="block text-[11px] font-medium text-stone-600 mb-1.5">
                         Email or GTID
                       </label>
                       <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" aria-hidden />
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" aria-hidden />
                         <input
                           id="email"
                           type="text"
@@ -271,15 +271,15 @@ export default function LoginPage() {
 
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <label htmlFor="password" className="block text-[11px] font-medium text-slate-300">
+                        <label htmlFor="password" className="block text-[11px] font-medium text-stone-600">
                           Password
                         </label>
-                        <Link href="#" className="text-[11px] text-blue-400 hover:text-blue-300 transition">
+                        <Link href="#" className="text-[11px] text-emerald-700 hover:text-emerald-600 transition">
                           Forgot Password?
                         </Link>
                       </div>
                       <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" aria-hidden />
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" aria-hidden />
                         <input
                           id="password"
                           type={showPassword ? "text" : "password"}
@@ -293,7 +293,7 @@ export default function LoginPage() {
                         <button
                           type="button"
                           onClick={() => setShowPassword((s) => !s)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition"
                           aria-label={showPassword ? "Hide password" : "Show password"}
                         >
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -303,7 +303,7 @@ export default function LoginPage() {
 
                     {error && (
                       <div
-                        className="flex items-start gap-2 p-3 rounded-lg bg-red-950/30 border border-red-500/30 text-[12px] text-red-300"
+                        className="flex items-start gap-2 p-3 rounded-lg bg-rose-50 border border-rose-200 text-[12px] text-rose-700"
                         role="alert"
                       >
                         <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" aria-hidden />
@@ -331,9 +331,9 @@ export default function LoginPage() {
 
                     {/* Divider */}
                     <div className="flex items-center gap-3 py-1">
-                      <div className="flex-1 h-px bg-slate-800" />
-                      <span className="text-[10px] text-slate-500 uppercase tracking-wider">or</span>
-                      <div className="flex-1 h-px bg-slate-800" />
+                      <div className="flex-1 h-px bg-stone-200" />
+                      <span className="text-[10px] text-stone-400 uppercase tracking-wider">or</span>
+                      <div className="flex-1 h-px bg-stone-200" />
                     </div>
 
                     {/* Passkey */}
@@ -345,9 +345,9 @@ export default function LoginPage() {
                       Sign in with Passkey
                     </button>
 
-                    <p className="text-center text-[11px] text-slate-400 pt-1">
+                    <p className="text-center text-[11px] text-stone-500 pt-1">
                       New to SGTX?{" "}
-                      <Link href="/join" className="text-blue-400 hover:text-blue-300 font-medium">
+                      <Link href="/join" className="text-emerald-700 hover:text-emerald-600 font-medium">
                         Create an account
                       </Link>
                     </p>
@@ -357,7 +357,7 @@ export default function LoginPage() {
                 {/* ── SSO tab ── */}
                 {tab === "sso" && (
                   <div className="space-y-3">
-                    <p className="text-[12px] text-slate-400 mb-2">
+                    <p className="text-[12px] text-stone-500 mb-2">
                       Federated single sign-on for enterprise tenants.
                     </p>
                     {["Microsoft Entra ID", "Okta Workforce", "Google Workspace", "SAML 2.0 Custom"].map((p) => (
@@ -366,13 +366,13 @@ export default function LoginPage() {
                         className="btn-secondary-dark w-full h-11 inline-flex items-center justify-between gap-2 rounded-lg text-sm font-medium px-4"
                       >
                         <span className="flex items-center gap-2">
-                          <KeyRound className="w-4 h-4 text-slate-400" aria-hidden />
+                          <KeyRound className="w-4 h-4 text-stone-400" aria-hidden />
                           {p}
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-slate-500" aria-hidden />
+                        <ArrowRight className="w-3.5 h-3.5 text-stone-400" aria-hidden />
                       </button>
                     ))}
-                    <p className="text-[11px] text-slate-500 pt-2 text-center">
+                    <p className="text-[11px] text-stone-400 pt-2 text-center">
                       Contact your SGTX administrator to configure SSO.
                     </p>
                   </div>
@@ -381,15 +381,15 @@ export default function LoginPage() {
                 {/* ── API Access tab ── */}
                 {tab === "api" && (
                   <div className="space-y-4">
-                    <p className="text-[12px] text-slate-400 mb-2">
+                    <p className="text-[12px] text-stone-500 mb-2">
                       Generate or rotate API keys for headless integrations.
                     </p>
                     <div>
-                      <label htmlFor="apikey" className="block text-[11px] font-medium text-slate-300 mb-1.5">
+                      <label htmlFor="apikey" className="block text-[11px] font-medium text-stone-600 mb-1.5">
                         API Key
                       </label>
                       <div className="relative">
-                        <Code2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" aria-hidden />
+                        <Code2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" aria-hidden />
                         <input
                           id="apikey"
                           type="password"
@@ -405,34 +405,34 @@ export default function LoginPage() {
                       Authenticate
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden />
                     </button>
-                    <p className="text-[11px] text-slate-500 text-center">
+                    <p className="text-[11px] text-stone-400 text-center">
                       Keys are scoped per tenant and signed with Ed25519.
                     </p>
                   </div>
                 )}
 
                 {/* Security banner */}
-                <div className="mt-6 p-3 rounded-lg bg-emerald-950/20 border border-emerald-500/25 flex items-center justify-between gap-2">
+                <div className="mt-6 p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden />
                     <div className="min-w-0">
-                      <div className="text-[12px] font-semibold text-emerald-300">Secure. Private. Governed.</div>
-                      <div className="text-[10px] text-emerald-500/70 truncate">
+                      <div className="text-[12px] font-semibold text-emerald-800">Secure. Private. Governed.</div>
+                      <div className="text-[10px] text-emerald-700/70 truncate">
                         Every login signed · every session audited
                       </div>
                     </div>
                   </div>
-                  <Link href="#" className="text-[11px] text-emerald-400 hover:text-emerald-300 shrink-0">
+                  <Link href="#" className="text-[11px] text-emerald-700 hover:text-emerald-600 shrink-0">
                     View Details →
                   </Link>
                 </div>
 
                 {/* Demo logins toggle */}
-                <div className="mt-5 border-t border-slate-800/60 pt-4">
+                <div className="mt-5 border-t border-stone-200 pt-4">
                   <button
                     type="button"
                     onClick={() => setShowDemo((s) => !s)}
-                    className="w-full text-[11px] text-slate-400 hover:text-slate-200 transition inline-flex items-center justify-between"
+                    className="w-full text-[11px] text-stone-500 hover:text-stone-700 transition inline-flex items-center justify-between"
                   >
                     <span className="uppercase tracking-wider font-semibold">
                       Demo Portals {showDemo ? "(hide)" : "(show)"}
@@ -452,15 +452,15 @@ export default function LoginPage() {
                           aria-label={`${p.label} — ${p.desc}`}
                           className="btn-secondary-dark text-start p-2.5 rounded-md disabled:opacity-50 min-h-[44px]"
                         >
-                          <div className="text-[12px] font-medium text-white">{p.label}</div>
-                          <div className="text-[10px] text-slate-400 mt-0.5 truncate">{p.desc}</div>
+                          <div className="text-[12px] font-medium text-stone-900">{p.label}</div>
+                          <div className="text-[10px] text-stone-500 mt-0.5 truncate">{p.desc}</div>
                         </button>
                       ))}
                     </div>
                   )}
                   {demoLoading && (
                     <p
-                      className="mt-3 text-[11px] text-slate-400 flex items-center gap-2"
+                      className="mt-3 text-[11px] text-stone-500 flex items-center gap-2"
                       role="status"
                       aria-live="polite"
                     >
@@ -481,13 +481,13 @@ export default function LoginPage() {
             <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
               {TRUST_BADGES.map((b) => (
                 <span key={b.label} className="pill-dark text-[10px] py-1.5 px-3">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-400" aria-hidden />
-                  <span className="font-semibold text-slate-200">{b.label}</span>
-                  <span className="text-slate-500">· {b.sub}</span>
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" aria-hidden />
+                  <span className="font-semibold text-stone-700">{b.label}</span>
+                  <span className="text-stone-400">· {b.sub}</span>
                 </span>
               ))}
             </div>
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] text-slate-500">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] text-stone-400">
               <span>SGTX · Sovereign Governed Trade Execution · {t("footer.nonCustodial")}</span>
               <div className="flex items-center gap-3">
                 <span className="pill-dark text-[10px] py-1 px-2">ISO 27001</span>
