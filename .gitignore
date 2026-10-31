@@ -60,6 +60,11 @@ server.log
 *.db
 *.db-journal
 db/custom.db
+# DB-BACKUP: rolling snapshots stay local, but ONE canonical safety snapshot
+# is git-tracked so a full machine loss can never lose the data (2026-10-31
+# incident postmortem). Refresh deliberately: cp db/backups/latest.db
+# db/backups/safety-snapshot.db && git add -f db/backups/safety-snapshot.db
+!db/backups/safety-snapshot.db
 
 # Runtime artifacts
 *.log

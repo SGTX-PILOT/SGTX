@@ -16,7 +16,7 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "dark",
+  theme: "light",
   toggleTheme: () => {},
   setTheme: () => {},
 });
@@ -24,17 +24,19 @@ const ThemeContext = createContext<ThemeContextValue>({
 const STORAGE_KEY = "sgtx-theme";
 
 function readInitialTheme(): Theme {
-  // SGTX dark cinematic theme is the ONLY theme — always return "dark"
-  // (previously checked prefers-color-scheme: light which caused white screen)
-  if (typeof window === "undefined") return "dark";
+  // INSTITUTIONAL LIGHT is the default experience (pro UI direction —
+  // stone/emerald, matching the landing page). The dark cinematic theme
+  // remains a fully-supported opt-in via toggle (Alt+T) or the saved
+  // preference. First-visit users get light; returning users keep whatever
+  // they explicitly chose.
+  if (typeof window === "undefined") return "light";
   try {
     const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
-    if (saved === "dark") return "dark";
-    // Ignore "light" saved value — always force dark cinematic theme
+    if (saved === "dark" || saved === "light") return saved;
   } catch {
     /* localStorage unavailable */
   }
-  return "dark";
+  return "light";
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
