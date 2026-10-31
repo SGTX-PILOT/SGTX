@@ -51,12 +51,12 @@ export default function RootLayout({
           </QueryProvider>
         </ThemeProvider>
         <Toaster />
-        {/* SGTX is cinematic-dark-only — force Sonner to render dark toasts so
-            they match the #02040c page background regardless of OS preference.
-            `ToastFeedbackListener` mounts the global custom-event hook that
-            fires toasts on portal open / surface open / palette open. */}
+        {/* The landing page now runs a light institutional theme — render
+            Sonner toasts in the light theme so they match the white/stone
+            page. `ToastFeedbackListener` mounts the global custom-event hook
+            that fires toasts on portal open / surface open / palette open. */}
         <SonnerToaster
-          theme="dark"
+          theme="light"
           position="bottom-right"
           richColors
           closeButton
