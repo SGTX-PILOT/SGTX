@@ -2984,3 +2984,201 @@ nav [style*="opacity: 0"] {
     animation: sgtx-motion-failsafe 0.01s 0s forwards !important;
   }
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   SGTX PRO LANDING — POLISH LAYER (institutional light theme)
+   -----------------------------------------------------------------------------
+   Refined micro-interactions, dot-grid hero texture, premium focus rings,
+   sticky-footer-safe scrolling, tabular-numerals, link underline reveal.
+   All opt-in via .pro-* classes; does NOT touch the dark cinematic theme.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* Smooth, native momentum scrolling for the whole document */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* Refined font rendering for the institutional light surface */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* ── Dot-grid texture (hero only) — barely-there structural cue ── */
+.pro-dot-grid {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(28, 25, 23, 0.045) 1px, transparent 0);
+  background-size: 22px 22px;
+  background-position: -1px -1px;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.7) 45%, rgba(0,0,0,0) 100%);
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.7) 45%, rgba(0,0,0,0) 100%);
+}
+
+/* ── Premium focus ring — emerald, offset, visible only on keyboard ── */
+.pro-focus {
+  outline: none;
+}
+.pro-focus:focus-visible {
+  outline: 2px solid #047857;
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* ── Link underline reveal — quiet, professional ── */
+.pro-link {
+  position: relative;
+}
+.pro-link::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 100%;
+  bottom: -3px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.4;
+  transition: right 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pro-link:hover::after {
+  right: 0;
+}
+
+/* ── Card hover lift — subtle, GPU-friendly ── */
+.pro-card-lift {
+  transition:
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+.pro-card-lift:hover {
+  transform: translateY(-3px);
+}
+
+/* ── Tabular numerals for all stat values ── */
+.pro-tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* ── Settlement terminal: live progress shimmer ── */
+.pro-progress-track {
+  position: relative;
+  overflow: hidden;
+  background: rgba(28, 25, 23, 0.06);
+}
+.pro-progress-fill {
+  background: linear-gradient(90deg, #059669 0%, #10b981 50%, #34d399 100%);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+  transition: width 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pro-progress-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+  transform: translateX(-100%);
+  animation: pro-shimmer 2.6s ease-in-out 0.6s infinite;
+}
+@keyframes pro-shimmer {
+  0%   { transform: translateX(-100%); }
+  60%  { transform: translateX(100%); }
+  100% { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro-progress-fill { transition: none; }
+  .pro-progress-fill::after { animation: none; }
+}
+
+/* ── Gate check draw-in ── */
+@keyframes pro-check-pop {
+  0%   { transform: scale(0.6); opacity: 0; }
+  60%  { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pro-check {
+  animation: pro-check-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro-check { animation: none; }
+}
+
+/* ── Section divider: hairline with a centered emerald tick ── */
+.pro-divider {
+  position: relative;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(28,25,23,0.14) 20%, rgba(28,25,23,0.14) 80%, transparent);
+}
+.pro-divider::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px; height: 6px;
+  border-radius: 999px;
+  background: #047857;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 4px rgba(4, 120, 87, 0.08);
+}
+
+/* ── Scroll cue (hero) — gentle, respects reduced motion ── */
+@keyframes pro-scroll-cue {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50%      { transform: translateY(4px); opacity: 1; }
+}
+.pro-scroll-cue { animation: pro-scroll-cue 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .pro-scroll-cue { animation: none; }
+}
+
+/* ── Custom scrollbar for long portal lists (if any overflow) ── */
+.pro-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(28, 25, 23, 0.18) transparent;
+}
+.pro-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.pro-scroll::-webkit-scrollbar-track { background: transparent; }
+.pro-scroll::-webkit-scrollbar-thumb {
+  background: rgba(28, 25, 23, 0.18);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.pro-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(28, 25, 23, 0.32);
+  background-clip: padding-box;
+}
+
+/* ── Dark-section scrollbar (CTA / footer) ── */
+.pro-scroll-dark {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.pro-scroll-dark::-webkit-scrollbar { width: 8px; }
+.pro-scroll-dark::-webkit-scrollbar-track { background: transparent; }
+.pro-scroll-dark::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* ── Status dot — live pulse ── */
+@keyframes pro-status-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+  50%      { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+}
+.pro-status {
+  animation: pro-status-pulse 2.4s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro-status { animation: none; }
+}
+
+/* ── Number tabular + tracking for big stats ── */
+.pro-stat-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -0.025em;
+}
