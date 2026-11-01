@@ -52,7 +52,7 @@ import { randomUUID } from "node:crypto";
 // Force Turso URL — ignore any stale shell `DATABASE_URL=file:...` export.
 // ---------------------------------------------------------------------------
 const TURSO_TOKEN =
-  "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3ODYwNDkwNjAsImlkIjoiMDE5ZmQ4ZDEtNDQwMS03MTUwLWIzMjctZWU3NmE5YTcxODkyIiwia2lkIjoiMlNGbjFBZlVSdTVMUXlrTGRzR3djNXdWV1V2VGVxV2FWODZRdlhST0MxYyIsInJpZCI6ImQ0YjkzOWVhLTdmYzgtNGI5Mi04OGRkLTI1ODQyMjE0NTY4YSJ9.ChmrdozQVoOIOsTHvai6fAb5HlTst4vaBlFFIZ4OLlDVOOR8SXkWWNHv84sS7U5KHgwhoP07nYFzniHiu2LhDA";
+  process.env.TURSO_AUTH_TOKEN;
 
 // Honour a valid libsql:// URL passed via the shell, otherwise use the
 // hard-coded Turso URL. This guarantees we never silently hit a local file

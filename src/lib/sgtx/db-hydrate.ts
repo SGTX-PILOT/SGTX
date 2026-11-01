@@ -23,13 +23,12 @@
 //   Non-fatal: any error is logged and swallowed so the server still boots.
 // ═══════════════════════════════════════════════════════════════════════════════
 
-// Turso credentials — env-overridable, with the same hardcoded fallback as
-// scripts/restore-from-turso.ts so behaviour is identical when env is absent.
-const TURSO_TOKEN =
-  process.env.TURSO_AUTH_TOKEN ||
-  "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3ODYwNDkwNjAsImlkIjoiMDE5ZmQ4ZDEtNDQwMS03MTUwLWIzMjctZWU3NmE5YTcxODkyIiwia2lkIjoiMlNGbjFBZlVSdTVMUXlrTGRzR3djNXdWV1V2RGVxV2FWODZRdlhST0MxYyIsInJpZCI6ImQ0YjkzOWVhLTdmYzgtNGI5Mi04OGRkLTI1ODQyMjE0NTY4YSJ9.ChmrdozQVoOIOsTHvai6fAb5HlTst4vaBlFFIZ4OLlDVOOR8SXkWWNHv84sS7U5KHgwhoP07nYFzniHiu2LhDA";
-const TURSO_URL =
-  process.env.TURSO_LIBSQL_URL || "libsql://sgtx-fortleem.aws-us-east-1.turso.io";
+// Turso credentials — env-only. The previously-hardcoded fallback token was
+// revoked (returns 401 as of 2026-11-01) and has been removed. Turso is only
+// attempted when both TURSO_AUTH_TOKEN + TURSO_LIBSQL_URL are set in env;
+// otherwise the durable safety-snapshot fallback is used directly.
+const TURSO_TOKEN = process.env.TURSO_AUTH_TOKEN;
+const TURSO_URL = process.env.TURSO_LIBSQL_URL;
 const LOCAL_URL = process.env.DATABASE_URL || "file:/home/z/my-project/db/custom.db";
 
 // Durable local fallback — git-committed snapshot (survives sandbox recycle).
@@ -106,11 +105,14 @@ export async function autoHydrateIfEmpty(): Promise<HydrateResult> {
     // ── WIPED → mirror an authoritative source into local ───────────────────
     console.warn("[auto-hydrate] local DB wiped (Tenant=0) → restoring");
 
-    // Source priority: Turso (freshest) → safety-snapshot (durable fallback).
-    const sources: Array<{ label: string; url: string; authToken?: string }> = [
-      { label: "turso", url: TURSO_URL, authToken: TURSO_TOKEN },
-      { label: "safety-snapshot", url: SAFETY_SNAPSHOT_URL },
-    ];
+    // Source priority: Turso (freshest, if configured in env) → safety-snapshot
+    // (durable git-committed fallback). Turso is skipped entirely when its
+    // creds are absent so we avoid a doomed 401 round-trip on every boot.
+    const sources: Array<{ label: string; url: string; authToken?: string }> = [];
+    if (TURSO_TOKEN && TURSO_URL) {
+      sources.push({ label: "turso", url: TURSO_URL, authToken: TURSO_TOKEN });
+    }
+    sources.push({ label: "safety-snapshot", url: SAFETY_SNAPSHOT_URL });
 
     await local.execute("PRAGMA foreign_keys = OFF");
 

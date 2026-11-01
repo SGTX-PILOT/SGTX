@@ -18,10 +18,19 @@
 
 import { createClient } from "@libsql/client";
 
-// ── Remote Turso credentials (same source as scripts/db-push.sh) ────────────
-const TURSO_TOKEN = process.env.TURSO_AUTH_TOKEN ||
-  "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3ODYwNDkwNjAsImlkIjoiMDE5ZmQ4ZDEtNDQwMS03MTUwLWIzMjctZWU3NmE5YTcxODkyIiwia2lkIjoiMlNGbjFBZlVSdTVMUXlrTGRzR3djNXdWV1V2VGVxV2FWODZRdlhST0MxYyIsInJpZCI6ImQ0YjkzOWVhLTdmYzgtNGI5Mi04OGRkLTI1ODQyMjE0NTY4YSJ9.ChmrdozQVoOIOsTHvai6fAb5HlTst4vaBlFFIZ4OLlDVOOR8SXkWWNHv84sS7U5KHgwhoP07nYFzniHiu2LhDA";
-const TURSO_URL = process.env.TURSO_LIBSQL_URL || "libsql://sgtx-fortleem.aws-us-east-1.turso.io";
+// ── Restore source: Turso (env-configured) with durable safety-snapshot fallback ──
+// The previously-hardcoded Turso token was revoked (401 as of 2026-11-01) and
+// removed. Turso is used only when TURSO_AUTH_TOKEN + TURSO_LIBSQL_URL are set
+// in env; otherwise db/backups/safety-snapshot.db is the source (git-committed,
+// survives recycle). Mirrors the fallback chain in src/lib/sgtx/db-hydrate.ts.
+const TURSO_TOKEN = process.env.TURSO_AUTH_TOKEN;
+const TURSO_URL = process.env.TURSO_LIBSQL_URL;
+const SAFETY_SNAPSHOT_URL =
+  process.env.SGTX_SAFETY_SNAPSHOT_URL ||
+  "file:/home/z/my-project/db/backups/safety-snapshot.db";
+const USE_TURSO = !!(TURSO_TOKEN && TURSO_URL);
+const SOURCE_LABEL = USE_TURSO ? "turso" : "safety-snapshot";
+const SOURCE_URL = USE_TURSO ? TURSO_URL! : SAFETY_SNAPSHOT_URL;
 
 const LOCAL_URL = process.env.DATABASE_URL || "file:/home/z/my-project/db/custom.db";
 
@@ -29,12 +38,15 @@ const BATCH = 200; // rows per INSERT transaction batch
 
 async function main() {
   console.log("╔════════════════════════════════════════════════════╗");
-  console.log("║  SGTX DATABASE RESTORE — Turso → Local SQLite      ║");
+  console.log("║  SGTX DATABASE RESTORE — Source → Local SQLite     ║");
   console.log("╚════════════════════════════════════════════════════╝");
-  console.log(`Remote: ${TURSO_URL}`);
-  console.log(`Local:  ${LOCAL_URL}\n`);
+  console.log(`Source: ${SOURCE_LABEL} (${SOURCE_URL})`);
+  console.log(`Local:  ${LOCAL_URL}
+`);
 
-  const remote = createClient({ url: TURSO_URL, authToken: TURSO_TOKEN });
+  const remote = USE_TURSO
+    ? createClient({ url: TURSO_URL!, authToken: TURSO_TOKEN })
+    : createClient({ url: SAFETY_SNAPSHOT_URL });
   const local = createClient({ url: LOCAL_URL });
 
   // 0) Safety snapshot of local row counts before restore
