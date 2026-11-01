@@ -137,20 +137,27 @@ const RECONCILIATION_REASON =
 export function parseConfig(
   env: Record<string, string | undefined> = process.env,
 ): TradetrustConfig {
-  const trustedIssuerDids = (env.TRUSTVC_TRUSTED_ISSUER_DIDS ?? "")
+  // Canonical defaults — env-overridable. Match the committed verifier config
+  // (mini-services/tradetrust-verifier/.env) so the app-side policy pre-check
+  // works without a duplicate copy of these public values in .env (which gets
+  // wiped by sandbox recycle). See .env.example for override instructions.
+  const trustedIssuerDids = (env.TRUSTVC_TRUSTED_ISSUER_DIDS ??
+    "did:web:trustvc.github.io:did:1")
     .split(",")
     .map((item: string) => item.trim())
     .filter(Boolean);
-  const chainIdText = (env.TRUSTVC_EXPECTED_CHAIN_ID ?? "").trim();
+  const chainIdText = (env.TRUSTVC_EXPECTED_CHAIN_ID ?? "137").trim();
   const expectedChainId = chainIdText ? Number(chainIdText) : null;
   return {
-    mode: env.SGTX_TRADETRUST_MODE ?? "",
-    rpcProviderUrl: (env.TRUSTVC_RPC_PROVIDER_URL ?? "").trim(),
+    mode: env.SGTX_TRADETRUST_MODE ?? "READ_ONLY_POC",
+    rpcProviderUrl: (env.TRUSTVC_RPC_PROVIDER_URL ??
+      "https://polygon-bor-rpc.publicnode.com").trim(),
     expectedChainId:
       Number.isSafeInteger(expectedChainId) && (expectedChainId as number) > 0
         ? expectedChainId
         : null,
-    expectedTokenRegistry: (env.TRUSTVC_EXPECTED_TOKEN_REGISTRY ?? "").trim(),
+    expectedTokenRegistry: (env.TRUSTVC_EXPECTED_TOKEN_REGISTRY ??
+      "0x0961d9C2dA9a7105fDFC9DC4ec45951C024F88B0").trim(),
     trustedIssuerDids,
   };
 }
