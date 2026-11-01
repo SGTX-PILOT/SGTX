@@ -34,4 +34,25 @@ if rg -n 'AKIA[0-9A-Z]{16}' src/ prisma.config.ts 2>/dev/null; then
   exit 1
 fi
 
-echo "✅ CERT-32: no credential literals found in source."
+# 5. TradeTrust verifier shared secret literal (CERT-33)
+# The secret must be resolved from env or the verifier's .env file — never
+# hardcoded in source. This pattern catches any 64-hex-char literal assigned
+# to the shared-secret variable in .ts/.js source files (excluding .env files
+# which are the legitimate storage location).
+if rg -n 'SGTX_TRADETRUST_VERIFIER_SHARED_SECRET\s*[?:=]+\s*"[a-f0-9]{64}"' \
+        --type-add 'src:*.{ts,tsx,js,jsx}' -t src \
+        src/ 2>/dev/null; then
+  echo "::error::CERT-33 FAIL: TradeTrust verifier shared-secret literal found in source code."
+  echo "   The secret must be read from env or mini-services/tradetrust-verifier/.env — never hardcoded."
+  exit 1
+fi
+
+# 6. Direct 64-hex-char secret literal in trustvc-adapter (belt-and-suspenders)
+if rg -n '"bf3507908daa1bf154ec62e184fe58e48fe38b49fa30645f521948d854ca5655"' \
+        --type-add 'src:*.{ts,tsx,js,jsx}' -t src \
+        src/ 2>/dev/null; then
+  echo "::error::CERT-33 FAIL: Known-leaked verifier secret literal found in source."
+  exit 1
+fi
+
+echo "✅ CERT-32/33: no credential literals found in source."

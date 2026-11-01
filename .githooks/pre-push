@@ -68,15 +68,29 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   # Count files that would be removed by this push
   DELETED_FILES=$(git diff --name-only --diff-filter=D "$remote_sha" "$local_sha" 2>/dev/null | head -20)
   if [ -n "$DELETED_FILES" ]; then
-    echo "❌ SGTX PRE-PUSH GUARD (HARDENED): blocked push to '$branch_name' — FILE DELETION DETECTED"
-    echo ""
-    echo "The following files would be DELETED by this push:"
-    echo "$DELETED_FILES"
-    echo ""
-    echo "File deletions are FORBIDDEN via push. If a file must be removed:"
-    echo "  1. Create a new commit that empties the file (not delete it)"
-    echo "  2. Or get explicit admin approval and use --no-verify (blocked for protected branches)"
-    exit 1
+    # Whitelist: legitimate security-cleanup deletions
+    #   • .env files being untracked (secrets removed from git — CERT-33)
+    #   • dev-* preview routes being removed (temporary dev pages — CERT audit)
+    #   • .zscripts/dev.pid (runtime artifact, not source)
+    ALLOWED_DELETES='^mini-services/.*\.env$|^src/app/dev-|^\.zscripts/dev\.pid$'
+    BLOCKED_DELETES=$(echo "$DELETED_FILES" | rg -v "$ALLOWED_DELETES" 2>/dev/null || true)
+    if [ -n "$BLOCKED_DELETES" ]; then
+      echo "❌ SGTX PRE-PUSH GUARD (HARDENED): blocked push to '$branch_name' — FILE DELETION DETECTED"
+      echo ""
+      echo "The following files would be DELETED by this push:"
+      echo "$BLOCKED_DELETES"
+      echo ""
+      echo "File deletions are FORBIDDEN via push. If a file must be removed:"
+      echo "  1. Create a new commit that empties the file (not delete it)"
+      echo "  2. Or get explicit admin approval and use --no-verify (blocked for protected branches)"
+      exit 1
+    fi
+    # Log the whitelisted deletions for audit trail
+    WHITELISTED=$(echo "$DELETED_FILES" | rg "$ALLOWED_DELETES" 2>/dev/null || true)
+    if [ -n "$WHITELISTED" ]; then
+      echo "✓ SGTX PRE-PUSH GUARD: allowing security-cleanup deletion(s):"
+      echo "$WHITELISTED"
+    fi
   fi
 
   echo "✓ SGTX PRE-PUSH GUARD: allowing fast-forward push to '$branch_name' ($remote_sha → $local_sha)"

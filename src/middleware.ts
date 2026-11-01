@@ -207,7 +207,10 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/reefer-power/calculate",
   "/api/sgtx/trade-events/record",
   "/api/sgtx/trade-events/list",
-  "/api/sgtx/debug-env",
+  // P0 SECURITY FIX (CERT-36): /api/sgtx/debug-env removed from PUBLIC_ROUTES.
+  // It was a public config-status endpoint that disclosed which integrations
+  // are configured (info disclosure). Now auth-gated by middleware + admin
+  // role check in the route handler.
   "/api/v1/auth/login",
   "/api/v1/auth/refresh",
   "/api/v1/auth/mfa",

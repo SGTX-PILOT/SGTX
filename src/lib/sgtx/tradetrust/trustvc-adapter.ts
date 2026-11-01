@@ -42,6 +42,8 @@
 // The adapter NEVER claims VERIFIED. The policy is the sole authority.
 // ═══════════════════════════════════════════════════════════════════════════════
 import { evaluateFragments, type VerificationFragmentLike } from "./policy";
+import { readFileSync } from "fs";
+import { join } from "path";
 
 // Read the verifier URL at each call (rather than at module-load) so
 // runtime overrides (e.g., for fail-closed testing) take effect without
@@ -52,6 +54,53 @@ function getVerifierUrl(): string {
   );
 }
 const VERIFIER_TIMEOUT_MS = 30_000; // 30s — verification can hit RPC + DID resolution.
+
+/**
+ * Resolve the shared secret for the TradeTrust verifier mini-service.
+ *
+ * P0 SECURITY FIX (CERT-33): The previous implementation hardcoded the live
+ * verifier secret as a fallback literal in source code — functionally
+ * identical to the purged Turso token leak (CERT-32). Anyone with repo read
+ * access could POST to /verify and trigger Polygon RPC calls.
+ *
+ * The secret is now resolved in priority order, with NO hardcoded fallback:
+ *   1. process.env.SGTX_TRADETRUST_VERIFIER_SHARED_SECRET (set in git-ignored .env)
+ *   2. Read dynamically from the verifier mini-service's committed .env file
+ *      (mini-services/tradetrust-verifier/.env) — the durable source of truth
+ *      that survives sandbox recycles.
+ *   3. If neither is available, throw (fail-closed). The caller returns
+ *      ok:false with an UNRESOLVED outcome.
+ *
+ * The secret literal NEVER appears in source code. secrets-scan.sh enforces
+ * this via the CERT-33 pattern check.
+ */
+function resolveVerifierSharedSecret(): string {
+  // 1. Env var (preferred — set in git-ignored project-root .env)
+  const fromEnv = process.env.SGTX_TRADETRUST_VERIFIER_SHARED_SECRET;
+  if (fromEnv && fromEnv.length === 64) return fromEnv;
+
+  // 2. Read from the verifier mini-service's .env (committed, durable)
+  try {
+    const envPath = join(
+      process.cwd(),
+      "mini-services",
+      "tradetrust-verifier",
+      ".env",
+    );
+    const contents = readFileSync(envPath, "utf-8");
+    const match = contents.match(
+      /^SGTX_TRADETRUST_VERIFIER_SHARED_SECRET=([a-f0-9]{64})$/m,
+    );
+    if (match) return match[1];
+  } catch {
+    // Fall through to the throw below
+  }
+
+  // 3. Fail-closed — no secret available, verification cannot proceed
+  throw new Error(
+    "SGTX_TRADETRUST_VERIFIER_SHARED_SECRET is not set and could not be read from mini-services/tradetrust-verifier/.env. Verification cannot proceed — outcome must be UNRESOLVED.",
+  );
+}
 
 export interface VerifyWithTrustVCResult {
   ok: boolean;
@@ -124,9 +173,20 @@ export async function verifyWithTrustVC(
   // mini-service can authenticate this call. The mini-service ignores
   // the caller-supplied `rpcProviderUrl` (uses server-side config) —
   // we still send it for backward compatibility, but it has no effect.
-  // Env-overridable; falls back to the committed verifier secret so the
-  // app↔verifier handshake survives sandbox recycles that reset .env.
-  const sharedSecret = process.env.SGTX_TRADETRUST_VERIFIER_SHARED_SECRET ?? "bf3507908daa1bf154ec62e184fe58e48fe38b49fa30645f521948d854ca5655";
+  // The secret is resolved from env or the verifier's committed .env
+  // (see resolveVerifierSharedSecret). No hardcoded literal.
+  let sharedSecret: string;
+  try {
+    sharedSecret = resolveVerifierSharedSecret();
+  } catch (secretErr: unknown) {
+    const message = secretErr instanceof Error ? secretErr.message : String(secretErr);
+    return {
+      ok: false,
+      errors: [message],
+      checks: [],
+      sdkVersion: "trustvc@2.15.4 (pinned, isolated)",
+    };
+  }
   let res: Response;
   try {
     res = await fetch(`${getVerifierUrl()}/verify`, {

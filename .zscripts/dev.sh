@@ -154,6 +154,12 @@ log_step_end "bun run db:push"
 
 log_step_start "Starting Next.js dev server"
 echo "[BUN] Starting development server..."
+
+# Ensure the TradeTrust verifier .env exists with a fresh shared secret.
+# Auto-generates if missing (e.g. after sandbox recycle). The secret is never
+# committed to git — the adapter reads it from the verifier's .env at runtime.
+bash "$PROJECT_DIR/.zscripts/ensure-verifier-env.sh" 2>/dev/null || true
+
 bun run dev &
 DEV_PID=$!
 log_step_end "Starting Next.js dev server"
