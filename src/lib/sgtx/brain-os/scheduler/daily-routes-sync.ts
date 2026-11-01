@@ -205,8 +205,13 @@ class DailyRoutesSyncCronImpl {
             });
           });
         }, SYNC_INTERVAL_MS);
+        if (this.intervalTimer && typeof this.intervalTimer.unref === "function") this.intervalTimer.unref();
       }
     }, delayMs);
+    // P1 FIX: .unref() the timers so they don't keep the Node.js event loop
+    // alive (and don't crash the process if a deferred rejection fires after
+    // the server shuts down). Mirrors self-healing/health-monitor.ts pattern.
+    if (this.oneShotTimer && typeof this.oneShotTimer.unref === "function") this.oneShotTimer.unref();
   }
 
   /** Stop the scheduler. Idempotent. */

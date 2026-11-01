@@ -238,8 +238,10 @@ class ShippingSchedulesSyncCronImpl {
             });
           });
         }, SYNC_INTERVAL_MS);
+        if (this.intervalTimer && typeof this.intervalTimer.unref === "function") this.intervalTimer.unref();
       }
     }, delayMs);
+    if (this.oneShotTimer && typeof this.oneShotTimer.unref === "function") this.oneShotTimer.unref();
   }
 
   /** Stop the scheduler. Idempotent. */

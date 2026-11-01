@@ -36,8 +36,9 @@ export default function VerifyPage() {
     setError("");
     setResult(null);
 
-    // Detect input type: USTN format is SGTX-{CC}-{TYPE}-{SEQ}-{CHECKSUM}
-    const isUstn = /^SGTX-[A-Z]{2}-[A-Z]{3}-\d{6}-[A-F0-9]{4}$/i.test(q);
+    // Detect input type: USTNs start with "SGTX-" (various format versions);
+    // anything else is treated as a Loom verification token.
+    const isUstn = q.toUpperCase().startsWith("SGTX-");
     const endpoint = isUstn
       ? `/api/sgtx/ustn/verify?ustn=${encodeURIComponent(q)}`
       : `/api/sgtx/governor/verify-loom?token=${encodeURIComponent(q)}`;

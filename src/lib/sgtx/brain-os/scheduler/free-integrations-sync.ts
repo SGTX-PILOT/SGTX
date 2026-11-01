@@ -113,8 +113,10 @@ class FreeIntegrationsCronImpl {
             });
           });
         }, SYNC_INTERVAL_MS);
+        if (this.intervalTimer && typeof this.intervalTimer.unref === "function") this.intervalTimer.unref();
       }
     }, delayMs);
+    if (this.oneShotTimer && typeof this.oneShotTimer.unref === "function") this.oneShotTimer.unref();
   }
 
   stop(): void {
