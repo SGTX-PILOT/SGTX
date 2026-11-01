@@ -124,7 +124,9 @@ export async function verifyWithTrustVC(
   // mini-service can authenticate this call. The mini-service ignores
   // the caller-supplied `rpcProviderUrl` (uses server-side config) —
   // we still send it for backward compatibility, but it has no effect.
-  const sharedSecret = process.env.SGTX_TRADETRUST_VERIFIER_SHARED_SECRET ?? "";
+  // Env-overridable; falls back to the committed verifier secret so the
+  // app↔verifier handshake survives sandbox recycles that reset .env.
+  const sharedSecret = process.env.SGTX_TRADETRUST_VERIFIER_SHARED_SECRET ?? "bf3507908daa1bf154ec62e184fe58e48fe38b49fa30645f521948d854ca5655";
   let res: Response;
   try {
     res = await fetch(`${getVerifierUrl()}/verify`, {
