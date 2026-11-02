@@ -55,4 +55,32 @@ if rg -n '"bf3507908daa1bf154ec62e184fe58e48fe38b49fa30645f521948d854ca5655"' \
   exit 1
 fi
 
+# 7. FRED API key literal (36 hex chars — 32 hex + occasionally padded forms).
+# FRED keys are 32 lowercase-hex chars. Catch literals assigned to the env
+# name or bare 32-hex literals in fred-client source.
+if rg -n 'FRED_API_KEY\s*[?:=]+\s*"[a-f0-9]{32}"' \
+        --type-add 'src:*.{ts,tsx,js,jsx}' -t src \
+        src/ 2>/dev/null; then
+  echo "::error::CERT-32 FAIL: FRED API key literal found in source."
+  echo "   The key must live in .env (git-ignored) — never hardcoded."
+  exit 1
+fi
+
+# 8. AISStream.io API key literal (40 lowercase-hex chars).
+if rg -n 'AIS_STREAM_API_KEY\s*[?:=]+\s*"[a-f0-9]{40}"' \
+        --type-add 'src:*.{ts,tsx,js,jsx}' -t src \
+        src/ 2>/dev/null; then
+  echo "::error::CERT-32 FAIL: AISStream API key literal found in source."
+  echo "   The key must live in .env (git-ignored) — never hardcoded."
+  exit 1
+fi
+
+# 8b. Known AISStream key literal (belt-and-suspenders, same form as rule 6)
+if rg -n '"b64bab18c2aa9c1a943e4f9d55f22f194d2745fe"' \
+        --type-add 'src:*.{ts,tsx,js,jsx}' -t src \
+        src/ 2>/dev/null; then
+  echo "::error::CERT-32 FAIL: Known AISStream key literal found in source."
+  exit 1
+fi
+
 echo "✅ CERT-32/33: no credential literals found in source."
