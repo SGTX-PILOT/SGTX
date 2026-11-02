@@ -224,6 +224,9 @@ model Trade {
   buyerCustomsBrokerAssignedAt  DateTime?
   sellerCustomsBrokerAssignedAt DateTime?
 
+  // P1-C: Regulatory snapshot back-relation (FK on RegulatorySnapshot.tradeId)
+  regulatorySnapshots RegulatorySnapshot[]
+
   // CERT-FIX: Critical indexes for query performance
   @@index([buyerGtid])
   @@index([sellerGtid])
@@ -7688,9 +7691,16 @@ model RegulatorySnapshot {
   status                   String    @default("VALID") // VALID | SUPERSEDED | ARCHIVED
   createdAt                DateTime  @default(now())
 
+  // P1-C: Foreign key to Trade — enforces referential integrity on the
+  // tradeId column (previously a bare String with no constraint, allowing
+  // orphan snapshots pointing at deleted trades). onDelete: Cascade so a
+  // trade deletion cleans up its regulatory history.
+  trade                    Trade     @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
   @@index([ustn])
   @@index([hsCode])
   @@index([originCountry, destinationCountry])
+  @@index([tradeId])
 }
 
 model RegulatorySnapshotVersion {

@@ -46,7 +46,10 @@ local-*
 *.log
 dev.log
 dev.out.log
-test
+# Narrowed from bare `test` (which matched ANY path component named "test",
+# including legitimate API route folders like marketplace/webhooks/test/) to
+# root-anchored `/test` — ignores only a top-level test/ directory if present.
+/test
 prompt
 
 server.log

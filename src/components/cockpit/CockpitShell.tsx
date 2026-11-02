@@ -325,7 +325,14 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
           onClose={() => setInboxOpen(false)}
           onDismiss={async (itemId: string) => {
             try {
-              await fetchWithAuth(`/api/sgtx/inbox/${itemId}/dismiss`, { method: "POST" });
+              // P1-A fix: the dismiss endpoint takes the inbox ID in the JSON
+              // body (POST /api/sgtx/inbox/dismiss { inboxId }), not in the URL
+              // path. The previous path-style call hit a non-existent route.
+              await fetchWithAuth(`/api/sgtx/inbox/dismiss`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ inboxId: itemId }),
+              });
               qc.invalidateQueries({ queryKey: ["cockpit-inbox-count", tenantGtid] });
               toast.success("Item dismissed");
             } catch { toast.error("Failed to dismiss"); }
