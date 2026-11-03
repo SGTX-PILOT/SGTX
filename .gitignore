@@ -102,3 +102,4 @@ public/sgtx-landing.webp
 tsconfig.tradetrust.tsbuildinfo
 next.pid
 dev.log
+generated/

@@ -1,10 +1,12 @@
-generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
-}
+// SGTX Platform — Postgres mirror schema (Neon backup target)
+// provider flipped sqlite → postgresql 2026-11-03. Push with:
+//   set -a && . ./.env && set +a && bun run db:push-postgres
+// No generator block: this schema is a pure DDL mirror target — the runtime
+// PrismaClient comes from prisma/schema.prisma (SQLite/Turso). Generating a
+// Postgres client here would clobber node_modules/.prisma/client.
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 model Tenant {

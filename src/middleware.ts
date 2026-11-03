@@ -27,6 +27,10 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/health/ready",
   "/api/sgtx/openapi",
   "/api/sgtx/status",
+  // Inngest webhook endpoint — MUST be public so Inngest can deliver jobs.
+  // Signature verification happens inside the route handler
+  // (src/app/api/inngest/route.ts checks x-inngest-signature).
+  "/api/inngest",
   "/api/sgtx/ustn/verify",
   "/api/sgtx/ustn/lifecycle",
   "/api/sgtx/governor/verify-loom",
