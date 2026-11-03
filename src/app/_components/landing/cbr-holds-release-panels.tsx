@@ -37,7 +37,7 @@ import { Loader2, AlertTriangle, RefreshCw, Unlock, Ban, ShieldCheck, Landmark }
 import { fetchWithAuth } from "@/lib/cockpit/session";
 import { ensureSession } from "@/lib/cockpit/demo-session";
 
-const DEMO_CBR_GTID = "SGTX-CBR-001"; // Nile Customs Brokerage (live demo tenant)
+const DEMO_CBR_GTID = "SGTX-EG-CBR-000009-5E7B"; // Pyramid Customs Brokers — matches the demo-login CBR tenant (type CUSTOMS_BROKER, broker-authorized)
 const DEMO_SHIPMENT_USTN = "SGTX-EG-26-F3A-21"; // per task spec — payment-stage USTN
 const DEMO_CONTAINER_NO = "EGIU-7721340"; // matches BUYER_INBOX free-time alert
 

@@ -798,7 +798,9 @@ model CustomsDeclaration {
   regime        String   // EXPORT | IMPORT
   status        String   @default("DRAFT") // DRAFT | SUBMITTED | ASSESSED | CLEARED | HELD
   dutyUsd       Float?
-  etaXml        String?
+  etaXml        String?  // gateway lifecycle extras JSON (ustn, jurisdiction, adapterId, payloadHash) — RESERVED for the customs-gateway lib; do NOT store the SAD document here
+  sadXml        String?  // nafeza SAD document XML (separate from gateway extras — the two previously collided in etaXml, breaking adapter resolution)
+  sadHash       String?  // sha256 of the SAD XML
   nafezaStatus  String?
   clearedAt     DateTime?
   createdAt     DateTime @default(now())

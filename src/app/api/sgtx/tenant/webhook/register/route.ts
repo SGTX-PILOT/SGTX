@@ -109,6 +109,20 @@ export async function GET(req: NextRequest) {
     const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");
     if (!tenantGtid) return NextResponse.json({ error: "tenantGtid required" }, { status: 400 });
 
+    // HARDEN (session-4): ownership check — any authenticated tenant could
+    // previously enumerate another tenant's webhook URLs via ?tenantGtid=.
+    // The middleware injects the verified identity in x-tenant-gtid; the
+    // request must match it (platform admins may inspect any tenant).
+    const callerGtid = req.headers.get("x-tenant-gtid");
+    const callerRole = req.headers.get("x-role");
+    const isAdmin = callerRole === "ADMIN" || callerRole === "SGTX_ADMIN" || callerRole === "PLATFORM_ADMIN";
+    if (callerGtid && callerGtid !== tenantGtid && !isAdmin) {
+      return NextResponse.json(
+        { error: "Cross-tenant access denied", code: "TENANT_SCOPE_VIOLATION" },
+        { status: 403 },
+      );
+    }
+
     const rows = await db.tenantWebhookRegistration.findMany({
       where: { tenantGtid },
       orderBy: { createdAt: "desc" },

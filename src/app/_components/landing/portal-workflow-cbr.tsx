@@ -99,20 +99,52 @@ export function CbrPortalWorkflow() {
       setDeclId(`${newDeclNo || newDeclId || "—"}`);
       toast.success(`Declaration generated: ${newDeclNo || newDeclId || "—"} (HTTP ${genRes.status})`);
 
-      // Step 2 — submit the declaration to the customs gateway
+      // Step 2 — walk the §113 broker lifecycle before gateway submission.
+      // The gateway rejects submission from DRAFT (409 "Cannot submit from
+      // state DRAFT"): a declaration must be validated, broker-certified,
+      // Governor-approved, and QES-signed first. Each PATCH is validated
+      // against declaration-lifecycle.ts VALID_TRANSITIONS server-side.
       if (newDeclId) {
-        const subRes = await fetchWithAuth(`/api/sgtx/customs-gateway/declaration/${encodeURIComponent(newDeclId)}/submit`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ actorGtid: DEMO_CBR_GTID }),
-        });
-        const subData = await subRes.json().catch(() => ({}));
-        if (subRes.ok && subData?.ok) {
-          setSubmitResult(`Submitted · status: ${subData?.result?.status || "ACCEPTED"} · ${subData?.result?.externalReference || ""}`);
-          toast.success("Declaration submitted to customs gateway");
-        } else {
-          setSubmitResult(`Submit HTTP ${subRes.status}: ${subData?.error ?? "non-blocking — declaration created"}`);
-          toast.warning(`Submit step returned HTTP ${subRes.status} (declaration row still persisted)`);
+        const declBase = `/api/sgtx/customs-gateway/declaration/${encodeURIComponent(newDeclId)}`;
+        const LIFECYCLE: Array<{ state: string; reason: string }> = [
+          { state: "VALIDATING", reason: "SAD data validation (G1U pre-screen)" },
+          { state: "READY", reason: "Validation passed — ready for broker review" },
+          { state: "BROKER_REVIEW", reason: "Broker review of SAD + supporting docs" },
+          { state: "BROKER_CERTIFIED", reason: "Broker certifies declaration accuracy (§113)" },
+          { state: "GOVERNOR_APPROVED", reason: "Governor G1 execution gate — ALLOW" },
+          { state: "SIGNED", reason: "QES digital seal applied — submission authorised" },
+        ];
+        let lifecycleOk = true;
+        for (const step of LIFECYCLE) {
+          const patchRes = await fetchWithAuth(declBase, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ newState: step.state, actorGtid: DEMO_CBR_GTID, reason: step.reason }),
+          });
+          if (!patchRes.ok) {
+            const pd = await patchRes.json().catch(() => ({}));
+            lifecycleOk = false;
+            setSubmitResult(`Lifecycle ${step.state} HTTP ${patchRes.status}: ${pd?.error ?? "transition rejected"} — declaration ${newDeclNo || newDeclId} retained`);
+            toast.error(`Lifecycle stopped at ${step.state} (HTTP ${patchRes.status})`);
+            break;
+          }
+        }
+
+        // Step 3 — submit to the customs gateway (only from SIGNED state)
+        if (lifecycleOk) {
+          const subRes = await fetchWithAuth(`${declBase}/submit`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ actorGtid: DEMO_CBR_GTID }),
+          });
+          const subData = await subRes.json().catch(() => ({}));
+          if (subRes.ok && subData?.ok) {
+            setSubmitResult(`Submitted · status: ${subData?.result?.status || "ACCEPTED"} · ${subData?.result?.externalReference || ""}`);
+            toast.success("Declaration submitted to customs gateway");
+          } else {
+            setSubmitResult(`Submit HTTP ${subRes.status}: ${subData?.error ?? "non-blocking — declaration signed and retained"}`);
+            toast.warning(`Submit step returned HTTP ${subRes.status} (declaration retained at SIGNED)`);
+          }
         }
       } else {
         setSubmitResult("Skipped gateway submit (no declarationId returned)");

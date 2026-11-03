@@ -744,12 +744,19 @@ function Section1Seller({ state, setState, buyerGtid }: { state: WizardState; se
   // Verify counterparty when selected — runs sanctions pre-screen (GNN A2)
   async function verifyCounterparty(gtid: string) {
     try {
-      const res = await fetchWithAuth(`/api/sgtx/trust-passport/verify?gtid=${encodeURIComponent(gtid)}`);
+      // FIX (WIZARD-FLOW): previously called /api/sgtx/trust-passport/verify?gtid=
+      // — but that route expects ?token= (a trust-passport token, not a GTID),
+      // so it returned 400 "token required" → counterpartyVerified stayed
+      // false → G1U1/G1U2 always failed and the wizard could never submit.
+      // The GTID-based identity endpoint is /api/sgtx/gtid/resolve, which
+      // returns the exact fields consumed below (sanctions_cleared,
+      // kyb_status, kyb_tier, trust_score).
+      const res = await fetchWithAuth(`/api/sgtx/gtid/resolve?gtid=${encodeURIComponent(gtid)}`);
       if (res.ok) {
         const data = await res.json();
         setState((s) => ({
           ...s,
-          counterpartyVerified: data.sanctions_cleared && data.kyb_status === "VERIFIED",
+          counterpartyVerified: !!(data.sanctions_cleared && data.kyb_status === "VERIFIED"),
           counterpartyTrustScore: data.trust_score || null,
           counterpartyKybTier: data.kyb_tier || 0,
           counterpartyCapacityUsd: data.capacity_usd ?? null,
@@ -1021,7 +1028,29 @@ function Section2Commercial({ state, setState }: { state: WizardState; setState:
         <Field label="Tolerance (optional)">
           <Input type="number" value={state.tolerance} onChange={(e) => setState((s) => ({ ...s, tolerance: e.target.value }))} placeholder="e.g. 5 (%)" />
         </Field>
+        {/* FIX (WIZARD-FLOW): targetPrice was declared in WizardState but never
+            collected → estimated trade value (targetPrice × quantity) was always
+            0 → G1U27 (trade value > 0) failed and the Section 13 brief showed
+            no value. Collected here — the natural commercial home. */}
+        <Field label="Target price per unit" required>
+          <Input
+            type="number"
+            value={state.targetPrice || ""}
+            onChange={(e) => setState((s) => ({ ...s, targetPrice: e.target.value }))}
+            placeholder={state.currency === "EUR" ? "e.g. 4.20" : "e.g. 4.20"}
+          />
+        </Field>
       </div>
+
+      {(state.targetPrice && parseFloat(state.targetPrice) > 0) && (
+        <div className="p-2.5 rounded-md bg-muted/30 border border-border text-xs text-muted-foreground flex items-start gap-2">
+          <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+          <span>
+            Estimated trade value: <strong className="text-foreground">{state.currency} {(parseFloat(state.targetPrice) * (parseFloat(state.quantity || "0") || 0)).toLocaleString()}</strong>
+            (target price × quantity — refined when the seller quotes).
+          </span>
+        </div>
+      )}
 
       {/* ── Buyer Financing Toggle — DATA-SOVEREIGN (per v17 Section 7.6) ── */}
       <div className="border-t border-border pt-3">

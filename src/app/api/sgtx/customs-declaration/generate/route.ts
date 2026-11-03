@@ -20,12 +20,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "crypto";
 import { db } from "@/lib/db";
 import { generateSadXml } from "@/lib/sgtx/gov/nafeza";
+// GATEWAY-FIX: use the customs-gateway lib's canonical §CREATE so the
+// declaration row carries its extras (ustn, jurisdiction, adapterId,
+// payloadHash) serialised in etaXml. The previous raw db.customsDeclaration
+// create left extras empty → rowToDeclaration() defaulted jurisdiction="" →
+// submitDeclaration() failed with "No adapter registered for jurisdiction ."
+import { createDeclaration } from "@/lib/sgtx/customs-gateway";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const govResult = await requireGovernor(req, { action: "sgtx.customs-declaration.generate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, tradeId } = body as { ustn?: string; tradeId?: string };
+    // BROKER-FIX: the declaration must carry the filing broker's GTID —
+    // submitDeclaration() runs verifyBrokerAuthorization() which rejects
+    // declarations with brokerGtid=null ("Broker GTID is missing on the
+    // declaration"). The CBR workflow files AS a broker, so the brokerGtid
+    // (explicit) or actorGtid (caller) is recorded on the declaration row.
 
     if (!ustn) {
       return NextResponse.json({ error: "ustn required" }, { status: 400 });
@@ -70,15 +81,27 @@ export async function POST(req: NextRequest) {
       .replace(/-/g, "")}-${String(trade.customsDecls.length + 1).padStart(3, "0")}`;
     const regime = "EXPORT";
 
-    const declaration = await db.customsDeclaration.create({
-      data: {
-        tradeId: resolvedTradeId,
-        brokerGtid: null, // direct submission (no broker)
-        declarationNo,
-        regime,
-        status: "DRAFT",
-        dutyUsd: null,
-      },
+    // Broker attribution: explicit brokerGtid → caller actorGtid → null
+    // (direct submission without a broker). verifyBrokerAuthorization()
+    // enforces broker identity at submission time.
+    const brokerGtid = body?.brokerGtid || body?.actorGtid || body?.signerGtid || null;
+    // Jurisdiction: EXPORT regime files in the ORIGIN country's gateway.
+    const jurisdiction = (trade.originCountry || trade.seller?.country || "EG").toUpperCase();
+
+    // Canonical gateway §CREATE — persists extras (ustn, jurisdiction,
+    // adapterId, payloadHash) in etaXml so the lifecycle + submission gates
+    // can resolve the country adapter.
+    const gwDecl = await createDeclaration(ustn, jurisdiction, brokerGtid || "");
+    if (!gwDecl?.id) {
+      return NextResponse.json(
+        { error: `Gateway declaration create failed for ${ustn} (${jurisdiction})` },
+        { status: 500 },
+      );
+    }
+    // Overlay the SAD filing metadata the gateway §CREATE doesn't set.
+    const declaration = await db.customsDeclaration.update({
+      where: { id: gwDecl.id },
+      data: { declarationNo, regime, tradeId: resolvedTradeId },
     });
 
     // 3. Build the trade data structure for SAD generation
@@ -125,10 +148,13 @@ export async function POST(req: NextRequest) {
     const sadXml = generateSadXml(sadTradeData);
     const sadHash = createHash("sha256").update(sadXml).digest("hex");
 
-    // 4. Persist the SAD XML on the declaration
+    // 4. Persist the SAD document in its DEDICATED columns. Never write it to
+    // etaXml — that column holds the gateway lifecycle extras JSON (ustn,
+    // jurisdiction, adapterId, payloadHash); overwriting it previously broke
+    // adapter resolution at submission ("No adapter registered for jurisdiction").
     await db.customsDeclaration.update({
       where: { id: declaration.id },
-      data: { etaXml: sadXml, nafezaStatus: "DRAFT_GENERATED" },
+      data: { sadXml, sadHash, nafezaStatus: "DRAFT_GENERATED" },
     });
 
     // 5. Activity log

@@ -24,7 +24,7 @@ import { fetchWithAuth } from "@/lib/cockpit/session";
 import { ensureSession } from "@/lib/cockpit/demo-session";
 
 // Demo CBR tenant (matches seed-demo-tenants-v2.ts + cbr-holds-release-panels.tsx).
-const DEMO_CBR_GTID = "SGTX-CBR-001";
+const DEMO_CBR_GTID = "SGTX-EG-CBR-000009-5E7B"; // Pyramid Customs Brokers — matches the demo-login CBR tenant (type CUSTOMS_BROKER, broker-authorized)
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 1. LIVE FEE CALCULATOR — POST /api/sgtx/customs-gateway/fee-engine/quote
