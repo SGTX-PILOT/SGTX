@@ -266,18 +266,38 @@ export async function createClarificationRequest(
 
 // STUB: added to fix build — implement fully in a follow-up
 // Part 9.6: respond to an existing clarification request.
+// FIX (task 5-b): previously a no-op that returned ok:true without persisting
+// anything — provider answers submitted via POST /api/sgtx/providers/clarify
+// were silently discarded. Now persists a ProviderClarificationResponse row
+// and returns the real record id. The optional third param (responder GTID)
+// keeps the original two-arg signature compatible with existing callers.
 export async function respondToClarification(
   requestId: string,
-  answers: any
-): Promise<{ ok: true; requestId: string; answered: boolean } | { ok: false; reason: string }> {
+  answers: any,
+  providerGtid?: string
+): Promise<{ ok: true; requestId: string; answered: boolean; id: string } | { ok: false; reason: string }> {
   if (!requestId || !answers) {
     return { ok: false, reason: "requestId and answers required." };
   }
-  return {
-    ok: true,
-    requestId,
-    answered: true,
-  };
+  // Resolve the responding provider: explicit arg > answers.providerGtid > "UNKNOWN".
+  const responder =
+    providerGtid ||
+    (answers && typeof answers === "object" && typeof answers.providerGtid === "string" && answers.providerGtid) ||
+    "UNKNOWN";
+  const responseText = typeof answers === "string" ? answers : JSON.stringify(answers);
+  try {
+    const record = await db.providerClarificationResponse.create({
+      data: {
+        clarificationId: requestId,
+        providerGtid: responder,
+        response: responseText,
+        status: "SUBMITTED",
+      },
+    }) as any;
+    return { ok: true, requestId, answered: true, id: record.id };
+  } catch (e: any) {
+    return { ok: false, reason: `Failed to persist clarification response: ${e?.message || String(e)}` };
+  }
 }
 
 // STUB: added to fix build — implement fully in a follow-up

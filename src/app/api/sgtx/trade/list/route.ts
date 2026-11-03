@@ -10,11 +10,33 @@ import { db } from "@/lib/db";
 //                             (GOV portal passes its own GTID but is typically not a
 //                              trade party, so when no matches exist the route returns
 //                              all trades for monitoring purposes)
+// IDOR fix (task 5-b): when `?tenant=` IS supplied, the middleware-injected
+// `x-tenant-gtid` (verified JWT identity) must match it — otherwise any
+// valid JWT could enumerate another tenant's trades. Platform admins
+// (ADMIN / SGTX_ADMIN / PLATFORM_ADMIN) may legitimately inspect tenants
+// (the admin Registration Queue depends on this pattern). Requests WITHOUT
+// the `tenant` param are unchanged (broad monitoring list).
 export async function GET(req: NextRequest) {
   try {
     const status = req.nextUrl.searchParams.get("status");
     const limitRaw = req.nextUrl.searchParams.get("limit");
     const tenant = req.nextUrl.searchParams.get("tenant");
+
+    // ── Tenant isolation (task 5-b) ────────────────────────────────────
+    if (tenant) {
+      const callerGtid = req.headers.get("x-tenant-gtid");
+      const callerRole = req.headers.get("x-role");
+      const isAdmin =
+        callerRole === "ADMIN" ||
+        callerRole === "SGTX_ADMIN" ||
+        callerRole === "PLATFORM_ADMIN";
+      if (callerGtid !== tenant && !isAdmin) {
+        return NextResponse.json(
+          { error: "Cross-tenant access denied", code: "TENANT_SCOPE_VIOLATION" },
+          { status: 403 },
+        );
+      }
+    }
 
     const limit = Math.min(Math.max(parseInt(limitRaw || "50", 10) || 50, 1), 200);
 

@@ -39,7 +39,7 @@ import { ensureSession } from "@/lib/cockpit/demo-session";
 // AUDIT-BUYER (BUYER-F-3/F-4) — demo buyer + seeded USTN constants.
 const DEMO_BUYER_GTID = "SGTX-EG-TRD-002140-B2C1"; // Rotterdam Fruits BV (NL)
 const DEMO_SELLER_GTID = "SGTX-EG-TRD-002139-7F3A"; // Nile Fresh Exports LLC (EG)
-const DEMO_SEEDED_USTN = "MC-20261019-001:UNLOCKED"; // seeded multi-shipment trade
+const DEMO_SEEDED_USTN = "MC-20261023-001:UNLOCKED"; // seeded multi-shipment trade
 const DEMO_SHIPMENT_USTN = "SGTX-EG-26-F3A-21";     // seeded per-shipment USTN
 
 // BUYER-F-3 — fire a quick action. For the 2 oneClick:true buttons
@@ -335,6 +335,86 @@ export function BuyerPortalDashboard() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// BUYER MODE TOGGLE — BUY / SELL / DUAL (§16.1.6 global header)
+// ═══════════════════════════════════════════════════════════════════════════════
+// FIX 2026-11-04: SELL/DUAL were dead buttons (`onClick={(e) =>
+// e.preventDefault()}`). Now every click has a real outcome (honest-outcomes
+// mandate — mirrors the working SellerModeToggle in portal-dashboard-seller):
+//   • BUY  — stays in this buyer view (switches the active pill back).
+//   • SELL — active pill moves to SELL, honest toast explains the buyer
+//            dashboard is a BUY view, and the Seller portal (portal 2) opens
+//            via the `sgtx:open-portal` custom event (landing listener).
+//   • DUAL — active pill moves to DUAL, toast explains the second portal is
+//            registered from the trader's workspace, and portal 2 opens so
+//            the visitor can explore the seller side.
+// Accents follow the seller reference (cyan/emerald, purple/cyan,
+// amber/purple) — no blue/indigo.
+const BUYER_MODES = ["BUY", "SELL", "DUAL"] as const;
+type BuyerMode = typeof BUYER_MODES[number];
+const BUYER_MODE_ACCENT: Record<BuyerMode, { bg: string; glow: string }> = {
+  BUY:  { bg: "from-cyan-500 to-emerald-400", glow: "0 4px 16px -6px rgba(34,211,238,0.55)" },
+  SELL: { bg: "from-purple-500 to-cyan-400",  glow: "0 4px 16px -6px rgba(139,92,246,0.55)" },
+  DUAL: { bg: "from-amber-500 to-purple-400", glow: "0 4px 16px -6px rgba(251,191,36,0.55)" },
+};
+
+function BuyerModeToggle() {
+  const [mode, setMode] = useState<BuyerMode>("BUY");
+  const accent = BUYER_MODE_ACCENT[mode];
+  const selectMode = (m: BuyerMode) => {
+    if (m === mode) return;
+    setMode(m);
+    if (m === "BUY") {
+      // BUY is the current view — just return the active pill.
+      toast("Buyer Mode → BUY — the buyer workspace stays in view");
+      return;
+    }
+    if (m === "SELL") {
+      toast("Buyer Mode → SELL view — open the Seller portal for the full experience");
+    } else {
+      toast("Dual Mode — register the second portal from your workspace");
+    }
+    // Real outcome: open the Seller portal (portal 2) in the launcher — the
+    // landing page listener + ToastFeedbackListener confirm the switch.
+    window.dispatchEvent(new CustomEvent("sgtx:open-portal", { detail: 2 }));
+  };
+  return (
+    <div
+      className="flex items-center gap-0.5 p-0.5 rounded-full bg-[rgba(15,23,42,0.6)] border border-[rgba(56,189,248,0.12)]"
+      role="radiogroup"
+      aria-label="Trader mode (BUY, SELL, DUAL)"
+    >
+      {BUYER_MODES.map((m) => {
+        const isActive = mode === m;
+        return (
+          <motion.button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={isActive}
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+            onClick={() => selectMode(m)}
+            className={`relative px-2 py-0.5 text-[10px] font-bold rounded-full transition-colors ${
+              isActive ? "text-white" : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            {isActive && (
+              <motion.span
+                layoutId="buyer-mode-pill"
+                className={`absolute inset-0 rounded-full bg-gradient-to-r ${accent.bg} -z-10`}
+                style={{ boxShadow: accent.glow }}
+                transition={{ type: "spring", stiffness: 320, damping: 28 }}
+              />
+            )}
+            {m}
+          </motion.button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // PORTAL FRAME — header + sidebar + main content
 // ═══════════════════════════════════════════════════════════════════════════════
 function PortalFrame({
@@ -365,12 +445,10 @@ function PortalFrame({
 
         {/* Controls */}
         <div className="flex items-center gap-2">
-          {/* Dual-Mode Toggle (Trader portals only) */}
-          <div className="flex items-center gap-0.5 p-0.5 rounded-full bg-[rgba(15,23,42,0.6)] border border-[rgba(56,189,248,0.12)]">
-            <button className="px-2 py-0.5 text-[10px] font-bold text-white rounded-full bg-gradient-to-r from-blue-500 to-purple-500">BUY</button>
-            <button className="px-2 py-0.5 text-[10px] font-medium text-slate-400 hover:text-slate-200 rounded-full" onClick={(e) => e.preventDefault()}>SELL</button>
-            <button className="px-2 py-0.5 text-[10px] font-medium text-slate-400 hover:text-slate-200 rounded-full" onClick={(e) => e.preventDefault()}>DUAL</button>
-          </div>
+          {/* Dual-Mode Toggle (Trader portals only) — live BUY/SELL/DUAL
+              switch. BUY keeps this view; SELL/DUAL toast + open the Seller
+              portal (portal 2) via sgtx:open-portal. */}
+          <BuyerModeToggle />
           {/* Notifications */}
           <button className="relative p-1.5 text-slate-300 hover:text-white rounded-lg hover:bg-[rgba(59,130,246,0.08)]" aria-label="Notifications">
             <Bell className="w-4 h-4" />
@@ -695,7 +773,13 @@ function SmartInboxPanel({ filteredInbox, priorityFilter, setPriorityFilter, exp
   const [actionPhase, setActionPhase] = useState<Record<string, "loading" | "ok" | "err">>({});
   const [actionMsg, setActionMsg] = useState<Record<string, string>>({});
 
-  const csrf = buyerCsrf();
+  // FIX (2026-11-04): this panel previously called `buyerCsrf()` — a function
+  // that does not exist anywhere in the codebase — so the interactive buyer
+  // dashboard crashed with `ReferenceError: buyerCsrf is not defined` the
+  // moment it was expanded (ErrorBoundary swallowed the whole page). The
+  // snooze/dismiss mutations now go through fetchWithAuth, which attaches
+  // the Bearer JWT and the X-CSRF-Token header for POSTs — the same auth
+  // contract used everywhere else on the platform.
   const setItemState = (id: string, phase: "loading" | "ok" | "err", msg: string) => {
     setActionPhase((prev) => ({ ...prev, [id]: phase }));
     setActionMsg((prev) => ({ ...prev, [id]: msg }));
@@ -704,9 +788,9 @@ function SmartInboxPanel({ filteredInbox, priorityFilter, setPriorityFilter, exp
   const handleSnooze = async (itemId: string) => {
     setItemState(itemId, "loading", "Snoozing 2h…");
     try {
-      const res = await fetch("/api/sgtx/inbox/snooze", {
+      const res = await fetchWithAuth("/api/sgtx/inbox/snooze", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ inboxId: itemId, hours: 2 }),
       });
       const data = await res.json().catch(() => ({}));
@@ -725,9 +809,9 @@ function SmartInboxPanel({ filteredInbox, priorityFilter, setPriorityFilter, exp
   const handleDismiss = async (itemId: string) => {
     setItemState(itemId, "loading", "Dismissing…");
     try {
-      const res = await fetch("/api/sgtx/inbox/dismiss", {
+      const res = await fetchWithAuth("/api/sgtx/inbox/dismiss", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ inboxId: itemId }),
       });
       const data = await res.json().catch(() => ({}));

@@ -455,7 +455,11 @@ async function main(): Promise<void> {
           lifecycleState: "VERIFIED",
           sanctionsCleared: true,
           anonymousRfqOptOut: false,
-          serviceCapabilities: JSON.stringify(p.capabilities),
+          // NOTE: capabilities are recorded in ProviderPortCoverage rows +
+          // ServiceCapabilityDefinition + historical ServiceQuotation rows —
+          // the Tenant table has NO serviceCapabilities column in this schema
+          // (setting it here previously threw PrismaClientValidationError and
+          // silently skipped every tenant upsert).
         },
         update: {
           legalName: p.legalName,
@@ -468,9 +472,6 @@ async function main(): Promise<void> {
           lifecycleState: "VERIFIED",
           sanctionsCleared: true,
           anonymousRfqOptOut: false,
-          // Only update serviceCapabilities if it's empty or default.
-          // Avoid clobbering user-managed capability changes.
-          serviceCapabilities: JSON.stringify(p.capabilities),
         },
       });
       tenantsCreated++;

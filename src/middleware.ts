@@ -1727,6 +1727,18 @@ function isPublicPattern(path: string): boolean {
     // while allowing GET (read) endpoints through.
     const financeMutations = /\/(reverse|call|claim|pay|cancel|withdraw|liquidate)$/;
     if (financeMutations.test(path)) return false;
+    // HARDEN (P0-4, session-4 audit): the "financier-private" read endpoints must
+    // NOT be public. `financiers/[id]/financed-companies` is documented in its
+    // own route comment as "This directory is private. Never shared with other
+    // financiers" — yet this blanket allow made it anonymous-readable, along
+    // with `cases/financier/[financierGtid]` (all borrower cases incl.
+    // collateral values and margin-call state). Both now require a verified
+    // JWT (the standard protected-route flow below scopes them to the caller).
+    // Case-level mutations (disburse/accept/settle/repay) are also denied here
+    // so they can never trust a body-supplied actorGtid from an anonymous call.
+    const financePrivate = /\/(financed-companies|disburse|accept|settle|repay)$/;
+    if (financePrivate.test(path)) return false;
+    if (/\/cases\/financier\//.test(path)) return false;
     return true;
   }
   // Phase 7 — Post-Trade Completion Fabric (Task 7-api-admin).

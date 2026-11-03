@@ -29,10 +29,10 @@ import { ensureSession } from "@/lib/cockpit/demo-session";
 // live-wired handlers in this file. BUYER_TENANT in portal-buyer-data.ts
 // still carries the legacy "Nile Harvest" narrative; the live demo DB has
 // Rotterdam Fruits BV (NL) under SGTX-EG-TRD-002140-B2C1 + a seeded trade
-// at USTN `MC-20261019-001:UNLOCKED`.
+// at USTN `MC-20261023-001:UNLOCKED`.
 const DEMO_BUYER_GTID = "SGTX-EG-TRD-002140-B2C1";
 const DEMO_SELLER_GTID = "SGTX-EG-TRD-002139-7F3A"; // Nile Fresh Exports LLC (EG)
-const DEMO_SEEDED_USTN = "MC-20261019-001:UNLOCKED";
+const DEMO_SEEDED_USTN = "MC-20261023-001:UNLOCKED";
 
 // CSRF-FIX: the old `csrf()` helper read window.__SGTX_CSRF__ (never set)
 // and fell back to a hardcoded "test-csrf-002" → guaranteed 403. All calls
@@ -660,7 +660,7 @@ function FormField({ field, value, onChange }: { field: any; value: string; onCh
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUOTE RECEIVED CARD (seller responds — §8)
 // Wired: Accept button calls POST /api/sgtx/quote/accept with the live seeded
-// Trade USTN `MC-20261019-001:UNLOCKED` (demo buyer SGTX-EG-TRD-002140-B2C1).
+// Trade USTN `MC-20261023-001:UNLOCKED` (demo buyer SGTX-EG-TRD-002140-B2C1).
 // Counter (BUYER-F-2): inline form (price, incoterm, reason) → POST
 //   /api/sgtx/quote/counter; status banner mirrors Accept. Decline left as
 //   documented follow-up (no /decline endpoint exists).
@@ -669,7 +669,7 @@ function FormField({ field, value, onChange }: { field: any; value: string; onCh
 // ═══════════════════════════════════════════════════════════════════════════════
 function QuoteReceivedCard() {
   // AUDIT-BUYER: live-wired Accept → /api/sgtx/quote/accept (Q5).
-  // The seeded trade `MC-20261019-001:UNLOCKED` exists in DB and was verified
+  // The seeded trade `MC-20261023-001:UNLOCKED` exists in DB and was verified
   // reachable via curl with the buyer JWT (HTTP 200). The buyer tenant is
   // SGTX-EG-TRD-002140-B2C1 (Rotterdam Fruits BV, NL).
   const [phase, setPhase] = useState<"idle" | "loading" | "ok" | "err">("idle");

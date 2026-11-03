@@ -23,8 +23,9 @@
  *   • Confidence = base 0.1 + 0.9 × (components-with-nonzero-value / 20).
  *     Clamped to [0, 1]. This is a proxy for "how much we know".
  *   • The SGTX fee is `Math.max(25, (freight + customs) × 0.005)`.
- *   • Currency conversion is a STUB — `convertCurrency` returns the
- *     USD amount unchanged. Real FX integration is a separate concern.
+ *   • Currency conversion resolves live FxRate rows first (with a
+ *     staleness guard), then an indicative static reference table, and
+ *     THROWS for unknown currencies (never a silently wrong number).
  */
 
 import { db } from "@/lib/db";
@@ -270,19 +271,79 @@ export function splitFixedVariable(
 }
 
 /**
- * STUB currency conversion — returns the USD amount unchanged.
- * Real FX integration is a separate concern (see
- * src/lib/sgtx/compliance/fx-rates-sync.ts for the sync side).
+ * FX conversion for landed-cost totals (USD → target currency).
+ *
+ * FIX (task 5-b): previously an identity STUB that returned the USD amount
+ * unchanged for every currency — non-USD landed-cost totals were numerically
+ * WRONG. Conversion strategy (in priority order):
+ *
+ *   1. USD → identity.
+ *   2. DB lookup — latest `FxRate` row for base="USD", quote=<target> across
+ *      all sources, guarded by a staleness window (FX_STALENESS_MS). The table
+ *      is populated by src/lib/sgtx/compliance/fx-rates-sync.ts
+ *      (open.er-api.com + ECB). Lookup failures are swallowed and treated as
+ *      "no rate" (defensive — mirrors the rest of this engine).
+ *   3. Static reference-rate fallback (INDICATIVE ONLY) for the major trade
+ *      currencies (EUR, GBP, EGP, SAR, AED, USD). Used when the FxRate table
+ *      has never been synced. PRODUCTION SHOULD WIRE LIVE RATES — run the
+ *      fx-rates-sync job (or an equivalent feed) so path 2 is authoritative.
+ *   4. Unknown currency (no fresh DB rate, no static reference) → THROW.
+ *      Never silently return a wrong number.
+ *
+ * Error propagation: no API route currently awaits this helper directly; if
+ * it is ever composed into computeLandedCost, that function's catch-all
+ * already degrades to `safeResult`, so throwing here is fail-safe.
  */
+const FX_STALENESS_MS = 7 * 24 * 60 * 60 * 1000; // 7 days — older FxRate rows are considered stale
+
+// Indicative reference rates: units of local currency per 1 USD.
+// NOT live market data — indicative fallback only (see docblock above).
+const STATIC_USD_REFERENCE_RATES: Record<string, number> = {
+  USD: 1,
+  EUR: 0.92, // ~1.09 USD per EUR, inverted
+  GBP: 0.79, // ~1.27 USD per GBP, inverted
+  EGP: 48.5, // post-2024 float reference
+  SAR: 3.75, // USD peg
+  AED: 3.6725, // USD peg
+};
+
 export async function convertCurrency(
   amountUsd: number,
   targetCurrency: string,
 ): Promise<number> {
-  // STUB: identity conversion. Replace with FX rate lookup when wired.
   const target = (targetCurrency || "USD").toUpperCase();
-  if (target === "USD") return Number(amountUsd) || 0;
-  // Future: pull from cached FxRate table.
-  return Number(amountUsd) || 0;
+  const amount = Number(amountUsd) || 0;
+  if (target === "USD") return amount;
+
+  // 2. Fresh DB rate (latest by syncedAt across sources).
+  let dbRate: number | null = null;
+  try {
+    const row = await (db as any).fxRate.findFirst({
+      where: { base: "USD", quote: target },
+      orderBy: { syncedAt: "desc" },
+    });
+    if (row && Number(row.rate) > 0) {
+      const age = Date.now() - new Date(row.syncedAt).getTime();
+      if (Number.isFinite(age) && age <= FX_STALENESS_MS) {
+        dbRate = Number(row.rate);
+      }
+    }
+  } catch {
+    // DB unavailable / model missing — fall through to the static table.
+  }
+  if (dbRate != null) return amount * dbRate;
+
+  // 3. Indicative static fallback for the major trade currencies.
+  if (target in STATIC_USD_REFERENCE_RATES) {
+    return amount * STATIC_USD_REFERENCE_RATES[target];
+  }
+
+  // 4. Unknown currency — fail loud rather than silently returning a wrong number.
+  throw new Error(
+    `convertCurrency: no FX rate available for USD → ${target}. ` +
+      `Sync the FxRate table (src/lib/sgtx/compliance/fx-rates-sync.ts) or extend ` +
+      `STATIC_USD_REFERENCE_RATES with this currency.`,
+  );
 }
 
 // ============ Internal: aggregate legs → freight ============

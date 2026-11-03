@@ -81,6 +81,13 @@ import { CompetitorBenchmark } from "@/components/sgtx/CompetitorBenchmark";
 // Consumes GET /api/sgtx/portal-registration/list-all and the approve/reject
 // routes via fetchWithAuth (Bearer + X-CSRF-Token).
 import { PortalRegistrationQueue } from "@/components/sgtx/PortalRegistrationQueue";
+// FIX-3 (2026-11-04) — live screens for the BANK/PFI "Borrowers" and
+// "Collateral" tabs (previously static one-line placeholder cards).
+// BorrowersDirectoryScreen consumes GET /api/sgtx/finance/financiers/[id]/financed-companies;
+// CollateralMonitorScreen consumes GET /api/sgtx/finance/cases/financier/[financierGtid].
+// Both fetch via fetchWithAuth (Bearer JWT) with a 30s poll.
+import { BorrowersDirectoryScreen } from "@/components/sgtx/BorrowersDirectoryScreen";
+import { CollateralMonitorScreen } from "@/components/sgtx/CollateralMonitorScreen";
 // Global Customs Gateway screens (§28, §60)
 import { CustomsGatewayScreen, BrokerCredentialsScreen, SubmissionMonitoringScreen, BrokerOnboardingScreen, CustomsGatewayAdminScreen } from "@/components/sgtx/CustomsGatewayScreens";
 // FEE-PORTAL-DEMO — Customs fee & dispute screens (§13, §15, §16, §25, §26, §40, §58).
@@ -9754,6 +9761,24 @@ function IntegrationsFull() {
 // ============ MAIN DISPATCHER ============
 export function PortalContent({ portal, data }: { portal: PortalConfig; data: Data }) {
   const tab = data._activeTab || portal.tabs[0].id;
+  // ── Financier identity (FIX-3, 2026-11-04) ──────────────────────────
+  // The live borrowers / collateral screens need the signed-in financier's
+  // GTID. Prefer the verified session JWT — but only when the session role
+  // is actually a financier (a trader session browsing the demo PFI portal
+  // would otherwise query the traders's (empty) financed-companies
+  // directory). When unauthenticated / non-financier, fall back to the
+  // portal's demo financier tenant so the demo still shows real seeded data.
+  const { payload: sessionPayload } = useSession();
+  const FINANCIER_ROLES = new Set(["BANK", "PRIVATE_FINANCIER", "FINANCIER", "PFI"]);
+  const sessionFinancierGtid =
+    FINANCIER_ROLES.has(String((sessionPayload as any)?.role || "").toUpperCase()) &&
+    (sessionPayload as any)?.tenantGtid
+      ? (sessionPayload as any).tenantGtid
+      : null;
+  const PFI_DEMO_GTID = "SGTX-EG-PFI-000011-3C2E"; // Sovereign Capital Partners
+  const BANK_DEMO_GTID = "SGTX-EG-BNK-000007-1F8D"; // Commercial International Bank
+  const effectiveFinancierGtid =
+    sessionFinancierGtid || (portal.id === "bank" ? BANK_DEMO_GTID : PFI_DEMO_GTID);
   // Build the trades array from ALL available sources so that non-trader
   // portals (Bank, PFI, Gov, SHIP, LSP, CBR, LAB, QC) can also see trades
   // in the universal shipments/documents/milestones tabs.
@@ -10009,8 +10034,12 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
     // FinancedTradesScreen gives them complete visibility into trades they
     // finance (collateral = goods in transit).
     if (tab === "financed-trades") return <FinancedTradesScreen data={data} />;
-    if (tab === "borrowers") return <div className="space-y-4"><SectionHeader title="Financed Companies" subtitle="Historical borrower data · repayment performance · non-marketplace" /><Card className="p-4 text-xs text-muted-foreground">Borrower history available for companies you've previously financed.</Card></div>;
-    if (tab === "collateral") return <div className="space-y-4"><SectionHeader title="Collateral & Margin Calls" subtitle="FeeLock-secured · ZK proof-of-reserves" /><Card className="p-4 text-xs text-muted-foreground">All loans are over-collateralised via FeeLock. No margin calls currently active.</Card></div>;
+    // FIX-3 (2026-11-04) — LIVE borrowers directory + collateral monitor for
+    // the BANK/PFI portals (replaces the static one-line placeholder cards).
+    // Identity: the signed-in financier's GTID, falling back to the portal's
+    // demo financier tenant (see effectiveFinancierGtid at the top).
+    if (tab === "borrowers") return <BorrowersDirectoryScreen financierGtid={effectiveFinancierGtid} />;
+    if (tab === "collateral") return <CollateralMonitorScreen financierGtid={effectiveFinancierGtid} />;
     // `settlement` handled by universal handler above (identical component) — L7 dead-duplicate removed.
     // `shipments`, `milestones`, `documents` handled by universal handlers above
     // — they render the same ShipmentsVault / ShipmentsMilestoneScreen / DocumentsList

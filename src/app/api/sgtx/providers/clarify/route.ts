@@ -7,7 +7,7 @@ import { createClarificationRequest, respondToClarification } from "@/lib/sgtx/p
 // POST /api/sgtx/providers/clarify — Create or respond to clarification (Part 9.6)
 export async function POST(req: NextRequest) {
   try {
-    const { action, quotationId, requestedByGtid, questions, requestId, answers } = await req.json();
+    const { action, quotationId, requestedByGtid, questions, requestId, answers, providerGtid } = await req.json();
     if (action === "create") {
       if (!quotationId || !requestedByGtid || !questions) return NextResponse.json({ error: "quotationId, requestedByGtid, questions required" }, { status: 400 });
       const result = await createClarificationRequest(quotationId, requestedByGtid, questions);
@@ -20,7 +20,11 @@ export async function POST(req: NextRequest) {
     }
     if (action === "respond") {
             if (!requestId || !answers) return NextResponse.json({ error: "requestId, answers required" }, { status: 400 }) as any;
-      const result = await respondToClarification(requestId, answers);
+            // The responder is the authenticated provider (middleware injects
+            // x-tenant-gtid from the verified session JWT). An explicit body
+            // field takes precedence for API clients acting on a provider's behalf.
+            const responderGtid = providerGtid || req.headers.get("x-tenant-gtid") || undefined;
+            const result = await respondToClarification(requestId, answers, responderGtid);
             return NextResponse.json({ ok: true, clarification: result }) as any;
     }
         return NextResponse.json({ error: "Invalid action" }, { status: 400 }) as any;

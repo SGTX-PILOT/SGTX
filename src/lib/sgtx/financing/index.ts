@@ -437,17 +437,113 @@ export function generateBidId(): string {
   return `BID-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${Math.floor(Math.random() * 900 + 100)}`;
 }
 
-// Stub client-side encryption (in production this would use borrower's public key via libsodium-wrappers)
-export function encryptBidPayload(payload: object, borrowerPublicKey: string): string {
-  const text = JSON.stringify(payload);
-  const cipher = crypto.createHash("sha256").update(text + borrowerPublicKey).digest("hex");
-  return `enc:${cipher.slice(0, 32)}:${Buffer.from(text).toString("base64").slice(0, 48)}…`;
+// ============ 3B.5.5: Bid payload encryption (AES-256-GCM) ============
+//
+// FIX (task 5-b): the previous implementation was FAKE crypto — a SHA-256
+// hash prefix plus a TRUNCATED base64 of the plaintext. It provided zero
+// confidentiality (the plaintext was embedded, lossily, in the output) and
+// CORRUPTED any bid whose base64 exceeded the 48-char truncation limit.
+//
+// Replaced with real authenticated encryption (Node `crypto`):
+//   • AES-256-GCM — confidentiality + integrity in one pass.
+//   • Master key: process.env.SGTX_BID_ENCRYPTION_KEY (base64, exactly
+//     32 bytes). If NODE_ENV === "production" and it is unset, this module
+//     FAILS CLOSED with an explicit error. ⚠️ In dev, when the env var is
+//     unset, a DETERMINISTIC DEV-ONLY key is derived so local demos work —
+//     this is NOT safe for production; set the env var in every real
+//     deployment:  openssl rand -base64 32
+//   • Per-borrower data key: HMAC-SHA256(masterKey, borrowerPublicKey) —
+//     preserves the "encrypted to the borrower" semantics of the original
+//     signature (in the demo the "private key" is the same GTID string,
+//     mirroring the co-financing module's symmetric simulation).
+//   • Ciphertext format: "<iv>.<tag>.<ciphertext>" (base64 segments joined
+//     by '.'). Fresh random 96-bit IV per encryption.
+//   • decryptBidPayload authenticates the GCM tag and THROWS on tamper or
+//     wrong key — unauthenticated plaintext is never returned.
+//
+// NOTE: bid ciphertexts produced by the OLD lossy format may still exist in
+// the FinancingBid.encryptedPayload column (persisted by
+// /api/sgtx/financing/bid). They cannot be migrated (the plaintext was
+// truncated); the bids/decrypt route already falls back to the stored
+// plaintext columns when a payload fails to decrypt.
+
+const BID_ENC_KEY_ENV = "SGTX_BID_ENCRYPTION_KEY";
+// ⚠️ DEV-ONLY seed — deterministic so demo bids survive dev-server restarts.
+// The production guard above throws before this is ever reachable in prod.
+const BID_ENC_DEV_SEED = "SGTX-DEV-ONLY-bid-encryption-key-DO-NOT-USE-IN-PRODUCTION";
+
+let cachedBidMasterKey: Buffer | null = null;
+
+function getBidEncryptionMasterKey(): Buffer {
+  if (cachedBidMasterKey) return cachedBidMasterKey;
+  const envKey = process.env[BID_ENC_KEY_ENV];
+  if (envKey) {
+    const key = Buffer.from(envKey, "base64");
+    if (key.length !== 32) {
+      throw new Error(
+        `${BID_ENC_KEY_ENV} must be a base64 string encoding exactly 32 bytes (got ${key.length}). Generate one with: openssl rand -base64 32`,
+      );
+    }
+    cachedBidMasterKey = key;
+    return key;
+  }
+  if (process.env.NODE_ENV === "production") {
+    // Fail closed — production REQUIRES the env var.
+    throw new Error(
+      `${BID_ENC_KEY_ENV} is not set. Bid payload encryption fails closed in production. Set it to a base64 32-byte key (openssl rand -base64 32) and restart.`,
+    );
+  }
+  // ⚠️ LOUD WARNING: deterministic dev-only fallback — NOT real secrecy.
+  console.warn(
+    `[SGTX][financing] ${BID_ENC_KEY_ENV} is not set — using a DETERMINISTIC DEV-ONLY key. ` +
+      `Bid payloads are NOT securely encrypted in this mode. Set ${BID_ENC_KEY_ENV} (openssl rand -base64 32) for real deployments.`,
+  );
+  cachedBidMasterKey = crypto.createHash("sha256").update(BID_ENC_DEV_SEED).digest();
+  return cachedBidMasterKey;
 }
 
-export function decryptBidPayload(encrypted: string, _borrowerPrivateKey: string): string {
-  if (encrypted.startsWith("enc:")) {
-    const parts = encrypted.split(":");
-    return Buffer.from(parts[2].replace(/…$/, ""), "base64").toString("utf-8");
+function deriveBidDataKey(keyMaterial: string): Buffer {
+  // Per-borrower AES-256 key derived from the master key. Empty key material
+  // is rejected — encrypting "to nobody" is a bug, not a fallback case.
+  if (!keyMaterial) {
+    throw new Error("Borrower key material (public/private key) is required for bid encryption");
   }
-  return encrypted;
+  return crypto
+    .createHmac("sha256", getBidEncryptionMasterKey())
+    .update(keyMaterial, "utf-8")
+    .digest();
+}
+
+export function encryptBidPayload(payload: object, borrowerPublicKey: string): string {
+  const plaintext = Buffer.from(JSON.stringify(payload), "utf-8");
+  const dataKey = deriveBidDataKey(borrowerPublicKey);
+  const iv = crypto.randomBytes(12); // 96-bit IV — unique per encryption
+  const cipher = crypto.createCipheriv("aes-256-gcm", dataKey, iv);
+  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const tag = cipher.getAuthTag(); // 128-bit GCM authentication tag
+  return [iv.toString("base64"), tag.toString("base64"), ciphertext.toString("base64")].join(".");
+}
+
+export function decryptBidPayload(encrypted: string, borrowerPrivateKey: string): string {
+  const parts = (encrypted || "").split(".");
+  if (parts.length !== 3) {
+    throw new Error("Invalid encrypted bid payload format (expected <iv>.<tag>.<ciphertext> base64 segments)");
+  }
+  const iv = Buffer.from(parts[0], "base64");
+  const tag = Buffer.from(parts[1], "base64");
+  const ciphertext = Buffer.from(parts[2], "base64");
+  if (iv.length !== 12 || tag.length !== 16 || ciphertext.length === 0) {
+    throw new Error("Invalid encrypted bid payload segment lengths (corrupted or legacy lossy format)");
+  }
+  const dataKey = deriveBidDataKey(borrowerPrivateKey);
+  const decipher = crypto.createDecipheriv("aes-256-gcm", dataKey, iv);
+  decipher.setAuthTag(tag);
+  try {
+    const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+    return plaintext.toString("utf-8");
+  } catch (e: any) {
+    // decipher.final() throws when the GCM tag fails to authenticate —
+    // tampered ciphertext or wrong key. Never return unauthenticated plaintext.
+    throw new Error(`Bid payload authentication failed (tampered or wrong key): ${e?.message || String(e)}`);
+  }
 }

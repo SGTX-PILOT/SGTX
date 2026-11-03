@@ -8985,3 +8985,17 @@ model TenantWebhookRegistration {
   @@unique([tenantGtid, url])
   @@index([tenantGtid])
 }
+
+
+// ===== Provider Clarification Responses (Part 9.6 quotation Q&A) =====
+model ProviderClarificationResponse {
+  id            String   @id @default(cuid())
+  clarificationId String  // links to the clarification request
+  providerGtid  String
+  response      String
+  status        String   @default("SUBMITTED") // SUBMITTED | VIEWED | ACTIONED
+  createdAt     DateTime @default(now())
+
+  @@index([clarificationId])
+  @@index([providerGtid])
+}

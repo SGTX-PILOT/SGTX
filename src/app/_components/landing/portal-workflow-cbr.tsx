@@ -24,11 +24,11 @@ import { ensureSession } from "@/lib/cockpit/demo-session";
 
 // AUDIT-CBR (CBR-F-1) — demo CBR tenant + seeded USTN constants. The live
 // demo DB has Cairo Customs Brokers under SGTX-EG-26-CC3A-0052 + a seeded
-// multi-shipment trade at USTN `MC-20261019-001:UNLOCKED` (per AUDIT-BUYER).
+// multi-shipment trade at USTN `MC-20261023-001:UNLOCKED` (per AUDIT-BUYER).
 // /api/sgtx/customs-declaration/generate requires the trade + an invoice row.
 // /api/sgtx/customs-gateway/declaration/[id]/submit submits to the gateway.
 const DEMO_CBR_GTID = "SGTX-EG-26-CC3A-0052"; // Cairo Customs Brokers
-const DEMO_SEEDED_USTN = "MC-20261019-001:UNLOCKED";
+const DEMO_SEEDED_USTN = "MC-20261023-001:UNLOCKED";
 
 // CSRF-FIX: the old `cbrCsrf()` helper read window.__SGTX_CSRF__ (never set)
 // and fell back to hardcoded "test-csrf-cbr" → guaranteed 403. All calls now

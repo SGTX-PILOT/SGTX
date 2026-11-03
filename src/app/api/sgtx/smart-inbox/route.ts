@@ -12,6 +12,17 @@ export async function GET(req: NextRequest) {
   try {
     const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");
     if (!tenantGtid) return NextResponse.json({ ok: false, error: "tenantGtid required" }, { status: 400 });
+    // IDOR fix (task 5-b): the middleware injects `x-tenant-gtid` from the
+    // verified session JWT. The query param must match it — otherwise any
+    // valid JWT could read any tenant's inbox. Platform admins (ADMIN /
+    // SGTX_ADMIN / PLATFORM_ADMIN) may legitimately inspect tenants (the
+    // admin Registration Queue depends on this pattern).
+    const callerGtid = req.headers.get("x-tenant-gtid");
+    const callerRole = req.headers.get("x-role");
+    const isAdmin = callerRole === "ADMIN" || callerRole === "SGTX_ADMIN" || callerRole === "PLATFORM_ADMIN";
+    if (callerGtid !== tenantGtid && !isAdmin) {
+      return NextResponse.json({ ok: false, error: "Cross-tenant access denied", code: "TENANT_SCOPE_VIOLATION" }, { status: 403 });
+    }
     const limit = parseInt(req.nextUrl.searchParams.get("limit") || "20");
     const items = await db.inboxItem.findMany({
       where: { tenantGtid }, orderBy: { priority: "desc" }, take: limit * 2,

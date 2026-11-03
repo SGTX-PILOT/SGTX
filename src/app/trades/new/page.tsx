@@ -143,6 +143,8 @@ interface WizardState {
   qcInspectionType: string | null;        // PRE_SHIPMENT|DURING_LOADING|DESTINATION|INDEPENDENT|NONE
   qcInspectionGeography: string | null;
   qcInspectionProviderCoverage: boolean;
+  qcInspectionProviderCount: number;      // live count from the providers API
+  qcInspectionFirstProviderName: string | null; // first (alphabetical GTID) provider legalName
   qcInspectionFeeUsd: number | null;
   qcInspectionPriceRange: string;          // anonymised historical range
 
@@ -217,6 +219,7 @@ const INITIAL_STATE: WizardState = {
 
   qcInspectionType: null, qcInspectionGeography: null,
   qcInspectionProviderCoverage: false, qcInspectionFeeUsd: null,
+  qcInspectionProviderCount: 0, qcInspectionFirstProviderName: null,
   qcInspectionPriceRange: "$180–$420 per inspection",
 
   aiContainerAdvisorRun: false, aiContainerAdvisorResult: null,
@@ -493,7 +496,7 @@ export default function NewTradeWizardPage() {
     switch (step) {
       case 1:  return !!state.counterpartyGtid;
       case 2:  return !!state.incoterm && !!state.settlementStructure && !!state.paymentTiming;
-      case 3:  return !!state.transportMode && !!state.equipmentType;
+      case 3:  return !!state.transportMode && !!state.equipmentType && !!state.originCountry && !!state.destCountry;
       case 4:  return !!state.commodity && !!state.quantity && parseInt(state.equipmentCount || "0", 10) >= 1;
       case 5:  return !state.temperatureControlled || state.labTestRequirements.mandatory.length > 0;
       case 6:  return state.qcInspectionType == null || state.qcInspectionType === "NONE" ||
@@ -1090,6 +1093,24 @@ function Section2Commercial({ state, setState }: { state: WizardState; setState:
 // ───────────────────────────────────────────────────────────────────────────────
 
 function Section3Transport({ state, setState }: { state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>> }) {
+  // FIX (WIZARD-FLOW): origin/destination country + port were declared in
+  // WizardState but NO input ever wrote them → step 8's document-requirements
+  // query (needs destCountry) never fired → Continue permanently disabled →
+  // the wizard dead-ended at step 8 (and step 6 QC coverage was forced off).
+  // This lane block collects them; the API previously defaulted empty lanes
+  // silently to EG→DE, which is now an explicit user choice instead.
+  const ORIGIN_COUNTRIES: { value: string; label: string }[] = [
+    { value: "EG", label: "Egypt (EG)" }, { value: "MA", label: "Morocco (MA)" }, { value: "KE", label: "Kenya (KE)" },
+    { value: "ZA", label: "South Africa (ZA)" }, { value: "TR", label: "Türkiye (TR)" }, { value: "ES", label: "Spain (ES)" },
+    { value: "IT", label: "Italy (IT)" }, { value: "NL", label: "Netherlands (NL)" },
+    { value: "BR", label: "Brazil (BR)" }, { value: "US", label: "United States (US)" },
+  ];
+  const DEST_COUNTRIES: { value: string; label: string }[] = [
+    { value: "DE", label: "Germany (DE)" }, { value: "NL", label: "Netherlands (NL)" }, { value: "IT", label: "Italy (IT)" },
+    { value: "GB", label: "United Kingdom (GB)" }, { value: "FR", label: "France (FR)" }, { value: "ES", label: "Spain (ES)" },
+    { value: "SA", label: "Saudi Arabia (SA)" }, { value: "AE", label: "UAE (AE)" },
+    { value: "US", label: "United States (US)" }, { value: "CN", label: "China (CN)" },
+  ];
   const modeAwareEquipment: Record<string, { value: string; label: string }[]> = {
     OCEAN: [
       { value: "20DRY", label: "20' Dry Container" }, { value: "40DRY", label: "40' Dry Container" },
@@ -1152,6 +1173,48 @@ function Section3Transport({ state, setState }: { state: WizardState; setState: 
               <Info className="w-3 h-3" />
               Incoterm {state.incoterm} is sea / inland-waterway only — air, rail, truck, and multimodal are disabled.
               Use FCA / CPT / CIP / DAP for containerised cargo by other modes.
+            </p>
+          )}
+        </Field>
+
+        {/* ── Trade lane (origin → destination) — WIZARD-FLOW fix ────────── */}
+        <Field label="Trade lane — origin & destination" required>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-[0.7rem] text-muted-foreground">Origin country</label>
+              <SelectBox
+                value={state.originCountry}
+                onChange={(v) => setState((s) => ({ ...s, originCountry: v }))}
+                options={[{ value: "", label: "Select origin…" }, ...ORIGIN_COUNTRIES]}
+                placeholder="Select origin…"
+              />
+              <Input
+                value={state.originPort || ""}
+                onChange={(e) => setState((s) => ({ ...s, originPort: e.target.value.toUpperCase() }))}
+                placeholder="Origin port UN/LOCODE (e.g. EGALX) — optional"
+                className="font-mono text-xs"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[0.7rem] text-muted-foreground">Destination country</label>
+              <SelectBox
+                value={state.destCountry}
+                onChange={(v) => setState((s) => ({ ...s, destCountry: v }))}
+                options={[{ value: "", label: "Select destination…" }, ...DEST_COUNTRIES]}
+                placeholder="Select destination…"
+              />
+              <Input
+                value={state.destPort || ""}
+                onChange={(e) => setState((s) => ({ ...s, destPort: e.target.value.toUpperCase() }))}
+                placeholder="Destination port UN/LOCODE (e.g. ITGOA) — optional"
+                className="font-mono text-xs"
+              />
+            </div>
+          </div>
+          {(state.originCountry || state.destCountry) && (
+            <p className="text-[0.7rem] text-muted-foreground mt-1.5 flex items-center gap-1.5">
+              <Info className="w-3 h-3" />
+              Lane {state.originCountry || "?"} → {state.destCountry || "?"} drives document requirements (Section 8), QC provider coverage (Section 6), and customs pre-clearance.
             </p>
           )}
         </Field>
@@ -1455,23 +1518,92 @@ function Section5LabTests({ state, setState }: { state: WizardState; setState: R
 // G1U17, G1U18
 // ───────────────────────────────────────────────────────────────────────────────
 
+// Map the wizard's inspection-type values to the canonical QC capability
+// codes used by /api/sgtx/qc-inspections/providers (the serviceCapability
+// column of the ProviderPortCoverage model). INDEPENDENT quotes against the
+// PRE_SHIPMENT_QC reference band — independent inspectors historically
+// price off it.
+const QC_CAPABILITY_FOR_TYPE: Record<string, string> = {
+  PRE_SHIPMENT: "PRE_SHIPMENT_QC",
+  DURING_LOADING: "LOADING_SUPERVISION",
+  DESTINATION: "DESTINATION_QC",
+  INDEPENDENT: "PRE_SHIPMENT_QC",
+};
+
 function Section6QcInspection({ state, setState }: { state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>> }) {
-  // Check provider coverage when dest country or type changes
+  // Check provider coverage when dest country or type changes.
+  //
+  // REAL API (mock removed — fix 2026-11-04): GET /api/sgtx/qc-inspections/providers
+  // ?country_code=XX&capability_code=PRE_SHIPMENT_QC — backed by the
+  // ProviderPortCoverage model, returns {providers, count, sort} in
+  // deterministic alphabetical GTID order (non-marketplace, no ranking).
+  // Coverage = providers.length > 0; non-ok responses (401/403/5xx) are
+  // treated as coverage=false. The anonymised historical fee band comes from
+  // the sibling /api/sgtx/qc-inspections/price-range endpoint (low/mid/high
+  // across ≥3 historical quotes) — fetched only once coverage exists, so the
+  // "Estimated fee" line always belongs to a real covered provider set.
   useEffect(() => {
     if (!state.qcInspectionType || state.qcInspectionType === "NONE" || !state.destCountry) {
-      setState((s) => ({ ...s, qcInspectionProviderCoverage: false }));
+      setState((s) => ({ ...s, qcInspectionProviderCoverage: false, qcInspectionFeeUsd: null, qcInspectionProviderCount: 0, qcInspectionFirstProviderName: null }));
       return;
     }
-    // Mock coverage check — in production this would call /api/sgtx/providers/check-coverage
-    // For now we deterministically return coverage=true for common destinations
-    const coveredCountries = new Set(["EG", "NL", "DE", "GB", "FR", "IT", "ES", "SA", "AE", "US", "CN", "JP", "BR", "IN"]);
-    const hasCoverage = coveredCountries.has(state.destCountry.toUpperCase());
-    setState((s) => ({
-      ...s,
-      qcInspectionGeography: s.destCountry,
-      qcInspectionProviderCoverage: hasCoverage,
-      qcInspectionFeeUsd: hasCoverage ? (s.qcInspectionType === "DESTINATION" ? 420 : s.qcInspectionType === "INDEPENDENT" ? 580 : 280) : null,
-    }));
+    let cancelled = false;
+    const countryCode = state.destCountry.toUpperCase();
+    const capabilityCode = QC_CAPABILITY_FOR_TYPE[state.qcInspectionType] || "PRE_SHIPMENT_QC";
+    (async () => {
+      let hasCoverage = false;
+      let providerCount = 0;
+      let firstProviderName: string | null = null;
+      try {
+        const res = await fetchWithAuth(
+          `/api/sgtx/qc-inspections/providers?country_code=${encodeURIComponent(countryCode)}&capability_code=${capabilityCode}`,
+        );
+        if (res.ok) {
+          const body = await res.json();
+          const providers: any[] = Array.isArray(body?.providers) ? body.providers : [];
+          hasCoverage = providers.length > 0;
+          providerCount = providers.length;
+          firstProviderName = providers[0]?.legalName ?? null;
+        }
+        // non-ok responses → coverage=false (honest fallback, never fake a pass)
+      } catch {
+        hasCoverage = false;
+      }
+      if (cancelled) return;
+      setState((s) => ({
+        ...s,
+        qcInspectionGeography: s.destCountry,
+        qcInspectionProviderCoverage: hasCoverage,
+        qcInspectionProviderCount: providerCount,
+        qcInspectionFirstProviderName: firstProviderName,
+        qcInspectionFeeUsd: null,
+      }));
+      if (!hasCoverage || cancelled) return;
+      // Anonymised historical price band (advisory display only — never a
+      // ranking signal). A failure here keeps the previous range; it does
+      // NOT affect the coverage gate.
+      try {
+        const res = await fetchWithAuth(
+          `/api/sgtx/qc-inspections/price-range?country_code=${encodeURIComponent(countryCode)}&capability_code=${capabilityCode}`,
+        );
+        if (!res.ok) return;
+        const body = await res.json();
+        if (cancelled) return;
+        const low = Number(body?.low);
+        const mid = Number(body?.mid);
+        const high = Number(body?.high);
+        if ([low, mid, high].every((n) => Number.isFinite(n) && n > 0)) {
+          setState((s) => ({
+            ...s,
+            qcInspectionPriceRange: `$${Math.round(low)}–$${Math.round(high)} per inspection`,
+            qcInspectionFeeUsd: Math.round(mid),
+          }));
+        }
+      } catch {
+        // price band is advisory — swallow and keep prior value
+      }
+    })();
+    return () => { cancelled = true; };
   }, [state.qcInspectionType, state.destCountry]);
 
   return (
@@ -1507,8 +1639,8 @@ function Section6QcInspection({ state, setState }: { state: WizardState; setStat
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {state.qcInspectionProviderCoverage
-                    ? `Estimated fee: $${state.qcInspectionFeeUsd?.toLocaleString() || "—"} USD`
-                    : "Choose a different inspection type or remove the inspection request."}
+                    ? `${state.qcInspectionProviderCount} verified QC provider${state.qcInspectionProviderCount === 1 ? "" : "s"}${state.qcInspectionFirstProviderName ? ` · e.g. ${state.qcInspectionFirstProviderName}` : ""} · Estimated fee: $${state.qcInspectionFeeUsd?.toLocaleString() || "—"} USD`
+                    : `No verified QC provider holds active ${QC_CAPABILITY_FOR_TYPE[state.qcInspectionType || ""] || "QC"} coverage for this country.`}
                 </p>
               </div>
             </div>

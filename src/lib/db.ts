@@ -1,8 +1,12 @@
 import { PrismaClient } from '@prisma/client'
 import { PrismaLibSql } from '@prisma/adapter-libsql'
+import { createRequire } from 'module'
+import fs from 'fs'
+import path from 'path'
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
+  prismaBuiltAt: number | undefined
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -109,6 +113,34 @@ function resolveDbConfig(): DbConfig {
   )
 }
 
+// DEV-ONLY: load the generated PrismaClient class DIRECTLY from disk via
+// Node's own module system, bypassing the bundler's cached copy.
+//
+// Turbopack does NOT watch node_modules, so after `prisma generate` adds new
+// models, the statically-imported PrismaClient keeps serving the OLD model
+// set until the dev server fully restarts (new models appear as `undefined`
+// on `db`). A runtime `require` through `createRequire` always reads the
+// CURRENT generated client from node_modules/.prisma/client.
+const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'))
+
+function loadDiskPrismaClient(): any | null {
+  if (process.env.NODE_ENV === 'production') return null // bundled copy is correct in prod
+  try {
+    // Evict previously runtime-required copies so repeated loads always
+    // reflect the latest `prisma generate` output.
+    for (const key of Object.keys(nodeRequire.cache ?? {})) {
+      if (key.includes(`${path.sep}.prisma${path.sep}`) || key.includes(`${path.sep}@prisma${path.sep}client`)) {
+        delete nodeRequire.cache[key]
+      }
+    }
+    const mod = nodeRequire('@prisma/client') as any
+    const Ctor = mod?.PrismaClient ?? mod?.default?.PrismaClient
+    return typeof Ctor === 'function' ? Ctor : null
+  } catch {
+    return null // fall back to the bundler-imported class
+  }
+}
+
 function createPrismaClient(): PrismaClient {
   const config = resolveDbConfig()
   // Prisma 7 with `previewFeatures = ["driverAdapters"]` REQUIRES an adapter
@@ -123,27 +155,61 @@ function createPrismaClient(): PrismaClient {
       ? { url: adapterUrl, authToken: config.authToken! }
       : { url: adapterUrl },
   )
-  return new PrismaClient({ adapter, log: ['error', 'warn'] })
+  // Prefer the disk-loaded generated class (fresh models after
+  // `prisma generate`); fall back to the bundler-imported class.
+  const DiskClient = loadDiskPrismaClient()
+  const Ctor: any = DiskClient ?? PrismaClient
+  return new Ctor({ adapter, log: ['error', 'warn'] }) as PrismaClient
 }
 
 // Create the PrismaClient eagerly. The instrumentation hook ensures
 // env vars are set before this module loads.
 //
 // DEV HMR GUARD: after `prisma db push` / `prisma generate` adds new models,
-// the regenerated @prisma/client exposes a NEW PrismaClient class identity,
-// but the globalThis singleton still holds an instance built from the OLD
-// generated client — so new models (e.g. TenantWebhookRegistration) would be
-// undefined on the cached instance. Detect the stale instance via instanceof
-// against the current constructor and recreate it in that case.
+// the globalThis singleton still holds an instance built from the OLD
+// generated client — so new models (e.g. TenantWebhookRegistration,
+// ProviderClarificationResponse) would be undefined on the cached instance.
+// Two staleness signals are checked (Prisma 7 resolves the model set at
+// INSTANCE construction, so BOTH are needed):
+//   1. Class identity — instances built by the disk-loaded class (see
+//      loadDiskPrismaClient) never pass instanceof against the
+//      bundler-imported class, so every re-evaluation rebuilds them.
+//   2. Schema mtime — the class is usually IDENTICAL across regenerations
+//      while a cached instance still serves the OLD model set; we compare
+//      the cached instance's build time against the generated schema's
+//      mtime (node_modules/.prisma/client/schema.prisma).
+// NOTE for future agents: after running `prisma db push` + `prisma generate`
+// against a RUNNING dev server, touch/save this file (or any module that
+// imports it) so this module re-evaluates and the guard fires.
+function generatedClientSchemaMtime(): number {
+  try {
+    return fs.statSync(
+      path.join(process.cwd(), 'node_modules', '.prisma', 'client', 'schema.prisma'),
+    ).mtimeMs
+  } catch {
+    return 0 // custom output dir / not generated yet — skip the mtime signal
+  }
+}
+
+function cacheClient(): PrismaClient {
+  globalForPrisma.prisma = createPrismaClient()
+  globalForPrisma.prismaBuiltAt = Date.now()
+  return globalForPrisma.prisma
+}
+
 if (
   process.env.NODE_ENV !== 'production' &&
   globalForPrisma.prisma !== undefined &&
-  !(globalForPrisma.prisma instanceof PrismaClient)
+  (!(globalForPrisma.prisma instanceof PrismaClient) ||
+    (globalForPrisma.prismaBuiltAt ?? 0) < generatedClientSchemaMtime())
 ) {
+  const stale = globalForPrisma.prisma
   globalForPrisma.prisma = undefined
+  // Best-effort: release the old adapter's resources in the background.
+  stale?.$disconnect?.().catch(() => {})
 }
 
-export const db = globalForPrisma.prisma ?? createPrismaClient()
+export const db = globalForPrisma.prisma ?? cacheClient()
 if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = db
 }

@@ -84,7 +84,6 @@
 
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
-import { parseCapabilitiesArray } from "@/lib/sgtx/service-capability";
 import {
   MANDATORY_LAB_TESTS,
   MANDATORY_QC_INSPECTIONS,
@@ -213,10 +212,12 @@ export const MAX_PRICE_SAMPLES = 100;
  *   • `isActive=true`.
  *
  * The returned tenants are filtered to lifecycle state `VERIFIED` and have
- * NOT opted out of anonymous RFQ. Each tenant's `serviceCapabilities` JSON
- * is parsed and the `capabilityCode` (when supplied) must appear in the
- * array — this defensive check keeps coverage rows consistent with the
- * tenant's declared capabilities.
+ * NOT opted out of anonymous RFQ. The defensive capability cross-check is
+ * derived from the `ProviderPortCoverage` rows themselves (the capability
+ * source of truth) — NOT from a `Tenant.serviceCapabilities` column, which
+ * does not exist in this schema (schema-drift fix 2026-11-04; the phantom
+ * select previously threw PrismaClientValidationError and made every
+ * coverage lookup return an empty list).
  *
  * Returns an empty array when no providers match. The caller should treat
  * an empty result as "no lab covers this country for this capability" and
@@ -282,6 +283,11 @@ async function findProvidersForCountryInternal(
   if (candidateGtids.length === 0) return [];
 
   // ── 2. Fetch the candidate tenants with the lifecycle / RFQ-opt-out filter.
+  // NOTE: `serviceCapabilities` is intentionally NOT selected — the column
+  // does not exist on Tenant in this schema and selecting it throws
+  // PrismaClientValidationError (which silently emptied every provider
+  // lookup). Capability truth comes from the ProviderPortCoverage rows
+  // fetched in step 1.
   const tenantWhere: any = {
     gtid: { in: candidateGtids },
     type: tenantType,
@@ -304,7 +310,6 @@ async function findProvidersForCountryInternal(
         trustScore: true,
         lifecycleState: true,
         sanctionsCleared: true,
-        serviceCapabilities: true,
         anonymousRfqOptOut: true,
       },
     });
@@ -317,16 +322,20 @@ async function findProvidersForCountryInternal(
     return [];
   }
 
-  // ── 3. Defensive: ensure each tenant's parsed capabilities array contains
-  // the requested code (when supplied). Coverage rows could drift out of
-  // sync with tenant.serviceCapabilities if a capability was removed without
-  // removing the coverage row.
+  // ── 3. Defensive: ensure each candidate tenant actually holds an ACTIVE
+  // coverage row for the requested capability in this country. The coverage
+  // rows fetched in step 1 are the capability source of truth (a tenant row
+  // and its coverage rows could drift if a capability was removed without
+  // removing the coverage rows, or vice-versa).
   const cap = capabilityCode?.toUpperCase();
+  const capsByProvider = new Map<string, Set<string>>();
+  for (const row of coverageRows) {
+    const set = capsByProvider.get(row.providerGtid) || new Set<string>();
+    set.add(String(row.serviceCapability || "").toUpperCase());
+    capsByProvider.set(row.providerGtid, set);
+  }
   const filtered = cap
-    ? tenants.filter((t) => {
-        const caps = parseCapabilitiesArray(t.serviceCapabilities);
-        return caps.includes(cap);
-      })
+    ? tenants.filter((t) => capsByProvider.get(t.gtid)?.has(cap))
     : tenants;
 
   // ── 4. *** DETERMINISTIC ALPHABETICAL ORDER BY GTID ***
