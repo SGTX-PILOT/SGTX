@@ -17,9 +17,11 @@
 import { useEffect, useState } from "react";
 import { Loader2, CheckCircle2, AlertTriangle, RefreshCw, Send, Zap, FileText, Landmark } from "lucide-react";
 import { CountryFlag } from "../ui-ext/country-flag";
-
-const CSRF = () =>
-  (typeof window !== "undefined" ? (window as any).__SGTX_CSRF__ ?? "test-csrf-cbr" : "test-csrf-cbr");
+// SESSION — fetchWithAuth attaches Bearer + X-CSRF-Token from the live JWT;
+// ensureSession mints a demo session for anonymous visitors so these live
+// panels show REAL API data instead of 401/403 errors.
+import { fetchWithAuth } from "@/lib/cockpit/session";
+import { ensureSession } from "@/lib/cockpit/demo-session";
 
 // Demo CBR tenant (matches seed-demo-tenants-v2.ts + cbr-holds-release-panels.tsx).
 const DEMO_CBR_GTID = "SGTX-CBR-001";
@@ -35,9 +37,17 @@ export function CbrLiveFeeCalculator() {
   const run = async () => {
     setPhase("loading");
     try {
-      const res = await fetch("/api/sgtx/customs-gateway/fee-engine/quote", {
+      // CSRF-FIX — bootstrap a session for anonymous visitors, then POST
+      // through fetchWithAuth (real Bearer + rotating CSRF from the JWT).
+      const session = await ensureSession("cbr");
+      if (!session.ok) {
+        setPhase("err");
+        setMsg(`Auth required: ${session.reason ?? "no session"}`);
+        return;
+      }
+      const res = await fetchWithAuth("/api/sgtx/customs-gateway/fee-engine/quote", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ustn: "SGTX-EG-26-F3A-21",
           brokerGtid: DEMO_CBR_GTID,
@@ -109,7 +119,13 @@ export function CbrLiveAdapterSelector() {
   const load = async () => {
     setPhase("loading");
     try {
-      const res = await fetch("/api/sgtx/customs-gateway/adapters", { headers: { "X-CSRF-Token": CSRF() } });
+      const session = await ensureSession("cbr");
+      if (!session.ok) {
+        setErr(`Auth required: ${session.reason ?? "no session"}`);
+        setPhase("err");
+        return;
+      }
+      const res = await fetchWithAuth("/api/sgtx/customs-gateway/adapters");
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.ok) {
         setAdapters(data.adapters || []);
@@ -174,7 +190,13 @@ export function CbrLiveDocumentReceipt() {
   const load = async () => {
     setPhase("loading");
     try {
-      const res = await fetch(`/api/sgtx/mobile/broker/documents?brokerGtid=${DEMO_CBR_GTID}`, { headers: { "X-CSRF-Token": CSRF() } });
+      const session = await ensureSession("cbr");
+      if (!session.ok) {
+        setErr(`Auth required: ${session.reason ?? "no session"}`);
+        setPhase("err");
+        return;
+      }
+      const res = await fetchWithAuth(`/api/sgtx/mobile/broker/documents?brokerGtid=${DEMO_CBR_GTID}`);
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.ok) {
         setDocs(data.documents || []);

@@ -105,17 +105,20 @@ export function OneClickActionBar({ portalId, onNavigate }: OneClickActionBarPro
 
   if (!config) return null;
 
+  // AUDIT-FIX (honest outcomes): these buttons NAVIGATE to a tab — they do
+  // not execute anything. The toasts are now INFO (not success) and say
+  // plainly that the screen is opening for review and confirmation there.
   const handleTrade = () => {
     onNavigate(config.tradeAction.tab, config.tradeAction.label);
-    toast.success(`${config.tradeAction.label}`, {
-      description: config.tradeAction.description || `Opening ${config.tradeAction.tab}…`,
+    toast(`Opening ${config.tradeAction.tab} — review and confirm there`, {
+      description: config.tradeAction.description || config.tradeAction.label,
     });
   };
 
   const handlePayment = () => {
     onNavigate(config.paymentAction.tab, config.paymentAction.label);
-    toast.success(`${config.paymentAction.label}`, {
-      description: config.paymentAction.description || `Opening ${config.paymentAction.tab}…`,
+    toast(`Opening ${config.paymentAction.tab} — review and confirm there`, {
+      description: config.paymentAction.description || config.paymentAction.label,
     });
   };
 

@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import {
   Search, Bell, ChevronRight, ChevronDown, Zap, X,
   TrendingUp, TrendingDown, Minus, Check,
@@ -17,6 +18,8 @@ import {
   FileCheck, Users, Settings, Layers,
   // POLISH (WAVE2-GOV-ADM-MP-POLISH): extra icons for the new polish layer
   RefreshCw, Sparkles, RadioTower,
+  // PORTAL-REGISTRATION — clipboard icon for the Review Registrations quick action
+  ClipboardList,
 } from "lucide-react";
 import {
   ADM_TENANT, ADM_INBOX, ADM_SUMMARY_CARDS, ADM_QUICK_ACTIONS,
@@ -124,6 +127,14 @@ export function AdmPortalDashboard() {
                             <div className="flex items-center justify-between mb-1"><Icon className="w-4 h-4 text-purple-300 group-hover:scale-110 transition-transform" />{a.oneClick && <span className="text-[7px] px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">1-CLICK</span>}</div>
                             <p className="text-[10px] font-semibold text-white leading-tight">{a.label}</p><p className="text-[10px] text-slate-500 mt-0.5">{a.specRef}</p>
                           </motion.button>); })}
+                        {/* PORTAL-REGISTRATION — Review Registrations opens the portal
+                            launcher on the Admin portal (#11) where the Registration
+                            Queue tab lives. Closes the audit finding "Quick Actions
+                            strip has NO onClick at all" for this surface. */}
+                        <motion.button whileHover={{ scale: 1.03, transition: { duration: 0.15 } }} whileTap={{ scale: 0.98 }} onClick={() => { window.dispatchEvent(new CustomEvent("sgtx:open-portal", { detail: 11 })); toast("Registration Queue", { description: "The onboarding approval queue lives in the Admin portal — Registration Queue tab." }); }} className="p-2.5 rounded-lg border border-emerald-500/25 bg-[rgba(15,23,42,0.5)] hover:border-emerald-500/40 hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
+                          <div className="flex items-center justify-between mb-1"><ClipboardList className="w-4 h-4 text-emerald-300 group-hover:scale-110 transition-transform" /><span className="text-[7px] px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">LIVE</span></div>
+                          <p className="text-[10px] font-semibold text-white leading-tight">Review Registrations</p><p className="text-[10px] text-slate-500 mt-0.5">Portal Registration Queue</p>
+                        </motion.button>
                       </div>
                     </div>
 

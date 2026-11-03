@@ -32,16 +32,18 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, AlertTriangle, RefreshCw, Unlock, Ban, ShieldCheck, Landmark } from "lucide-react";
+// SESSION — fetchWithAuth attaches Bearer + X-CSRF-Token from the live JWT;
+// ensureSession mints a demo session for anonymous visitors.
+import { fetchWithAuth } from "@/lib/cockpit/session";
+import { ensureSession } from "@/lib/cockpit/demo-session";
 
 const DEMO_CBR_GTID = "SGTX-CBR-001"; // Nile Customs Brokerage (live demo tenant)
 const DEMO_SHIPMENT_USTN = "SGTX-EG-26-F3A-21"; // per task spec — payment-stage USTN
 const DEMO_CONTAINER_NO = "EGIU-7721340"; // matches BUYER_INBOX free-time alert
 
-function csrf() {
-  return typeof window !== "undefined"
-    ? (window as any).__SGTX_CSRF__ ?? "test-csrf-cbr"
-    : "test-csrf-cbr";
-}
+// CSRF-FIX: the old `csrf()` helper read window.__SGTX_CSRF__ (never set) and
+// fell back to hardcoded "test-csrf-cbr" → guaranteed 403. All calls now go
+// through fetchWithAuth; anonymous visitors get a demo session minted first.
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 1. CBR HOLDS PANEL (CBR-F-2) — GET /api/sgtx/customs-gateway/holds?active=1
@@ -59,8 +61,14 @@ export function CbrHoldsPanel() {
   const load = async () => {
     setPhase("loading");
     try {
+      const session = await ensureSession("cbr");
+      if (!session.ok) {
+        setErr(`Auth required: ${session.reason ?? "no session"}`);
+        setPhase("err");
+        return;
+      }
       const url = `/api/sgtx/customs-gateway/holds?ustn=${encodeURIComponent(DEMO_SHIPMENT_USTN)}&active=1`;
-      const res = await fetch(url, { headers: { "X-CSRF-Token": csrf() } });
+      const res = await fetchWithAuth(url);
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.ok !== false) {
         setHolds(Array.isArray(data?.holds) ? data.holds : []);
@@ -83,9 +91,9 @@ export function CbrHoldsPanel() {
     }
     setBusyId(holdId);
     try {
-      const res = await fetch("/api/sgtx/customs-gateway/holds", {
+      const res = await fetchWithAuth("/api/sgtx/customs-gateway/holds", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           holdId,
           action: "release",
@@ -196,8 +204,14 @@ export function CbrReleaseAuthorisationsPanel() {
   const load = async () => {
     setPhase("loading");
     try {
+      const session = await ensureSession("cbr");
+      if (!session.ok) {
+        setErr(`Auth required: ${session.reason ?? "no session"}`);
+        setPhase("err");
+        return;
+      }
       const url = `/api/sgtx/release/authorization?ustn=${encodeURIComponent(DEMO_SHIPMENT_USTN)}&container=${encodeURIComponent(DEMO_CONTAINER_NO)}`;
-      const res = await fetch(url, { headers: { "X-CSRF-Token": csrf() } });
+      const res = await fetchWithAuth(url);
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         // Single-auth response shape: { release_status, certificate_id?, client_id?, valid_until? }

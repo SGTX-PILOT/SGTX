@@ -27,6 +27,21 @@ import {
 import { SectionHeading } from "./sections-foundation";
 import { TradeFlowMap, FraudAMLRadar, ClearanceFunnelRevenue } from "./gov-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
+// AUDIT-FIX (dead quick actions) — honest wiring via live session + API check.
+import { firePortalQuickAction } from "./portal-quick-action";
+
+// AUDIT-FIX — quick actions perform a REAL outcome: ensureSession("gov") then
+// a live authenticated GET /api/sgtx/dashboard; the toast reports the true
+// HTTP result + row count. Primary actions (file-declaration, trade-monitor)
+// open the full portal workspace at /portal.
+const GOV_PRIMARY_ACTIONS = new Set(["file-declaration", "trade-monitor"]);
+async function fireGovQuickAction(key: string, label: string) {
+  await firePortalQuickAction({
+    portalId: "gov",
+    label,
+    primary: GOV_PRIMARY_ACTIONS.has(key),
+  });
+}
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
 
@@ -129,7 +144,7 @@ export function GovPortalDashboard() {
                       <h3 className="text-[11px] font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-indigo-400" /> Quick Actions (GOV sovereign, max 8)</h3>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {GOV_QUICK_ACTIONS.map((a) => { const Icon = a.icon; return (
-                          <motion.button key={a.key} whileHover={{ scale: 1.03, transition: { duration: 0.15 } }} whileTap={{ scale: 0.98 }} className="p-2.5 rounded-lg border border-[rgba(79,70,229,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(79,70,229,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
+                          <motion.button key={a.key} whileHover={{ scale: 1.03, transition: { duration: 0.15 } }} whileTap={{ scale: 0.98 }} onClick={() => fireGovQuickAction(a.key, a.label)} className="p-2.5 rounded-lg border border-[rgba(79,70,229,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(79,70,229,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
                             <div className="flex items-center justify-between mb-1"><Icon className="w-4 h-4 text-indigo-300 group-hover:scale-110 transition-transform" />{a.oneClick && <span className="text-[7px] px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">1-CLICK</span>}</div>
                             <p className="text-[10px] font-semibold text-white leading-tight">{a.label}</p><p className="text-[10px] text-slate-500 mt-0.5">{a.specRef}</p>
                           </motion.button>); })}
@@ -568,6 +583,7 @@ function GovSovereignQuickActions() {
               transition={{ delay: i * 0.05 }}
               whileHover={{ scale: 1.04, y: -1 }}
               whileTap={{ scale: 0.97 }}
+              onClick={() => fireGovQuickAction(a.key, a.label)}
               className="p-2.5 rounded-lg border bg-[rgba(15,23,42,0.6)] text-left group relative overflow-hidden"
               style={{ borderColor: `${a.accent}30` }}
             >

@@ -467,6 +467,11 @@ export const PORTALS: PortalConfig[] = [
       { id: "incidents", label: "Incidents", icon: AlertTriangle, group: "Security" },
       { id: "threats", label: "Threat Findings", icon: ShieldCheck, group: "Security" },
       { id: "multisig", label: "Multisig Approvals", icon: Lock, group: "Governance" },
+      // PORTAL-REGISTRATION — cross-tenant onboarding approval queue. Closes
+      // the audit finding "PortalRegistration admin loop missing": tenants
+      // submit registrations (register route) but no admin surface existed to
+      // approve/reject them. Renders PortalRegistrationQueue.
+      { id: "registration-queue", label: "Registration Queue", icon: ClipboardList, group: "Governance" },
       { id: "add-ons", label: "Add-on Library", icon: Cpu, group: "Platform" },
       // ADDON-UI — Unified hub surfacing all 19 implemented add-ons (9-28,
       // excluding the reserved #27). Sits adjacent to the legacy Add-on Library

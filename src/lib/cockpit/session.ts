@@ -172,3 +172,16 @@ export function useRequireAuth(): { ready: boolean; authenticated: boolean } {
   }, [ready, token]);
   return { ready, authenticated: !!token };
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// NON-HOOK ACCESSORS — let plain functions (event handlers, helpers) read the
+// singleton session state without mounting a component. Used by the landing
+// demo-session bootstrap to detect "already authenticated" without a hook.
+// ═══════════════════════════════════════════════════════════════════════════════
+export function getSessionSnapshot(): { token: string | null; payload: SessionPayload | null } {
+  return { token: _state.token, payload: _state.payload };
+}
+
+export function getCsrfToken(): string | null {
+  return _state.payload?.csrf ?? null;
+}

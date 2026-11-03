@@ -19,7 +19,8 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { setSession } from "@/lib/cockpit/session";
+import { toast } from "sonner";
+import { setSession, fetchWithAuth } from "@/lib/cockpit/session";
 import { useCockpitLocale } from "@/lib/cockpit/use-locale";
 import {
   AlertTriangle, Loader2, Mail, Lock, Eye, EyeOff, ArrowRight,
@@ -74,6 +75,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [demoLoading, setDemoLoading] = useState<string | null>(null);
   const [showDemo, setShowDemo] = useState(false);
+  const [recoveryLoading, setRecoveryLoading] = useState(false);
 
   // If already authenticated, redirect away.
   useEffect(() => {
@@ -82,6 +84,36 @@ export default function LoginPage() {
       window.location.href = next;
     }
   }, [next]);
+
+  // AUDIT-FIX (dead link): "Forgot Password?" was an href="#" link that went
+  // nowhere. It now calls the REAL recovery endpoint (POST /api/v1/auth/recovery)
+  // with whatever email/GTID the visitor typed, and toasts the honest result.
+  async function forgotPassword() {
+    const value = email.trim();
+    if (!value) {
+      toast.error("Enter your email or GTID first, then tap Forgot Password");
+      return;
+    }
+    setRecoveryLoading(true);
+    try {
+      const isGtid = /^SGTX-/i.test(value);
+      const res = await fetchWithAuth("/api/v1/auth/recovery", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(isGtid ? { gtid: value } : { email: value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        toast.success(data?.message || "Recovery instructions sent if account exists");
+      } else {
+        toast.error(`Recovery failed (HTTP ${res.status}): ${data?.error ?? "try again"}`);
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Network error. Please try again.");
+    } finally {
+      setRecoveryLoading(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -274,9 +306,14 @@ export default function LoginPage() {
                         <label htmlFor="password" className="block text-[11px] font-medium text-stone-600">
                           Password
                         </label>
-                        <Link href="#" className="text-[11px] text-emerald-700 hover:text-emerald-600 transition">
-                          Forgot Password?
-                        </Link>
+                        <button
+                          type="button"
+                          onClick={forgotPassword}
+                          disabled={recoveryLoading}
+                          className="text-[11px] text-emerald-700 hover:text-emerald-600 transition disabled:opacity-50"
+                        >
+                          {recoveryLoading ? "Sending…" : "Forgot Password?"}
+                        </button>
                       </div>
                       <div className="relative">
                         <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" aria-hidden />
@@ -422,7 +459,7 @@ export default function LoginPage() {
                       </div>
                     </div>
                   </div>
-                  <Link href="#" className="text-[11px] text-emerald-700 hover:text-emerald-600 shrink-0">
+                  <Link href="/verify" className="text-[11px] text-emerald-700 hover:text-emerald-600 shrink-0">
                     View Details →
                   </Link>
                 </div>

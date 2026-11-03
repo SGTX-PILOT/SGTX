@@ -76,6 +76,11 @@ import { OneClickActionBar } from "@/components/sgtx/OneClickActionBar";
 // (NegotiationsScreen, PurchaseOrdersScreen, SalesOrdersScreen, ProformaInvoicesScreen, RegulatorySnapshotsScreen)
 // REC-P2B #10 (Strategic) — Competitor Benchmark admin surface.
 import { CompetitorBenchmark } from "@/components/sgtx/CompetitorBenchmark";
+// PORTAL-REGISTRATION — cross-tenant onboarding approval queue for the Admin
+// portal (closes the audit finding "PortalRegistration admin loop missing").
+// Consumes GET /api/sgtx/portal-registration/list-all and the approve/reject
+// routes via fetchWithAuth (Bearer + X-CSRF-Token).
+import { PortalRegistrationQueue } from "@/components/sgtx/PortalRegistrationQueue";
 // Global Customs Gateway screens (§28, §60)
 import { CustomsGatewayScreen, BrokerCredentialsScreen, SubmissionMonitoringScreen, BrokerOnboardingScreen, CustomsGatewayAdminScreen } from "@/components/sgtx/CustomsGatewayScreens";
 // FEE-PORTAL-DEMO — Customs fee & dispute screens (§13, §15, §16, §25, §26, §40, §58).
@@ -4326,7 +4331,8 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
       const sgtxFee = Math.round((exwTotal + logisticsTotal) * 0.015 * 100) / 100;
       const totalQuote = exwTotal + logisticsTotal + sgtxFee;
 
-      const res = await fetch("/api/sgtx/quote/submit", {
+      // CSRF-FIX: was plain fetch() → middleware 403 (missing X-CSRF-Token).
+      const res = await fetchWithAuth("/api/sgtx/quote/submit", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ustn: selectedUstn,
@@ -5328,7 +5334,8 @@ export function QuoteReviewScreen({ data }: { data: Data }) {
     }
     setAcceptingUstn(ustn);
     try {
-      const res = await fetch("/api/sgtx/quote/accept", {
+      // CSRF-FIX: was plain fetch() → middleware 403.
+      const res = await fetchWithAuth("/api/sgtx/quote/accept", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ustn, deliveryPort }),
@@ -5729,7 +5736,8 @@ export function BuyerSubmissionForm({
           }
         : consignee;
 
-      const res = await fetch("/api/sgtx/quote/accept", {
+      // CSRF-FIX: was plain fetch() → middleware 403.
+      const res = await fetchWithAuth("/api/sgtx/quote/accept", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -6128,7 +6136,8 @@ export function CustomsBrokerAssignmentCard({
   const { data: assignmentData, isLoading: assignmentLoading } = useQuery<any>({
     queryKey: ["customs-broker-assignment", ustn],
     queryFn: async () => {
-      const res = await fetch(`/api/sgtx/contract/customs-broker-assign?ustn=${encodeURIComponent(ustn)}`);
+      // CSRF-FIX: Bearer-attached read (works with localStorage-only sessions).
+      const res = await fetchWithAuth(`/api/sgtx/contract/customs-broker-assign?ustn=${encodeURIComponent(ustn)}`);
       if (!res.ok) return null;
       const j = await res.json();
       return j;
@@ -6170,7 +6179,8 @@ export function CustomsBrokerAssignmentCard({
       const selectedBroker = brokers.find((b) => b.gtid === selectedBrokerGtid);
       const brokerType =
         selectedBroker?.type === "CBR" ? "DEDICATED_CBR" : "FORWARDER_WITH_CBR";
-      const res = await fetch("/api/sgtx/contract/customs-broker-assign", {
+      // CSRF-FIX: was plain fetch() → middleware 403.
+      const res = await fetchWithAuth("/api/sgtx/contract/customs-broker-assign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -6571,7 +6581,8 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
     }
     setSendingMod(true);
     try {
-      const res = await fetch("/api/sgtx/trade/modify-schedule", {
+      // CSRF-FIX: was plain fetch() → middleware 403.
+      const res = await fetchWithAuth("/api/sgtx/trade/modify-schedule", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -6603,7 +6614,8 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
     if (clauseLoading) return;
     setClauseLoading(true);
     try {
-      const res = await fetch("/api/sgtx/ai/clause-forge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ustn: activeUstn, article: clauseArticle }) });
+      // CSRF-FIX: was plain fetch() → middleware 403.
+      const res = await fetchWithAuth("/api/sgtx/ai/clause-forge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ustn: activeUstn, article: clauseArticle }) });
       const d = await res.json(); setClause(d.content); setClauseProvider(d.provider);
     } catch { setClause("Clause generation unavailable."); }
     finally { setClauseLoading(false); }
@@ -6613,7 +6625,8 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
   const payFee = async () => {
     setPayingFee(true);
     try {
-      const res = await fetch("/api/sgtx/payment/pay", {
+      // CSRF-FIX: was plain fetch() → middleware 403.
+      const res = await fetchWithAuth("/api/sgtx/payment/pay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ustn: activeUstn, stage: "STAGE1", pspProvider: "FAWRY" }),
@@ -6639,7 +6652,8 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
     setBrainDecisionRole(null);
     try {
       const signerGtid = role === "BUYER" ? activeBuyerGtid : activeSellerGtid;
-      const res = await fetch("/api/sgtx/contract/sign", {
+      // CSRF-FIX: was plain fetch() → middleware 403.
+      const res = await fetchWithAuth("/api/sgtx/contract/sign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ustn: activeUstn, signerGtid, signerRole: role, signatureType: "QES" }),
@@ -6705,7 +6719,8 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
   const lockContract = async () => {
     setLocking(true);
     try {
-      const res = await fetch("/api/sgtx/contract/lock", {
+      // CSRF-FIX: was plain fetch() → middleware 403.
+      const res = await fetchWithAuth("/api/sgtx/contract/lock", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -10047,6 +10062,9 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
     if (tab === "incidents") return <AdminIncidentsScreen />;
     if (tab === "threats") return <AdminThreatsScreen />;
     if (tab === "multisig") return <AdminMultisigScreen />;
+    // PORTAL-REGISTRATION — approve/reject onboarding requests submitted from
+    // any portal's Register Portal tab (GOV and SHIP require admin review).
+    if (tab === "registration-queue") return <PortalRegistrationQueue />;
     // ADDON-UI — unified hub for add-ons 9-28 (must come BEFORE the legacy
     // `add-ons` Library tab so the more specific id wins).
     if (tab === "addons-hub") return <AddOnsHubScreen />;

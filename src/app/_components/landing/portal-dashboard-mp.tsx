@@ -26,6 +26,21 @@ import {
 import { SectionHeading } from "./sections-foundation";
 import { LeadsFunnelRevenue, APIUsageDashboard, WebhookHealthMonitor } from "./mp-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
+// AUDIT-FIX (dead quick actions) — honest wiring via live session + API check.
+import { firePortalQuickAction } from "./portal-quick-action";
+
+// AUDIT-FIX — quick actions perform a REAL outcome: ensureSession("marketplace-partner")
+// then a live authenticated GET /api/sgtx/dashboard; the toast reports the true
+// HTTP result + row count. Primary actions (submit-lead, leads) open the full
+// portal workspace at /portal.
+const MP_PRIMARY_ACTIONS = new Set(["submit-lead", "leads"]);
+async function fireMpQuickAction(key: string, label: string) {
+  await firePortalQuickAction({
+    portalId: "marketplace-partner",
+    label,
+    primary: MP_PRIMARY_ACTIONS.has(key),
+  });
+}
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
 const bandColor = (b: string) => b === "High" ? "border-red-500/30 bg-red-500/5" : b === "Medium" ? "border-amber-500/30 bg-amber-500/5" : "border-slate-500/30 bg-slate-500/5";
@@ -118,7 +133,7 @@ export function MpPortalDashboard() {
                       <h3 className="text-[11px] font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-cyan-400" /> Quick Actions (Marketplace Partner, max 8)</h3>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {MP_QUICK_ACTIONS.map((a) => { const Icon = a.icon; return (
-                          <motion.button key={a.key} whileHover={{ scale: 1.03, transition: { duration: 0.15 } }} whileTap={{ scale: 0.98 }} className="p-2.5 rounded-lg border border-[rgba(6,182,212,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(6,182,212,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
+                          <motion.button key={a.key} whileHover={{ scale: 1.03, transition: { duration: 0.15 } }} whileTap={{ scale: 0.98 }} onClick={() => fireMpQuickAction(a.key, a.label)} className="p-2.5 rounded-lg border border-[rgba(6,182,212,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(6,182,212,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
                             <div className="flex items-center justify-between mb-1"><Icon className="w-4 h-4 text-cyan-300 group-hover:scale-110 transition-transform" />{a.oneClick && <span className="text-[7px] px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">1-CLICK</span>}</div>
                             <p className="text-[10px] font-semibold text-white leading-tight">{a.label}</p><p className="text-[10px] text-slate-500 mt-0.5">{a.specRef}</p>
                           </motion.button>); })}
@@ -491,6 +506,7 @@ function MpSovereignQuickActions() {
               transition={{ delay: i * 0.05 }}
               whileHover={{ scale: 1.04, y: -1 }}
               whileTap={{ scale: 0.97 }}
+              onClick={() => fireMpQuickAction(a.key, a.label)}
               className="p-2.5 rounded-lg border bg-[rgba(15,23,42,0.6)] text-left group relative overflow-hidden"
               style={{ borderColor: `${a.accent}30` }}
             >

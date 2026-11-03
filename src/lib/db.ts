@@ -128,6 +128,21 @@ function createPrismaClient(): PrismaClient {
 
 // Create the PrismaClient eagerly. The instrumentation hook ensures
 // env vars are set before this module loads.
+//
+// DEV HMR GUARD: after `prisma db push` / `prisma generate` adds new models,
+// the regenerated @prisma/client exposes a NEW PrismaClient class identity,
+// but the globalThis singleton still holds an instance built from the OLD
+// generated client — so new models (e.g. TenantWebhookRegistration) would be
+// undefined on the cached instance. Detect the stale instance via instanceof
+// against the current constructor and recreate it in that case.
+if (
+  process.env.NODE_ENV !== 'production' &&
+  globalForPrisma.prisma !== undefined &&
+  !(globalForPrisma.prisma instanceof PrismaClient)
+) {
+  globalForPrisma.prisma = undefined
+}
+
 export const db = globalForPrisma.prisma ?? createPrismaClient()
 if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = db

@@ -12,7 +12,6 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { toast } from "sonner";
 import {
   Search, Bell, ChevronRight, ChevronDown, Zap, X,
   TrendingUp, TrendingDown, Minus, Check,
@@ -30,6 +29,8 @@ import {
 import { SectionHeading } from "./sections-foundation";
 import { VesselVoyageTracker, EBLLifecycleFlow, PortCongestionBerth } from "./ship-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
+// AUDIT-FIX (dead quick actions) — honest wiring via live session + API check.
+import { firePortalQuickAction } from "./portal-quick-action";
 
 // ─── SHIP polish helpers (§16.8.6.4) ─────────────────────────────────────────
 // World map ports (lat/lng → x/y on 360×180 grid)
@@ -335,7 +336,7 @@ function ShipPortalFrame({
               {SHIP_QUICK_ACTIONS.map((a) => {
                 const Icon = a.icon;
                 return (
-                  <button key={a.key} className="p-2.5 rounded-lg border border-[rgba(37,99,235,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(37,99,235,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
+                  <button key={a.key} onClick={() => fireShipQuickAction(a.key, a.label)} className="p-2.5 rounded-lg border border-[rgba(37,99,235,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(37,99,235,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
                     <div className="flex items-center justify-between mb-1">
                       <Icon className="w-4 h-4 text-blue-300 group-hover:scale-110 transition-transform" />
                       {a.oneClick && (
@@ -403,6 +404,20 @@ function ShipPortalFrame({
 // ═══════════════════════════════════════════════════════════════════════════════
 // SHIP POLISH — Quick Actions + World Map + Heatmap + Health + B/L Stepper (§16.8.6.4)
 // ═══════════════════════════════════════════════════════════════════════════════
+// AUDIT-FIX — each quick action now produces a REAL outcome: a demo session
+// is ensured ("ship" portal), then a live authenticated GET hits
+// /api/sgtx/dashboard and the toast reports the true HTTP result + row count.
+// new-booking / booking-requests (primary actions of each strip) open the
+// full portal workspace at /portal.
+const SHIP_PRIMARY_ACTIONS = new Set(["new-booking", "booking-requests"]);
+async function fireShipQuickAction(key: string, label: string) {
+  await firePortalQuickAction({
+    portalId: "ship",
+    label,
+    primary: SHIP_PRIMARY_ACTIONS.has(key),
+  });
+}
+
 function ShipQuickActionsStrip() {
   const actions = [
     { key: "new-booking", label: "New Booking", icon: Plus, spec: "§16.8.6.4 · contract rate", glow: "rgba(37,99,235,0.5)" },
@@ -425,7 +440,7 @@ function ShipQuickActionsStrip() {
             whileHover={{ scale: 1.03, boxShadow: `0 10px 24px -10px ${a.glow}` }}
             whileTap={{ scale: 0.98 }}
             transition={{ delay: i * 0.05 }}
-            onClick={() => toast(`SHIP Quick Action · ${a.label}`, { description: `${a.spec} · demo dashboard, would trigger workflow.` })}
+            onClick={() => fireShipQuickAction(a.key, a.label)}
             className="p-2.5 rounded-xl border border-[rgba(37,99,235,0.18)] bg-[rgba(2,6,23,0.6)] flex items-center gap-2.5 text-left"
           >
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500/20 to-cyan-500/15 border border-blue-400/20 flex items-center justify-center shrink-0">
@@ -648,7 +663,7 @@ function ShipBLLifecycleStepper() {
       <div className="mt-2 pt-2 border-t border-white/[0.06] flex items-center justify-between text-[9px]">
         <span className="text-slate-500 font-mono">Buyer: Mediterra Foods · Genoa</span>
         <button
-          onClick={() => toast("B/L Lifecycle · Release", { description: `POST /api/sgtx/execution/ebl/release · ${bl} · §16.8.6.4 · would trigger CargoX release webhook.` })}
+          onClick={() => fireShipQuickAction("issue-bl", "Release B/L")}
           className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition-all"
         >
           Release B/L →

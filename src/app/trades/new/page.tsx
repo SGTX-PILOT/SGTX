@@ -653,7 +653,7 @@ export default function NewTradeWizardPage() {
 
         {/* Step content */}
         <Card className="p-5">
-          {step === 1  && <Section1Seller state={state} setState={setState} />}
+          {step === 1  && <Section1Seller state={state} setState={setState} buyerGtid={payload?.tenantGtid || ""} />}
           {step === 2  && <Section2Commercial state={state} setState={setState} />}
           {step === 3  && <Section3Transport state={state} setState={setState} />}
           {step === 4  && <Section4Container state={state} setState={setState} />}
@@ -712,7 +712,7 @@ export default function NewTradeWizardPage() {
 // SECTION 1 — Seller Selection (GNN A2 sanctions pre-screen) — G1U1, G1U2
 // ───────────────────────────────────────────────────────────────────────────────
 
-function Section1Seller({ state, setState }: { state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>> }) {
+function Section1Seller({ state, setState, buyerGtid }: { state: WizardState; setState: React.Dispatch<React.SetStateAction<WizardState>>; buyerGtid: string }) {
   const [query, setQuery] = useState(state.counterpartyName || "");
   const [results, setResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
@@ -724,14 +724,19 @@ function Section1Seller({ state, setState }: { state: WizardState; setState: Rea
     timer.current = setTimeout(async () => {
       setSearching(true);
       try {
-        const res = await fetchWithAuth(`/api/sgtx/gtid/autocomplete?q=${encodeURIComponent(query)}`);
+        // FIX: the autocomplete route requires `requester` (the buyer's own
+        // GTID) to scope saved-contact + recent-resolution lookups. Omitting
+        // it returned 400 "requester GTID required" → no suggestions → the
+        // Continue button never enabled (root cause of "can't pick a seller
+        // in the new trade request wizard").
+        const res = await fetchWithAuth(`/api/sgtx/gtid/autocomplete?q=${encodeURIComponent(query)}&requester=${encodeURIComponent(buyerGtid || "")}`);
         if (res.ok) {
           const data = await res.json();
           setResults(data.suggestions || data.results || []);
         }
       } catch { /* non-fatal */ } finally { setSearching(false); }
     }, 300);
-  }, [query]);
+  }, [query, buyerGtid]);
 
   // Verify counterparty when selected — runs sanctions pre-screen (GNN A2)
   async function verifyCounterparty(gtid: string) {
@@ -773,22 +778,28 @@ function Section1Seller({ state, setState }: { state: WizardState; setState: Rea
         </div>
         {results.length > 0 && (
           <ul className="mt-1 border border-border rounded-md bg-background shadow-sm max-h-60 overflow-auto">
-            {results.map((r: any, i: number) => (
+            {results.map((r: any, i: number) => {
+              // FIX: the autocomplete API returns snake_case (legal_name) but
+              // the wizard read camelCase (legalName) → seller name rendered
+              // as the GTID and counterpartyName was mis-stored.
+              const legalName = r.legalName || r.legal_name || r.gtid;
+              return (
               <li key={i}>
                 <button
                   onClick={() => {
-                    setState((s) => ({ ...s, counterpartyGtid: r.gtid, counterpartyName: r.legalName || r.gtid }));
-                    setQuery(r.legalName || r.gtid);
+                    setState((s) => ({ ...s, counterpartyGtid: r.gtid, counterpartyName: legalName }));
+                    setQuery(legalName);
                     setResults([]);
                     verifyCounterparty(r.gtid);
                   }}
                   className="w-full text-left p-2.5 hover:bg-muted text-sm flex items-center justify-between"
                 >
-                  <span>{r.legalName || r.gtid}</span>
+                  <span>{legalName}</span>
                   <code className="text-[0.65rem] text-muted-foreground font-mono">{r.gtid}</code>
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </Field>

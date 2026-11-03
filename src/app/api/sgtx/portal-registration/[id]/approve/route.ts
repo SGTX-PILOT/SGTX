@@ -45,8 +45,13 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     }
 
-    // Only admins can approve
-    const isAdmin = session.role === "ADMIN" || session.role === "SGTX_ADMIN";
+    // Only admins can approve. PLATFORM_ADMIN is the role minted by the demo
+    // login for the admin portal tenant (SGTX-ZZ-ADM-000001-A1B2) — the queue
+    // UI consumes the same route, so it must pass this gate too.
+    const isAdmin =
+      session.role === "ADMIN" ||
+      session.role === "SGTX_ADMIN" ||
+      session.role === "PLATFORM_ADMIN";
     if (!isAdmin) {
       return NextResponse.json(
         { error: "Only SGTX admins can approve portal registrations", code: "FORBIDDEN" },

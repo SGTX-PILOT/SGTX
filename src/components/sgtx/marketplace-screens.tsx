@@ -936,15 +936,31 @@ export function MarketplaceSandboxScreen() {
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2">
-          <a href="#" className="text-xs flex items-center gap-1.5 p-2 rounded-lg bg-background/60 hover:bg-background transition-colors">
-            <ExternalLink className="w-3 h-3 text-[#0891b2]" /> /v1/partner/intent/analyze
-          </a>
-          <a href="#" className="text-xs flex items-center gap-1.5 p-2 rounded-lg bg-background/60 hover:bg-background transition-colors">
-            <ExternalLink className="w-3 h-3 text-[#0891b2]" /> /v1/partner/trade/initiate
-          </a>
-          <a href="#" className="text-xs flex items-center gap-1.5 p-2 rounded-lg bg-background/60 hover:bg-background transition-colors">
-            <ExternalLink className="w-3 h-3 text-[#0891b2]" /> /v1/partner/webhook/register
-          </a>
+          {/* AUDIT-FIX (dead links): these were href="#" anchors that navigated
+              nowhere. They are API endpoint references — now buttons that copy
+              the REAL endpoint path to the clipboard with an honest toast. */}
+          {[
+            { path: "/api/sgtx/marketplace/intent/analyze", legacy: "/v1/partner/intent/analyze" },
+            { path: "/api/sgtx/marketplace/trade/initiate", legacy: "/v1/partner/trade/initiate" },
+            { path: "/api/sgtx/marketplace/webhook/register", legacy: "/v1/partner/webhook/register" },
+          ].map((ep) => (
+            <button
+              key={ep.path}
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(ep.path);
+                  toast(`Copied: ${ep.path}`, { description: `POST endpoint (legacy alias ${ep.legacy})` });
+                } catch {
+                  toast(`POST ${ep.path}`, { description: `Clipboard unavailable (legacy alias ${ep.legacy})` });
+                }
+              }}
+              className="text-xs flex items-center gap-1.5 p-2 rounded-lg bg-background/60 hover:bg-background transition-colors text-left"
+            >
+              <ExternalLink className="w-3 h-3 text-[#0891b2] shrink-0" />
+              <span className="truncate">{ep.path}</span>
+            </button>
+          ))}
         </div>
       </Card>
 

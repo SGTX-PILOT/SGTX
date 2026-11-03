@@ -17,6 +17,10 @@ import {
   CBR_SETTLEMENT_SUMMARY, CBR_CLOSURE_CONDITIONS,
 } from "@/lib/sgtx/landing/cbr-workflow-data";
 import { SectionHeading } from "./sections-foundation";
+// SESSION — fetchWithAuth attaches Bearer + X-CSRF-Token from the live JWT;
+// ensureSession mints a demo session for anonymous landing visitors.
+import { fetchWithAuth } from "@/lib/cockpit/session";
+import { ensureSession } from "@/lib/cockpit/demo-session";
 
 // AUDIT-CBR (CBR-F-1) — demo CBR tenant + seeded USTN constants. The live
 // demo DB has Cairo Customs Brokers under SGTX-EG-26-CC3A-0052 + a seeded
@@ -26,11 +30,10 @@ import { SectionHeading } from "./sections-foundation";
 const DEMO_CBR_GTID = "SGTX-EG-26-CC3A-0052"; // Cairo Customs Brokers
 const DEMO_SEEDED_USTN = "MC-20261019-001:UNLOCKED";
 
-function cbrCsrf() {
-  return typeof window !== "undefined"
-    ? (window as any).__SGTX_CSRF__ ?? "test-csrf-cbr"
-    : "test-csrf-cbr";
-}
+// CSRF-FIX: the old `cbrCsrf()` helper read window.__SGTX_CSRF__ (never set)
+// and fell back to hardcoded "test-csrf-cbr" → guaranteed 403. All calls now
+// go through fetchWithAuth; anonymous visitors get a demo session minted
+// first via ensureSession("cbr").
 
 type WizardState = "filling" | "submitting" | "validating" | "completed" | "error" | "submitted";
 
@@ -68,10 +71,18 @@ export function CbrPortalWorkflow() {
     setDeclId("");
     setSubmitResult("");
     try {
+      // SESSION BOOTSTRAP — anonymous landing visitors get a demo-scoped
+      // session minted so the two POSTs below authenticate properly.
+      const session = await ensureSession("cbr");
+      if (!session.ok) {
+        toast.error(`Authentication required: ${session.reason ?? "no session"}`);
+        setWizardState("filling");
+        return;
+      }
       // Step 1 — generate the declaration (SAD) from the seeded trade
-      const genRes = await fetch("/api/sgtx/customs-declaration/generate", {
+      const genRes = await fetchWithAuth("/api/sgtx/customs-declaration/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": cbrCsrf() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ustn: DEMO_SEEDED_USTN,
           actorGtid: DEMO_CBR_GTID,
@@ -90,9 +101,9 @@ export function CbrPortalWorkflow() {
 
       // Step 2 — submit the declaration to the customs gateway
       if (newDeclId) {
-        const subRes = await fetch(`/api/sgtx/customs-gateway/declaration/${encodeURIComponent(newDeclId)}/submit`, {
+        const subRes = await fetchWithAuth(`/api/sgtx/customs-gateway/declaration/${encodeURIComponent(newDeclId)}/submit`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-CSRF-Token": cbrCsrf() },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ actorGtid: DEMO_CBR_GTID }),
         });
         const subData = await subRes.json().catch(() => ({}));

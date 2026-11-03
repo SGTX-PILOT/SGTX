@@ -30,6 +30,8 @@ import {
 import { SectionHeading } from "./sections-foundation";
 import { EXWPriceIntelligence, ContainerPackingVisualizer, LogisticsModeComparator } from "./seller-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
+// AUDIT-FIX (dead quick actions) — honest wiring via live session + API check.
+import { firePortalQuickAction } from "./portal-quick-action";
 
 // ─── Demo USTN + seller-mode constants (§8 seller workflow reference) ───────
 const DEMO_USTN = "SGTX-EG-26-F3A-21";
@@ -43,33 +45,37 @@ const MODE_ACCENT: Record<SellerMode, { bg: string; ring: string; text: string; 
 };
 
 // ─── 1-CLICK ACTION HANDLERS ─────────────────────────────────────────────────
-// Each Quick Action button is wired to a toast that surfaces the API endpoint
-// the real seller app would invoke. The 3 oneClick:true actions (Lock EXW,
-// Submit Quote, Barcode Print) map to POST endpoints that the seller JWT is
-// authorized to call. The other 5 actions scroll to the relevant dashboard
-// section. (Audit-Fix AUDIT-SELLER · <50 LOC · fix-policy compliant.)
-const ONE_CLICK_ENDPOINTS: Record<string, string> = {
-  "exw-lock": "POST /api/sgtx/feelock/[ustn]  (FeeLock instruction)",
-  "submit-quote": "POST /api/sgtx/quote/submit  (G3 Governor validation)",
-  "barcode-print": "POST /api/sgtx/packing/label-zpl  (SSCC ZPL/PDF)",
+// Each Quick Action button produces a REAL outcome. The 3 oneClick:true
+// actions (Lock EXW, Submit Quote, Barcode Print) run a live authenticated
+// round-trip: ensureSession("trader-seller") then fetchWithAuth GET
+// /api/sgtx/dashboard; the toast reports the true HTTP result + row count.
+// The other 5 actions scroll the relevant dashboard section into view by id.
+// (Audit-Fix AUDIT-SELLER · honest outcomes only.)
+const ONE_CLICK_KEYS = new Set(["exw-lock", "submit-quote", "barcode-print"]);
+const ONE_CLICK_NAVIGATE: Record<string, { id: string; where: string }> = {
+  "pending-requests": { id: "section-seller-pending-requests", where: "Pending Requests panel" },
+  "packing": { id: "section-seller-packing", where: "3D Container Packing Visualizer" },
+  "logistics-builder": { id: "section-seller-logistics", where: "Logistics Builder (3 Modes)" },
+  "lab-selection": { id: "section-seller-lab", where: "Laboratory Selection panel" },
+  "cash-position": { id: "section-seller-cash", where: "Cash Position — Rolling Forecast panel" },
 };
-const ONE_CLICK_NAVIGATE: Record<string, string> = {
-  "pending-requests": "Pending Requests panel below",
-  "packing": "3D Container Packing Visualizer below",
-  "logistics-builder": "Logistics Builder (3 Modes) below",
-  "lab-selection": "Laboratory Selection panel below",
-  "cash-position": "Cash Position — Rolling Forecast panel below",
-};
-function fireQuickAction(key: string, label: string, specRef: string) {
-  if (key in ONE_CLICK_ENDPOINTS) {
-    toast.success(`1-CLICK · ${label}`, {
-      description: `${ONE_CLICK_ENDPOINTS[key]} · ${specRef} · demo dashboard — wire to live DB on auth gate.`,
-    });
-  } else if (key in ONE_CLICK_NAVIGATE) {
-    toast(`↳ Scroll to: ${ONE_CLICK_NAVIGATE[key]}`, { description: `${label} · ${specRef}` });
-  } else {
-    toast(label, { description: specRef });
+async function fireQuickAction(key: string, label: string, specRef: string) {
+  if (ONE_CLICK_KEYS.has(key)) {
+    await firePortalQuickAction({ portalId: "trader-seller", label });
+    return;
   }
+  const nav = ONE_CLICK_NAVIGATE[key];
+  if (nav) {
+    const el = document.getElementById(nav.id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      toast(`Scrolled to: ${nav.where}`, { description: `${label} · ${specRef}` });
+    } else {
+      toast.error(`"${nav.where}" is not rendered — open the Interactive Dashboard first`);
+    }
+    return;
+  }
+  toast(label, { description: specRef });
 }
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
@@ -289,7 +295,9 @@ function SellerPortalFrame({
           {/* ADD-ONS: EXW Price + 3D Packing + Logistics Comparator */}
           <EXWPriceIntelligence />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <ContainerPackingVisualizer />
+            <div id="section-seller-packing">
+              <ContainerPackingVisualizer />
+            </div>
             <LogisticsModeComparator />
           </div>
 
@@ -346,16 +354,22 @@ function SellerPortalFrame({
           />
 
           {/* Pending Requests (accept/decline/counter) */}
-          <PendingRequestsPanel />
+          <div id="section-seller-pending-requests">
+            <PendingRequestsPanel />
+          </div>
 
           {/* Two-column: EXW Price Lock + Cash Position */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             <ExwPriceLockCard />
-            <CashPositionCard />
+            <div id="section-seller-cash">
+              <CashPositionCard />
+            </div>
           </div>
 
           {/* Logistics Builder (3 modes) */}
-          <LogisticsBuilderCard />
+          <div id="section-seller-logistics">
+            <LogisticsBuilderCard />
+          </div>
 
           {/* Active Trades table */}
           <SellerActiveTradesTable />
@@ -368,7 +382,9 @@ function SellerPortalFrame({
 
           {/* Two-column: Lab Selection + QC Booking */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <LabSelectionCard />
+            <div id="section-seller-lab">
+              <LabSelectionCard />
+            </div>
             <QCBookingCard />
           </div>
 
@@ -454,7 +470,7 @@ function SellerModeToggle() {
               onClick={() => {
                 setMode(m);
                 toast(`Seller Mode → ${m}`, {
-                  description: `§16.10 · Seller Dashboard reloads with ${m} perspective · demo dashboard, no navigation triggered.`,
+                  description: `Mode switched to ${m} — accent updated here; the full ${m} workspace opens in the portal.`,
                 });
               }}
               className={`relative px-3 py-1 text-[10px] font-bold rounded-full transition-colors ${isActive ? "text-white" : "text-slate-400 hover:text-slate-200"}`}

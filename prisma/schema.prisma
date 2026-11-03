@@ -8968,3 +8968,20 @@ model WorldwideRoutesSyncLog {
   @@index([syncedAt])
 }
 
+
+// ===== Tenant Webhook Registrations (partner webhook endpoints) =====
+model TenantWebhookRegistration {
+  id            String   @id @default(cuid())
+  tenantGtid    String
+  url           String
+  events        String   // JSON array of event types
+  secret        String?  // HMAC signing secret
+  status        String   @default("ACTIVE") // ACTIVE | DISABLED
+  lastDeliveryAt DateTime?
+  lastDeliveryStatus String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([tenantGtid, url])
+  @@index([tenantGtid])
+}

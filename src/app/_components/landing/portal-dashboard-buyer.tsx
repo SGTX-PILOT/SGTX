@@ -31,6 +31,10 @@ import { TradeReadinessGauge } from "./trade-readiness-gauge";
 import { TrustPassportCard } from "./trust-passport-card";
 import { AITradeStructuringAssistant } from "./ai-trade-structuring-assistant";
 import { CountryFlag } from "../ui-ext/country-flag";
+// SESSION — fetchWithAuth attaches Bearer + X-CSRF-Token from the live JWT;
+// ensureSession mints a demo session for anonymous landing visitors.
+import { fetchWithAuth } from "@/lib/cockpit/session";
+import { ensureSession } from "@/lib/cockpit/demo-session";
 
 // AUDIT-BUYER (BUYER-F-3/F-4) — demo buyer + seeded USTN constants.
 const DEMO_BUYER_GTID = "SGTX-EG-TRD-002140-B2C1"; // Rotterdam Fruits BV (NL)
@@ -38,19 +42,14 @@ const DEMO_SELLER_GTID = "SGTX-EG-TRD-002139-7F3A"; // Nile Fresh Exports LLC (E
 const DEMO_SEEDED_USTN = "MC-20261019-001:UNLOCKED"; // seeded multi-shipment trade
 const DEMO_SHIPMENT_USTN = "SGTX-EG-26-F3A-21";     // seeded per-shipment USTN
 
-function buyerCsrf() {
-  return typeof window !== "undefined"
-    ? (window as any).__SGTX_CSRF__ ?? "test-csrf-002"
-    : "test-csrf-002";
-}
-
 // BUYER-F-3 — fire a quick action. For the 2 oneClick:true buttons
-// (sign-contract, pay-fee), this actually calls the API. For scroll actions
-// (new-trade, review-quote, customs-readiness, saved-contacts), it scrolls
-// the relevant section into view via id. For GET actions (distressed-cargo,
-// disputes, financing), it fetches + surfaces a toast with the response.
+// (sign-contract, pay-fee), this actually calls the API (demo-session
+// bootstrapped when anonymous). new-trade navigates to the REAL 13-section
+// wizard at /trades/new. For scroll actions (review-quote,
+// customs-readiness, saved-contacts), it scrolls the relevant section into
+// view via id. For GET actions (distressed-cargo, disputes, financing), it
+// fetches + surfaces a toast with the response.
 async function fireQuickAction(key: string, label: string) {
-  const csrf = buyerCsrf();
   const actionToast = (m: string, kind: "info" | "success" | "error" = "info") =>
     kind === "success" ? toast.success(m) : kind === "error" ? toast.error(m) : toast(m);
 
@@ -68,9 +67,15 @@ async function fireQuickAction(key: string, label: string) {
     case "sign-contract": {
       const tid = toast.loading(`Signing contract via /api/sgtx/contract/sign…`);
       try {
-        const res = await fetch("/api/sgtx/contract/sign", {
+        const session = await ensureSession("trader-buyer");
+        if (!session.ok) {
+          toast.dismiss(tid);
+          actionToast(`Auth required: ${session.reason ?? "no session"}`, "error");
+          return;
+        }
+        const res = await fetchWithAuth("/api/sgtx/contract/sign", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ustn: DEMO_SEEDED_USTN,
             signerGtid: DEMO_BUYER_GTID,
@@ -95,9 +100,15 @@ async function fireQuickAction(key: string, label: string) {
     case "pay-fee": {
       const tid = toast.loading(`Dispatching Stage 1 via /api/sgtx/payment/multiship/stage1…`);
       try {
-        const res = await fetch("/api/sgtx/payment/multiship/stage1", {
+        const session = await ensureSession("trader-buyer");
+        if (!session.ok) {
+          toast.dismiss(tid);
+          actionToast(`Auth required: ${session.reason ?? "no session"}`, "error");
+          return;
+        }
+        const res = await fetchWithAuth("/api/sgtx/payment/multiship/stage1", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ustn: DEMO_SHIPMENT_USTN,
             payer_gtid: DEMO_BUYER_GTID,
@@ -125,9 +136,7 @@ async function fireQuickAction(key: string, label: string) {
     case "distressed-cargo": {
       const tid = toast.loading(`GET /api/sgtx/distressed/listings…`);
       try {
-        const res = await fetch("/api/sgtx/distressed/listings?sellerGtid=" + DEMO_SELLER_GTID, {
-          headers: { "X-CSRF-Token": csrf },
-        });
+        const res = await fetchWithAuth("/api/sgtx/distressed/listings?sellerGtid=" + DEMO_SELLER_GTID);
         const data = await res.json().catch(() => ({}));
         toast.dismiss(tid);
         const n = Array.isArray(data?.listings) ? data.listings.length : 0;
@@ -142,9 +151,7 @@ async function fireQuickAction(key: string, label: string) {
     case "disputes": {
       const tid = toast.loading(`GET /api/sgtx/disputes…`);
       try {
-        const res = await fetch(`/api/sgtx/disputes?filedByGtid=${DEMO_BUYER_GTID}`, {
-          headers: { "X-CSRF-Token": csrf },
-        });
+        const res = await fetchWithAuth(`/api/sgtx/disputes?filedByGtid=${DEMO_BUYER_GTID}`);
         const data = await res.json().catch(() => ({}));
         toast.dismiss(tid);
         const n = Array.isArray(data?.disputes) ? data.disputes.length : 0;
@@ -159,9 +166,7 @@ async function fireQuickAction(key: string, label: string) {
     case "financing": {
       const tid = toast.loading(`GET /api/sgtx/financing/rfqs…`);
       try {
-        const res = await fetch(`/api/sgtx/financing/rfqs?financierGtid=${DEMO_BUYER_GTID}`, {
-          headers: { "X-CSRF-Token": csrf },
-        });
+        const res = await fetchWithAuth(`/api/sgtx/financing/rfqs?financierGtid=${DEMO_BUYER_GTID}`);
         const data = await res.json().catch(() => ({}));
         toast.dismiss(tid);
         const n = Array.isArray(data?.rfqs) ? data.rfqs.length
@@ -174,11 +179,23 @@ async function fireQuickAction(key: string, label: string) {
       }
       return;
     }
-    // Scroll actions
+    // REAL-WIRED — opens the canonical 13-section Trade Request wizard
+    // (the same engine the buyer portal uses). A demo session is minted for
+    // anonymous visitors so the wizard is immediately usable.
     case "new-trade":
-    case "new-trade-request":
-      scrollTo("section-buyer-dashboard-top");
+    case "new-trade-request": {
+      const tid = toast.loading(`Opening the 13-section Trade Request wizard…`);
+      const session = await ensureSession("trader-buyer");
+      toast.dismiss(tid);
+      if (session.ok) {
+        window.location.href = "/trades/new";
+      } else {
+        actionToast(`Login required: ${session.reason ?? "redirecting to /login"}`, "error");
+        window.location.href = "/login?next=/trades/new";
+      }
       return;
+    }
+    // Scroll actions (in-page anchors on the dashboard preview)
     case "review-quote":
     case "quote-review":
       scrollTo("section-buyer-inbox");

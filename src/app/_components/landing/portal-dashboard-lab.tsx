@@ -27,6 +27,21 @@ import {
 import { SectionHeading } from "./sections-foundation";
 import { MRLComplianceMatrix, EquipmentCalibrationTracker, SampleChainOfCustody } from "./lab-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
+// AUDIT-FIX (dead quick actions) — honest wiring via live session + API check.
+import { firePortalQuickAction } from "./portal-quick-action";
+
+// AUDIT-FIX — quick actions perform a REAL outcome: ensureSession("lab") then
+// a live authenticated GET /api/sgtx/dashboard; the toast reports the true
+// HTTP result + row count. Primary actions (book-test, testing-jobs) open the
+// full portal workspace at /portal.
+const LAB_PRIMARY_ACTIONS = new Set(["book-test", "testing-jobs"]);
+async function fireLabQuickAction(key: string, label: string) {
+  await firePortalQuickAction({
+    portalId: "lab",
+    label,
+    primary: LAB_PRIMARY_ACTIONS.has(key),
+  });
+}
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
 
@@ -311,7 +326,7 @@ function LabPortalFrame({
               {LAB_QUICK_ACTIONS.map((a) => {
                 const Icon = a.icon;
                 return (
-                  <button key={a.key} className="p-2.5 rounded-lg border border-[rgba(124,58,237,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(124,58,237,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
+                  <button key={a.key} onClick={() => fireLabQuickAction(a.key, a.label)} className="p-2.5 rounded-lg border border-[rgba(124,58,237,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(124,58,237,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
                     <div className="flex items-center justify-between mb-1">
                       <Icon className="w-4 h-4 text-violet-300 group-hover:scale-110 transition-transform" />
                       {a.oneClick && (
@@ -943,6 +958,7 @@ function LabQuickActionsStrip() {
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.97 }}
               transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              onClick={() => fireLabQuickAction(a.key, a.label)}
               className={`flex items-center gap-2 p-2.5 rounded-lg bg-gradient-to-br border transition-all text-left ${accentMap[a.accent]}`}
             >
               <Icon className="w-4 h-4 shrink-0" />

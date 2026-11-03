@@ -12,7 +12,6 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { toast } from "sonner";
 import {
   Search, Bell, ChevronRight, ChevronDown, Zap, X,
   TrendingUp, TrendingDown, Minus,
@@ -30,6 +29,21 @@ import {
 import { SectionHeading } from "./sections-foundation";
 import { VRPRouteMap, FleetStatusBoard, WarehouseDockVisualizer } from "./lsp-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
+// AUDIT-FIX (dead quick actions) — honest wiring via live session + API check.
+import { firePortalQuickAction } from "./portal-quick-action";
+
+// AUDIT-FIX — quick actions perform a REAL outcome: ensureSession("lsp") then a
+// live authenticated GET /api/sgtx/dashboard; the toast reports the true HTTP
+// result + row count. Primary actions (dispatch, rfq-inbox) open the full
+// portal workspace at /portal.
+const LSP_PRIMARY_ACTIONS = new Set(["dispatch", "rfq-inbox"]);
+async function fireLspQuickAction(key: string, label: string) {
+  await firePortalQuickAction({
+    portalId: "lsp",
+    label,
+    primary: LSP_PRIMARY_ACTIONS.has(key),
+  });
+}
 
 // ─── LSP polish helpers (§16.8.6.3) ─────────────────────────────────────────
 const SHIPMENT_STATUS_BADGE: Record<string, { label: string; cls: string }> = {
@@ -323,7 +337,7 @@ function LspPortalFrame({
               {LSP_QUICK_ACTIONS.map((a) => {
                 const Icon = a.icon;
                 return (
-                  <button key={a.key} className="p-2.5 rounded-lg border border-[rgba(6,182,212,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(6,182,212,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
+                  <button key={a.key} onClick={() => fireLspQuickAction(a.key, a.label)} className="p-2.5 rounded-lg border border-[rgba(6,182,212,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(6,182,212,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
                     <div className="flex items-center justify-between mb-1">
                       <Icon className="w-4 h-4 text-cyan-300 group-hover:scale-110 transition-transform" />
                       {a.oneClick && (
@@ -407,7 +421,7 @@ function LspQuickActionsStrip() {
             whileHover={{ scale: 1.03, boxShadow: `0 10px 24px -10px ${a.glow}` }}
             whileTap={{ scale: 0.98 }}
             transition={{ delay: i * 0.05 }}
-            onClick={() => toast(`LSP Quick Action · ${a.label}`, { description: `${a.spec} · demo dashboard, would trigger workflow.` })}
+            onClick={() => fireLspQuickAction(a.key, a.label)}
             className="p-2.5 rounded-xl border border-[rgba(6,182,212,0.18)] bg-[rgba(2,6,23,0.6)] flex items-center gap-2.5 text-left"
           >
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500/20 to-emerald-500/15 border border-cyan-400/20 flex items-center justify-center shrink-0">

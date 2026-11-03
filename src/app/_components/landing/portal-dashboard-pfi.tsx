@@ -26,6 +26,22 @@ import {
 import { SectionHeading } from "./sections-foundation";
 import { RiskReturnScatter, NicheOpportunityMatrix, ResolutionTree } from "./pfi-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
+// AUDIT-FIX (dead quick actions) — honest wiring via live session + API check.
+import { firePortalQuickAction } from "./portal-quick-action";
+
+// AUDIT-FIX — quick actions perform a REAL outcome: ensureSession("pfi") then
+// a live authenticated GET /api/sgtx/dashboard; the toast reports the true
+// HTTP result + row count. Primary actions (submit-bid, opportunities) open
+// the full portal workspace at /portal. The portfolio action keeps its real
+// CSV-export preview toggle behavior.
+const PFI_PRIMARY_ACTIONS = new Set(["submit-bid", "opportunities"]);
+async function firePfiQuickAction(key: string, label: string) {
+  await firePortalQuickAction({
+    portalId: "pfi",
+    label,
+    primary: PFI_PRIMARY_ACTIONS.has(key),
+  });
+}
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
 
@@ -192,7 +208,7 @@ export function PfiPortalDashboard() {
                       <h3 className="text-[11px] font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-amber-400" /> Quick Actions (PFI role aware, max 8)</h3>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {PFI_QUICK_ACTIONS.map((a) => { const Icon = a.icon; return (
-                          <button key={a.key} onClick={() => a.key === "portfolio" && setShowCsvPreview(!showCsvPreview)} className="p-2.5 rounded-lg border border-[rgba(245,158,11,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(245,158,11,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
+                          <button key={a.key} onClick={() => { if (a.key === "portfolio") setShowCsvPreview(!showCsvPreview); firePfiQuickAction(a.key, a.label); }} className="p-2.5 rounded-lg border border-[rgba(245,158,11,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(245,158,11,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
                             <div className="flex items-center justify-between mb-1"><Icon className="w-4 h-4 text-amber-300 group-hover:scale-110 transition-transform" />{a.oneClick && <span className="text-[7px] px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">1-CLICK</span>}</div>
                             <p className="text-[10px] font-semibold text-white leading-tight">{a.label}</p><p className="text-[10px] text-slate-500 mt-0.5">{a.specRef}</p>
                           </button>); })}
@@ -641,6 +657,7 @@ function PfiQuickActionsStrip() {
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.97 }}
               transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              onClick={() => firePfiQuickAction(a.key, a.label)}
               className={`flex items-center gap-2 p-2.5 rounded-lg bg-gradient-to-br border transition-all text-left ${accentMap[a.accent]}`}
             >
               <Icon className="w-4 h-4 shrink-0" />

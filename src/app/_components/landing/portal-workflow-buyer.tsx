@@ -18,6 +18,12 @@ import {
   FEE_BREAKDOWN, QUOTE_COMPARISON, CLOSURE_CONDITIONS,
 } from "@/lib/sgtx/landing/buyer-workflow-data";
 import { SectionHeading } from "./sections-foundation";
+// SESSION — fetchWithAuth attaches Bearer + X-CSRF-Token from the live JWT;
+// ensureSession bootstraps a demo session for anonymous landing visitors so
+// the workflow demo is REAL end-to-end (no more hardcoded "test-csrf-002"
+// fallback that always died on the middleware CSRF wall with 403).
+import { fetchWithAuth } from "@/lib/cockpit/session";
+import { ensureSession } from "@/lib/cockpit/demo-session";
 
 // AUDIT-BUYER (BUYER-F-1) — demo tenant + seeded trade constants for the
 // live-wired handlers in this file. BUYER_TENANT in portal-buyer-data.ts
@@ -28,11 +34,10 @@ const DEMO_BUYER_GTID = "SGTX-EG-TRD-002140-B2C1";
 const DEMO_SELLER_GTID = "SGTX-EG-TRD-002139-7F3A"; // Nile Fresh Exports LLC (EG)
 const DEMO_SEEDED_USTN = "MC-20261019-001:UNLOCKED";
 
-function csrf() {
-  return typeof window !== "undefined"
-    ? (window as any).__SGTX_CSRF__ ?? "test-csrf-002"
-    : "test-csrf-002";
-}
+// CSRF-FIX: the old `csrf()` helper read window.__SGTX_CSRF__ (never set)
+// and fell back to a hardcoded "test-csrf-002" → guaranteed 403. All calls
+// now go through fetchWithAuth which sources the token from the live JWT,
+// and anonymous visitors get a demo session minted first (ensureSession).
 
 type WizardState = "filling" | "submitting" | "prescreening" | "submitted" | "quote-received" | "error" | "validating" | "completed";
 
@@ -65,6 +70,22 @@ export function BuyerPortalWorkflow() {
     // buyerGtid + sellerGtid + commodity + incoterm + containers≥1).
     setWizardState("submitting");
     try {
+      // ── SESSION BOOTSTRAP — anonymous landing visitors get a demo-scoped
+      // session minted so this POST authenticates (Bearer + CSRF) properly.
+      const session = await ensureSession("trader-buyer");
+      if (!session.ok) {
+        toast.error(`Authentication required: ${session.reason ?? "no session"}`);
+        setWizardState("filling");
+        return;
+      }
+      // Attribution: submit as the live session's tenant when it is
+      // buyer/trader-scoped; otherwise fall back to the seeded demo buyer.
+      const isBuyerish = /BUYER|TRADER/i.test(session.role ?? "");
+      const buyerGtid = isBuyerish && session.tenantGtid ? session.tenantGtid : DEMO_BUYER_GTID;
+      if (session.minted) {
+        toast.info("Demo session minted — submitting as demo buyer tenant");
+      }
+
       // ── extract field by step + key (with fallback to demo defaults) ──
       const fv = (k: string, step: number, def = "") =>
         formValues[`${step}-${k}`] || def;
@@ -98,7 +119,7 @@ export function BuyerPortalWorkflow() {
 
       // Build the flat API body. Numerics coerced; booleans explicit.
       const body = {
-        buyerGtid: DEMO_BUYER_GTID,
+        buyerGtid,
         sellerGtid: DEMO_SELLER_GTID,
         commodity,
         commodityHs: hsCode,
@@ -121,9 +142,9 @@ export function BuyerPortalWorkflow() {
         tradeCriticality: criticality.toUpperCase(),
       };
 
-      const res = await fetch("/api/sgtx/trade-request", {
+      const res = await fetchWithAuth("/api/sgtx/trade-request", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
@@ -670,11 +691,16 @@ function QuoteReceivedCard() {
   const handleAccept = async () => {
     setPhase("loading");
     try {
-      const res = await fetch("/api/sgtx/quote/accept", {
+      const session = await ensureSession("trader-buyer");
+      if (!session.ok) {
+        setPhase("err");
+        setResultMsg(`Authentication required: ${session.reason ?? "no session"}`);
+        return;
+      }
+      const res = await fetchWithAuth("/api/sgtx/quote/accept", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": csrf(),
         },
         body: JSON.stringify({
           ustn: DEMO_SEEDED_USTN,
@@ -712,9 +738,15 @@ function QuoteReceivedCard() {
         setCounterMsg("Reason <20 chars");
         return;
       }
-      const res = await fetch("/api/sgtx/quote/counter", {
+      const session = await ensureSession("trader-buyer");
+      if (!session.ok) {
+        setCounterPhase("err");
+        setCounterMsg(`Auth required: ${session.reason ?? "no session"}`);
+        return;
+      }
+      const res = await fetchWithAuth("/api/sgtx/quote/counter", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ustn: DEMO_SEEDED_USTN,
           actorGtid: DEMO_BUYER_GTID,
@@ -1001,9 +1033,11 @@ function ContractSignModal({
   const handleSign = async () => {
     setPhase("loading");
     try {
-      const res = await fetch("/api/sgtx/contract/sign", {
+      // CSRF-FIX: fetchWithAuth sources Bearer + X-CSRF-Token from the live
+      // session JWT (the old hardcoded fallback always 403'd on the CSRF wall).
+      const res = await fetchWithAuth("/api/sgtx/contract/sign", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ustn,
           signerGtid,

@@ -29,6 +29,21 @@ import {
 import { SectionHeading } from "./sections-foundation";
 import { AQLSamplingCalculator, DefectDetectionDashboard, ARInspectionOverlay } from "./qc-add-ons";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
+// AUDIT-FIX (dead quick actions) — honest wiring via live session + API check.
+import { firePortalQuickAction } from "./portal-quick-action";
+
+// AUDIT-FIX — quick actions perform a REAL outcome: ensureSession("qc") then
+// a live authenticated GET /api/sgtx/dashboard; the toast reports the true
+// HTTP result + row count. Primary actions (book-inspection, inspection-jobs)
+// open the full portal workspace at /portal.
+const QC_PRIMARY_ACTIONS = new Set(["book-inspection", "inspection-jobs"]);
+async function fireQcQuickAction(key: string, label: string) {
+  await firePortalQuickAction({
+    portalId: "qc",
+    label,
+    primary: QC_PRIMARY_ACTIONS.has(key),
+  });
+}
 
 type PriorityBand = "All" | "High" | "Medium" | "Low";
 
@@ -303,7 +318,7 @@ function QcPortalFrame({
               {QC_QUICK_ACTIONS.map((a) => {
                 const Icon = a.icon;
                 return (
-                  <button key={a.key} className="p-2.5 rounded-lg border border-[rgba(20,184,166,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(20,184,166,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
+                  <button key={a.key} onClick={() => fireQcQuickAction(a.key, a.label)} className="p-2.5 rounded-lg border border-[rgba(20,184,166,0.1)] bg-[rgba(15,23,42,0.5)] hover:border-[rgba(20,184,166,0.3)] hover:bg-[rgba(30,41,59,0.6)] transition-all text-left group">
                     <div className="flex items-center justify-between mb-1">
                       <Icon className="w-4 h-4 text-teal-300 group-hover:scale-110 transition-transform" />
                       {a.oneClick && (
@@ -945,6 +960,7 @@ function QcQuickActionsStrip() {
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.97 }}
               transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              onClick={() => fireQcQuickAction(a.key, a.label)}
               className={`flex items-center gap-2 p-2.5 rounded-lg bg-gradient-to-br border transition-all text-left ${accentMap[a.accent]}`}
             >
               <Icon className="w-4 h-4 shrink-0" />
