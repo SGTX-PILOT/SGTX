@@ -39,7 +39,7 @@ import { ensureSession } from "@/lib/cockpit/demo-session";
 // AUDIT-BUYER (BUYER-F-3/F-4) — demo buyer + seeded USTN constants.
 const DEMO_BUYER_GTID = "SGTX-EG-TRD-002140-B2C1"; // Rotterdam Fruits BV (NL)
 const DEMO_SELLER_GTID = "SGTX-EG-TRD-002139-7F3A"; // Nile Fresh Exports LLC (EG)
-const DEMO_SEEDED_USTN = "MC-20261023-001:UNLOCKED"; // seeded multi-shipment trade
+const DEMO_SEEDED_USTN = "MC-20261019-001:UNLOCKED"; // seeded multi-shipment trade
 const DEMO_SHIPMENT_USTN = "SGTX-EG-26-F3A-21";     // seeded per-shipment USTN
 
 // BUYER-F-3 — fire a quick action. For the 2 oneClick:true buttons
