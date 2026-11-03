@@ -68,6 +68,24 @@ async function main() {
   console.log(`Remote tables: ${remoteTables.length} | Local tables: ${localTables.size}`);
   console.log(`Restorable (in both): ${restorable.length} | Remote-only (skipped): ${skippedRemoteOnly.length}\n`);
 
+  // ── PARTIAL-WIPE GUARD (2026-11-03 incident) ─────────────────────────────
+  // If the local schema is missing >5% of the source tables, the local DB was
+  // partially wiped (sandbox recycle restored an OLD baseline schema). Row-by-
+  // row restore CANNOT fix this — it skips every missing-table. The correct
+  // fix is a wholesale file copy of the snapshot (it is a complete SQLite DB
+  // with schema+data). Only valid when source is the local snapshot file;
+  // never wholesale-copy when the source is remote Turso.
+  if (!USE_TURSO && skippedRemoteOnly.length > Math.ceil(remoteTables.length * 0.05)) {
+    console.log(`⚠ PARTIAL-WIPE DETECTED: ${skippedRemoteOnly.length}/${remoteTables.length} tables missing locally.`);
+    console.log("  → Wholesale copy: snapshot file → local DB (schema+data, atomic).");
+    const { copyFileSync } = await import("node:fs");
+    const localPath = LOCAL_URL.replace(/^file:/, "");
+    copyFileSync(SAFETY_SNAPSHOT_URL, localPath);
+    console.log(`  ✓ Wholesale-copied ${SAFETY_SNAPSHOT_URL} → ${localPath}`);
+    console.log("  ✓ RESTORE COMPLETE (wholesale). Skipping row-by-row phase.");
+    return;
+  }
+
   if (skippedRemoteOnly.length > 0) {
     console.log("  Remote-only tables skipped: " + skippedRemoteOnly.join(", ") + "\n");
   }
