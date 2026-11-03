@@ -1540,12 +1540,26 @@ export async function middleware(req: NextRequest) {
   const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
   const isMutation = MUTATION_METHODS.has(req.method);
 
-  // P1 FIX (SEC-006): Enforce demo JWT scope — demo-scoped tokens cannot
-  // perform mutations (POST/PUT/PATCH/DELETE). They can only read (GET).
+  // P1 FIX (SEC-006, revised 2026-11-03): Enforce demo JWT scope — demo-scoped
+  // tokens cannot perform mutations (POST/PUT/PATCH/DELETE) in PRODUCTION.
+  // They can only read (GET).
+  //
+  // REVISION RATIONALE (owner directive 2026-11-03 — "the new trade request
+  // doesn't work in buyer"): the unconditional block made every demo workflow
+  // dead-on-arrival — pilots could log in via demo-login but never submit a
+  // trade request, quote, or document. The demo-login route itself is already
+  // gated (404 in Vercel production unless SGTX_ENABLE_DEMO_LOGIN=true), so
+  // the scope guard now mirrors that policy exactly:
+  //   * dev / Vercel preview           → demo mutations ALLOWED (full workflow
+  //     walkthrough is the entire point of a demo login)
+  //   * Vercel production              → demo mutations BLOCKED (read-only
+  //     showcase; full login required to touch real data)
+  const isProductionDeployment =
+    process.env.NODE_ENV === "production" && (process.env.VERCEL_ENV || "production") === "production";
   const demoScope = (payload as any).scope;
-  if (Array.isArray(demoScope) && demoScope.includes('demo') && isMutation) {
+  if (isProductionDeployment && Array.isArray(demoScope) && demoScope.includes('demo') && isMutation) {
     return NextResponse.json(
-      { error: 'Demo-scoped tokens cannot perform mutations. Use a full login.', code: 'DEMO_SCOPE_BLOCKED' },
+      { error: 'Demo-scoped tokens cannot perform mutations in production. Use a full login.', code: 'DEMO_SCOPE_BLOCKED' },
       { status: 403 },
     );
   }

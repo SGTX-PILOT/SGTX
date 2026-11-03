@@ -42,6 +42,12 @@ import {
   GrirPanel,
   ForceMajeurePanel,
 } from "@/components/sgtx/AddOnsHubScreen";
+// SESSION — fetchWithAuth attaches the Bearer JWT + X-CSRF-Token header for
+// mutations. The wizard previously used plain fetch() which the middleware
+// CSRF wall rejects with 403 "CSRF token missing or invalid" on every POST
+// (submit, draft autosave, AI helpers) — the root cause of "new trade request
+// doesn't work in buyer" (owner report 2026-11-03).
+import { useSession, fetchWithAuth } from "@/lib/cockpit/session";
 // ROAD-ENGINE — Article 43-46 Road Corridor Engine surface for the LSP portal.
 import { RoadCorridorScreen } from "@/components/sgtx/RoadCorridorScreen";
 // RAIL-ENGINE — Article 54 Rail Engine surface for the LSP portal.
@@ -1314,6 +1320,14 @@ function TradeRequestSummary({
 }
 
 export function NewTradeRequestScreen() {
+  // ── Session identity (fix 2026-11-03) ──────────────────────────────
+  // The wizard previously hardcoded buyerGtid "SGTX-DE-TRD-001234-5B6C"
+  // regardless of who was logged in — trades were silently created under the
+  // demo tenant (or 404'd when it didn't exist). Now the buyer GTID comes
+  // from the verified session JWT; the demo constant remains only as a
+  // logged-out fallback that matches the demo-login registry.
+  const { payload: sessionPayload } = useSession();
+  const effectiveBuyerGtid = (sessionPayload as any)?.tenantGtid || "SGTX-DE-TRD-001234-5B6C";
   // ── P5/P7 NON-FATAL fix — invalidate the React-Query dashboard cache after a
   // successful submit so the dashboard's trade list re-fetches fresh data
   // (previously a stale React-Query cache caused the dashboard to receive a
@@ -1368,7 +1382,7 @@ export function NewTradeRequestScreen() {
     if (!query.trim() || query.trim().length < 3) { setHsDetection(null); return; }
     setHsDetectionLoading(true);
     try {
-      const res = await fetch("/api/sgtx/ai/detect-hs-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ product: query.trim() }) });
+      const res = await fetchWithAuth("/api/sgtx/ai/detect-hs-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ product: query.trim() }) });
       const d = await res.json();
       if (d.ok && d.detection) {
         setHsDetection(d.detection);
@@ -1640,9 +1654,9 @@ export function NewTradeRequestScreen() {
   const trustColor = (s: number) => s >= 80 ? "#10b981" : s >= 50 ? "#fbbf24" : "#f87171";
   const loadTrustPortrait = async (gtid: string) => {
     setShowTrustPortrait(true); setTrustPortraitLoading(true);
-    try { const res = await fetch("/api/sgtx/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenant: gtid, message: "Generate a 360 degree Trust Portrait summary of this tenant." }) }); const d = await res.json(); setTrustPortrait(d.content); } catch { setTrustPortrait("Unavailable."); } finally { setTrustPortraitLoading(false); }
+    try { const res = await fetchWithAuth("/api/sgtx/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenant: gtid, message: "Generate a 360 degree Trust Portrait summary of this tenant." }) }); const d = await res.json(); setTrustPortrait(d.content); } catch { setTrustPortrait("Unavailable."); } finally { setTrustPortraitLoading(false); }
   };
-  const loadIncotermSummary = async () => { if (incotermLoading || incotermSummary) return; setIncotermLoading(true); try { const res = await fetch("/api/sgtx/ai/incoterm-summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ incoterm, buyerCountry: "DE", sellerCountry: "EG" }) }); const d = await res.json(); setIncotermSummary(d.content); } catch {} finally { setIncotermLoading(false); } };
+  const loadIncotermSummary = async () => { if (incotermLoading || incotermSummary) return; setIncotermLoading(true); try { const res = await fetchWithAuth("/api/sgtx/ai/incoterm-summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ incoterm, buyerCountry: "DE", sellerCountry: "EG" }) }); const d = await res.json(); setIncotermSummary(d.content); } catch {} finally { setIncotermLoading(false); } };
   const onProductSelect = (name: string) => { setProductName(name); const p = (PRODUCTS_BY_TYPE[commodityType] || []).find(x => x.name === name); if (p) setHsCode(p.hs); loadProductForm(commodityType, name, p?.hs || hsCode); };
   const onHsCodeInput = (hs: string) => { setHsCode(hs); const p = Object.values(PRODUCTS_BY_TYPE).flat().find(x => x.hs === hs); if (p) setProductName(p.name); loadProductForm(commodityType, p?.name || productName, hs); };
   const loadProductForm = async (ct: string, pn: string, hs: string) => {
@@ -1681,8 +1695,8 @@ export function NewTradeRequestScreen() {
       if (d.found) setAttribution(d.attribution);
     } catch {}
   };
-  const loadContainerAdvice = async () => { const tp = containers.reduce((s, c) => s + c.commodities.reduce((cs: number, com: any) => cs + com.pallets, 0), 0); if (adviceLoading || !tp) return; setAdviceLoading(true); try { const res = await fetch("/api/sgtx/ai/container-advisor", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ palletCount: tp, palletType: containers[0]?.palletSize || "EUR" }) }); const d = await res.json(); try { const m = d.content.match(/\{[\s\S]*\}/); if (m) setContainerAdvice(JSON.parse(m[0])); } catch {} } catch {} finally { setAdviceLoading(false); } };
-  const loadAiNotes = async () => { if (aiNotesLoading) return; setAiNotesLoading(true); try { const res = await fetch("/api/sgtx/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenant: "SGTX-DE-TRD-001234-5B6C", message: `Suggest common trade notes for: commodity=${productName}, origin=EG, destination=DE, incoterm=${incoterm}. 3 bullet points only.` }) }); const d = await res.json(); setAiNotesSuggestion(d.content); } catch {} finally { setAiNotesLoading(false); } };
+  const loadContainerAdvice = async () => { const tp = containers.reduce((s, c) => s + c.commodities.reduce((cs: number, com: any) => cs + com.pallets, 0), 0); if (adviceLoading || !tp) return; setAdviceLoading(true); try { const res = await fetchWithAuth("/api/sgtx/ai/container-advisor", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ palletCount: tp, palletType: containers[0]?.palletSize || "EUR" }) }); const d = await res.json(); try { const m = d.content.match(/\{[\s\S]*\}/); if (m) setContainerAdvice(JSON.parse(m[0])); } catch {} } catch {} finally { setAdviceLoading(false); } };
+  const loadAiNotes = async () => { if (aiNotesLoading) return; setAiNotesLoading(true); try { const res = await fetchWithAuth("/api/sgtx/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenant: effectiveBuyerGtid, message: `Suggest common trade notes for: commodity=${productName}, origin=EG, destination=DE, incoterm=${incoterm}. 3 bullet points only.` }) }); const d = await res.json(); setAiNotesSuggestion(d.content); } catch {} finally { setAiNotesLoading(false); } };
   const runPrescreen = async () => {
     if (prescreenLoading) return;
     setPrescreenLoading(true);
@@ -1888,9 +1902,9 @@ export function NewTradeRequestScreen() {
   useEffect(() => {
     const i = setInterval(() => {
       setDraftSaved(new Date().toLocaleTimeString());
-      fetch("/api/sgtx/trade-request/draft", {
+      fetchWithAuth("/api/sgtx/trade-request/draft", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ draftId, buyerGtid: "SGTX-DE-TRD-001234-5B6C", sellerGtid: selectedSeller?.gtid, incoterm, parsedSpecs: { containers, commodityType, productName, hsCode }, multiShipmentSchedule: multiShipment ? shipments : null, globalNotes }),
+        body: JSON.stringify({ draftId, buyerGtid: effectiveBuyerGtid, sellerGtid: selectedSeller?.gtid, incoterm, parsedSpecs: { containers, commodityType, productName, hsCode }, multiShipmentSchedule: multiShipment ? shipments : null, globalNotes }),
       }).then(r => r.json()).then(d => { if (d.draftId && !draftId) setDraftId(d.draftId); }).catch(() => {});
     }, 30000);
     return () => clearInterval(i);
@@ -1986,15 +2000,15 @@ export function NewTradeRequestScreen() {
     setSubmitResult(null);
     try {
       const first = containers[0] || {};
-      const res = await fetch("/api/sgtx/trade-request", {
+      const res = await fetchWithAuth("/api/sgtx/trade-request", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          buyerGtid: "SGTX-DE-TRD-001234-5B6C",
+          buyerGtid: effectiveBuyerGtid,
           sellerGtid: selectedSeller?.gtid,
           commodity: productName,
           commodityHs: hsCode,
           incoterm,
-          originPort: first.port,
+          originPort: first.originPort || (portsByCountry[first.originCountry] || [])[0] || null, // FIX: was first.port (= destination). Origin port now derived from the container's origin country primary port.
           destPort: first.port,
           originCountry: first.originCountry,
           destCountry: first.destCountry,

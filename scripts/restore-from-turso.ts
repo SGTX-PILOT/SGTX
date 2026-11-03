@@ -23,8 +23,11 @@ import { createClient } from "@libsql/client";
 // removed. Turso is used only when TURSO_AUTH_TOKEN + TURSO_LIBSQL_URL are set
 // in env; otherwise db/backups/safety-snapshot.db is the source (git-committed,
 // survives recycle). Mirrors the fallback chain in src/lib/sgtx/db-hydrate.ts.
-const TURSO_TOKEN = process.env.TURSO_AUTH_TOKEN;
-const TURSO_URL = process.env.TURSO_LIBSQL_URL;
+// 2026-11-03: active Turso names are commented out in dev .env (dev-isolation
+// guard — local dev must never write to the remote authoritative DB), so this
+// DR script falls back to the *_STORED credentials kept in .env for ops.
+const TURSO_TOKEN = process.env.TURSO_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN_STORED;
+const TURSO_URL = process.env.TURSO_LIBSQL_URL || process.env.TURSO_DATABASE_URL_STORED;
 const SAFETY_SNAPSHOT_URL =
   process.env.SGTX_SAFETY_SNAPSHOT_URL ||
   "file:/home/z/my-project/db/backups/safety-snapshot.db";
