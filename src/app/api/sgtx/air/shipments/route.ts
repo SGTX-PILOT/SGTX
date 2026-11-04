@@ -9,7 +9,6 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
-import { calculateChargeableWeight } from "@/lib/sgtx/air-cargo";
 
 export const dynamic = "force-dynamic";
 
@@ -28,12 +27,30 @@ export async function POST(req: NextRequest) {
     }
 
     // Compute chargeable weight from cargo pieces if provided.
+    // AUDIT-FIX (session-5, F-WIR-15): calculateChargeableWeight in the lib
+    // takes (bookingId, options) and reads AirPiece rows from the DB — calling
+    // it with {pieces} never worked, so chargeableWeight was silently null.
+    // Compute inline with the same IATA formula instead:
+    //   volumetric kg = L × W × H (cm) / 6000   (fallback: volumeCbm × 166.67)
+    //   chargeable   = max(actual, volumetric)
     let chargeableWeight: number | null = null;
     let totalGrossWeight = Number(body.totalGrossWeight) || 0;
     if (Array.isArray(body.cargoPieces) && body.cargoPieces.length > 0) {
-      const cw = calculateChargeableWeight({ pieces: body.cargoPieces });
-      totalGrossWeight = cw.actualGrossWeight;
-      chargeableWeight = cw.chargeableWeight;
+      let actualKg = 0;
+      let volumetricKg = 0;
+      for (const p of body.cargoPieces) {
+        actualKg += Number(p.actualWeight ?? p.grossWeightKg ?? p.weightKg) || 0;
+        const l = Number(p.length ?? p.lengthCm) || 0;
+        const w = Number(p.width ?? p.widthCm) || 0;
+        const h = Number(p.height ?? p.heightCm) || 0;
+        if (l > 0 && w > 0 && h > 0) {
+          volumetricKg += (l * w * h) / 6000;
+        } else if (p.volumeCbm != null) {
+          volumetricKg += Number(p.volumeCbm) * 166.67;
+        }
+      }
+      totalGrossWeight = actualKg;
+      chargeableWeight = Math.round(Math.max(actualKg, volumetricKg) * 100) / 100;
     }
 
     const shipment = await db.airCargoShipment.create({

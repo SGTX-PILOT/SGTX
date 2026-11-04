@@ -283,7 +283,10 @@ export function HealthScoreComposite() {
                   each segment is the dimension's weight (sums to 100%) and
                   the saturation is the dimension's 0-100 health. */}
               <div className="mb-4">
-                <div className="flex items-center justify-between mb-1.5">
+                {/* AUDIT-FIX (session-5, F-UI-2): allow the header row to wrap on
+                    375px viewports — "Segment width = weight · saturation = health"
+                    overflowed the viewport by ~40px alongside the quick-stat grid. */}
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-1.5">
                   <p className="text-[0.65rem] font-semibold text-muted-foreground uppercase tracking-wider">
                     Weighted contribution
                   </p>

@@ -118,6 +118,17 @@ async function createChain(
  */
 export async function POST(req: NextRequest) {
   try {
+    // AUDIT-FIX (session-5, F-HARD-1): requireGovernor was imported but never
+    // invoked — this mutation route escaped the "100% Governor coverage"
+    // sweep. Gate it like every other execution mutation.
+    const gov = await requireGovernor(req, {
+      action: "sgtx.execution.multimodal",
+      actorGtid: req.headers.get("x-tenant-gtid") || undefined,
+      resourceUstn: (await req.clone().json().catch(() => null))?.ustn,
+      payload: { endpoint: "execution/multimodal" },
+    });
+    if (gov) return gov;
+
     const body = (await req.json().catch(() => null)) as {
       ustn?: string;
       tradeId?: string;

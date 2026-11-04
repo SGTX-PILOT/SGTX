@@ -18,7 +18,7 @@ export async function GET() {
     const trades = await db.trade.count();
     const inboxItems = await db.inboxItem.count({ where: { dismissed: false } });
 
-    let tables = 379; // safe fallback (matches the v13.1 baseline migration)
+    let tables = 413; // safe fallback (matches the session-5 schema: 407 core + 6 MVP road tables)
     try {
       const rows = (await db.$queryRawUnsafe(
         "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE '_prisma_%' AND name NOT LIKE 'sqlite_%'",
@@ -26,7 +26,7 @@ export async function GET() {
       const n = Number(rows?.[0]?.n);
       if (Number.isFinite(n) && n > 0) tables = n;
     } catch (tblErr: any) {
-      logger.error("[api/sgtx/health] table count query failed (using fallback 379)", {
+      logger.error("[api/sgtx/health] table count query failed (using fallback 413)", {
         error: tblErr?.message || String(tblErr),
       });
     }
@@ -36,7 +36,11 @@ export async function GET() {
       timestamp: new Date().toISOString(),
       version: "v13.1",
       blueprint: "v13.1 FINAL",
-      transportEngines: ["road", "air", "roro", "rail"],
+      // AUDIT-FIX (session-5, F-WIR-17): was hard-coded ["road","air","roro","rail"].
+      // "ocean" is the platform's core baseline engine (Trade -> Shipment ->
+      // milestone/confirm -> DCSA/AIS/demurrage/release stack); road/air/roro/rail
+      // are the spec-mandated add-on engines keyed by USTN. Listed truthfully.
+      transportEngines: ["ocean", "road", "air", "roro", "rail"],
       addOns: { total: 28, implemented: 27, reserved: 1 },
       portals: 12,
       tables,

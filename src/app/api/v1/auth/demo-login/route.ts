@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { portal_id } = await req.json().catch(() => ({}));
+    const { portal_id, tenant_gtid } = await req.json().catch(() => ({}));
     if (!portal_id || typeof portal_id !== "string") {
       return NextResponse.json({ error: "portal_id required" }, { status: 400 });
     }
@@ -80,9 +80,53 @@ export async function POST(req: NextRequest) {
     if (!portal) {
       return NextResponse.json({ error: "Unknown portal_id" }, { status: 400 });
     }
-    const demoTenant = DEMO_PORTAL_TENANTS[portal_id];
+    let demoTenant = DEMO_PORTAL_TENANTS[portal_id];
     if (!demoTenant) {
       return NextResponse.json({ error: "No demo tenant configured for this portal" }, { status: 400 });
+    }
+
+    // AUDIT-FIX (session-5, F-POR-1): optional tenant override.
+    // The canonical demo trade (MC-20261019-001:UNLOCKED) is owned by
+    // Rotterdam Fruits BV, which had no demo login — so the buyer portal
+    // could never render the trade the whole demo story is built around.
+    // `tenant_gtid` lets a dev/preview operator demo ANY seeded tenant
+    // through a role-compatible portal (e.g. Rotterdam through trader-buyer).
+    // Hard gates: dev/preview only (same gating as demo-login itself), the
+    // tenant MUST already exist, and its type MUST be compatible with the
+    // portal's role. Demo scope + rate limits are unchanged.
+    const override = typeof tenant_gtid === "string" && tenant_gtid.trim() !== "" ? tenant_gtid.trim() : null;
+    if (override) {
+      const ROLE_COMPAT: Record<string, string[]> = {
+        TRADER_BUYER: ["TRD", "IMPORTER", "BUYER"],
+        TRADER_SELLER: ["TRD", "EXPORTER", "SELLER"],
+        LSP: ["LSP", "LOGISTICS", "FWD"],
+        CARRIER: ["SHIP", "CARRIER"],
+        LAB: ["LAB"],
+        QC: ["QC"],
+        CUSTOMS_BROKER: ["CBR", "BROKER"],
+        BANK: ["BNK", "BANK"],
+        PRIVATE_FINANCIER: ["PFI", "FIN", "FINANCIER"],
+        REGULATOR: ["GOV", "REGULATOR", "GOVERNMENT"],
+        PLATFORM_ADMIN: ["ADM"],
+        MARKETPLACE_PARTNER: ["MKT", "MP", "PARTNER"],
+      };
+      const allowedTypes = ROLE_COMPAT[demoTenant.role] || [];
+      const t = await db.tenant.findFirst({ where: { gtid: override } });
+      if (!t) {
+        return NextResponse.json({ error: "Tenant override failed: tenant not found", tenant_gtid: override }, { status: 400 });
+      }
+      if (!allowedTypes.includes(t.type)) {
+        return NextResponse.json(
+          { error: `Tenant override failed: tenant type "${t.type}" is not compatible with portal role "${demoTenant.role}" (allowed: ${allowedTypes.join("|")})` },
+          { status: 400 },
+        );
+      }
+      demoTenant = {
+        gtid: t.gtid,
+        role: demoTenant.role,
+        email: `demo.${portal_id}@override.sgtx.demo`,
+        fullName: t.legalName,
+      };
     }
 
     // Rate limit: 5 demo logins / minute / IP.
@@ -94,7 +138,9 @@ export async function POST(req: NextRequest) {
     // Find or lazily create the demo employee so the JWT `sub` claim resolves
     // to a real row. (Demo employees are marked `isDemo = true`.)
     let employee = await db.employee.findFirst({
-      where: { email: demoTenant.email },
+      where: override
+        ? { tenantGtid: demoTenant.gtid, role: demoTenant.role }
+        : { email: demoTenant.email },
       include: { tenant: true },
     });
     if (!employee) {

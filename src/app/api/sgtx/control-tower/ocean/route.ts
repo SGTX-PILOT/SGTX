@@ -14,8 +14,15 @@ export async function GET() {
   try {
     const [schedules, shipments, portStatuses] = await Promise.all([
       db.shippingSchedule.findMany({ take: 1000, orderBy: { etd: "asc" } }),
+      // AUDIT-FIX (session-5, F-WIR-2): the old filter `{ transportMode: "SEA" }`
+      // queried a column that did not exist on Shipment (schema drift -> 500).
+      // The mode lives on Trade for legacy single-mode rows; multimodal chain
+      // legs carry the new per-leg Shipment.transportMode. Select shipments of
+      // ocean/sea/multimodal trades either way.
       db.shipment.findMany({
-        where: { transportMode: "SEA" },
+        where: {
+          trade: { transportMode: { in: ["OCEAN", "SEA", "MULTIMODAL"] } },
+        },
         take: 5000,
         orderBy: { createdAt: "desc" },
       }),

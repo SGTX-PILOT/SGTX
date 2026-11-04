@@ -1057,27 +1057,20 @@ export function generateUldId(): string {
 }
 
 export function isValidAirStateTransition(from: string, to: string): boolean {
+  // AUDIT-FIX (session-5, F-WIR-13): this map previously contained a copy of
+  // the RoRo unit state machine (GATE_IN / AT_SEA / DESTINATION_YARD / ...),
+  // so air booking transitions validated nonsense states. Replaced with the
+  // AIR BOOKING lifecycle documented at the top of this file (line 47):
+  // BOOKED -> CONFIRMED -> ACCEPTED -> DEPARTED -> ARRIVED -> DELIVERED
+  // (+ CANCELLED from any non-terminal state).
   const validTransitions: Record<string, string[]> = {
-    "BOOKED": ["DOCUMENTS_PENDING", "CUSTOMS_PENDING", "READY_FOR_GATE"],
-    "DOCUMENTS_PENDING": ["CUSTOMS_PENDING", "READY_FOR_GATE"],
-    "CUSTOMS_PENDING": ["READY_FOR_GATE", "CUSTOMS_HOLD"],
-    "READY_FOR_GATE": ["GATE_IN"],
-    "GATE_IN": ["INSPECTION_PENDING", "INSPECTED"],
-    "INSPECTION_PENDING": ["INSPECTED", "YARD"],
-    "INSPECTED": ["YARD", "READY_FOR_LOAD"],
-    "YARD": ["READY_FOR_LOAD", "CUSTOMS_HOLD"],
-    "READY_FOR_LOAD": ["LOADED"],
-    "LOADED": ["AT_SEA", "TRANSSHIPMENT"],
-    "AT_SEA": ["DISCHARGED", "TRANSSHIPMENT"],
-    "TRANSSHIPMENT": ["DISCHARGED", "AT_SEA"],
-    "DISCHARGED": ["DESTINATION_YARD", "CUSTOMS_HOLD"],
-    "DESTINATION_YARD": ["CUSTOMS_RELEASED", "DELIVERY_ORDER"],
-    "CUSTOMS_HOLD": ["CUSTOMS_RELEASED"],
-    "CUSTOMS_RELEASED": ["DELIVERY_ORDER", "READY_FOR_GATE_OUT"],
-    "DELIVERY_ORDER": ["READY_FOR_GATE_OUT"],
-    "READY_FOR_GATE_OUT": ["GATE_OUT"],
-    "GATE_OUT": ["DELIVERED"],
-    "DELIVERED": ["ACCEPTED"],
+    "BOOKED": ["CONFIRMED", "CANCELLED"],
+    "CONFIRMED": ["ACCEPTED", "CANCELLED"],
+    "ACCEPTED": ["DEPARTED", "CANCELLED"],
+    "DEPARTED": ["ARRIVED", "CANCELLED"],
+    "ARRIVED": ["DELIVERED", "CANCELLED"],
+    "DELIVERED": [],
+    "CANCELLED": [],
   };
   return (validTransitions[from] || []).includes(to);
 }

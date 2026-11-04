@@ -43,6 +43,7 @@ import {
 } from "@/lib/sgtx/workspace-config";
 import { PORTAL_MAP, type PortalConfig, type PortalTab } from "@/lib/sgtx/portal-config";
 import { useAppStore } from "@/store/app-store";
+import { useSession } from "@/lib/cockpit/session";
 import { useRouter } from "next/navigation";
 import { SgtxLogo } from "./SgtxLogo";
 import { Badge } from "@/components/ui/badge";
@@ -153,11 +154,19 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
   const { theme, toggleTheme } = useTheme();
 
   // ── Load dashboard data (called unconditionally so hooks are stable) ──
+  // AUDIT-FIX (session-5, F-WIR-18): the query previously hardcoded
+  // portal.defaultTenantGtid — so a session that differs from the default
+  // (e.g. the Rotterdam tenant override on trader-buyer) still rendered the
+  // DEFAULT tenant's data. Use the live session tenant with the registry
+  // default as fallback, and key the cache on it.
+  const { payload: sessionPayload } = useSession();
+  const effectiveTenantGtid =
+    (sessionPayload as any)?.tenantGtid || portal.defaultTenantGtid;
   const { data, isLoading } = useQuery<DashboardData>({
-    queryKey: ["dashboard", portal.id],
+    queryKey: ["dashboard", portal.id, effectiveTenantGtid],
     queryFn: async () => {
       try {
-        const r = await fetch(`/api/sgtx/dashboard?tenant=${portal.defaultTenantGtid}`);
+        const r = await fetch(`/api/sgtx/dashboard?tenant=${effectiveTenantGtid}`);
         if (!r.ok) return {} as DashboardData;
         return await r.json();
       } catch {
@@ -167,6 +176,21 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
     // Skip fetching when in Expert Mode (PortalShell fetches its own copy)
     enabled: !expertMode,
   });
+
+  // AUDIT-FIX (session-5, F-WIR-18b): seed the app store's activeTenantGtid
+  // from the live session when arriving at /portal directly (deep link,
+  // demo-login). Without this, every useTenantGtid() consumer — financing
+  // opportunities, execution screens, RoRo screens, payment orchestration —
+  // saw null and silently skipped its data fetch (Financing Opportunities
+  // rendered "All (0)" despite 2 open RFQs in the dashboard payload).
+  // Only seeds when empty: in-app navigation sets it via enterPortal itself.
+  const activeTenantGtid = useAppStore((s) => s.activeTenantGtid);
+  useEffect(() => {
+    const t = (sessionPayload as any)?.tenantGtid;
+    if (t && !activeTenantGtid) {
+      enterPortal(portal.id, t);
+    }
+  }, [sessionPayload, activeTenantGtid, portal.id, enterPortal]);
 
   // ── Resolve the active tab ─────────────────────────────────────────────
   // Priority: explicit sub-tab → first tab in active workspace → first tab overall

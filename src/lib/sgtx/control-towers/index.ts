@@ -704,8 +704,14 @@ export async function buildUnifiedControlTower(db: PrismaClient): Promise<Unifie
       orderBy: { createdAt: "desc" },
     }),
     db.shippingSchedule.findMany({ take: 1000, orderBy: { etd: "asc" } }),
+    // AUDIT-FIX (session-5, F-WIR-2): transportMode lives on Trade for legacy
+    // rows (Shipment.transportMode was missing from the schema -> PrismaClient
+    // validation error -> unified tower 500). Select ocean/sea/multimodal-trade
+    // shipments; per-leg mode on new multimodal chain rows disambiguates below.
     db.shipment.findMany({
-      where: { OR: [{ transportMode: "SEA" }, { transportMode: "MULTIMODAL" }] },
+      where: {
+        trade: { transportMode: { in: ["OCEAN", "SEA", "MULTIMODAL"] } },
+      },
       take: 5000,
       orderBy: { createdAt: "desc" },
     }),

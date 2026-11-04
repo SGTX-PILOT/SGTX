@@ -126,13 +126,26 @@ const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'))
 function loadDiskPrismaClient(): any | null {
   if (process.env.NODE_ENV === 'production') return null // bundled copy is correct in prod
   try {
-    // Evict previously runtime-required copies so repeated loads always
-    // reflect the latest `prisma generate` output.
-    for (const key of Object.keys(nodeRequire.cache ?? {})) {
-      if (key.includes(`${path.sep}.prisma${path.sep}`) || key.includes(`${path.sep}@prisma${path.sep}client`)) {
-        delete nodeRequire.cache[key]
-      }
-    }
+    // AUDIT-FIX (session-5, F-ROOT-1): the eviction loop below was REMOVED.
+    //
+    // It deleted `.prisma/client` + `@prisma/client` from Node's GLOBAL
+    // require cache on EVERY evaluation of this module. 13 other modules
+    // (db-fresh.ts, jurisdiction, certificate, sanctions, control-towers,
+    // ...) import @prisma/client through the bundler's external require, and
+    // their PrismaClient instances are built from those module objects.
+    // Whenever this module evaluated BEFORE one of those (route compile
+    // order), the eviction + re-require produced a SECOND copy of the wasm
+    // query-compiler wrapper while already-loaded clients still ran the first
+    // — the two copies' wasm memory bindings desynchronized, crashing every
+    // subsequent Prisma findMany/findFirst in the process with
+    // "memory access out of bounds" / "The encoded data was not valid for
+    // encoding utf-8" (reproduced deterministically: dashboard-then-demo-login
+    // 500s; demo-login-then-dashboard works).
+    //
+    // The disk-loaded class is now cached for the process lifetime. The
+    // staleness guard below (schema mtime vs prismaBuiltAt) still rebuilds the
+    // client INSTANCE after `prisma db push`, and a dev-server restart after
+    // `prisma generate` picks up new models — matching the documented note.
     const mod = nodeRequire('@prisma/client') as any
     const Ctor = mod?.PrismaClient ?? mod?.default?.PrismaClient
     return typeof Ctor === 'function' ? Ctor : null

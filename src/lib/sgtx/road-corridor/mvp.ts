@@ -181,8 +181,14 @@ export async function createRoadCorridor(data: CreateRoadCorridorInput): Promise
       ? data.transitCountries.map((c) => String(c).toUpperCase())
       : [];
 
+    // AUDIT-FIX (session-5, F-WIR-3): RoadCorridor.ustn is required (non-null,
+    // no default) by the v11.1 spec model. Reusable MVP corridors have no trade
+    // USTN, so they carry the synthetic "CORRIDOR-POOL" marker. Spec-engine
+    // queries always filter by a real USTN, so the two coexist without
+    // collision (ustn is indexed, NOT unique).
     const corridor = await (db as any).roadCorridor.create({
       data: {
+        ustn: "CORRIDOR-POOL", // synthetic marker for reusable (non-trade) corridors
         corridorCode: data.corridorCode,
         originCountry: String(data.originCountry).toUpperCase(),
         destinationCountry: String(data.destinationCountry).toUpperCase(),
@@ -241,13 +247,17 @@ export async function createRoadCorridor(data: CreateRoadCorridorInput): Promise
 export async function getRoadCorridor(id: string): Promise<any | null> {
   try {
     if (!id) return null;
+    // AUDIT-FIX (session-5): include MVP legs (RoadLeg) and expose them under
+    // the `legs` key the RoadCorridorScreen expects (spec RoadCorridorLeg rows
+    // are empty for MVP corridors — they are a different engine's table).
     const corridor = await (db as any).roadCorridor.findUnique({
       where: { id },
-      include: { legs: { orderBy: { sequence: "asc" } } },
+      include: { mvpLegs: { orderBy: { sequence: "asc" } } },
     });
     if (!corridor) return null;
     return {
       ...corridor,
+      legs: corridor.mvpLegs ?? [],
       transitCountries: safeParseJsonArray(corridor.transitCountries),
     };
   } catch (err: any) {
@@ -272,10 +282,12 @@ export async function listRoadCorridors(filter?: {
       where,
       orderBy: { createdAt: "desc" },
       take: Math.min(500, Number(filter?.take) || 100),
+      include: { mvpLegs: { orderBy: { sequence: "asc" } } },
     });
     if (!Array.isArray(rows)) return [];
     return rows.map((c: any) => ({
       ...c,
+      legs: c.mvpLegs ?? [], // AUDIT-FIX (session-5): MVP legs under the `legs` key
       transitCountries: safeParseJsonArray(c.transitCountries),
     }));
   } catch (err: any) {
@@ -331,13 +343,14 @@ export async function getRoadShipment(id: string): Promise<any | null> {
     const shipment = await (db as any).roadShipment.findUnique({
       where: { id },
       include: {
-        corridor: { include: { legs: { orderBy: { sequence: "asc" } } } },
+        corridor: { include: { mvpLegs: { orderBy: { sequence: "asc" } } } },
         borderCrossings: { orderBy: { createdAt: "asc" } },
         gpsTracking: { orderBy: { recordedAt: "desc" }, take: 100 },
       },
     });
     if (!shipment) return null;
     if (shipment.corridor) {
+      shipment.corridor.legs = shipment.corridor.mvpLegs ?? []; // AUDIT-FIX (session-5)
       shipment.corridor.transitCountries = safeParseJsonArray(shipment.corridor.transitCountries);
     }
     return shipment;
@@ -369,13 +382,17 @@ export async function listRoadShipments(filter?: {
       where,
       orderBy: { createdAt: "desc" },
       take: Math.min(500, Number(filter?.take) || 100),
-      include: { corridor: true },
+      include: { corridor: { include: { mvpLegs: { orderBy: { sequence: "asc" } } } } },
     });
     if (!Array.isArray(rows)) return [];
     return rows.map((s: any) => ({
       ...s,
       corridor: s.corridor
-        ? { ...s.corridor, transitCountries: safeParseJsonArray(s.corridor.transitCountries) }
+        ? {
+            ...s.corridor,
+            legs: s.corridor.mvpLegs ?? [], // AUDIT-FIX (session-5)
+            transitCountries: safeParseJsonArray(s.corridor.transitCountries),
+          }
         : null,
     }));
   } catch (err: any) {

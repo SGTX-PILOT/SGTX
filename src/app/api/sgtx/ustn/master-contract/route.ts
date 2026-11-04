@@ -12,10 +12,19 @@ export async function GET(req: NextRequest) {
       { status: 400 }
     );
   }
-  // Light format validation — must start with MC- and contain at least one hyphenated suffix pair.
-  if (!/^MC-[A-Z0-9]{6}-[A-Z0-9]{6}-\d{14}$/.test(masterContractId)) {
+  // Light format validation — two live master-contract ID formats co-exist:
+  //   v17 generateMasterContractId:  MC-{buyer6}-{seller6}-{YYYYMMDDHHMMSS}
+  //   live multi-shipment path:      MC-{YYYYMMDD}-{NNN}   (e.g. MC-20261019-001,
+  //                                  produced by multi-shipment/index.ts and
+  //                                  stored as Trade.ustn "{MC}:UNLOCKED")
+  // AUDIT-FIX (session-5, F-WIR-5): the old regex only accepted the v17
+  // format, rejecting every MC-YYYYMMDD-NNN id actually present in the DB.
+  if (
+    !/^MC-[A-Z0-9]{6}-[A-Z0-9]{6}-\d{14}$/.test(masterContractId) &&
+    !/^MC-\d{8}-\d{3}$/.test(masterContractId)
+  ) {
     return NextResponse.json(
-      { error: "Invalid masterContractId format. Expected: MC-{buyer6}-{seller6}-{YYYYMMDDHHMMSS}" },
+      { error: "Invalid masterContractId format. Expected: MC-{buyer6}-{seller6}-{YYYYMMDDHHMMSS} or MC-{YYYYMMDD}-{NNN}" },
       { status: 400 }
     );
   }

@@ -154,6 +154,8 @@ import {
   User, Mail, Phone, Copy,
   CheckCheck, UserPlus, Stamp,
   Circle, Minus, XCircle, HelpCircle,
+  // AUDIT-FIX (session-5, F-WIR-9): CRA hold-state icon.
+  ShieldAlert,
   // REC-P1 (#4 + #6) — lifecycle-screen icons + visualizer accents.
   MessagesSquare, Receipt, Hash,
   // REC-P2 (#12) — regulatory pre-check (duty estimate icon).
@@ -9081,8 +9083,53 @@ export function ShipScreens({ data, tab }: { data: Data; tab: string }) {
   const shipments = data.shipmentsCarrier || [];
   const [issuingId, setIssuingId] = useState<string | null>(null);
   const [issuedBLs, setIssuedBLs] = useState<Record<string, { blNumber: string; hashSha256: string }>>({});
+  // AUDIT-FIX (session-5, F-WIR-9): the "Authorise Release (CRA)" button had
+  // no onClick — the fully-implemented release engine
+  // (GET /api/sgtx/release/authorization, Part 8.3.1) was unreachable from
+  // any portal UI. These states + authoriseRelease() wire it up.
+  const [cras, setCras] = useState<Record<string, any>>({});
+  const [craBusy, setCraBusy] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const tenant = data?.tenant;
+
+  const authoriseRelease = async (s: any) => {
+    if (craBusy) return;
+    const ustn = s.trade?.ustn;
+    if (!ustn || !s.containerNo) {
+      toast.error("Cannot query release — missing USTN or container number");
+      return;
+    }
+    setCraBusy(s.id);
+    try {
+      // Part 8.3.1 stateless query — derives + persists the AUTHORISED token
+      // when all hold conditions clear (disputes, QC, sanctions, customs,
+      // mandatory invoices, credit). Public, rate-limited 60/min per terminal.
+      const qs = new URLSearchParams({
+        ustn,
+        container: s.containerNo,
+        ...(tenant?.gtid ? { terminal_id: tenant.gtid } : {}),
+      });
+      const res = await fetch(`/api/sgtx/release/authorization?${qs.toString()}`);
+      const d = await res.json().catch(() => ({}));
+      setCras((m) => ({ ...m, [s.id]: d }));
+      if (d.release_status === "AUTHORISED") {
+        toast.success(`Release AUTHORISED · ${d.authorisation_id || "token issued"}`, {
+          description: `Valid until ${d.valid_until ? new Date(d.valid_until).toLocaleString() : "24h"} · digital signature on file.`,
+        });
+      } else if (d.release_status === "HOLD") {
+        toast.warning(`Release HOLD · ${d.hold_reason || "hold conditions apply"}`, {
+          description: "Resolve the hold condition, then re-query.",
+        });
+      } else {
+        toast.error(`Release query failed · ${d.error_reason || d.release_status || res.status}`);
+      }
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    } catch (e: any) {
+      toast.error("Release query failed", { description: e?.message || "Please try again." });
+    } finally {
+      setCraBusy(null);
+    }
+  };
 
   const issueBL = async (s: any) => {
     if (issuingId) return;
@@ -9130,7 +9177,26 @@ export function ShipScreens({ data, tab }: { data: Data; tab: string }) {
               <div><p className="text-[0.6rem] text-muted-foreground">ETA</p><p>{fmtDate(s.eta)}</p></div>
             </div>
             {tab === "containers" && s.status === "ARRIVED" && (
-              <Button size="sm" className="w-full mt-3 bg-gold-gradient text-sovereign h-7"><ShieldCheck className="w-3 h-3 mr-1" />Authorise Release (CRA)</Button>
+              cras[s.id] ? (
+                <div className="w-full mt-3 p-2 rounded-lg border text-xs" style={{
+                  borderColor: cras[s.id].release_status === "AUTHORISED" ? "rgba(16,185,129,0.35)" : "rgba(245,158,11,0.35)", }}>
+                  <p className="font-semibold flex items-center gap-1" style={{ color: cras[s.id].release_status === "AUTHORISED" ? "#10b981" : "#f59e0b" }}>
+                    {cras[s.id].release_status === "AUTHORISED" ? <><CheckCircle2 className="w-3 h-3" /> Release AUTHORISED</> : <><ShieldAlert className="w-3 h-3" /> Release {cras[s.id].release_status} · {cras[s.id].hold_reason || "hold"}</>}
+                  </p>
+                  {cras[s.id].authorisation_id && (
+                    <p className="text-[0.6rem] text-muted-foreground font-mono mt-0.5">{cras[s.id].authorisation_id} · until {cras[s.id].valid_until ? new Date(cras[s.id].valid_until).toLocaleString() : "24h"}</p>
+                  )}
+                </div>
+              ) : (
+                <Button
+                  size="sm"
+                  className="w-full mt-3 bg-gold-gradient text-sovereign h-7"
+                  onClick={() => authoriseRelease(s)}
+                  disabled={craBusy === s.id}
+                >
+                  {craBusy === s.id ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" /> Querying release…</> : <><ShieldCheck className="w-3 h-3 mr-1" />Authorise Release (CRA)</>}
+                </Button>
+              )
             )}
             {tab === "bl" && (
               issuedBLs[s.id] ? (

@@ -14,6 +14,10 @@
 // Per Part 11.11 AI authority: A4 for activation toggles; A1 for notifications.
 
 import { db } from "@/lib/db";
+// AUDIT-FIX (session-5, F-WIR-16): `logger.error` was called in catch blocks
+// without importing the logger — any seed/config failure raised a
+// ReferenceError that masked the original error. Import added.
+import { logger } from "@/lib/sgtx/logger";
 
 export type AddonId =
   | "gnn"

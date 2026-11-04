@@ -145,12 +145,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
             take: 20,
           }).catch(() => []);
           const containerList = revokedAuths.map((a) => a.containerNo).join(", ") || "(none)";
-          // Carrier inbox — broadcast to the default shipping-line tenant so the
-          // gate sees it on the next release query. (autoRevokeOnEvent uses the
-          // same SGTX-EG-SHP-000031-9E8F default for the same reason.)
+          // Carrier inbox — notify the shipment's ACTUAL carrier when one is
+          // assigned, falling back to the default shipping-line demo tenant
+          // (autoRevokeOnEvent uses the same SGTX-EG-SHP-000031-9E8F default).
+          // AUDIT-FIX (session-5, F-POR-6): was hardcoded to the demo carrier
+          // GTID, so real carriers never received QC-fail gate alerts.
+          const carrierShipment = await db.shipment
+            .findFirst({
+              where: { tradeId: inspection.tradeId },
+              select: { carrierGtid: true },
+              orderBy: { createdAt: "asc" },
+            })
+            .catch(() => null);
+          const carrierGtid =
+            carrierShipment?.carrierGtid || "SGTX-EG-SHP-000031-9E8F";
           await db.inboxItem.create({
             data: {
-              tenantGtid: "SGTX-EG-SHP-000031-9E8F",
+              tenantGtid: carrierGtid,
               category: "SHIPMENT_ALERT",
               priority: 100,
               title: `AUTO-REVOKE (QC_FAIL) — ${ustn.slice(0, 24)}…`,

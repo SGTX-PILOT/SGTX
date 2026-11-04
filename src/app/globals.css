@@ -2679,6 +2679,13 @@ html.dark .auth-tab.active {
   color: #57534e;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  /* AUDIT-FIX (session-5, F-UI-1): pills inside narrow mobile containers
+     (login-page footer trust badges at 375px) overflowed the viewport by
+     ~22px because their inner label+sub spans refused to wrap. Let pills
+     wrap internally and never exceed their container. */
+  flex-wrap: wrap;
+  max-width: 100%;
+  white-space: normal;
 }
 html.dark .pill-dark {
   background: rgba(15, 23, 42, 0.6);

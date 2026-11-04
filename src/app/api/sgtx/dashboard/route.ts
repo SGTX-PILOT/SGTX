@@ -58,7 +58,12 @@ export async function GET(req: NextRequest) {
     const qcInspections = ["QC"].includes(tenantRecord?.type || "")
       ? await db.qcInspection.findMany({ where: { qcGtid: tenant }, include: { trade: { include: { seller: true, buyer: true } } }, orderBy: { createdAt: "desc" } })
       : [];
-    const customsDecls = ["CBR"].includes(tenantRecord?.type || "")
+    // AUDIT-FIX (session-5, F-WIR-19): tenant.type values in the seeded DB
+    // are full role names ("CUSTOMS_BROKER", "IMPORTER"...), not the 2-3
+    // letter codes this gate checked — so the CBR portal's dashboard slice
+    // silently returned zero declarations despite 4 SAD rows carrying
+    // brokerGtid = Pyramid. Accept both forms.
+    const customsDecls = ["CBR", "CUSTOMS_BROKER", "BROKER"].includes(tenantRecord?.type || "")
       ? await db.customsDeclaration.findMany({ where: { brokerGtid: tenant }, include: { trade: { include: { seller: true, buyer: true } } }, orderBy: { createdAt: "desc" } })
       : [];
     const shipmentsCarrier = ["SHIP", "LSP"].includes(tenantRecord?.type || "")
@@ -70,7 +75,10 @@ export async function GET(req: NextRequest) {
     const openFinancingRequests = ["BANK", "PFI"].includes(tenantRecord?.type || "")
       ? await db.financingRequest.findMany({ where: { status: { in: ["REQUESTED", "RFQ_BROADCAST", "BIDDING_OPEN"] } }, include: { trade: { include: { seller: true, buyer: true } }, bids: true, borrower: true }, orderBy: { createdAt: "desc" } })
       : [];
-    const disputes = ["TRD"].includes(tenantRecord?.type || "")
+    // AUDIT-FIX (session-5, F-WIR-19b): same type-code drift — "IMPORTER"/
+    // "EXPORTER" tenants (e.g. Rotterdam Fruits BV) were excluded from the
+    // disputes slice that only accepted "TRD".
+    const disputes = ["TRD", "IMPORTER", "EXPORTER", "BUYER", "SELLER"].includes(tenantRecord?.type || "")
       ? await db.dispute.findMany({ where: { trade: { OR: [{ buyerGtid: tenant }, { sellerGtid: tenant }] } }, include: { trade: true }, orderBy: { createdAt: "desc" } })
       : [];
 
