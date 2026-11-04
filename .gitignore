@@ -103,3 +103,16 @@ tsconfig.tradetrust.tsbuildinfo
 next.pid
 dev.log
 generated/
+
+# SGTX film production — whitelist pipeline sources, ignore all heavy artifacts
+video-work/*
+!video-work/film.html
+!video-work/script.json
+!video-work/gen-vo.sh
+!video-work/gen-srt.ts
+!video-work/capture.ts
+!video-work/probe.ts
+!video-work/build-audio.sh
+!video-work/build-final.sh
+!video-work/fonts/
+video-build/

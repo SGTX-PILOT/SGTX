@@ -27,6 +27,7 @@ import dynamic from "next/dynamic";
 import { ProNav } from "./_components/pro/pro-nav";
 import { ProHero } from "./_components/pro/pro-hero";
 import { ProWhy, ProHow, ProPortals, ProCTA } from "./_components/pro/pro-sections";
+import { ProFilm } from "./_components/pro/pro-film";
 import { ProFooter } from "./_components/pro/pro-footer";
 
 // ── PERFORMANCE: Lazy-load PortalLauncher ─────────────────────────────────
@@ -100,6 +101,7 @@ export default function LandingPage() {
       {/* Main scroll content — 5 concise sections */}
       <main className="flex flex-1 flex-col">
         <ProHero onNavigate={navigate} onExplorePortals={openLauncher} />
+        <ProFilm />
         <ProWhy />
         <ProHow onOpenLauncher={openLauncher} />
         <ProPortals onOpenPortal={openPortal} onOpenLauncher={openLauncher} />

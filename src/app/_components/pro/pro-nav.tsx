@@ -22,6 +22,7 @@ interface ProNavProps {
 }
 
 const NAV_LINKS = [
+  { label: "Film", target: "film" },
   { label: "Why", target: "why" },
   { label: "How", target: "how" },
   { label: "Portals", target: "portals" },
