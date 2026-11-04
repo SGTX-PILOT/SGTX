@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SGTX Explainer — Frame Renderer</title>
+<style>
+/* ═══ SGTX motion-graphics renderer — mirrors src/app/_components/pro design system ═══ */
+@font-face { font-family: 'Sora';  src: url('file:///home/z/my-project/video-build/fonts/Sora.ttf');  font-weight: 100 900; }
+@font-face { font-family: 'Inter'; src: url('file:///home/z/my-project/video-build/fonts/Inter.ttf'); font-weight: 100 900; }
+@font-face { font-family: 'Cairo'; src: url('file:///home/z/my-project/video-build/fonts/Cairo.ttf'); font-weight: 200 1000; }
+
+:root {
+  --bg-light: #FAFAF9; --card: #FFFFFF; --ink: #1C1917; --ink2: #57534E; --ink3: #A8A29E;
+  --line: #E7E5E4; --line2: #D6D3D1;
+  --bg-dark: #0A1B15; --d-ink: #F6FAF8; --d-ink2: rgba(246,250,248,0.62); --d-ink3: rgba(246,250,248,0.38);
+  --em: #059669; --em-deep: #047857; --em-bright: #34D399; --em-soft: rgba(16,185,129,0.10);
+  --rose: #BE123C; --rose-bg: #FEF2F2; --rose-line: #FECDD3;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { width:1920px; height:1080px; overflow:hidden; background:#000; }
+body { font-family:'Sora','Cairo',sans-serif; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+
+.stage { position:relative; width:1920px; height:1080px; }
+.scene { position:absolute; inset:0; display:none; overflow:hidden; }
+.scene.active { display:block; }
+.scene.light { background:var(--bg-light); color:var(--ink); }
+.scene.dark  { background:var(--bg-dark);  color:var(--d-ink); }
+
+/* dot-grid textures (from .pro-dot-grid) */
+.scene.light .dotgrid, .scene.dark .dotgrid {
+  position:absolute; inset:0 0 auto 0; height:640px; pointer-events:none;
+  background-image:radial-gradient(circle at 1px 1px, rgba(28,25,23,0.055) 1px, transparent 0);
+  background-size:22px 22px;
+  -webkit-mask-image:linear-gradient(to bottom, rgba(0,0,0,0.9), transparent 85%);
+          mask-image:linear-gradient(to bottom, rgba(0,0,0,0.9), transparent 85%);
+}
+.scene.dark .dotgrid {
+  background-image:radial-gradient(circle at 1px 1px, rgba(255,255,255,0.05) 1px, transparent 0);
+}
+/* emerald radial glow (CTA band) */
+.glow { position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse 62% 52% at 50% 6%, rgba(16,185,129,0.11) 0%, transparent 60%),
+             radial-gradient(ellipse 42% 42% at 50% 104%, rgba(16,185,129,0.07) 0%, transparent 60%); }
+
+.wrap { position:relative; width:1560px; margin:0 auto; height:100%; }
+.scene[dir="rtl"] .wrap { font-family:'Cairo',sans-serif; }
+
+/* type helpers */
+.eyebrow { display:inline-flex; align-items:center; gap:14px; font-family:'Inter','Cairo',sans-serif; font-size:13.5px; font-weight:600; text-transform:uppercase; letter-spacing:0.22em; }
+.scene[dir="rtl"] .eyebrow { font-family:'Cairo',sans-serif; letter-spacing:0; font-size:15px; }
+.eyebrow .idx { color:var(--em-deep); font-weight:700; }
+.scene.dark .eyebrow .idx { color:var(--em-bright); }
+.eyebrow .rule { width:44px; height:1px; background:var(--line2); }
+.scene.dark .eyebrow .rule { background:rgba(255,255,255,0.2); }
+.eyebrow .lbl { color:var(--ink3); }
+.scene.dark .eyebrow .lbl { color:var(--d-ink3); }
+.pulse { width:7px; height:7px; border-radius:50%; background:var(--em); box-shadow:0 0 0 0 rgba(5,150,105,0.5); }
+.scene.dark .pulse { background:var(--em-bright); }
+.title { font-weight:700; letter-spacing:-0.03em; line-height:1.06; color:var(--ink); }
+.scene[dir="rtl"] .title { letter-spacing:0; line-height:1.28; font-weight:800; }
+.scene.dark .title { color:var(--d-ink); }
+.mono { font-family:'Inter','Cairo',monospace,sans-serif; text-transform:uppercase; }
+.scene[dir="rtl"] .mono-latin { font-family:'Inter',monospace; direction:ltr; }
+.ltr { direction:ltr; unicode-bidi:isolate; display:inline-block; }
+
+/* wordmark — typographic mark with sovereign emerald corner accent */
+.wordmark { position:relative; display:inline-block; font-weight:800; letter-spacing:-0.02em; color:var(--ink); line-height:1; }
+.wordmark .corner { position:absolute; width:0.14em; height:0.14em; border-top:0.055em solid var(--em); border-left:0.055em solid var(--em); top:-0.09em; }
+.scene.dark .wordmark { color:var(--d-ink); }
+.scene.dark .wordmark .corner { border-color:var(--em-bright); }
+
+/* cards */
+.card { background:var(--card); border:1px solid var(--line); border-radius:16px; }
+.chip { display:inline-flex; align-items:center; gap:7px; border-radius:8px; padding:5px 12px; font-family:'Inter','Cairo',sans-serif; font-weight:700; font-size:12.5px; }
+.scene[dir="rtl"] .chip { font-size:13.5px; }
+.icbox { display:flex; align-items:center; justify-content:center; border-radius:10px; }
+svg.ic { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+
+/* cover for cross-scene fades */
+#cover { position:fixed; inset:0; pointer-events:none; opacity:0; z-index:99; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"><div id="cover"></div></div>
+<script type="module">
+/* ══════════════════════════════════════════════════════════════════════════════
+   SGTX EXPLAINER — deterministic frame renderer. window.render(T) paints frame
+   at global time T (seconds). All motion is a pure function of T.
+   ══════════════════════════════════════════════════════════════════════════════ */
+const stage = document.getElementById('stage');
+const cover = document.getElementById('cover');
+const FONTS = { en: "'Sora','Inter',sans-serif", ar: "'Cairo',sans-serif" };
+
+// ── easing / math ──────────────────────────────────────────────────────────────
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const outCubic = t => 1 - Math.pow(1 - t, 3);
+const inOut = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+const outExpo = t => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
+const ease = (t, d = 0, dur = 1, fn = outCubic) => fn(clamp01((t - d) / dur));
+const lerp = (a, b, p) => a + (b - a) * p;
+
+// ── DOM helpers ────────────────────────────────────────────────────────────────
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+const ICONS = {
+  lock:'<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="11" width="17" height="10" rx="2.2"/><path d="M7.5 11V7.2a4.5 4.5 0 0 1 9 0V11"/></svg>',
+  eye:'<svg class="ic" viewBox="0 0 24 24"><path d="M2.2 12s3.6-6.8 9.8-6.8 9.8 6.8 9.8 6.8-3.6 6.8-9.8 6.8S2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="2.9"/></svg>',
+  globe:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 3.8 9.5 14.5 14.5 0 0 1-3.8 9.5 14.5 14.5 0 0 1-3.8-9.5A14.5 14.5 0 0 1 12 2.5Z"/></svg>',
+  activity:'<svg class="ic" viewBox="0 0 24 24"><path d="M22 12h-4.2l-3 8.6L9.2 3.4 6.2 12H2"/></svg>',
+  shield:'<svg class="ic" viewBox="0 0 24 24"><path d="M20 12.6c0 5-3.4 7.4-7.6 8.9a1 1 0 0 1-.7 0C7.5 20 4 17.6 4 12.6V6.4a1 1 0 0 1 1-1c2 0 4.4-1.2 6.1-2.7a1 1 0 0 1 1.5 0C14.3 4.2 16.7 5.4 19 5.4a1 1 0 0 1 1 1Z"/><path d="m9.2 12.2 2 2 4-4.2"/></svg>',
+  database:'<svg class="ic" viewBox="0 0 24 24"><ellipse cx="12" cy="5.2" rx="8.5" ry="3"/><path d="M3.5 5.2v13.6a8.5 3 0 0 0 17 0V5.2"/><path d="M3.5 12a8.5 3 0 0 0 17 0"/></svg>',
+  ship:'<svg class="ic" viewBox="0 0 24 24"><path d="M3 17.5h18l-2.2 3.7H5.2L3 17.5Z"/><path d="M12 17.5V3.2"/><path d="M12 4.6l6.2 4.1-6.2 3.6"/><path d="M12 7.8 5.8 11l6.2 3.2"/></svg>',
+  plane:'<svg class="ic" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>',
+  train:'<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="13.5" rx="2.5"/><path d="M5 10.5h14"/><path d="M12 3v7.5"/><path d="m8.5 20.5-1.8 1.8M15.5 20.5l1.8 1.8"/><circle cx="8.6" cy="13.6" r="0.9"/><circle cx="15.4" cy="13.6" r="0.9"/></svg>',
+  truck:'<svg class="ic" viewBox="0 0 24 24"><path d="M14 17.5V6.8a1.8 1.8 0 0 0-1.8-1.8H3.8A1.8 1.8 0 0 0 2 6.8v9.8a1 1 0 0 0 1 1h1.6"/><path d="M14 17.5H8.6"/><path d="M19.4 17.5H21a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.4-4.2a1 1 0 0 0-.8-.4H14"/><circle cx="6.4" cy="18.6" r="1.9"/><circle cx="16.9" cy="18.6" r="1.9"/></svg>',
+  route:'<svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.8"/><path d="M8.8 19h8a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.2"/><circle cx="18" cy="5" r="2.8"/></svg>',
+  check:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="m8.4 12.2 2.4 2.4 4.8-5"/></svg>',
+};
+const CATCOLORS = { trade:'#059669', logistics:'#0284c7', verification:'#7c3aed', finance:'#d97706', governance:'#57534e' };
+
+// ── state ──────────────────────────────────────────────────────────────────────
+let DATA = null; // { lang, scenes:[{idx,id,theme,start,dur,frames,audioDur,padAfter}], total }
+const BUILDERS = [];
+
+function init(data) {
+  DATA = data;
+  const lang = data.lang;
+  document.documentElement.lang = lang;
+  data.scenes.forEach((sc) => {
+    const scene = el('div', `scene ${sc.theme}`);
+    scene.id = sc.id;
+    scene.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    scene.style.fontFamily = FONTS[lang];
+    BUILDERS[sc.idx](scene, sc, lang);
+    stage.appendChild(scene);
+  });
+  cover.style.background = data.scenes[0].theme === 'dark' ? 'var(--bg-dark)' : 'var(--bg-light)';
+}
+window.__init = init;
+
+// ── shared components ──────────────────────────────────────────────────────────
+function addDotgrid(scene) { scene.appendChild(el('div', 'dotgrid')); }
+function eyebrowHTML(o) {
+  return `<span class="idx">${o.index || ''}</span><span class="rule"></span><span class="lbl">${o.label}</span>`;
+}
+
+// ═══ S1 · COLD OPEN ═════════════════════════════════════════════════════════════
+const BUILDERS_S1 = function (scene, sc, lang) {
+  addDotgrid(scene);
+  scene.appendChild(el('div', 'glow'));
+  const w = el('div', 'wrap');
+  w.style.display = 'flex'; w.style.flexDirection = 'column'; w.style.justifyContent = 'center'; w.style.alignItems = 'center'; w.style.textAlign = 'center';
+  const badge = el('div', 'eyebrow', `<span class="pulse"></span><span class="lbl">${sc.onScreen.eyebrow[lang]}</span>`);
+  badge.id = 's1-badge';
+  const mark = el('div', 'wordmark', `<span class="corner"></span><span style="font-size:190px;">SGTX</span>`);
+  mark.id = 's1-mark';
+  const rule = el('div', '', ''); rule.id = 's1-rule';
+  rule.style.cssText = 'width:220px;height:2px;background:linear-gradient(90deg,transparent,var(--em-bright),transparent);margin:34px auto 38px;';
+  const triad = el('div', '', '');
+  triad.id = 's1-triad';
+  const lines = sc.onScreen.lines[lang];
+  triad.innerHTML = lines.map((l, i) =>
+    `<div class="title s1-line" style="font-size:52px;margin-top:${i ? 14 : 0}px;${i === 2 ? (lang === 'ar' ? 'color:var(--em-bright);' : 'color:var(--em-bright);') : ''}">${l}</div>`).join('');
+  w.appendChild(badge); w.appendChild(mark); w.appendChild(rule); w.appendChild(triad);
+  scene.appendChild(w);
+};
+BUILDERS.push(BUILDERS_S1);
+
+const RENDER_S1 = function (scene, t, dur, lang) {
+  const b = scene.querySelector('#s1-badge'), m = scene.querySelector('#s1-mark'), r = scene.querySelector('#s1-rule'), tri = scene.querySelector('#s1-triad');
+  const pB = ease(t, 0.15, 0.7, outExpo);
+  b.style.opacity = pB; b.style.transform = `translateY(${lerp(14, 0, pB)}px)`;
+  const pM = ease(t, 0.45, 1.0, outExpo);
+  m.style.opacity = pM; m.style.transform = `translateY(${lerp(26, 0, pM)}px) scale(${lerp(0.965, 1, pM)})`;
+  m.style.filter = `blur(${lerp(6, 0, pM)}px)`;
+  r.style.opacity = ease(t, 1.1, 0.7); r.style.transform = `scaleX(${ease(t, 1.1, 0.9, inOut)})`;
+  const ls = tri.querySelectorAll('.s1-line');
+  ls.forEach((n, i) => { const p = ease(t, 1.5 + i * 0.35, 0.8, outExpo); n.style.opacity = p; n.style.transform = `translateY(${lerp(20, 0, p)}px)`; });
+  // slow ambient float on the mark
+  m.style.marginTop = `${Math.sin(t * 0.7) * 5}px`;
+};
+
+// ═══ S2 · THE PROBLEM ═══════════════════════════════════════════════════════════
+const BUILDERS_S2 = function (scene, sc, lang) {
+  addDotgrid(scene);
+  const w = el('div', 'wrap');
+  w.style.display = 'grid'; w.style.gridTemplateColumns = '0.9fr 1.1fr'; w.style.gap = '70px'; w.style.alignItems = 'center';
+  const L = el('div');
+  L.appendChild(el('div', 'eyebrow', eyebrowHTML({ index: '01', label: sc.onScreen.eyebrow[lang] })));
+  L.appendChild(el('h2', 'title', `<div style="font-size:74px;margin-top:26px;">${sc.onScreen.title[lang]}</div>`));
+  L.appendChild(el('div', '', `<div style="margin-top:26px;font-size:19px;line-height:1.6;color:var(--ink2);max-width:520px;">${lang === 'ar' ? 'أربع إخفاقات بنيوية في التجارة العابرة للحدود — والإجابات الدستورية الأربع المبنية داخل SGTX.' : 'Four structural failures in cross-border commerce — and where they bite hardest.'}</div>`));
+  const R = el('div');
+  sc.onScreen.pains.forEach((p, i) => {
+    const row = el('div', 'pain-row card');
+    row.style.cssText = 'display:flex;gap:20px;align-items:flex-start;padding:24px 28px;margin-bottom:14px;border-color:var(--line);';
+    row.innerHTML = `<span class="icbox" style="width:46px;height:46px;background:var(--rose-bg);border:1px solid var(--rose-line);color:var(--rose);flex-shrink:0;">${ICONS[p.icon]}</span>
+      <div><div style="font-size:22px;font-weight:700;">${p.t[lang]}</div>
+      <div style="font-size:16px;color:var(--ink2);margin-top:5px;line-height:1.5;">${p.d[lang]}</div></div>`;
+    row.classList.add('anim-row'); row.dataset.i = i;
+    R.appendChild(row);
+  });
+  w.appendChild(L); w.appendChild(R);
+  scene.appendChild(w);
+};
+BUILDERS.push(BUILDERS_S2);
+const RENDER_S2 = function (scene, t, dur) {
+  const L = scene.querySelector('.wrap > div:first-child');
+  const pT = ease(t, 0.1, 0.7, outExpo); L.style.opacity = pT; L.style.transform = `translateY(${lerp(24, 0, pT)}px)`;
+  scene.querySelectorAll('.pain-row').forEach((n) => {
+    const i = +n.dataset.i; const p = ease(t, 0.5 + i * 0.22, 0.75, outExpo);
+    n.style.opacity = p; n.style.transform = `translateY(${lerp(34, 0, p)}px)`;
+  });
+};
+
+// ═══ S3 · THE ANSWER ════════════════════════════════════════════════════════════
+const BUILDERS_S3 = function (scene, sc, lang) {
+  addDotgrid(scene);
+  const w = el('div', 'wrap');
+  w.style.display = 'flex'; w.style.flexDirection = 'column'; w.style.justifyContent = 'center';
+  const head = el('div');
+  head.appendChild(el('div', 'eyebrow', eyebrowHTML({ index: '01', label: sc.onScreen.eyebrow[lang] })));
+  head.appendChild(el('h2', 'title', `<div style="font-size:70px;margin-top:24px;">${sc.onScreen.title[lang]}</div>`));
+  w.appendChild(head);
+  const grid = el('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:44px;';
+  sc.onScreen.cards.forEach((c, i) => {
+    const card = el('div', 'card adv-card');
+    card.style.cssText = 'padding:30px 34px;';
+    card.innerHTML = `<span class="icbox" style="width:48px;height:48px;background:var(--em-soft);border:1px solid rgba(16,185,129,0.28);color:var(--em-deep);">${ICONS[c.icon]}</span>
+      <div style="font-size:23px;font-weight:700;margin-top:16px;">${c.t[lang]}</div>
+      <div style="font-size:15.5px;color:var(--ink2);margin-top:7px;line-height:1.5;">${c.d[lang]}</div>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);">
+        <span style="font-size:40px;font-weight:800;letter-spacing:-0.02em;">${c.stat}</span>
+        <span class="mono" style="font-size:12px;letter-spacing:0.14em;color:var(--ink3);">${c.statLabel[lang]}</span>
+      </div>`;
+    card.dataset.i = i;
+    grid.appendChild(card);
+  });
+  w.appendChild(grid);
+  scene.appendChild(w);
+};
+BUILDERS.push(BUILDERS_S3);
+const RENDER_S3 = function (scene, t, dur) {
+  const head = scene.querySelector('.wrap > div:first-child');
+  const pH = ease(t, 0.1, 0.7, outExpo); head.style.opacity = pH; head.style.transform = `translateY(${lerp(24, 0, pH)}px)`;
+  scene.querySelectorAll('.adv-card').forEach((n) => {
+    const i = +n.dataset.i; const p = ease(t, 0.55 + i * 0.24, 0.8, outExpo);
+    n.style.opacity = p; n.style.transform = `translateY(${lerp(36, 0, p)}px)`;
+  });
+};
+
+// ═══ S4 · HOW IT WORKS ══════════════════════════════════════════════════════════
+const BUILDERS_S4 = function (scene, sc, lang) {
+  addDotgrid(scene);
+  const w = el('div', 'wrap');
+  w.style.display = 'flex'; w.style.flexDirection = 'column'; w.style.justifyContent = 'center';
+  const head = el('div');
+  head.appendChild(el('div', 'eyebrow', eyebrowHTML({ index: '02', label: sc.onScreen.eyebrow[lang] })));
+  head.appendChild(el('h2', 'title', `<div style="font-size:66px;margin-top:22px;">${sc.onScreen.title[lang]} <span style="color:var(--ink3);font-weight:600;">${sc.onScreen.sub[lang]}</span></div>`));
+  w.appendChild(head);
+  const holder = el('div'); holder.style.cssText = 'position:relative;margin-top:70px;';
+  const line = el('div'); line.id = 's4-line';
+  line.style.cssText = 'position:absolute;left:0;right:0;top:64px;height:2px;background:linear-gradient(90deg,transparent,var(--line2) 12%,var(--line2) 88%,transparent);transform-origin:center;';
+  holder.appendChild(line);
+  const lineFill = el('div'); lineFill.id = 's4-linefill';
+  lineFill.style.cssText = 'position:absolute;left:6%;right:6%;top:63px;height:2px;background:linear-gradient(90deg,var(--em),var(--em-bright));transform:scaleX(0);transform-origin:' + (lang === 'ar' ? 'right' : 'left') + ';';
+  holder.appendChild(lineFill);
+  const grid = el('div'); grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;';
+  sc.onScreen.steps.forEach((s, i) => {
+    const card = el('div', 'card');
+    card.style.cssText = 'padding:34px 36px;position:relative;';
+    card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <span style="font-size:52px;font-weight:800;color:var(--ink3);letter-spacing:-0.02em;">${s.num}</span>
+        <span class="chip ltr" style="background:var(--em-soft);border:1px solid rgba(16,185,129,0.3);color:var(--em-deep);">${s.gate}</span>
+      </div>
+      <div style="font-size:25px;font-weight:700;margin-top:18px;">${s.t[lang]}</div>
+      <div style="font-size:16px;color:var(--ink2);margin-top:8px;line-height:1.55;">${s.d[lang]}</div>
+      <div style="display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:var(--bg-light);font-family:'Inter','Cairo',sans-serif;font-size:13.5px;color:var(--ink2);">
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--em);"></span><span>${s.detail[lang]}</span></div>`;
+    card.dataset.i = i;
+    grid.appendChild(card);
+  });
+  holder.appendChild(grid);
+  w.appendChild(holder);
+  scene.appendChild(w);
+};
+BUILDERS.push(BUILDERS_S4);
+const RENDER_S4 = function (scene, t, dur) {
+  const head = scene.querySelector('.wrap > div:first-child');
+  const pH = ease(t, 0.1, 0.7, outExpo); head.style.opacity = pH; head.style.transform = `translateY(${lerp(24, 0, pH)}px)`;
+  const fill = scene.querySelector('#s4-linefill');
+  fill.style.transform = `scaleX(${ease(t, 0.9, 1.6, inOut)})`;
+  scene.querySelectorAll('.card').forEach((n) => {
+    const i = +n.dataset.i; const p = ease(t, 0.6 + i * 0.3, 0.85, outExpo);
+    n.style.opacity = p; n.style.transform = `translateY(${lerp(38, 0, p)}px)`;
+  });
+};
+
+// ═══ S5 · TWELVE PORTALS ════════════════════════════════════════════════════════
+const BUILDERS_S5 = function (scene, sc, lang) {
+  addDotgrid(scene);
+  const w = el('div', 'wrap');
+  w.style.display = 'flex'; w.style.flexDirection = 'column'; w.style.justifyContent = 'center';
+  const head = el('div');
+  head.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-end;';
+  const hL = el('div');
+  hL.appendChild(el('div', 'eyebrow', eyebrowHTML({ index: '03', label: sc.onScreen.eyebrow[lang] })));
+  hL.appendChild(el('h2', 'title', `<div style="font-size:62px;margin-top:20px;">${sc.onScreen.title[lang]}</div>`));
+  head.appendChild(hL);
+  const legend = el('div');
+  legend.style.cssText = 'display:flex;gap:22px;padding-bottom:10px;';
+  legend.innerHTML = sc.onScreen.legend.map(l => `<span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);"><span style="width:8px;height:8px;border-radius:50%;background:${l.color};"></span>${l.label[lang]}</span>`).join('');
+  legend.classList.add('anim-leg');
+  head.appendChild(legend);
+  w.appendChild(head);
+  const grid = el('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:40px;';
+  sc.onScreen.portals.forEach((p, i) => {
+    const color = CATCOLORS[p.cat];
+    const tile = el('div', 'card portal-tile');
+    tile.style.cssText = 'padding:20px 22px;';
+    tile.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="mono ltr" style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:0.1em;color:${color};"><span style="width:7px;height:7px;border-radius:50%;background:${color};"></span>${p.code}</span>
+        <span class="mono ltr" style="font-size:12px;color:var(--ink3);">${String(p.n).padStart(2, '0')}</span>
+      </div>
+      <div style="font-size:21px;font-weight:700;margin-top:12px;">${p.t[lang]}</div>
+      <div style="font-size:13.5px;color:var(--ink2);margin-top:3px;line-height:1.45;">${p.role[lang]}</div>`;
+    tile.dataset.i = i;
+    grid.appendChild(tile);
+  });
+  w.appendChild(grid);
+  scene.appendChild(w);
+};
+BUILDERS.push(BUILDERS_S5);
+const RENDER_S5 = function (scene, t, dur) {
+  const head = scene.querySelector('.wrap > div:first-child');
+  const pH = ease(t, 0.1, 0.7, outExpo); head.style.opacity = pH; head.style.transform = `translateY(${lerp(20, 0, pH)}px)`;
+  scene.querySelectorAll('.portal-tile').forEach((n) => {
+    const i = +n.dataset.i; const p = ease(t, 0.45 + i * 0.075, 0.65, outExpo);
+    n.style.opacity = p; n.style.transform = `translateY(${lerp(26, 0, p)}px) scale(${lerp(0.97, 1, p)})`;
+  });
+};
+
+// ═══ S6 · FREIGHT MODES ═════════════════════════════════════════════════════════
+const BUILDERS_S6 = function (scene, sc, lang) {
+  addDotgrid(scene);
+  const w = el('div', 'wrap');
+  w.style.display = 'flex'; w.style.flexDirection = 'column'; w.style.justifyContent = 'center';
+  const head = el('div'); head.style.textAlign = lang === 'ar' ? 'right' : 'left';
+  head.appendChild(el('div', 'eyebrow', eyebrowHTML({ label: sc.onScreen.eyebrow[lang] })));
+  head.appendChild(el('h2', 'title', `<div style="font-size:64px;margin-top:22px;">${sc.onScreen.title[lang]}</div>`));
+  w.appendChild(head);
+  const holder = el('div'); holder.style.cssText = 'position:relative;margin-top:64px;';
+  const line = el('div'); line.style.cssText = 'position:absolute;top:86px;left:4%;right:4%;height:2px;background:linear-gradient(90deg,transparent,var(--line2) 10%,var(--line2) 90%,transparent);';
+  holder.appendChild(line);
+  const pulse = el('div'); pulse.id = 's6-pulse';
+  pulse.style.cssText = 'position:absolute;top:80px;width:14px;height:14px;border-radius:50%;background:var(--em-bright);box-shadow:0 0 22px 6px rgba(52,211,153,0.45);';
+  holder.appendChild(pulse);
+  const grid = el('div'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:20px;';
+  sc.onScreen.modes.forEach((m, i) => {
+    const card = el('div', 'card mode-card');
+    card.style.cssText = 'padding:30px 24px;text-align:center;';
+    card.innerHTML = `<span class="icbox" style="width:52px;height:52px;background:var(--em-soft);border:1px solid rgba(16,185,129,0.28);color:var(--em-deep);margin:0 auto;">${ICONS[m.icon]}</span>
+      <div style="font-size:22px;font-weight:700;margin-top:16px;">${m.t[lang]}</div>
+      <div class="mono ltr" style="font-size:12px;letter-spacing:0.16em;color:var(--ink3);margin-top:8px;">${m.code}</div>`;
+    card.dataset.i = i;
+    grid.appendChild(card);
+  });
+  holder.appendChild(grid);
+  w.appendChild(holder);
+  const foot = el('div'); foot.id = 's6-foot';
+  foot.style.cssText = 'margin-top:52px;text-align:center;';
+  foot.innerHTML = `<span class="mono ltr" style="font-size:13.5px;letter-spacing:0.18em;color:var(--ink3);padding:12px 26px;border:1px solid var(--line);border-radius:99px;background:var(--card);display:inline-flex;gap:10px;align-items:center;"><span style="width:7px;height:7px;border-radius:50%;background:var(--em);"></span>${sc.onScreen.footer[lang]}</span>`;
+  w.appendChild(foot);
+  scene.appendChild(w);
+};
+BUILDERS.push(BUILDERS_S6);
+const RENDER_S6 = function (scene, t, dur) {
+  const head = scene.querySelector('.wrap > div:first-child');
+  const pH = ease(t, 0.1, 0.7, outExpo); head.style.opacity = pH; head.style.transform = `translateY(${lerp(22, 0, pH)}px)`;
+  scene.querySelectorAll('.mode-card').forEach((n) => {
+    const i = +n.dataset.i; const p = ease(t, 0.5 + i * 0.18, 0.75, outExpo);
+    n.style.opacity = p; n.style.transform = `translateY(${lerp(30, 0, p)}px)`;
+  });
+  const pulse = scene.querySelector('#s6-pulse');
+  const span = 92; // percent of width travelled
+  const pp = (t * 14) % 100;
+  pulse.style.left = `calc(4% + ${(span * pp / 100).toFixed(2)}%)`;
+  pulse.style.opacity = ease(t, 1.0, 0.6);
+  const foot = scene.querySelector('#s6-foot');
+  foot.style.opacity = ease(t, 1.8, 0.7);
+};
+
+// ═══ S7 · THE GOVERNOR (dark) ═══════════════════════════════════════════════════
+const BUILDERS_S7 = function (scene, sc, lang) {
+  addDotgrid(scene);
+  scene.appendChild(el('div', 'glow'));
+  const w = el('div', 'wrap');
+  w.style.display = 'flex'; w.style.flexDirection = 'column'; w.style.justifyContent = 'center';
+  const head = el('div');
+  head.appendChild(el('div', 'eyebrow', `<span class="idx" style="color:var(--em-bright);">G1–G7</span><span class="rule"></span><span class="lbl" style="color:var(--d-ink3);">${sc.onScreen.eyebrow[lang]}</span>`));
+  head.appendChild(el('h2', 'title', `<div style="font-size:62px;margin-top:22px;">${sc.onScreen.title[lang]}</div>`));
+  w.appendChild(head);
+  const holder = el('div'); holder.style.cssText = 'position:relative;margin-top:70px;';
+  const line = el('div'); line.style.cssText = 'position:absolute;top:56px;left:6%;right:6%;height:2px;background:rgba(255,255,255,0.14);';
+  holder.appendChild(line);
+  const pulse = el('div'); pulse.id = 's7-pulse';
+  pulse.style.cssText = 'position:absolute;top:50px;width:13px;height:13px;border-radius:50%;background:var(--em-bright);box-shadow:0 0 24px 7px rgba(52,211,153,0.5);';
+  holder.appendChild(pulse);
+  const grid = el('div'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:18px;';
+  sc.onScreen.gates.forEach((g, i) => {
+    const cell = el('div'); cell.classList.add('gate-cell');
+    cell.style.cssText = 'text-align:center;';
+    cell.innerHTML = `<div style="position:relative;">
+        <span class="gate-node" data-i="${i}" style="display:inline-flex;width:20px;height:20px;border-radius:50%;border:2px solid rgba(52,211,153,0.45);background:var(--bg-dark);align-items:center;justify-content:center;">
+          <span style="width:8px;height:8px;border-radius:50%;background:rgba(52,211,153,0.35);"></span></span></div>
+      <div class="card gate-card" style="background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.12);padding:22px 18px;margin-top:22px;">
+        <span class="chip ltr" style="background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.35);color:var(--em-bright);">${g.g}</span>
+        <div style="font-size:20px;font-weight:700;margin-top:12px;">${g.t[lang]}</div>
+        <div class="mono ltr" style="font-size:12px;color:var(--d-ink3);margin-top:7px;letter-spacing:0.08em;">${g.d}</div>
+      </div>`;
+    cell.dataset.i = i;
+    grid.appendChild(cell);
+  });
+  holder.appendChild(grid);
+  w.appendChild(holder);
+  const std = el('div'); std.id = 's7-std';
+  std.style.cssText = 'margin-top:56px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap;';
+  std.innerHTML = sc.onScreen.standards.map(s => `<span class="mono ltr" style="font-size:12.5px;letter-spacing:0.16em;color:var(--d-ink3);padding:10px 20px;border:1px solid rgba(255,255,255,0.12);border-radius:99px;">${s}</span>`).join('');
+  w.appendChild(std);
+  scene.appendChild(w);
+};
+BUILDERS.push(BUILDERS_S7);
+const RENDER_S7 = function (scene, t, dur) {
+  const head = scene.querySelector('.wrap > div:first-child');
+  const pH = ease(t, 0.1, 0.7, outExpo); head.style.opacity = pH; head.style.transform = `translateY(${lerp(22, 0, pH)}px)`;
+  const cells = scene.querySelectorAll('.gate-cell');
+  cells.forEach((n) => {
+    const i = +n.dataset.i; const p = ease(t, 0.5 + i * 0.22, 0.7, outExpo);
+    n.style.opacity = p; n.style.transform = `translateY(${lerp(26, 0, p)}px)`;
+  });
+  // travelling pulse G1→G7 with gate lighting
+  const pp = (t * 26) % 100;
+  const pulse = scene.querySelector('#s7-pulse');
+  pulse.style.left = `calc(6% + ${(88 * pp / 100).toFixed(2)}%)`;
+  pulse.style.opacity = ease(t, 1.2, 0.5);
+  const nodes = scene.querySelectorAll('.gate-node');
+  nodes.forEach((n, i) => {
+    const lit = ((pp / 100) * 5) >= (i - 0.15);
+    const inner = n.querySelector('span');
+    inner.style.background = lit ? 'var(--em-bright)' : 'rgba(52,211,153,0.35)';
+    inner.style.boxShadow = lit ? '0 0 14px 3px rgba(52,211,153,0.55)' : 'none';
+    n.style.borderColor = lit ? 'var(--em-bright)' : 'rgba(52,211,153,0.45)';
+  });
+  const std = scene.querySelector('#s7-std');
+  std.style.opacity = ease(t, 2.2, 0.8);
+};
+
+// ═══ S8 · NUMBERS ═══════════════════════════════════════════════════════════════
+const BUILDERS_S8 = function (scene, sc, lang) {
+  addDotgrid(scene);
+  const w = el('div', 'wrap');
+  w.style.display = 'flex'; w.style.flexDirection = 'column'; w.style.justifyContent = 'center';
+  const head = el('div'); head.style.textAlign = 'center';
+  head.appendChild(el('div', 'eyebrow', `<span class="lbl" style="margin:0 auto;">${sc.onScreen.eyebrow[lang]}</span>`));
+  w.appendChild(head);
+  const grid = el('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:56px;';
+  sc.onScreen.stats.forEach((s, i) => {
+    const card = el('div', 'card stat-card');
+    card.style.cssText = 'padding:40px 30px;text-align:center;';
+    const accent = s.accent;
+    card.innerHTML = `<div class="stat-num" data-v="${s.v}" style="font-size:78px;font-weight:800;letter-spacing:-0.03em;color:${accent ? 'var(--em-deep)' : 'var(--ink)'};">${s.v}</div>
+      <div class="mono" style="font-size:13px;letter-spacing:0.16em;color:var(--ink3);margin-top:14px;${lang === 'ar' ? 'font-size:15px;letter-spacing:0;' : ''}">${s.l[lang]}</div>`;
+    card.dataset.i = i;
+    if (accent) card.style.borderColor = 'rgba(16,185,129,0.4)';
+    grid.appendChild(card);
+  });
+  w.appendChild(grid);
+  scene.appendChild(w);
+};
+BUILDERS.push(BUILDERS_S8);
+function fmtStat(v, p) {
+  if (v === '$24B') return '$' + Math.round(24 * p) + 'B';
+  if (v === '212') return String(Math.round(212 * p));
+  if (v === '12') return String(Math.round(12 * p));
+  if (v === '4,479') return Math.round(4479 * p).toLocaleString('en-US');
+  if (v === '249') return String(Math.round(249 * p));
+  return v; // 0
+}
+const RENDER_S8 = function (scene, t, dur) {
+  const head = scene.querySelector('.wrap > div:first-child');
+  head.style.opacity = ease(t, 0.1, 0.7, outExpo);
+  scene.querySelectorAll('.stat-card').forEach((n) => {
+    const i = +n.dataset.i; const p = ease(t, 0.35 + i * 0.2, 0.7, outExpo);
+    n.style.opacity = p; n.style.transform = `translateY(${lerp(30, 0, p)}px)`;
+    const v = n.querySelector('.stat-num').dataset.v;
+    n.querySelector('.stat-num').textContent = fmtStat(v, ease(t, 0.5 + i * 0.2, 1.2, outExpo));
+  });
+};
+
+// ═══ S9 · CTA (dark) ════════════════════════════════════════════════════════════
+const BUILDERS_S9 = function (scene, sc, lang) {
+  addDotgrid(scene);
+  scene.appendChild(el('div', 'glow'));
+  const w = el('div', 'wrap');
+  w.style.display = 'flex'; w.style.flexDirection = 'column'; w.style.alignItems = 'center'; w.style.justifyContent = 'center'; w.style.textAlign = 'center';
+  const badge = el('div', 'eyebrow', `<span class="pulse"></span><span class="lbl" style="color:var(--em-bright);">${sc.onScreen.badge[lang]}</span>`);
+  badge.id = 's9-badge';
+  const mark = el('div', 'wordmark', `<span class="corner"></span><span style="font-size:120px;">SGTX</span>`);
+  mark.id = 's9-mark'; mark.style.marginTop = '30px';
+  const triad = el('div'); triad.id = 's9-triad'; triad.style.marginTop = '38px';
+  triad.innerHTML = sc.onScreen.lines[lang].map((l, i) =>
+    `<div class="title s9-line" style="font-size:46px;margin-top:${i ? 12 : 0}px;${i === 2 ? 'color:var(--em-bright);' : ''}">${l}</div>`).join('');
+  const cta = el('div'); cta.id = 's9-cta'; cta.style.marginTop = '44px';
+  cta.innerHTML = `<span style="display:inline-flex;align-items:center;gap:12px;background:var(--em);color:#052019;font-weight:800;font-size:20px;padding:18px 44px;border-radius:13px;box-shadow:0 12px 34px -8px rgba(16,185,129,0.55);">${sc.onScreen.cta[lang]}
+    <svg class="ic" style="width:22px;height:22px;stroke:#052019;stroke-width:2.4;" viewBox="0 0 24 24"><path d="${lang === 'ar' ? 'M19 12H5m6-6-6 6 6 6' : 'M5 12h14m-6-6 6 6-6 6'}"/></svg></span>`;
+  const trust = el('div'); trust.id = 's9-trust'; trust.style.cssText = 'margin-top:52px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;';
+  trust.innerHTML = sc.onScreen.trust.map(t => `<span style="display:inline-flex;align-items:center;gap:9px;font-size:13px;color:var(--d-ink2);padding:11px 22px;border:1px solid rgba(255,255,255,0.14);border-radius:99px;background:rgba(255,255,255,0.03);"><span style="color:var(--em-bright);width:16px;height:16px;display:inline-flex;">${ICONS.check}</span>${t.t[lang]}</span>`).join('');
+  const foot = el('div'); foot.id = 's9-foot';
+  foot.style.cssText = 'margin-top:40px;';
+  foot.innerHTML = `<span class="mono ltr" style="font-size:12px;letter-spacing:0.26em;color:var(--d-ink3);">${sc.onScreen.footer}</span>`;
+  w.appendChild(badge); w.appendChild(mark); w.appendChild(triad); w.appendChild(cta); w.appendChild(trust); w.appendChild(foot);
+  scene.appendChild(w);
+};
+BUILDERS.push(BUILDERS_S9);
+const RENDER_S9 = function (scene, t, dur, lang) {
+  const b = scene.querySelector('#s9-badge'), m = scene.querySelector('#s9-mark'), tri = scene.querySelector('#s9-triad'), cta = scene.querySelector('#s9-cta'), tr = scene.querySelector('#s9-trust'), ft = scene.querySelector('#s9-foot');
+  const pB = ease(t, 0.1, 0.6, outExpo); b.style.opacity = pB; b.style.transform = `translateY(${lerp(14, 0, pB)}px)`;
+  const pM = ease(t, 0.35, 0.8, outExpo); m.style.opacity = pM; m.style.transform = `translateY(${lerp(20, 0, pM)}px)`;
+  tri.querySelectorAll('.s9-line').forEach((n, i) => { const p = ease(t, 0.8 + i * 0.3, 0.7, outExpo); n.style.opacity = p; n.style.transform = `translateY(${lerp(16, 0, p)}px)`; });
+  cta.style.opacity = ease(t, 1.8, 0.7, outExpo); cta.style.transform = `translateY(${lerp(16, 0, ease(t, 1.8, 0.7))}px) scale(${lerp(0.96, 1, ease(t, 1.8, 0.7))})`;
+  tr.style.opacity = ease(t, 2.3, 0.8);
+  ft.style.opacity = ease(t, 2.8, 0.8);
+};
+
+const RENDERERS = [RENDER_S1, RENDER_S2, RENDER_S3, RENDER_S4, RENDER_S5, RENDER_S6, RENDER_S7, RENDER_S8, RENDER_S9];
+
+// ── master render ──────────────────────────────────────────────────────────────
+let lastActive = -1;
+window.render = function (T) {
+  if (!DATA) return;
+  const scenes = DATA.scenes;
+  let ai = scenes.length - 1;
+  for (let i = 0; i < scenes.length; i++) { if (T < scenes[i].start + scenes[i].dur) { ai = i; break; } }
+  if (ai !== lastActive) {
+    scenes.forEach((sc, i) => {
+      const node = stage.querySelector('#' + sc.id);
+      node.classList.toggle('active', i === ai);
+    });
+    lastActive = ai;
+  }
+  const sc = scenes[ai];
+  const t = Math.max(0, T - sc.start);
+  RENDERERS[sc.idx](stage.querySelector('#' + sc.id), t, sc.dur, DATA.lang);
+  // cross-scene fade cover
+  const FADE = 0.3;
+  const sceneBg = th => th === 'dark' ? '#0A1B15' : '#FAFAF9';
+  if (t < FADE) {
+    cover.style.background = sceneBg(sc.theme);
+    cover.style.opacity = String(1 - t / FADE);
+  } else if (t > sc.dur - FADE && ai < scenes.length - 1) {
+    cover.style.background = sceneBg(scenes[ai + 1].theme);
+    cover.style.opacity = String((t - (sc.dur - FADE)) / FADE);
+  } else {
+    cover.style.opacity = '0';
+  }
+};
+</script>
+</body>
+</html>
