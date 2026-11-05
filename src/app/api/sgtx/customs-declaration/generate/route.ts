@@ -81,10 +81,14 @@ export async function POST(req: NextRequest) {
       .replace(/-/g, "")}-${String(trade.customsDecls.length + 1).padStart(3, "0")}`;
     const regime = "EXPORT";
 
-    // Broker attribution: explicit brokerGtid → caller actorGtid → null
-    // (direct submission without a broker). verifyBrokerAuthorization()
-    // enforces broker identity at submission time.
-    const brokerGtid = body?.brokerGtid || body?.actorGtid || body?.signerGtid || null;
+    // Broker attribution: explicit brokerGtid → caller actorGtid → caller's
+    // tenant (from middleware x-tenant-gtid header). P0 FIX (session-6,
+    // AUDIT-CROSS-PORTAL): previously fell back to null, which left 4 of 9
+    // declarations unattributed → invisible to the CBR dashboard filter.
+    // Now always attributes to the caller's tenant so the CBR dashboard slice
+    // surfaces every declaration the broker's session filed.
+    const callerTenantGtid = req.headers.get("x-tenant-gtid");
+    const brokerGtid = body?.brokerGtid || body?.actorGtid || body?.signerGtid || callerTenantGtid || null;
     // Jurisdiction: EXPORT regime files in the ORIGIN country's gateway.
     const jurisdiction = (trade.originCountry || trade.seller?.country || "EG").toUpperCase();
 
@@ -124,7 +128,11 @@ export async function POST(req: NextRequest) {
           ? createHash("sha256").update(trade.buyer.gtid).digest("hex").slice(0, 10).toUpperCase()
           : "",
       },
-      transportMode: "SEA",
+      // P0 FIX (session-6, AUDIT-SHIPPING-MODES): read transportMode from the
+      // Trade row instead of hard-coding "SEA". Normalize OCEAN→SEA (SAD uses
+      // the legacy SEA label). Default to SEA only when the trade has no mode
+      // set (backward-compat for legacy null-mode trades).
+      transportMode: ({ OCEAN: "SEA", AIR: "AIR", ROAD: "ROAD", RAIL: "RAIL", RORO: "RORO", MULTIMODAL: "MULTIMODAL" } as Record<string, string>)[(trade.transportMode || "SEA").toUpperCase()] || "SEA",
       containers: containerNos,
       billOfLading: "",
       totalValue: invoice.amountUsd,

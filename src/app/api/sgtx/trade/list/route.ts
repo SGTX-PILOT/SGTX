@@ -30,7 +30,24 @@ export async function GET(req: NextRequest) {
         callerRole === "ADMIN" ||
         callerRole === "SGTX_ADMIN" ||
         callerRole === "PLATFORM_ADMIN";
-      if (callerGtid !== tenant && !isAdmin) {
+      // P2 FIX (session-6, AUDIT-CROSS-PORTAL): harmonize with /dashboard's
+      // IDOR policy — REGULATOR (GOV-type) has supervisory read access across
+      // tenants (audit section S27 — RBAC). Previously /trade/list excluded
+      // REGULATOR while /dashboard allowed GOV-type, causing inconsistent 403s.
+      // Look up the caller's tenant type (same pattern as dashboard/route.ts).
+      let isOversight = isAdmin;
+      if (!isOversight && callerGtid) {
+        try {
+          const caller = await db.tenant.findUnique({
+            where: { gtid: callerGtid },
+            select: { type: true },
+          });
+          isOversight = caller?.type === "GOV" || caller?.type === "ADM";
+        } catch {
+          // lookup failed — fail safe (deny)
+        }
+      }
+      if (callerGtid !== tenant && !isOversight) {
         return NextResponse.json(
           { error: "Cross-tenant access denied", code: "TENANT_SCOPE_VIOLATION" },
           { status: 403 },

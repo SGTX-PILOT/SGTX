@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { createHash, randomBytes } from "crypto";
+import { validateCountryField, validateEquipmentForMode } from "@/lib/sgtx/validation/countries";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,22 @@ export async function POST(req: NextRequest) {
     if (!["OCEAN","AIR","ROAD","RAIL","RORO","MULTIMODAL"].includes(transportMode)) return NextResponse.json({ error: "INVALID_TRANSPORT_MODE", message: `transport_mode must be one of: OCEAN, AIR, ROAD, RAIL, RORO, MULTIMODAL` }, { status: 400, headers: { "X-SGTX-Version": "v18.0" } });
     if (!commodity) return NextResponse.json({ error: "INVALID_COMMODITY", message: "commodity is required (Step 4)" }, { status: 400, headers: { "X-SGTX-Version": "v18.0" } });
     if (!["ROUTINE","PRIORITY","CRITICAL"].includes(criticality)) return NextResponse.json({ error: "INVALID_CRITICALITY" }, { status: 400, headers: { "X-SGTX-Version": "v18.0" } });
+    // P0 FIX (session-6): server-side ISO 3166-1 alpha-2 validation for
+    // origin/dest country — closes the "accepts any string" gap. Embargoed
+    // destinations (AF/IR/KP/SY/YE/SO/LY/SS/VE/MM/BY/CU) return 403.
+    if (body?.origin_country) {
+      const v = validateCountryField("origin_country", body.origin_country);
+      if (v.error) return v.error;
+    }
+    if (body?.dest_country) {
+      const v = validateCountryField("dest_country", body.dest_country);
+      if (v.error) return v.error;
+    }
+    // P0 FIX (session-6): server-side equipmentType ↔ transportMode compat.
+    if (body?.equipment_type) {
+      const eqErr = validateEquipmentForMode(transportMode, body.equipment_type);
+      if (eqErr) return NextResponse.json({ error: "INVALID_EQUIPMENT_FOR_MODE", message: eqErr }, { status: 400, headers: { "X-SGTX-Version": "v18.0" } });
+    }
 
     const rl = checkRateLimit(caller.gtid);
     if (!rl.allowed) return NextResponse.json({ error: "RATE_LIMIT_EXCEEDED", retry_after_seconds: Math.ceil((rl.resetAt - Date.now()) / 1000) }, { status: 429, headers: { "Retry-After": String(Math.ceil((rl.resetAt - Date.now()) / 1000)), "X-SGTX-Version": "v18.0" } });

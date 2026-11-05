@@ -289,8 +289,8 @@ export const TRANSPORT_MODES: TransportModeProfile[] = [
       "FIATA FBL issuance (multi-modal B/L)",
       "Final delivery + settlement (ISO 20022)",
     ],
-    specRef: "§12.6 (planned — not yet implemented), §20 Transport Graph",
-    description: "Multi-modal transport combines 2+ freight modes (sea+truck, air+truck, sea+rail+truck) into one through-B/L (FIATA FBL). Requires transport-graph route optimization across modes. PLANNED — not yet implemented.",
+    specRef: "§12.6 Multi-Modal Chain, §20 Transport Graph — IMPLEMENTED (session-5/6)",
+    description: "Multi-modal transport combines 2+ freight modes (sea+truck, air+truck, sea+rail+truck) into one through-B/L (FIATA FBL). IMPLEMENTED: POST /api/sgtx/execution/multimodal creates leg chains, TransportGraph + TransportLeg + TransportDocument Prisma models, control-tower/multimodal aggregate, 10 readiness test scenarios. NOTE: this registry uses the legacy 'MULTI_MODAL' label (with underscore) for presentation; the canonical DB/code enum is 'MULTIMODAL' (no underscore) — see v1/trade/request/submit/route.ts.",
   },
 ];
 

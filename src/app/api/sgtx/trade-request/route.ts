@@ -3,6 +3,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { eventBus } from "@/lib/sgtx/brain-os";
 import { withIdempotency, getIdempotencyKey } from "@/lib/sgtx/idempotency-middleware";
+import { normalizeCountryCode, validateEquipmentForMode, HIGH_RISK_DESTINATIONS } from "@/lib/sgtx/validation/countries";
 
 export const dynamic = "force-dynamic";
 
@@ -114,6 +115,26 @@ export async function POST(req: NextRequest) {
       // Persisted to Trade.buyerPriorityProfile as JSON string for audit trail.
       buyerPriorityProfile,
     } = body;
+
+    // ── P0 FIX (session-6, AUDIT-SHIPPING-MODES): server-side validation ──
+    // ISO 3166-1 alpha-2 for origin/dest country + equipmentType ↔ transportMode
+    // compat. Closes the "accepts any string" gap + embargo enforcement.
+    if (originCountry) {
+      const norm = normalizeCountryCode(originCountry);
+      if (!norm) return NextResponse.json({ error: "INVALID_ORIGIN_COUNTRY", message: "origin_country must be ISO 3166-1 alpha-2 (2 letters)" }, { status: 400 });
+      if (HIGH_RISK_DESTINATIONS.has(norm)) return NextResponse.json({ error: "EMBARGOED_ORIGIN", message: `origin_country=${norm} is sanctioned` }, { status: 403 });
+      body.originCountry = norm; // re-assign normalized
+    }
+    if (destCountry) {
+      const norm = normalizeCountryCode(destCountry);
+      if (!norm) return NextResponse.json({ error: "INVALID_DEST_COUNTRY", message: "dest_country must be ISO 3166-1 alpha-2 (2 letters)" }, { status: 400 });
+      if (HIGH_RISK_DESTINATIONS.has(norm)) return NextResponse.json({ error: "EMBARGOED_DESTINATION", message: `dest_country=${norm} is sanctioned` }, { status: 403 });
+      body.destCountry = norm; // re-assign normalized
+    }
+    if (transportMode && equipmentType) {
+      const eqErr = validateEquipmentForMode(transportMode, equipmentType);
+      if (eqErr) return NextResponse.json({ error: "INVALID_EQUIPMENT_FOR_MODE", message: eqErr }, { status: 400 });
+    }
 
     // ── FIX-12-FINAL / Fix 9 — XSS input sanitisation ────────────
     // Strip HTML tags from free-text fields BEFORE validation so a malicious
