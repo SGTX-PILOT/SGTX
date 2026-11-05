@@ -161,11 +161,20 @@ const PUBLIC_ROUTES = new Set([
   // Admin MUTATIONS (suspend tenant, toggle flag, multisig ceremony) go
   // through the Governor + require 3-of-5 multisig — NOT this route.
   "/api/sgtx/admin/control-panel",
-  // CCL-004: Portal rendering routes — needed for the demo portal to load
-  // (dashboard, readiness, integrations, inbox are read-only tenant data
-  // scoped by query param; the demo login has no session cookie so these
-  // must be public for the portal shell to render)
-  "/api/sgtx/dashboard",
+  // CCL-004: Portal rendering routes — needed for the demo portal to load.
+  // (readiness, integrations, inbox are read-only tenant data scoped by
+  // query param; the demo login has no session cookie so these must be
+  // public for the portal shell to render)
+  //
+  // P0 SECURITY FIX (session-6, AUDIT-CROSS-PORTAL): /api/sgtx/dashboard
+  // REMOVED from PUBLIC_ROUTES. When public, middleware skipped JWT
+  // verification → never injected x-tenant-gtid → the route's IDOR check
+  // (`if (callerGtid && callerGtid !== tenant)`) short-circuited on null →
+  // any unauthenticated caller could read ANY tenant's full dashboard
+  // incl. banking credentials (bankSwift, bankName, bankAccountNo, iban).
+  // All callers are client-side ('use client' + fetchWithAuth or
+  // cookie-bearing fetch); anonymous PortalShell already handles !r.ok →
+  // empty data gracefully. Authenticated cookies still pass through.
   "/api/sgtx/readiness",
   "/api/sgtx/integrations",
   "/api/sgtx/inbox/summary",

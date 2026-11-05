@@ -18,9 +18,20 @@ export async function GET(req: NextRequest) {
     const tenant = req.nextUrl.searchParams.get("tenant");
     if (!tenant) return NextResponse.json({ error: "tenant required" }, { status: 400 });
 
-    // ── Tenant isolation (Fix 2) ─────────────────────────────────────
+    // ── Tenant isolation (Fix 2 + session-6 P0 hardening) ───────────
+    // Middleware injects x-tenant-gtid from the verified session JWT.
+    // P0 FIX (session-6, AUDIT-CROSS-PORTAL): previously the check was
+    // `if (callerGtid && callerGtid !== tenant)` which short-circuited on
+    // null callerGtid (anonymous) — leaking the full tenant record incl.
+    // banking credentials. Now: require a callerGtid; reject anonymous.
     const callerGtid = req.headers.get("x-tenant-gtid");
-    if (callerGtid && callerGtid !== tenant) {
+    if (!callerGtid) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 },
+      );
+    }
+    if (callerGtid !== tenant) {
       let callerType: string | null = null;
       try {
         const caller = await db.tenant.findUnique({
