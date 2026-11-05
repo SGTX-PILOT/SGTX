@@ -256,11 +256,26 @@ const TASK_ROUTING: Record<string, TaskRouting> = {
 // 2. z-ai SDK config file (/etc/.z-ai-config) — sandbox built-in, works here
 // Mode 1 takes priority when ZAI_API_KEY is set in .env
 
-let _zaiInstance: any = null; // ZAI removed
-async function getZAI(): Promise<never> {
-  // ZAI SDK was removed from this build — Mode 2 path is intentionally disabled.
-  // Throwing preserves the previous runtime behavior (caller catches and returns failure).
-  throw new Error("ZAI SDK removed — set ZAI_API_KEY to use GLM via the OpenAI-compatible endpoint");
+// Cached z-ai-web-dev-sdk instance (Mode 2). The SDK reads its config
+// (baseUrl + apiKey/token) from /etc/.z-ai-config, ~/.z-ai-config, or
+// ./.z-ai-config — see node_modules/z-ai-web-dev-sdk/dist/index.js loadConfig().
+// In this sandbox /etc/.z-ai-config is provisioned automatically, so GLM
+// works without any user-supplied ZAI_API_KEY.
+let _zaiInstance: any = null;
+async function getZAI(): Promise<any> {
+  if (_zaiInstance) return _zaiInstance;
+  try {
+    // Dynamic import so the build never hard-fails if the package is absent.
+    const mod: any = await import("z-ai-web-dev-sdk");
+    const ZAI = mod.default ?? mod;
+    if (typeof ZAI?.create !== "function") {
+      throw new Error("z-ai-web-dev-sdk default export has no .create() factory");
+    }
+    _zaiInstance = await ZAI.create();
+    return _zaiInstance;
+  } catch (e: any) {
+    throw new Error(`z-ai-web-dev-sdk unavailable: ${e?.message || e}. Set ZAI_API_KEY in .env for direct BigModel access.`);
+  }
 }
 
 async function callGLM(model: string, systemPrompt: string, userPrompt: string, opts: { maxTokens?: number; temperature?: number } = {}): Promise<ProviderResult> {
@@ -303,12 +318,23 @@ async function callGLM(model: string, systemPrompt: string, userPrompt: string, 
     }
   }
 
-  // Mode 2: z-ai SDK config file (sandbox built-in — works on this server)
+  // Mode 2: z-ai-web-dev-sdk (sandbox built-in — reads /etc/.z-ai-config)
   try {
-    await getZAI(); // always throws — ZAI SDK removed
-    throw new Error("ZAI SDK removed — Mode 2 unreachable");
+    const client = await getZAI();
+    const data = await client.chat.completions.create({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      max_tokens: opts.maxTokens ?? 400,
+      temperature: opts.temperature ?? 0.4,
+      thinking: { type: "disabled" },
+    });
+    const content = data?.choices?.[0]?.message?.content || "";
+    return { provider: "glm", model, content, latencyMs: Date.now() - start, success: true };
   } catch (e: any) {
-    return { provider: "glm", model, content: "", latencyMs: Date.now() - start, success: false, error: e.message };
+    return { provider: "glm", model, content: "", latencyMs: Date.now() - start, success: false, error: e?.message || String(e) };
   }
 }
 

@@ -24,7 +24,6 @@ import { getMultiProviderStatus, checkProviderHealth } from "@/lib/sgtx/ai/provi
 export const dynamic = "force-dynamic";
 
 /** Whitelisted provider names accepted by the POST test endpoint. */
-  // @ts-expect-error — overload mismatch
 const TESTABLE_PROVIDERS = new Set<AIProvider>([
   "zai",
   "gemini",

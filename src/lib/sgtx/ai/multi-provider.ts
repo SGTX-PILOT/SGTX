@@ -13,13 +13,47 @@
 //   A2 (Constraining) → 2-model parallel consensus (fastest wins + redundancy)
 //   A3 (Escalation)   → 3-5 model parallel consensus (longest/most-detailed wins)
 //
-// All z-ai-web-dev-sdk references have been REMOVED platform-wide.
+// z-ai-web-dev-sdk (GLM/ZhipuAI) is the platform's PRIMARY provider and is
+// wired via the sandbox-provisioned /etc/.z-ai-config — no user API key needed.
+// Secondary consensus providers (Groq/OpenRouter/NVIDIA/Gemini/HF) require
+// user-provisioned keys in .env and activate when their keys are present.
 // ============================================================================
 
 import { createHash } from "crypto";
 
 export type AuthorityLevel = "A0" | "A1" | "A2" | "A3" | "A4" | "A5";
-export type AIProvider = "groq" | "openrouter" | "nvidia" | "gemini" | "huggingface" | "static" | "opa_wasm" | "blocked";
+export type AIProvider = "zai" | "groq" | "openrouter" | "nvidia" | "gemini" | "huggingface" | "static" | "opa_wasm" | "blocked";
+
+// ============ ZAI (z-ai-web-dev-sdk) — PRIMARY provider ============
+// Lazily-created singleton. The SDK reads its auth from /etc/.z-ai-config,
+// ~/.z-ai-config, or ./.z-ai-config (see node_modules/z-ai-web-dev-sdk/dist/index.js).
+let _zaiClient: any = null;
+async function getZAIClient(): Promise<any> {
+  if (_zaiClient) return _zaiClient;
+  const mod: any = await import("z-ai-web-dev-sdk");
+  const ZAI = mod.default ?? mod;
+  if (typeof ZAI?.create !== "function") throw new Error("z-ai-web-dev-sdk has no .create() factory");
+  _zaiClient = await ZAI.create();
+  return _zaiClient;
+}
+
+async function callZAI(systemPrompt: string, userPrompt: string, opts: { maxTokens?: number; temperature?: number; model?: string } = {}): Promise<AIResult> {
+  const start = Date.now();
+  const client = await getZAIClient();
+  const data = await client.chat.completions.create({
+    model: opts.model || "glm-4-plus",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt },
+    ],
+    max_tokens: opts.maxTokens ?? 400,
+    temperature: opts.temperature ?? 0.4,
+    thinking: { type: "disabled" },
+  });
+  const content = data?.choices?.[0]?.message?.content || "";
+  if (!content) throw new Error("ZAI: empty response");
+  return { provider: "zai", model: opts.model || "glm-4-plus", content, latency_ms: Date.now() - start, fallback_used: false };
+}
 
 interface InferenceRecord {
   agent_name: string;
@@ -430,6 +464,8 @@ export async function callProviderByName(
   opts: { maxTokens?: number; temperature?: number; model?: string } = {}
 ): Promise<AIResult> {
   switch (provider) {
+    case "zai":
+      return callZAI(systemPrompt, userPrompt, opts);
     case "groq":
       return callGroq(systemPrompt, userPrompt, opts);
     case "nvidia":
@@ -458,6 +494,7 @@ export function getAIProviderStatus(): { provider: string; available: boolean; r
   const now = Date.now();
   void now;
   return [
+    { provider: "zai", available: true, rateLimitRemaining: RATE_MAX - (rateMap.get("zai")?.count || 0) },
     { provider: "groq", available: !!process.env.GROQ_API_KEY, rateLimitRemaining: RATE_MAX - (rateMap.get("groq")?.count || 0) },
     { provider: "nvidia", available: !!process.env.NVIDIA_API_KEY, rateLimitRemaining: RATE_MAX - (rateMap.get("nvidia")?.count || 0) },
     { provider: "gemini", available: !!process.env.GEMINI_API_KEY, rateLimitRemaining: RATE_MAX - (rateMap.get("gemini")?.count || 0) },
@@ -481,12 +518,14 @@ export function getProviderHealth(): {
   huggingface: { available: boolean; keyConfigured: boolean; model: string };
   static: { available: true };
 } {
+  const zaiKey = true; // z-ai-web-dev-sdk config is sandbox-provisioned (/etc/.z-ai-config)
   const groqKey = !!process.env.GROQ_API_KEY;
   const nvidiaKey = !!process.env.NVIDIA_API_KEY;
   const geminiKey = !!process.env.GEMINI_API_KEY;
   const openrouterKey = !!process.env.OPENROUTER_API_KEY;
   const hfKey = !!(process.env.HUGGINGFACE_API_KEY || process.env.HUGGINGFACE_JUSTICEOS_API_KEY);
   return {
+    zai: { available: zaiKey, keyConfigured: zaiKey, model: "glm-4-plus" },
     groq: { available: groqKey, keyConfigured: groqKey, model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile" },
     nvidia: { available: nvidiaKey, keyConfigured: nvidiaKey, model: process.env.NVIDIA_MODEL || "nvidia/llama-3.1-nemotron-70b-instruct" },
     gemini: { available: geminiKey, keyConfigured: geminiKey, model: process.env.GEMINI_MODEL || "gemini-1.5-pro" },
