@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     let awbNumber = body.awbNumber;
     if (!awbNumber) {
       const gen = generateAwbSerial(body.forwarderPrefix || "920");
-      awbNumber = gen.fullAwbNumber;
+      awbNumber = gen.fullAwb; // FIX (session-6): generateAwbSerial returns { serial, checkDigit, fullAwb }
     }
 
     const hawb = await db.airWaybill.create({

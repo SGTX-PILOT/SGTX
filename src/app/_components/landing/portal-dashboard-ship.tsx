@@ -138,7 +138,7 @@ export function ShipPortalDashboard() {
 
         <div className="mt-4 mb-6 flex flex-wrap items-center gap-3">
           <button
-            onClick={() => setShowFullDashboard(!showFullDashboard)}
+            onClick={() => { setShowFullDashboard(!showFullDashboard); if (!showFullDashboard) { void fireShipQuickAction("dashboard", "Open Interactive Dashboard"); } }}
             className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full transition-all hover:shadow-lg hover:shadow-blue-500/30"
             style={{ background: 'linear-gradient(135deg, #2563eb, #06b6d4)' }}
           >
@@ -409,7 +409,7 @@ function ShipPortalFrame({
 // /api/sgtx/dashboard and the toast reports the true HTTP result + row count.
 // new-booking / booking-requests (primary actions of each strip) open the
 // full portal workspace at /portal.
-const SHIP_PRIMARY_ACTIONS = new Set(["new-booking", "booking-requests"]);
+const SHIP_PRIMARY_ACTIONS = new Set(["new-booking", "booking-requests", "dashboard"]);
 async function fireShipQuickAction(key: string, label: string) {
   await firePortalQuickAction({
     portalId: "ship",

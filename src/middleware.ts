@@ -938,6 +938,7 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/control-tower/road",
   "/api/sgtx/control-tower/ocean",
   "/api/sgtx/control-tower/multimodal",
+  "/api/sgtx/control-tower/rail",
   // ============ v17 §16 — Notification Center + Task Center (Task P4b) ============
   // All public so the demo portal + admin/gov shells can call without a
   // session cookie. Tenant scoping is by query param / body (tenantGtid).

@@ -78,7 +78,10 @@ export async function firePortalQuickAction(opts: PortalQuickActionOptions): Pro
     const rows = countDashboardRows(data);
     if (primary) {
       toast(`Opened full portal workspace — live API OK (HTTP ${res.status}, ${rows} rows). ${label} continues there.`);
-      window.location.href = navigateTo ?? "/portal";
+      // FIX (session-6): navigate with the explicit portal_id so the /portal
+      // route renders THIS portal's workspace (URL wins over JWT role —
+      // belt-and-braces with ensureSession's portal-mismatch re-mint).
+      window.location.href = navigateTo ?? `/portal?portal_id=${encodeURIComponent(portalId)}`;
     } else {
       toast.success(`Live API OK (HTTP ${res.status}, ${rows} rows) — ${label} workspace opens in the full portal.`);
     }

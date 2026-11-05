@@ -107,7 +107,7 @@ export function PfiPortalDashboard() {
         />
 
         <div className="mt-4 mb-6 flex flex-wrap items-center gap-3">
-          <button onClick={() => setShowFullDashboard(!showFullDashboard)}
+          <button onClick={() => { setShowFullDashboard(!showFullDashboard); if (!showFullDashboard) { void firePfiQuickAction("opportunities", "Open Interactive Dashboard"); } }}
             className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full transition-all hover:shadow-lg hover:shadow-amber-500/30"
             style={{ background: 'linear-gradient(135deg, #f59e0b, #f43f5e)' }}>
             {showFullDashboard ? <><X className="w-3.5 h-3.5" /> Collapse Full Dashboard</> : <><Zap className="w-3.5 h-3.5" /> Open Interactive Dashboard</>}

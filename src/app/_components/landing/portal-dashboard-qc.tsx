@@ -36,7 +36,7 @@ import { firePortalQuickAction } from "./portal-quick-action";
 // a live authenticated GET /api/sgtx/dashboard; the toast reports the true
 // HTTP result + row count. Primary actions (book-inspection, inspection-jobs)
 // open the full portal workspace at /portal.
-const QC_PRIMARY_ACTIONS = new Set(["book-inspection", "inspection-jobs"]);
+const QC_PRIMARY_ACTIONS = new Set(["book-inspection", "inspection-jobs", "dashboard"]);
 async function fireQcQuickAction(key: string, label: string) {
   await firePortalQuickAction({
     portalId: "qc",
@@ -109,7 +109,7 @@ export function QcPortalDashboard() {
 
         <div className="mt-4 mb-6 flex flex-wrap items-center gap-3">
           <button
-            onClick={() => setShowFullDashboard(!showFullDashboard)}
+            onClick={() => { setShowFullDashboard(!showFullDashboard); if (!showFullDashboard) { void fireQcQuickAction("dashboard", "Open Interactive Dashboard"); } }}
             className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full transition-all hover:shadow-lg hover:shadow-teal-500/30"
             style={{ background: 'linear-gradient(135deg, #14b8a6, #22c55e)' }}
           >

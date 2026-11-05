@@ -13,7 +13,7 @@
 // view. This /portal route is the full-featured view for users who need
 // the complete portal experience.
 
-import { use, useMemo } from "react";
+import { use, useMemo, useSyncExternalStore } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { WorkspaceShell } from "@/components/sgtx/WorkspaceShell";
 import { PORTAL_MAP, type PortalConfig } from "@/lib/sgtx/portal-config";
@@ -39,6 +39,18 @@ export default function PortalPage() {
   const router = useRouter();
   const { payload, ready } = useSession();
 
+  // Hydration-safe mount gate: the session lives in cookie/localStorage, so
+  // the SERVER always renders "Loading session…" while a logged-in CLIENT
+  // can resolve ready=true on its first render → hydration mismatch. Gate
+  // both to the loading state until mounted (fixes the console error +
+  // eliminates the workspace flash). useSyncExternalStore avoids the
+  // setState-in-effect lint error of the classic mounted-flag pattern.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+
   // Derive the portal ID from the URL or the JWT role — NO useEffect needed.
   const portalId = useMemo(() => {
     const urlPortalId = search.get("portal_id");
@@ -47,7 +59,7 @@ export default function PortalPage() {
     return ROLE_TO_PORTAL[role] || "trader-buyer";
   }, [search, payload]);
 
-  if (!ready) {
+  if (!mounted || !ready) {
     return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">Loading session…</div>;
   }
   if (!payload) {

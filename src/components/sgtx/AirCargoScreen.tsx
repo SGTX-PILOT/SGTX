@@ -12,6 +12,9 @@
 //       - ULDs (containerised cargo with assignment dialog)
 //       - status timeline (RCS/DEP/ARR/RCF/NFD/DLV milestones + record dialog)
 //       - chargeable weight calculator (actual vs volumetric vs chargeable)
+//   • Advanced Operations — Tree B surface (/api/sgtx/air/*): live endpoint
+//     health probe, air bookings/shipments/flights lists, and a MAWB/HAWB
+//     issuance mini-form wired to POST /api/sgtx/air/mawb and /hawb.
 //
 // Defensive everywhere — all API responses are normalised. The component works
 // against an empty backend (missing Turso tables) and surfaces clean error
@@ -34,7 +37,7 @@ import { SectionHeader } from "@/components/sgtx/widgets";
 import { toast } from "sonner";
 import {
   Plane, Plus, Loader2, AlertTriangle, ArrowLeft, ChevronRight,
-  Package, Boxes, FileText, Activity, Scale,
+  Package, Boxes, FileText, Activity, Scale, Layers, CheckCircle2,
 } from "lucide-react";
 
 // ─── Constants (mirrored from src/lib/sgtx/air-cargo) ─────────────────────────
@@ -174,6 +177,8 @@ export function AirCargoScreen({ data }: { data?: any }) {
       />
 
       <AirBookingsList onSelect={setSelectedBookingId} />
+
+      <AirAdvancedOperations />
 
       <CreateBookingDialog open={showCreate} onOpenChange={setShowCreate} />
     </div>
@@ -1037,6 +1042,332 @@ function StatusEventsCard({ bookingId, events }: { bookingId: string; events: an
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </Card>
+  );
+}
+
+// ─── Advanced Operations — Tree B surface (/api/sgtx/air/*) ───────────────────
+//
+// Tree A above drives the booking drill-down; this section surfaces the richer
+// Tree B engine directly: a live health probe of the bookings/shipments/flights
+// collection routes, their (defensively normalised) lists, and a MAWB/HAWB
+// issuance mini-form against POST /api/sgtx/air/mawb and POST /api/sgtx/air/hawb.
+
+const TREE_B_ENDPOINTS = [
+  { key: "bookings", path: "/api/sgtx/air/bookings" },
+  { key: "shipments", path: "/api/sgtx/air/shipments" },
+  { key: "flights", path: "/api/sgtx/air/flights" },
+] as const;
+
+interface TreeBProbe {
+  rows: any[];
+  code: number;
+  error: string | null;
+}
+
+async function probeTreeB(path: string, ...keys: string[]): Promise<TreeBProbe> {
+  try {
+    const r = await fetch(path);
+    if (r.status === 405) {
+      return { rows: [], code: 405, error: "Collection route is POST-only — no GET handler is exported (backend gap, surfaced honestly)." };
+    }
+    if (!r.ok) {
+      const body = await r.text().catch(() => "");
+      return { rows: [], code: r.status, error: `${r.status} ${r.statusText} ${body.slice(0, 160)}`.trim() };
+    }
+    const j = await r.json();
+    return { rows: normalizeArray(j, ...keys), code: 200, error: j?.error ? String(j.error) : null };
+  } catch (e: any) {
+    return { rows: [], code: 0, error: e?.message || "fetch failed" };
+  }
+}
+
+function treeBDot(probe: TreeBProbe | undefined): { cls: string; label: string } {
+  if (!probe) return { cls: "bg-muted-foreground/40 animate-pulse", label: "probing…" };
+  if (probe.code === 200 && !probe.error) return { cls: "bg-emerald-500", label: "200" };
+  if (probe.code === 405) return { cls: "bg-amber-500", label: "405 · POST-only" };
+  return { cls: "bg-red-500", label: probe.code > 0 ? String(probe.code) : "unreachable" };
+}
+
+interface TreeBColumn {
+  header: string;
+  render: (row: any) => ReactNode;
+  align?: "left" | "right";
+}
+
+function TreeBListCard({
+  title, icon: Icon, probe, isLoading, columns, rowKey,
+}: {
+  title: string;
+  icon: typeof Plane;
+  probe: TreeBProbe | undefined;
+  isLoading: boolean;
+  columns: TreeBColumn[];
+  rowKey: (row: any) => string;
+}) {
+  const rows = probe?.rows || [];
+  const emptyMessage = probe?.code === 405
+    ? "No rows — this collection route answers GET with 405 (POST-only). Rows appear once a GET handler exists."
+    : "No rows returned.";
+  return (
+    <Card className="p-4 space-y-2">
+      <div className="flex items-center gap-2">
+        <Icon className="h-4 w-4 text-gold" />
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <span className="text-[0.65rem] text-muted-foreground ml-auto">{rows.length} record(s)</span>
+      </div>
+      <ErrorCard message={probe?.error || ""} />
+      <div className="overflow-x-auto scroll-gold rounded-md border">
+        <table className="w-full text-xs">
+          <thead className="bg-muted/50 text-[0.6rem] uppercase">
+            <tr>
+              {columns.map((c) => (
+                <th key={c.header} scope="col" className={`p-2 font-medium ${c.align === "right" ? "text-right" : "text-left"}`}>{c.header}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {isLoading ? (
+              <LoadingRow colSpan={columns.length} />
+            ) : rows.length === 0 ? (
+              <EmptyRow colSpan={columns.length} message={emptyMessage} />
+            ) : (
+              rows.map((row: any) => (
+                <tr key={rowKey(row)} className="border-t hover:bg-muted/30 transition-colors">
+                  {columns.map((c) => (
+                    <td key={c.header} className={`p-2 ${c.align === "right" ? "text-right" : "text-left"}`}>{c.render(row)}</td>
+                  ))}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+function RouteCell({ origin, dest }: { origin: any; dest: any }) {
+  return (
+    <span className="font-mono">
+      {origin || "?"}
+      <ChevronRight className="inline h-3 w-3 mx-0.5 text-muted-foreground" />
+      {dest || "?"}
+    </span>
+  );
+}
+
+function AirAdvancedOperations() {
+  const bookingsQ = useQuery({
+    queryKey: ["air-tree-b", "bookings"],
+    queryFn: () => probeTreeB("/api/sgtx/air/bookings", "bookings"),
+  });
+  const shipmentsQ = useQuery({
+    queryKey: ["air-tree-b", "shipments"],
+    queryFn: () => probeTreeB("/api/sgtx/air/shipments", "shipments"),
+  });
+  const flightsQ = useQuery({
+    queryKey: ["air-tree-b", "flights"],
+    queryFn: () => probeTreeB("/api/sgtx/air/flights", "flights", "legs"),
+  });
+  const qc = useQueryClient();
+
+  const probes: Record<string, TreeBProbe | undefined> = {
+    bookings: bookingsQ.data,
+    shipments: shipmentsQ.data,
+    flights: flightsQ.data,
+  };
+
+  const bookingColumns: TreeBColumn[] = [
+    { header: "USTN", render: (b) => <span className="font-mono text-[0.7rem]">{b.ustn || "—"}</span> },
+    { header: "Route", render: (b) => <RouteCell origin={b.originAirport} dest={b.destinationAirport} /> },
+    { header: "Flight", render: (b) => <span>{b.flightNumber || "—"}{b.flightDate ? ` · ${fmtDate(b.flightDate)}` : ""}</span> },
+    { header: "Service", render: (b) => <span>{b.serviceLevel || "—"}</span> },
+    { header: "Pieces", align: "right", render: (b) => fmtNum(b.totalPieces) },
+    { header: "Weight", align: "right", render: (b) => fmtKg(b.totalWeight) },
+    { header: "Status", render: (b) => <StatusBadge value={b.status} /> },
+  ];
+
+  const shipmentColumns: TreeBColumn[] = [
+    { header: "USTN", render: (s) => <span className="font-mono text-[0.7rem]">{s.ustn || "—"}</span> },
+    { header: "Route", render: (s) => <RouteCell origin={s.originAirport} dest={s.destinationAirport} /> },
+    { header: "Service", render: (s) => <span>{s.serviceType || "—"}</span> },
+    { header: "Booking", render: (s) => <StatusBadge value={s.bookingStatus} /> },
+    { header: "Cargo", render: (s) => <StatusBadge value={s.cargoStatus} /> },
+    { header: "Customs", render: (s) => <StatusBadge value={s.customsStatus} /> },
+    { header: "Pieces", align: "right", render: (s) => fmtNum(s.totalPieces) },
+    { header: "Weight", align: "right", render: (s) => fmtKg(s.totalGrossWeight) },
+  ];
+
+  const flightColumns: TreeBColumn[] = [
+    { header: "Seq", render: (f) => <span className="font-mono">{f.sequence ?? "—"}</span> },
+    { header: "USTN", render: (f) => <span className="font-mono text-[0.7rem]">{f.ustn || "—"}</span> },
+    { header: "Flight No", render: (f) => <span className="font-mono">{f.flightNumber || "—"}</span> },
+    { header: "Route", render: (f) => <RouteCell origin={f.originAirport} dest={f.destinationAirport} /> },
+    { header: "Sched Dep", render: (f) => fmtDate(f.scheduledDeparture) },
+    { header: "Sched Arr", render: (f) => fmtDate(f.scheduledArrival) },
+    { header: "Aircraft", render: (f) => <span>{f.aircraftType || "—"}</span> },
+    { header: "Status", render: (f) => <StatusBadge value={f.status} /> },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-4 space-y-2">
+        <div className="flex items-center gap-2">
+          <Layers className="h-4 w-4 text-gold" />
+          <h3 className="text-sm font-semibold">Advanced Operations — Tree B (/api/sgtx/air/*)</h3>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 ml-auto"
+            onClick={() => qc.invalidateQueries({ queryKey: ["air-tree-b"] })}
+            aria-label="Re-probe Tree B endpoints"
+          >
+            <Loader2 className="h-3.5 w-3.5 mr-1" /> Re-probe
+          </Button>
+        </div>
+        <div className="flex items-center gap-x-5 gap-y-2 flex-wrap text-[0.65rem]">
+          {TREE_B_ENDPOINTS.map((ep) => {
+            const dot = treeBDot(probes[ep.key]);
+            return (
+              <span key={ep.key} className="inline-flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full ${dot.cls}`} aria-hidden />
+                <span className="font-mono">{ep.path}</span>
+                <span className="text-muted-foreground">{dot.label}</span>
+              </span>
+            );
+          })}
+        </div>
+        <div className="text-[0.6rem] text-muted-foreground">
+          Live reachability probe of the Tree B air cargo engine (shipments · bookings · flights ·
+          MAWB/HAWB issuance · customs · security · ULD · one-record). Green = 200 · amber = route
+          exists but answers GET with 405 (POST-only) · red = error.
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <TreeBListCard
+          title="Air Cargo Bookings (Tree B)"
+          icon={FileText}
+          probe={probes.bookings}
+          isLoading={bookingsQ.isLoading}
+          columns={bookingColumns}
+          rowKey={(b) => b.id || b.ustn || Math.random()}
+        />
+        <TreeBListCard
+          title="Air Cargo Shipments (Tree B)"
+          icon={Package}
+          probe={probes.shipments}
+          isLoading={shipmentsQ.isLoading}
+          columns={shipmentColumns}
+          rowKey={(s) => s.id || s.ustn || Math.random()}
+        />
+      </div>
+
+      <TreeBListCard
+        title="Flight Legs (Tree B)"
+        icon={Plane}
+        probe={probes.flights}
+        isLoading={flightsQ.isLoading}
+        columns={flightColumns}
+        rowKey={(f) => f.id || `${f.ustn}-${f.sequence}` || Math.random()}
+      />
+
+      <TreeBAwbForm />
+    </div>
+  );
+}
+
+// ─── AWB issuance mini-form (POST /api/sgtx/air/mawb · /hawb) ─────────────────
+
+function TreeBAwbForm() {
+  const qc = useQueryClient();
+  const [ustn, setUstn] = useState("");
+  const [awbType, setAwbType] = useState<"MAWB" | "HAWB">("MAWB");
+  const [awbNumber, setAwbNumber] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  async function handleIssue() {
+    const trimmed = ustn.trim();
+    if (!trimmed) {
+      toast.error("USTN (booking/shipment reference) is required");
+      return;
+    }
+    setSaving(true);
+    setResult(null);
+    try {
+      const r = await fetch(awbType === "MAWB" ? "/api/sgtx/air/mawb" : "/api/sgtx/air/hawb", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ustn: trimmed, awbNumber: awbNumber.trim() || undefined }),
+      });
+      const j = await r.json().catch(() => ({} as any));
+      const record = j?.mawb || j?.hawb;
+      if (!r.ok || !record) {
+        const msg = j?.error || `Failed (${r.status})`;
+        setResult({ ok: false, message: msg });
+        toast.error(msg);
+      } else {
+        setResult({
+          ok: true,
+          message: `${awbType} ${record.awbNumber} issued · ${record.origin || "?"} → ${record.destination || "?"} · ${fmtNum(record.pieces)} pcs · ${fmtKg(record.grossWeight)} · status ${record.eAwbStatus || "E_AWB"}`,
+        });
+        toast.success(`${awbType} ${record.awbNumber} issued`);
+        qc.invalidateQueries({ queryKey: ["air-tree-b"] });
+      }
+    } catch (e: any) {
+      const msg = e?.message || "Network error";
+      setResult({ ok: false, message: msg });
+      toast.error(msg);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card className="p-4 space-y-3">
+      <div className="flex items-center gap-2">
+        <FileText className="h-4 w-4 text-gold" />
+        <h3 className="text-sm font-semibold">AWB Issuance (Tree B)</h3>
+        <span className="text-[0.65rem] text-muted-foreground ml-auto">POST /api/sgtx/air/mawb · /api/sgtx/air/hawb</span>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-end">
+        <div className="flex flex-col gap-1">
+          <Label className="text-xs">USTN / Booking reference *</Label>
+          <Input value={ustn} onChange={(e) => setUstn(e.target.value)} className="h-8 text-xs font-mono" placeholder="e.g. AIR-TEST-001" aria-label="USTN or booking reference" />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label className="text-xs">AWB Type</Label>
+          <Select value={awbType} onValueChange={(v: any) => setAwbType(v)}>
+            <SelectTrigger className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {WAYBILL_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label className="text-xs">AWB Number (optional)</Label>
+          <Input value={awbNumber} onChange={(e) => setAwbNumber(e.target.value)} className="h-8 text-xs font-mono" placeholder="925-85345675 — provide to bypass server auto-gen" aria-label="Optional AWB number" />
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <Button size="sm" onClick={handleIssue} disabled={saving}>
+          {saving && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />} Issue {awbType}
+        </Button>
+        <span className="text-[0.6rem] text-muted-foreground">
+          Looks up the AirCargoShipment by USTN; promotes cargoStatus via the air state machine.
+        </span>
+      </div>
+      {result && (
+        <div
+          className={`flex items-start gap-2 text-xs rounded-md border p-2 ${result.ok ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300" : "border-red-500/30 bg-red-500/5 text-red-700 dark:text-red-300"}`}
+          role="status"
+        >
+          {result.ok ? <CheckCircle2 className="h-4 w-4 flex-shrink-0" /> : <AlertTriangle className="h-4 w-4 flex-shrink-0" />}
+          <span className="break-all">{result.message}</span>
+        </div>
+      )}
     </Card>
   );
 }

@@ -25,6 +25,7 @@ import {
 } from "@/lib/sgtx/landing/portal-cbr-data";
 import { SectionHeading } from "./sections-foundation";
 import { HSCodeClassifier, ClearanceTimeline, DigitalSealCard } from "./cbr-add-ons";
+import { firePortalQuickAction } from "./portal-quick-action";
 import { CbrLiveFeeCalculator, CbrLiveAdapterSelector, CbrLiveDocumentReceipt } from "./cbr-live-api-panels";
 import { CbrHoldsPanel, CbrReleaseAuthorisationsPanel, CbrDeclarationQueue, CbrFeeSummary } from "./cbr-holds-release-panels";
 import { SIDEBAR_ITEMS } from "@/lib/sgtx/landing/portal-buyer-data";
@@ -100,7 +101,7 @@ export function CbrPortalDashboard() {
 
         <div className="mt-4 mb-6 flex flex-wrap items-center gap-3">
           <button
-            onClick={() => setShowFullDashboard(!showFullDashboard)}
+            onClick={() => { setShowFullDashboard(!showFullDashboard); if (!showFullDashboard) { void firePortalQuickAction({ portalId: "cbr", label: "Open Interactive Dashboard", primary: true }); } }}
             className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full transition-all hover:shadow-lg hover:shadow-orange-500/30"
             style={{ background: 'linear-gradient(135deg, #f97316, #f59e0b)' }}
           >

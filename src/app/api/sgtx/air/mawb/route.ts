@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     let serial: string | undefined;
     if (!awbNumber) {
       const gen = generateAwbSerial(body.airlinePrefix);
-      awbNumber = gen.fullAwbNumber;
+      awbNumber = gen.fullAwb; // FIX (session-6): generateAwbSerial returns { serial, checkDigit, fullAwb }
       airlinePrefix = gen.airlinePrefix;
       serial = gen.serial;
     }

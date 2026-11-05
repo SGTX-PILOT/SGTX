@@ -28,6 +28,7 @@ import {
 } from "@/lib/sgtx/landing/portal-buyer-data";
 import { SectionHeading } from "./sections-foundation";
 import { TradeReadinessGauge } from "./trade-readiness-gauge";
+import { firePortalQuickAction } from "./portal-quick-action";
 import { TrustPassportCard } from "./trust-passport-card";
 import { AITradeStructuringAssistant } from "./ai-trade-structuring-assistant";
 import { CountryFlag } from "../ui-ext/country-flag";
@@ -274,7 +275,7 @@ export function BuyerPortalDashboard() {
         {/* Toggle to expand the full interactive dashboard */}
         <div className="mt-4 mb-6 flex flex-wrap items-center gap-3">
           <button
-            onClick={() => setShowFullDashboard(!showFullDashboard)}
+            onClick={() => { setShowFullDashboard(!showFullDashboard); if (!showFullDashboard) { void firePortalQuickAction({ portalId: "trader-buyer", label: "Open Interactive Dashboard", primary: true }); } }}
             className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full transition-all hover:shadow-lg hover:shadow-blue-500/30"
             style={{ background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)' }}
           >

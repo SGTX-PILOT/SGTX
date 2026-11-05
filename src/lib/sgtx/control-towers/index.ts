@@ -742,3 +742,59 @@ export async function buildUnifiedControlTower(db: PrismaClient): Promise<Unifie
     lastUpdated: now,
   };
 }
+
+// ── 7. Rail Control Tower (session-6 — closes the missing-tower gap) ────────
+
+export interface RailMetrics {
+  activeTrains: number;
+  wagonsInService: number;
+  consignmentsInTransit: number;
+  terminalStatus: { terminal: string; status: HealthBand; queue: number }[];
+}
+
+/**
+ * Rail metrics from bookings, trains, wagons, consignments, terminals.
+ *
+ * `bookings`      — RailBooking[] (status BOOKED..DELIVERED).
+ * `trains`        — RailTrain[] (status SCHEDULED..ARRIVED).
+ * `wagons`        — RailWagon[] (status field on wagon).
+ * `consignments`  — RailConsignment[] (status DRAFT|ISSUED|SURRENDERED|CANCELLED).
+ * `terminals`     — RailTerminal[] (code + operational status if present).
+ */
+export function getRailMetrics(
+  bookings: any[],
+  trains: any[],
+  wagons: any[],
+  consignments: any[],
+  terminals: any[],
+): RailMetrics {
+  const ACTIVE_TRAIN = ["DEPARTED", "IN_TRANSIT"];
+  const ACTIVE_WAGON = ["LOADED", "IN_USE"]; // RailWagon: EMPTY | LOADED | IN_USE | MAINTENANCE
+
+  const activeTrains = trains.filter((t) => ACTIVE_TRAIN.includes(t.status || "")).length;
+
+  const wagonsInService = wagons.filter((w) =>
+    ACTIVE_WAGON.includes(w.status || "") || w.inService === true,
+  ).length;
+
+  // Consignments in transit — issued + referenced by an in-transit booking/train.
+  const inTransitBookingIds = new Set(bookings.filter((b) => ACTIVE_TRAIN.includes(b.status || "")).map((b) => b.id));
+  const consignmentsInTransit = consignments.filter(
+    (c) => c.status === "ISSUED" && (!c.bookingId || inTransitBookingIds.has(c.bookingId)),
+  ).length;
+
+  // Terminal status — band from queued bookings per terminal.
+  const queueByTerminal: Record<string, number> = {};
+  for (const b of bookings) {
+    if (["BOOKED", "CONFIRMED"].includes(b.status || "")) {
+      queueByTerminal[b.originTerminal] = (queueByTerminal[b.originTerminal] || 0) + 1;
+    }
+  }
+  const terminalStatus = terminals.slice(0, 15).map((t) => {
+    const q = queueByTerminal[t.code] || 0;
+    const band: HealthBand = q >= 10 ? "RED" : q >= 5 ? "ORANGE" : q >= 1 ? "YELLOW" : "GREEN";
+    return { terminal: t.code || t.name || "—", status: band, queue: q };
+  });
+
+  return { activeTrains, wagonsInService, consignmentsInTransit, terminalStatus };
+}
