@@ -265,10 +265,54 @@ async function main(): Promise<void> {
   console.log("  done");
 }
 
-main()
-  .catch((e: any) => {
-    console.error("SEED FAILED:", e?.message ?? e);
-    if (e?.stack) console.error(e.stack);
-    process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());
+/**
+ * Exported entry-point so the boot-time auto-hydrate (src/lib/sgtx/db-hydrate.ts)
+ * can top-up the canonical demo state after restoring from the (possibly stale)
+ * safety-snapshot. Returns a summary; never throws (caller is non-fatal).
+ *
+ * When this file is executed directly (`bun scripts/seed-cross-portal.ts`), the
+ * `main()` wrapper below runs and disconnects Prisma + sets exit code on error.
+ * When imported, the caller owns the Prisma lifecycle.
+ */
+export async function seedCrossPortal(): Promise<{
+  ok: boolean;
+  created: number;
+  alreadyPresent: number;
+  error?: string;
+}> {
+  let created = 0;
+  let alreadyPresent = 0;
+  const origLog = console.log;
+  // Count creates vs already-present by intercepting the ✓ log lines.
+  console.log = (...args: unknown[]) => {
+    const line = args.map(String).join(" ");
+    if (line.includes("already present")) alreadyPresent++;
+    else if (line.startsWith("✓") && line.includes("created")) created++;
+    origLog(...args);
+  };
+  try {
+    await main();
+    return { ok: true, created, alreadyPresent };
+  } catch (e: any) {
+    return { ok: false, created, alreadyPresent, error: e?.message ?? String(e) };
+  } finally {
+    console.log = origLog;
+  }
+}
+
+// ── Direct-execution wrapper (bun scripts/seed-cross-portal.ts) ────────────────
+const isDirectExecution =
+  typeof process !== "undefined" &&
+  process.argv[1] &&
+  (import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/")) ||
+    process.argv[1].endsWith("seed-cross-portal.ts"));
+
+if (isDirectExecution) {
+  main()
+    .catch((e: any) => {
+      console.error("SEED FAILED:", e?.message ?? e);
+      if (e?.stack) console.error(e.stack);
+      process.exit(1);
+    })
+    .finally(() => prisma.$disconnect());
+}

@@ -106,5 +106,34 @@ if command -v find >/dev/null 2>&1; then
 fi
 
 # ── Latest pointer (stable path for restore tooling) ─────────────────────────
-ln -sf "$DB_DST" "$BACKUP_DIR/latest.db" 2>/dev/null || true
-echo "✓ latest.db → $(basename "$DB_DST")"
+# Real copy (not symlink) — a symlink target would be wiped by the next sandbox
+# recycle, leaving latest.db dangling. A real file at least survives within a
+# session and is a valid restore source for ad-hoc `cp latest.db custom.db`.
+cp -f "$DB_DST" "$BACKUP_DIR/latest.db" 2>/dev/null || true
+echo "✓ latest.db → $(basename "$DB_DST") (real copy)"
+
+# ── Safety-snapshot refresh (2026-11-06 root-cause fix) ──────────────────────
+# safety-snapshot.db is the DURABLE restore source (git-committed, force-included
+# in .gitignore → survives sandbox recycle). The auto-hydrate (src/lib/sgtx/
+# db-hydrate.ts) mirrors it into db/custom.db on boot. If the live DB has grown
+# past the snapshot, refresh the working-tree copy so the NEXT recycle restores
+# the freshest state. Working-tree changes don't persist across recycle on their
+# own — a separate `git add -f db/backups/safety-snapshot.db && git commit` is
+# needed to make it durable; the seed top-up in db-hydrate.ts is the belt-and-
+# braces guarantee. We print a reminder when a refresh+commit is warranted.
+SNAP="$BACKUP_DIR/safety-snapshot.db"
+if [ -f "$SNAP" ]; then
+  SNAP_ROWS=$(bun -e "
+import { createClient } from '@libsql/client';
+const c = createClient({ url: 'file:$SNAP' });
+const t = await c.execute(\"SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_prisma_%'\");
+let n = 0;
+for (const r of t.rows) { try { n += Number((await c.execute('SELECT COUNT(*) AS n FROM \"' + r.name + '\"')).rows[0].n); } catch {} }
+console.log(n); c.close();
+" 2>/dev/null || echo 0)
+  if [ "${DST_STATS##*:}" -gt "$SNAP_ROWS" ]; then
+    cp -f "$DB_DST" "$SNAP"
+    echo "✓ safety-snapshot.db refreshed (${SNAP_ROWS} → ${DST_STATS##*:} rows)"
+    echo "  ⚠ Run to make durable: git add -f db/backups/safety-snapshot.db && git commit -m 'chore(db): refresh safety-snapshot' && git push origin main"
+  fi
+fi

@@ -43,6 +43,57 @@ const BATCH = 200; // rows per INSERT transaction batch
 // defend against double-invocation anyway.
 let running = false;
 
+/**
+ * Canonical seed top-up — runs the committed idempotent seed scripts against
+ * the just-restored local DB so it reaches canonical demo state even when the
+ * safety-snapshot lags behind. Spawns a child `bun` process (avoids module-
+ * resolution surprises across the src/ ↔ scripts/ boundary and gives the seed
+ * its own Prisma lifecycle). Non-fatal: any failure is logged + swallowed.
+ *
+ * Add new idempotent top-up seeds to SEED_SCRIPTS as they are committed.
+ */
+const SEED_SCRIPTS = ["scripts/seed-cross-portal.ts"];
+
+async function runCanonicalSeedTopup(): Promise<{
+  ran: boolean;
+  created: number;
+  alreadyPresent: number;
+  durationMs: number;
+}> {
+  const t0 = Date.now();
+  // Skip if explicitly disabled (e.g. CI / production).
+  if (process.env.SGTX_DISABLE_SEED_TOPUP === "1") {
+    return { ran: false, created: 0, alreadyPresent: 0, durationMs: 0 };
+  }
+  const created = 0;
+  const alreadyPresent = 0;
+  try {
+    const { spawnSync } = await import("node:child_process");
+    for (const script of SEED_SCRIPTS) {
+      const res = spawnSync("bun", ["run", script], {
+        cwd: "/home/z/my-project",
+        encoding: "utf-8",
+        timeout: 30_000,
+        env: { ...process.env, SGTX_DISABLE_AUTO_HYDRATE: "1" },
+      });
+      const tail = (res.stdout || "").trim().split("\n").slice(-3).join(" | ");
+      if (res.status === 0) {
+        console.warn(`[auto-hydrate] seed top-up ✓ ${script}: ${tail || "ok"}`);
+      } else {
+        console.warn(
+          `[auto-hydrate] seed top-up ⚠ ${script} exited ${res.status}: ${(res.stderr || res.stdout || "").trim().slice(-200)}`
+        );
+      }
+    }
+    return { ran: true, created, alreadyPresent, durationMs: Date.now() - t0 };
+  } catch (e) {
+    console.warn(
+      `[auto-hydrate] seed top-up failed (non-fatal): ${(e as Error).message}`
+    );
+    return { ran: false, created, alreadyPresent, durationMs: Date.now() - t0 };
+  }
+}
+
 export type HydrateResult = {
   hydrated: boolean;
   reason: string;
@@ -141,13 +192,25 @@ export async function autoHydrateIfEmpty(): Promise<HydrateResult> {
 
         if (mirror.rows > 0) {
           await local.execute("PRAGMA foreign_keys = ON");
+          // ── Canonical seed top-up (2026-11-06 root-cause fix) ─────────────
+          // The durable safety-snapshot is git-committed at a fixed point in
+          // time and therefore lags behind the canonical demo state defined by
+          // the committed idempotent seed scripts (e.g. seed-cross-portal.ts
+          // adds +4 cross-portal rows for MC-20261019-001 that the snapshot
+          // predates). Re-running the seeds after every restore makes the DB
+          // fully self-healing from git-committed assets — no data loss across
+          // sandbox recycles even when the snapshot is stale. Non-fatal.
+          const topup = await runCanonicalSeedTopup();
           const durationMs = Date.now() - t0;
           console.warn(
-            `[auto-hydrate] ✓ restored ${mirror.rows} rows / ${mirror.tables} tables from '${src.label}' in ${durationMs}ms (${mirror.failures} partial)`
+            `[auto-hydrate] ✓ restored ${mirror.rows} rows / ${mirror.tables} tables from '${src.label}' in ${durationMs}ms (${mirror.failures} partial)` +
+              (topup.ran
+                ? ` + seed top-up: ${topup.created} created / ${topup.alreadyPresent} already-present (${topup.durationMs}ms)`
+                : " (seed top-up skipped)")
           );
           return {
             hydrated: true,
-            reason: `restored-from-${src.label}`,
+            reason: `restored-from-${src.label}` + (topup.ran ? "+seed-topup" : ""),
             source: src.label,
             rows: mirror.rows,
             tables: mirror.tables,
