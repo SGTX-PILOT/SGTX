@@ -2,58 +2,30 @@
 // ============================================================================
 // 5 AI providers working in CONSENSUS (not just fallback):
 //
-// 1. Groq        — ultra-fast inference (Llama 3.3 70B, best for quick A1)
-// 2. OpenRouter  — gateway to 100+ models (Claude 3.5 Sonnet, best reasoning)
-// 3. NVIDIA       — NIM API (Llama 3.1 Nemotron 70B, best for trade analysis)
-// 4. Gemini       — Google (Gemini 1.5 Pro, best quality + vision)
-// 5. HuggingFace  — open-source (Llama 3.1 70B, best for legal/compliance)
+// 1. NVIDIA       — NIM API (PRIMARY — Llama 3.2 90B Vision Instruct, etc.)
+// 2. OpenRouter   — gateway to 100+ models (free + paid routing)
+// 3. HuggingFace  — open-source (Llama 3.1 8B, Mistral 7B)
+// 4. Groq         — ultra-fast inference (GRACEFUL-DISABLE: key removed from .env;
+//                    self-disables when GROQ_API_KEY is absent — re-add a working
+//                    key in .env to reactivate)
+// 5. Gemini       — Google (GRACEFUL-DISABLE: key removed from .env; re-add a
+//                    working GEMINI_API_KEY to reactivate)
 //
 // Consensus modes:
-//   A1 (Advisory)    → single best model for the task (fast + efficient)
-//   A2 (Constraining) → 2-model parallel consensus (fastest wins + redundancy)
+//   A1 (Advisory)    → single best model for the task (NVIDIA, fast + efficient)
+//   A2 (Constraining) → 2-model parallel consensus (NVIDIA + OpenRouter)
 //   A3 (Escalation)   → 3-5 model parallel consensus (longest/most-detailed wins)
 //
-// z-ai-web-dev-sdk (GLM/ZhipuAI) is the platform's PRIMARY provider and is
-// wired via the sandbox-provisioned /etc/.z-ai-config — no user API key needed.
-// Secondary consensus providers (Groq/OpenRouter/NVIDIA/Gemini/HF) require
-// user-provisioned keys in .env and activate when their keys are present.
+// NVIDIA is the PRIMARY provider. OpenRouter + HuggingFace are secondary
+// consensus members. Groq + Gemini are kept as graceful-disable stubs so the
+// user can add working keys later — they throw immediately when their env keys
+// are absent, letting the chain move on to the next provider.
 // ============================================================================
 
 import { createHash } from "crypto";
 
 export type AuthorityLevel = "A0" | "A1" | "A2" | "A3" | "A4" | "A5";
-export type AIProvider = "zai" | "groq" | "openrouter" | "nvidia" | "gemini" | "huggingface" | "static" | "opa_wasm" | "blocked";
-
-// ============ ZAI (z-ai-web-dev-sdk) — PRIMARY provider ============
-// Lazily-created singleton. The SDK reads its auth from /etc/.z-ai-config,
-// ~/.z-ai-config, or ./.z-ai-config (see node_modules/z-ai-web-dev-sdk/dist/index.js).
-let _zaiClient: any = null;
-async function getZAIClient(): Promise<any> {
-  if (_zaiClient) return _zaiClient;
-  const mod: any = await import("z-ai-web-dev-sdk");
-  const ZAI = mod.default ?? mod;
-  if (typeof ZAI?.create !== "function") throw new Error("z-ai-web-dev-sdk has no .create() factory");
-  _zaiClient = await ZAI.create();
-  return _zaiClient;
-}
-
-async function callZAI(systemPrompt: string, userPrompt: string, opts: { maxTokens?: number; temperature?: number; model?: string } = {}): Promise<AIResult> {
-  const start = Date.now();
-  const client = await getZAIClient();
-  const data = await client.chat.completions.create({
-    model: opts.model || "glm-4-plus",
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-    max_tokens: opts.maxTokens ?? 400,
-    temperature: opts.temperature ?? 0.4,
-    thinking: { type: "disabled" },
-  });
-  const content = data?.choices?.[0]?.message?.content || "";
-  if (!content) throw new Error("ZAI: empty response");
-  return { provider: "zai", model: opts.model || "glm-4-plus", content, latency_ms: Date.now() - start, fallback_used: false };
-}
+export type AIProvider = "groq" | "openrouter" | "nvidia" | "gemini" | "huggingface" | "static" | "opa_wasm" | "blocked";
 
 interface InferenceRecord {
   agent_name: string;
@@ -147,11 +119,13 @@ export interface AIResult {
 // moves to the next PROVIDER if both models in the current provider fail.
 
 // ── Model fallback lists (primary → secondary) ───────────────────────────
+// Groq + Gemini lists are kept for graceful-disable: they self-disable when
+// their env key is absent. Re-add a working key in .env to reactivate.
 const GROQ_MODELS = [process.env.GROQ_MODEL || "llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
-const NVIDIA_MODELS = [process.env.NVIDIA_MODEL || "nvidia/llama-3.1-nemotron-70b-instruct", "meta/llama-3.1-405b-instruct"];
+const NVIDIA_MODELS = [process.env.NVIDIA_MODEL || "meta/llama-3.2-90b-vision-instruct", "mistralai/mistral-large-2-instruct", "google/gemma-3-12b-it"];
 const GEMINI_MODELS = [process.env.GEMINI_MODEL || "gemini-1.5-pro", "gemini-2.0-flash"];
-const OPENROUTER_MODELS = [process.env.OPENROUTER_MODEL || "anthropic/claude-3.5-sonnet", "openai/gpt-4o"];
-const HUGGINGFACE_MODELS = [process.env.HUGGINGFACE_MODEL || "meta-llama/Llama-3.1-70B-Instruct", "mistralai/Mistral-7B-Instruct-v0.3"];
+const OPENROUTER_MODELS = [process.env.OPENROUTER_MODEL || "xingchen-agi/xing4.0-29b-a4b:free", "openrouter/free"];
+const HUGGINGFACE_MODELS = [process.env.HUGGINGFACE_MODEL || "meta-llama/Llama-3.1-8B-Instruct", "mistralai/Mistral-7B-Instruct-v0.3"];
 
 /**
  * Call NVIDIA NIM API — tries primary model, falls back to secondary.
@@ -315,13 +289,13 @@ function staticFallback(systemPrompt: string, userPrompt: string): AIResult {
  * Run an AI inference request through the 5-provider CONSENSUS system.
  *
  * Consensus modes (per v18 §3.3 AI Authority Ladder):
- *   A1 (Advisory)     → single best model for the task (Groq = fastest)
- *   A2 (Constraining)  → 2-model parallel consensus (Groq + Gemini, fastest wins)
+ *   A1 (Advisory)     → single best model for the task (NVIDIA = primary)
+ *   A2 (Constraining)  → 2-model parallel consensus (NVIDIA + OpenRouter, fastest wins)
  *   A3 (Escalation)    → 3-5 model parallel consensus (all providers, longest response wins)
  *   A4/A5              → Governor/OPA (not AI) — falls back to A3
  *
  * Fallback chain (if consensus providers fail):
- *   Groq → Gemini → OpenRouter → NVIDIA → HuggingFace → static
+ *   NVIDIA → OpenRouter → HuggingFace → Groq → Gemini → static
  *
  * Results are cached for 5 minutes (TTL) keyed by system+user prompt hash.
  */
@@ -345,25 +319,27 @@ export async function runAI(opts: {
 
   const aiOpts = { maxTokens: max_tokens, temperature };
 
-  // Build the provider list (all 5 + static fallback)
+  // Build the provider list (NVIDIA primary → OpenRouter → HuggingFace →
+  // Groq → Gemini). Groq/Gemini are graceful-disable stubs: their env keys
+  // are absent so they throw immediately and the chain moves on.
   const allProviders = [
-    { name: "groq", fn: () => callGroq(system_prompt, user_prompt, aiOpts) },
     { name: "nvidia", fn: () => callNVIDIA(system_prompt, user_prompt, aiOpts) },
-    { name: "gemini", fn: () => callGemini(system_prompt, user_prompt, aiOpts) },
     { name: "openrouter", fn: () => callOpenRouter(system_prompt, user_prompt, aiOpts) },
     { name: "huggingface", fn: () => callHuggingFace(system_prompt, user_prompt, aiOpts) },
+    { name: "groq", fn: () => callGroq(system_prompt, user_prompt, aiOpts) },
+    { name: "gemini", fn: () => callGemini(system_prompt, user_prompt, aiOpts) },
   ] as const;
 
   // ── CONSENSUS LOGIC ──────────────────────────────────────────────────────
   const authority = authority_level;
 
   if (authority === "A1") {
-    // A1 (Advisory): single best model — Groq (fastest + good quality)
-    // Fallback chain if Groq fails: NVIDIA → Gemini → OpenRouter → HuggingFace → static
+    // A1 (Advisory): NVIDIA (best free model) — fallback chain:
+    //   NVIDIA → OpenRouter → HuggingFace → Groq → Gemini → static
     for (const p of allProviders) {
       try {
         const result = await p.fn();
-        result.fallback_used = p.name !== "groq";
+        result.fallback_used = p.name !== "nvidia";
         setCached(cKey, result);
         logInference({ agent_name, authority_level, provider: result.provider as AIProvider, model: result.model, latency_ms: result.latency_ms, fallback_used: result.fallback_used, output_length_tokens: result.content.length, input_context: user_prompt.substring(0, 100), success: true });
         return result;
@@ -373,9 +349,10 @@ export async function runAI(opts: {
       }
     }
   } else if (authority === "A2") {
-    // A2 (Constraining): 2-model parallel consensus — Groq + Gemini (fast + quality)
-    // First successful response wins (race condition for speed + redundancy)
-    const consensusProviders = [allProviders[0], allProviders[2]]; // groq + gemini
+    // A2 (Constraining): 2-model parallel consensus — NVIDIA + OpenRouter
+    // (primary + best secondary gateway). First successful response wins
+    // (race condition for speed + redundancy).
+    const consensusProviders = [allProviders[0], allProviders[1]]; // nvidia + openrouter
     const results = await Promise.allSettled(consensusProviders.map(p => p.fn()));
     for (let i = 0; i < results.length; i++) {
       const r = results[i];
@@ -464,8 +441,6 @@ export async function callProviderByName(
   opts: { maxTokens?: number; temperature?: number; model?: string } = {}
 ): Promise<AIResult> {
   switch (provider) {
-    case "zai":
-      return callZAI(systemPrompt, userPrompt, opts);
     case "groq":
       return callGroq(systemPrompt, userPrompt, opts);
     case "nvidia":
@@ -494,7 +469,6 @@ export function getAIProviderStatus(): { provider: string; available: boolean; r
   const now = Date.now();
   void now;
   return [
-    { provider: "zai", available: true, rateLimitRemaining: RATE_MAX - (rateMap.get("zai")?.count || 0) },
     { provider: "groq", available: !!process.env.GROQ_API_KEY, rateLimitRemaining: RATE_MAX - (rateMap.get("groq")?.count || 0) },
     { provider: "nvidia", available: !!process.env.NVIDIA_API_KEY, rateLimitRemaining: RATE_MAX - (rateMap.get("nvidia")?.count || 0) },
     { provider: "gemini", available: !!process.env.GEMINI_API_KEY, rateLimitRemaining: RATE_MAX - (rateMap.get("gemini")?.count || 0) },
@@ -518,23 +492,21 @@ export function getProviderHealth(): {
   huggingface: { available: boolean; keyConfigured: boolean; model: string };
   static: { available: true };
 } {
-  const zaiKey = true; // z-ai-web-dev-sdk config is sandbox-provisioned (/etc/.z-ai-config)
   const groqKey = !!process.env.GROQ_API_KEY;
   const nvidiaKey = !!process.env.NVIDIA_API_KEY;
   const geminiKey = !!process.env.GEMINI_API_KEY;
   const openrouterKey = !!process.env.OPENROUTER_API_KEY;
   const hfKey = !!(process.env.HUGGINGFACE_API_KEY || process.env.HUGGINGFACE_JUSTICEOS_API_KEY);
   return {
-    zai: { available: zaiKey, keyConfigured: zaiKey, model: "glm-4-plus" },
     groq: { available: groqKey, keyConfigured: groqKey, model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile" },
-    nvidia: { available: nvidiaKey, keyConfigured: nvidiaKey, model: process.env.NVIDIA_MODEL || "nvidia/llama-3.1-nemotron-70b-instruct" },
+    nvidia: { available: nvidiaKey, keyConfigured: nvidiaKey, model: process.env.NVIDIA_MODEL || "meta/llama-3.2-90b-vision-instruct" },
     gemini: { available: geminiKey, keyConfigured: geminiKey, model: process.env.GEMINI_MODEL || "gemini-1.5-pro" },
     openrouter: {
       available: openrouterKey,
       keyConfigured: openrouterKey,
-      models: ["anthropic/claude-3.5-sonnet", "openai/gpt-4o", "google/gemini-2.0-flash-exp", "meta-llama/llama-3.1-405b-instruct"],
+      models: ["xingchen-agi/xing4.0-29b-a4b:free", "openrouter/free", "anthropic/claude-3.5-sonnet", "openai/gpt-4o"],
     },
-    huggingface: { available: hfKey, keyConfigured: hfKey, model: process.env.HUGGINGFACE_MODEL || "meta-llama/Llama-3.1-70B-Instruct" },
+    huggingface: { available: hfKey, keyConfigured: hfKey, model: process.env.HUGGINGFACE_MODEL || "meta-llama/Llama-3.1-8B-Instruct" },
     static: { available: true },
   };
 }

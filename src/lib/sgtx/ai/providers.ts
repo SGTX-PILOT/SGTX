@@ -1,24 +1,25 @@
 // SGTX Multi-Provider AI System (Blueprint Part 1.4 — AI Authority Ladder)
 // ============================================================
-// Four AI providers working together for consensus and best-performance routing:
+// Multi-provider consensus system. z.ai / GLM / ZhipuAI support has been
+// REMOVED. The platform now uses NVIDIA (primary) → OpenRouter → HuggingFace
+// consensus (canonical runtime in multi-provider.ts).
 //
-// 1. GLM (ZhipuAI)             — Primary, general purpose, multilingual
-//    Models: glm-4-plus, glm-4-air, glm-4-flash
-//    Best for: general chat, advisory, multilingual (EN/AR/ZH)
+// 1. NVIDIA NIM API             — Primary (runtime consensus, multi-provider.ts)
+//    Models: meta/llama-3.2-90b-vision-instruct, mistralai/mistral-large-2-instruct
+//    Best for: trade analysis, advisory, multilingual
 //
-// 2. HuggingFace Router API    — Secondary, large open-source models
+// 2. HuggingFace Router API     — Secondary, large open-source models
 //    Models: meta-llama/Llama-3.1-70B-Instruct, Qwen/Qwen2.5-72B-Instruct
 //    Best for: complex reasoning, legal clauses, compliance analysis
 //
-// 3. OpenAI API                — Tertiary, premium models (geo-blocked from HK)
-//    Models: gpt-4o, gpt-4o-mini, gpt-4-turbo, o1-mini, o3-mini
-//    Best for: complex reasoning, code generation, safety analysis
-//    Status: Key valid but OpenAI geo-blocks HK IP — works from US/EU
+// 3. OpenRouter                 — Secondary gateway, OpenAI-compatible router to 100+ models
+//    Models: openai/gpt-4o-mini, anthropic/claude-3.5-sonnet, mistralai/mistral-large
+//    Best for: cross-vendor routing, model A/B testing, NVIDIA model pass-through
 //
-// 4. Groq API                  — Quaternary, ultra-fast inference (geo-blocked from HK)
-//    Models: llama-3.3-70b-versatile, llama-3.1-8b-instant
-//    Best for: real-time chat, quick responses, high-throughput
-//    Status: Key valid but Groq geo-blocks HK IP — works from US/EU
+// 4. Groq API                   — Graceful-disable stub (key removed from .env;
+//    re-add a working GROQ_API_KEY to reactivate)
+//
+// OpenAI API is retained as a tertiary config entry but is geo-blocked from HK.
 //
 // Authority-based routing:
 //   A1 (Advisory)    → Single best model for the task (rate-limit efficient)
@@ -26,18 +27,18 @@
 //   A3 (Escalation)   → 3-4 model consensus (all available providers in parallel)
 //
 // Task-to-model routing (best model for each task):
-//   Governor prescreen     → GLM (fast) + Llama-70B (thorough) consensus
-//   Dispute root cause     → Llama-70B (best reasoning) + GLM + Qwen-72B consensus
-//   Clause forge (legal)   → Llama-70B (best for legal text) + GLM consensus
-//   Chat/quick responses   → GLM (fastest, multilingual)
-//   Price band             → GLM (market knowledge)
-//   Health summary         → GLM (concise)
-//   Credit risk            → Llama-70B (thorough analysis) + GLM consensus
+//   Governor prescreen     → OpenRouter (NVIDIA model) + Llama-70B consensus
+//   Dispute root cause     → Llama-70B (best reasoning) + OpenRouter + Qwen-72B consensus
+//   Clause forge (legal)   → Llama-70B (best for legal text) + OpenRouter consensus
+//   Chat/quick responses   → OpenRouter (NVIDIA model)
+//   Price band             → OpenRouter (NVIDIA model)
+//   Health summary         → OpenRouter (NVIDIA model)
+//   Credit risk            → Llama-70B (thorough analysis) + OpenRouter consensus
 
 import { createHash } from "crypto";
 
 // ============ Types ============
-export type AIProviderName = "glm" | "huggingface" | "openai" | "openrouter" | "groq";
+export type AIProviderName = "huggingface" | "openai" | "openrouter" | "groq";
 export type AuthorityLevel = "A0" | "A1" | "A2" | "A3" | "A4" | "A5";
 
 export interface ProviderResult {
@@ -69,15 +70,6 @@ export interface ConsensusResult {
 
 // ============ Provider configurations ============
 const PROVIDER_CONFIG = {
-  glm: {
-    name: "glm" as AIProviderName,
-    models: {
-      primary: "glm-4-plus",
-      fast: "glm-4-air",
-      fastest: "glm-4-flash",
-    },
-    available: true, // verified working
-  },
   huggingface: {
     name: "huggingface" as AIProviderName,
     models: {
@@ -134,74 +126,74 @@ const TASK_ROUTING: Record<string, TaskRouting> = {
   inbox_summary: {
     agentName: "inbox_summary_generator",
     authority: "A1",
-    primaryProvider: "glm",
-    primaryModel: "glm-4-plus",
+    primaryProvider: "openrouter",
+    primaryModel: "meta/llama-3.2-90b-vision-instruct",
     fallbackKey: "inbox_summary",
   },
   health_summary: {
     agentName: "health_summary_generator",
     authority: "A1",
-    primaryProvider: "glm",
-    primaryModel: "glm-4-plus",
+    primaryProvider: "openrouter",
+    primaryModel: "meta/llama-3.2-90b-vision-instruct",
     fallbackKey: "health_summary",
   },
   why_matters: {
     agentName: "why_matters_generator",
     authority: "A1",
-    primaryProvider: "glm",
-    primaryModel: "glm-4-air", // faster for short responses
+    primaryProvider: "openrouter",
+    primaryModel: "meta/llama-3.2-90b-vision-instruct", // faster for short responses
     fallbackKey: "why_matters",
   },
   chat: {
     agentName: "operations_assistant",
     authority: "A1",
-    primaryProvider: "glm",
-    primaryModel: "glm-4-plus",
+    primaryProvider: "openrouter",
+    primaryModel: "meta/llama-3.2-90b-vision-instruct",
     fallbackKey: "chat",
   },
   trade_room: {
     agentName: "trade_room_assistant",
     authority: "A1",
-    primaryProvider: "glm",
-    primaryModel: "glm-4-plus",
+    primaryProvider: "openrouter",
+    primaryModel: "meta/llama-3.2-90b-vision-instruct",
     fallbackKey: "chat",
   },
   price_band: {
     agentName: "price_band_advisor",
     authority: "A1",
-    primaryProvider: "glm",
-    primaryModel: "glm-4-plus",
+    primaryProvider: "openrouter",
+    primaryModel: "meta/llama-3.2-90b-vision-instruct",
     fallbackKey: "price_band",
   },
   loading_guide: {
     agentName: "loading_guide_generator",
     authority: "A1",
-    primaryProvider: "glm",
-    primaryModel: "glm-4-plus",
+    primaryProvider: "openrouter",
+    primaryModel: "meta/llama-3.2-90b-vision-instruct",
     fallbackKey: "loading_guide",
   },
   tenant_message: {
     agentName: "tenant_message_generator",
     authority: "A1",
-    primaryProvider: "glm",
-    primaryModel: "glm-4-plus",
+    primaryProvider: "openrouter",
+    primaryModel: "meta/llama-3.2-90b-vision-instruct",
     fallbackKey: "tenant_message",
   },
   detect_hs_code: {
     agentName: "hs_code_detector",
     authority: "A1",
-    primaryProvider: "glm",
-    primaryModel: "glm-4-plus",
+    primaryProvider: "openrouter",
+    primaryModel: "meta/llama-3.2-90b-vision-instruct",
     fallbackKey: "chat",
   },
   // A2 Constraining — 2-model consensus
   governor_prescreen: {
     agentName: "governor_prescreen",
     authority: "A2",
-    primaryProvider: "glm",
-    primaryModel: "glm-4-plus",
+    primaryProvider: "openrouter",
+    primaryModel: "meta/llama-3.2-90b-vision-instruct",
     consensusProviders: [
-      { provider: "glm", model: "glm-4-plus" },
+      { provider: "openrouter", model: "meta/llama-3.2-90b-vision-instruct" },
       { provider: "huggingface", model: "meta-llama/Llama-3.1-70B-Instruct" },
     ],
     fallbackKey: "governor_prescreen",
@@ -213,7 +205,7 @@ const TASK_ROUTING: Record<string, TaskRouting> = {
     primaryModel: "meta-llama/Llama-3.1-70B-Instruct",
     consensusProviders: [
       { provider: "huggingface", model: "meta-llama/Llama-3.1-70B-Instruct" },
-      { provider: "glm", model: "glm-4-plus" },
+      { provider: "openrouter", model: "meta/llama-3.2-90b-vision-instruct" },
     ],
     fallbackKey: "contract_clause",
   },
@@ -224,15 +216,15 @@ const TASK_ROUTING: Record<string, TaskRouting> = {
     primaryModel: "meta-llama/Llama-3.1-70B-Instruct",
     consensusProviders: [
       { provider: "huggingface", model: "meta-llama/Llama-3.1-70B-Instruct" },
-      { provider: "glm", model: "glm-4-plus" },
+      { provider: "openrouter", model: "meta/llama-3.2-90b-vision-instruct" },
     ],
     fallbackKey: "chat",
   },
   defi_risk_summary: {
     agentName: "defi_risk_summary",
     authority: "A1",
-    primaryProvider: "glm",
-    primaryModel: "glm-4-plus",
+    primaryProvider: "openrouter",
+    primaryModel: "meta/llama-3.2-90b-vision-instruct",
     fallbackKey: "defi_risk_summary",
   },
   // A3 Escalation — 3-model consensus
@@ -243,99 +235,22 @@ const TASK_ROUTING: Record<string, TaskRouting> = {
     primaryModel: "meta-llama/Llama-3.1-70B-Instruct",
     consensusProviders: [
       { provider: "huggingface", model: "meta-llama/Llama-3.1-70B-Instruct" },
-      { provider: "glm", model: "glm-4-plus" },
+      { provider: "openrouter", model: "meta/llama-3.2-90b-vision-instruct" },
       { provider: "huggingface", model: "Qwen/Qwen2.5-72B-Instruct" },
     ],
     fallbackKey: "dispute_root_cause",
   },
 };
 
-// ============ GLM (ZhipuAI) Provider ============
-// Supports two modes:
-// 1. User's own API key (ZAI_API_KEY in .env) — portable, works on any system
-// 2. z-ai SDK config file (/etc/.z-ai-config) — sandbox built-in, works here
-// Mode 1 takes priority when ZAI_API_KEY is set in .env
-
-// Cached z-ai-web-dev-sdk instance (Mode 2). The SDK reads its config
-// (baseUrl + apiKey/token) from /etc/.z-ai-config, ~/.z-ai-config, or
-// ./.z-ai-config — see node_modules/z-ai-web-dev-sdk/dist/index.js loadConfig().
-// In this sandbox /etc/.z-ai-config is provisioned automatically, so GLM
-// works without any user-supplied ZAI_API_KEY.
-let _zaiInstance: any = null;
-async function getZAI(): Promise<any> {
-  if (_zaiInstance) return _zaiInstance;
-  try {
-    // Dynamic import so the build never hard-fails if the package is absent.
-    const mod: any = await import("z-ai-web-dev-sdk");
-    const ZAI = mod.default ?? mod;
-    if (typeof ZAI?.create !== "function") {
-      throw new Error("z-ai-web-dev-sdk default export has no .create() factory");
-    }
-    _zaiInstance = await ZAI.create();
-    return _zaiInstance;
-  } catch (e: any) {
-    throw new Error(`z-ai-web-dev-sdk unavailable: ${e?.message || e}. Set ZAI_API_KEY in .env for direct BigModel access.`);
-  }
-}
-
+// ============ GLM (ZhipuAI) — REMOVED ============
+// z.ai / GLM / ZhipuAI support has been removed from SGTX. The platform now
+// uses NVIDIA (primary) → OpenRouter → HuggingFace consensus (canonical
+// runtime in multi-provider.ts). This stub throws loudly so any stale caller
+// fails visibly instead of silently degrading. Do NOT add new callers — route
+// new tasks through OpenRouter (NVIDIA model) or HuggingFace instead.
 async function callGLM(model: string, systemPrompt: string, userPrompt: string, opts: { maxTokens?: number; temperature?: number } = {}): Promise<ProviderResult> {
-  const start = Date.now();
-
-  // Mode 1: User's own API key from .env (portable — works on any system)
-  const envApiKey = process.env.ZAI_API_KEY;
-  const envBaseUrl = process.env.ZAI_BASE_URL || "https://open.bigmodel.cn/api/paas/v4";
-  if (envApiKey) {
-    try {
-      const res = await fetch(`${envBaseUrl}/chat/completions`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${envApiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-          max_tokens: opts.maxTokens ?? 400,
-          temperature: opts.temperature ?? 0.4,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        return {
-          provider: "glm",
-          model,
-          content: data.choices?.[0]?.message?.content || "",
-          latencyMs: Date.now() - start,
-          success: true,
-        };
-      }
-      // User's key failed (e.g., insufficient balance) — fall through to Mode 2
-    } catch {
-      // Network error — fall through to Mode 2
-    }
-  }
-
-  // Mode 2: z-ai-web-dev-sdk (sandbox built-in — reads /etc/.z-ai-config)
-  try {
-    const client = await getZAI();
-    const data = await client.chat.completions.create({
-      model,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-      max_tokens: opts.maxTokens ?? 400,
-      temperature: opts.temperature ?? 0.4,
-      thinking: { type: "disabled" },
-    });
-    const content = data?.choices?.[0]?.message?.content || "";
-    return { provider: "glm", model, content, latencyMs: Date.now() - start, success: true };
-  } catch (e: any) {
-    return { provider: "glm", model, content: "", latencyMs: Date.now() - start, success: false, error: e?.message || String(e) };
-  }
+  void model; void systemPrompt; void userPrompt; void opts;
+  throw new Error("GLM/z.ai removed — use NVIDIA/OpenRouter/HF consensus");
 }
 
 // ============ HuggingFace Router Provider ============
@@ -511,7 +426,6 @@ async function callOpenRouter(model: string, systemPrompt: string, userPrompt: s
  */
 export async function callProvider(provider: AIProviderName, model: string, systemPrompt: string, userPrompt: string, opts?: { maxTokens?: number; temperature?: number }): Promise<ProviderResult> {
   switch (provider) {
-    case "glm": return callGLM(model, systemPrompt, userPrompt, opts);
     case "huggingface": return callHuggingFace(model, systemPrompt, userPrompt, opts);
     case "openai": return callOpenAI(model, systemPrompt, userPrompt, opts);
     case "openrouter": return callOpenRouter(model, systemPrompt, userPrompt, opts);
@@ -559,8 +473,8 @@ export async function runMultiProviderConsensus(params: {
 }): Promise<ConsensusResult> {
   const routing = TASK_ROUTING[params.taskKey];
   if (!routing) {
-    // Default: use GLM single model
-    const result = await callGLM("glm-4-plus", params.systemPrompt, params.userPrompt, params);
+    // Default: use OpenRouter (NVIDIA model) single model
+    const result = await callOpenRouter("meta/llama-3.2-90b-vision-instruct", params.systemPrompt, params.userPrompt, params);
     return {
       content: result.content,
       provider: result.provider,
@@ -582,18 +496,18 @@ export async function runMultiProviderConsensus(params: {
   // A1: single model
   if (routing.authority === "A1") {
     const result = await callProvider(routing.primaryProvider, routing.primaryModel, params.systemPrompt, params.userPrompt, params);
-    // If primary fails, try fallback to GLM
-    if (!result.success && routing.primaryProvider !== "glm") {
-      const fallback = await callGLM("glm-4-plus", params.systemPrompt, params.userPrompt, params);
+    // If primary fails, try fallback to OpenRouter (NVIDIA model)
+    if (!result.success && routing.primaryProvider !== "openrouter") {
+      const fallback = await callOpenRouter("meta/llama-3.2-90b-vision-instruct", params.systemPrompt, params.userPrompt, params);
       return {
         content: fallback.content || "",
-        provider: fallback.success ? "glm" : "static",
-        model: fallback.success ? "glm-4-plus" : "static-template",
+        provider: fallback.success ? "openrouter" : "static",
+        model: fallback.success ? "meta/llama-3.2-90b-vision-instruct" : "static-template",
         latencyMs: result.latencyMs + fallback.latencyMs,
         fallbackUsed: true,
         authority: "A1",
         consensus: {
-          providersUsed: [routing.primaryProvider, "glm"],
+          providersUsed: [routing.primaryProvider, "openrouter"],
           providersSucceeded: fallback.success ? 1 : 0,
           providersFailed: fallback.success ? 1 : 2,
           agreementScore: 1.0,
@@ -708,14 +622,18 @@ export async function runMultiProviderConsensus(params: {
  * error message. Used by `/api/sgtx/ai/providers?health=true`.
  */
 export async function checkProviderHealth(): Promise<{
-  glm: { available: boolean; latencyMs: number; model: string };
+  nvidia: { available: boolean; latencyMs: number; model: string; error?: string };
   huggingface: { available: boolean; latencyMs: number; model: string };
   openai: { available: boolean; latencyMs: number; model: string; error?: string };
   openrouter: { available: boolean; latencyMs: number; model: string; error?: string };
   groq: { available: boolean; latencyMs: number; model: string; error?: string };
 }> {
-  const [glm, hf, openai, openrouter, groq] = await Promise.all([
-    callGLM("glm-4-flash", "You are a health check.", "Say OK", { maxTokens: 5 }),
+  // NVIDIA is the primary runtime provider (canonical consensus in
+  // multi-provider.ts). providers.ts has no direct callNVIDIA, so we report a
+  // config-only availability check here — use /api/sgtx/ai/providers via
+  // multi-provider.ts getProviderHealth for the full NVIDIA key status.
+  const nvidiaAvailable = !!process.env.NVIDIA_API_KEY;
+  const [hf, openai, openrouter, groq] = await Promise.all([
     callHuggingFace("meta-llama/Llama-3.1-8B-Instruct", "You are a health check.", "Say OK", { maxTokens: 5 }),
     callOpenAI("gpt-4o-mini", "You are a health check.", "Say OK", { maxTokens: 5 }),
     callOpenRouter("openai/gpt-4o-mini", "You are a health check.", "Say OK", { maxTokens: 5 }),
@@ -723,7 +641,12 @@ export async function checkProviderHealth(): Promise<{
   ]);
 
   return {
-    glm: { available: glm.success, latencyMs: glm.latencyMs, model: "glm-4-flash" },
+    nvidia: {
+      available: nvidiaAvailable,
+      latencyMs: 0,
+      model: process.env.NVIDIA_MODEL || "meta/llama-3.2-90b-vision-instruct",
+      error: nvidiaAvailable ? undefined : "NVIDIA_API_KEY not set (config-only check; live probe via multi-provider.ts)",
+    },
     huggingface: { available: hf.success, latencyMs: hf.latencyMs, model: "meta-llama/Llama-3.1-8B-Instruct" },
     openai: { available: openai.success, latencyMs: openai.latencyMs, model: "gpt-4o-mini", error: openai.error },
     openrouter: { available: openrouter.success, latencyMs: openrouter.latencyMs, model: "openai/gpt-4o-mini", error: openrouter.error },
@@ -734,15 +657,16 @@ export async function checkProviderHealth(): Promise<{
 // ============ Get system status ============
 export function getMultiProviderStatus() {
   return {
-    strategy: "Multi-provider AI consensus: GLM + HuggingFace + OpenAI + OpenRouter + Groq",
+    strategy: "Multi-provider AI consensus: NVIDIA (primary) + OpenRouter + HuggingFace + OpenAI + Groq (z.ai/GLM removed)",
     providers: [
       {
-        name: "GLM (ZhipuAI)",
-        role: "Primary — general purpose, multilingual, fast",
-        models: ["glm-4-plus (primary)", "glm-4-air (fast)", "glm-4-flash (fastest)"],
-        available: PROVIDER_CONFIG.glm.available,
-        bestFor: "Chat, advisory, inbox summary, price band, tenant messages, multilingual (EN/AR/ZH)",
-        avgLatency: "~1.5s",
+        name: "NVIDIA NIM",
+        role: "Primary — runtime consensus (multi-provider.ts). Llama 3.2 90B Vision Instruct via NIM API.",
+        models: ["meta/llama-3.2-90b-vision-instruct (primary)", "mistralai/mistral-large-2-instruct", "google/gemma-3-12b-it"],
+        available: !!process.env.NVIDIA_API_KEY,
+        bestFor: "Primary A1/A2/A3 consensus — trade analysis, advisory, multilingual (EN/AR/ZH)",
+        avgLatency: "~1-3s (when account has model provisioning at build.nvidia.com)",
+        note: "Key validated (auth 200). Chat returns 404 until models are provisioned at build.nvidia.com. Canonical runtime lives in multi-provider.ts.",
       },
       {
         name: "HuggingFace Router",
@@ -777,12 +701,12 @@ export function getMultiProviderStatus() {
       },
       {
         name: "Groq",
-        role: "Quaternary — ultra-fast inference for real-time chat",
+        role: "Quaternary — ultra-fast inference for real-time chat (GRACEFUL-DISABLE stub)",
         models: ["llama-3.3-70b-versatile (primary)", "llama-3.1-8b-instant (fast)"],
         available: PROVIDER_CONFIG.groq.available,
         bestFor: "Real-time chat, quick responses, high-throughput tasks",
         avgLatency: "~0.3-0.8s (when available)",
-        note: "Key is valid but Groq geo-blocks this server's IP (Cloudflare 403 Forbidden). Will auto-activate when called from an allowed IP (US/EU).",
+        note: "GROQ_API_KEY removed from .env (was 403 Forbidden / dead). Self-disables when key absent — re-add a working key in .env to reactivate.",
       },
     ],
     taskRouting: Object.entries(TASK_ROUTING).map(([key, r]) => ({

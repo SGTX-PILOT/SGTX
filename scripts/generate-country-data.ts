@@ -5,7 +5,7 @@
  *
  * Usage:  bun run scripts/generate-country-data.ts
  */
-import ZAI from "z-ai-web-dev-sdk";
+import ZAI from "@/lib/sgtx/ai/zai-compat";
 import { writeFileSync } from "fs";
 
 const ALL_COUNTRIES = [

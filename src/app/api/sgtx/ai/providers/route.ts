@@ -3,13 +3,14 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // GET  /api/sgtx/ai/providers?health=true — include live probe of every provider
 // POST /api/sgtx/ai/providers         — test a single provider with a custom prompt
 //
-// Body (POST): { provider: "zai"|"gemini"|"openrouter"|"groq"|"huggingface"|"static",
+// Body (POST): { provider: "nvidia"|"openrouter"|"huggingface"|"gemini"|"groq"|"static",
 //                systemPrompt: string, userPrompt: string,
 //                model?: string, maxTokens?: number, temperature?: number }
 //
-// `zai` uses the z-ai-web-dev-sdk backend SDK (always available — the SDK
-// manages its own auth internally), so callers can smoke-test it directly
-// via this endpoint to verify the primary provider in the orchestrator chain.
+// z.ai (GLM/z-ai-web-dev-sdk) was REMOVED in session-7. The primary provider
+// is now NVIDIA NIM (free tier), with OpenRouter + HuggingFace as consensus
+// secondaries. Groq/Gemini keys are currently absent from .env (dead/leaked)
+// — they self-disable and the chain falls through to `static`.
 
 import { NextResponse } from "next/server";
 import {
@@ -25,11 +26,11 @@ export const dynamic = "force-dynamic";
 
 /** Whitelisted provider names accepted by the POST test endpoint. */
 const TESTABLE_PROVIDERS = new Set<AIProvider>([
-  "zai",
-  "gemini",
+  "nvidia",
   "openrouter",
-  "groq",
   "huggingface",
+  "gemini",
+  "groq",
   "static",
 ]);
 

@@ -1,18 +1,17 @@
 // @ts-nocheck
 // ═══════════════════════════════════════════════════════════════════════════════
-// SGTX AI COMPATIBILITY SHIM — replaces z-ai-web-dev-sdk with 5-provider consensus
+// SGTX AI COMPATIBILITY SHIM — routes chat to the 3-provider free consensus
 // ═══════════════════════════════════════════════════════════════════════════════
-// This module provides the SAME API surface as the old z-ai-web-dev-sdk package
-// (create() → client.chat.completions.create()), but internally routes all calls
-// through the 5-provider AI consensus system (Groq + NVIDIA + Gemini + OpenRouter
-// + HuggingFace) via runAI() from multi-provider.ts.
+// z.ai (z-ai-web-dev-sdk) was REMOVED in session-7 per user directive. This shim
+// preserves the `create() → client.chat.completions.create()` API surface that
+// downstream modules (web-fallback-adapter, generate-country-data, etc.) still
+// import, but routes every chat call through runAI() in multi-provider.ts —
+// the NVIDIA → OpenRouter → HuggingFace → static consensus.
 //
-// This allows the 14 files that still import "z-ai-web-dev-sdk" to be migrated
-// with ZERO logic changes — just swap the import path:
-//   OLD: import ZAI from "@/lib/sgtx/ai/zai-compat";
-//   NEW: import ZAI from "@/lib/sgtx/ai/zai-compat";
-//
-// All z-ai-web-dev-sdk references are now REMOVED platform-wide.
+// NOTE: the old z-ai-web-dev-sdk also exposed `web_search` + `page_reader` tools.
+// Those are NOT reimplemented here (the consensus LLM providers don't offer
+// built-in web tools). Callers that invoke those methods get `undefined` and
+// must handle it gracefully (the web-fallback-adapter already does).
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { runAI } from "./multi-provider";
