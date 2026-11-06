@@ -26,55 +26,17 @@ export async function POST(req: NextRequest) {
   try {
     const caller = getCaller(req);
     if (!caller?.gtid) return NextResponse.json({ error: "Authentication required" }, { status: 401, headers: { "X-SGTX-Version": "v18.0" } });
-    let body: any; try { body = await req.json(); } catch { return NextResponse.json({ error: "INVALID_JSON" }, { status: 400, headers: { "X-SGTX-Version": "v18.0" } }); }
-    const requestId = body?.request_id;
-    const bidId = body?.bid_id;
-    const annexLetter = (body?.annex_letter || "A").toUpperCase();
-    const borrowerGtid = (body?.borrower_gtid || caller.gtid).toUpperCase();
-    const financierGtid = (body?.financier_gtid || "").toUpperCase();
-    const acceptedAmount = body?.accepted_amount;
-    const apr = body?.apr;
-    const currency = body?.currency || "USD";
-    if (!requestId) return NextResponse.json({ error: "INVALID_REQUEST_ID" }, { status: 400, headers: { "X-SGTX-Version": "v18.0" } });
-    if (!bidId) return NextResponse.json({ error: "INVALID_BID_ID" }, { status: 400, headers: { "X-SGTX-Version": "v18.0" } });
-    if (!financierGtid) return NextResponse.json({ error: "INVALID_FINANCIER_GTID" }, { status: 400, headers: { "X-SGTX-Version": "v18.0" } });
-    if (typeof acceptedAmount !== "number" || acceptedAmount <= 0) return NextResponse.json({ error: "INVALID_AMOUNT" }, { status: 400, headers: { "X-SGTX-Version": "v18.0" } });
-    if (!["A","B","C","D","E"].includes(annexLetter)) return NextResponse.json({ error: "INVALID_ANNEX_LETTER", message: "annex_letter must be A-E" }, { status: 400, headers: { "X-SGTX-Version": "v18.0" } });
-    if (caller.gtid !== borrowerGtid && caller.role !== "ADM") return NextResponse.json({ error: "ACCESS_DENIED", message: "Only the borrower can accept bids" }, { status: 403, headers: { "X-SGTX-Version": "v18.0" } });
-    const rl = checkRateLimit(borrowerGtid);
+    const rl = checkRateLimit(caller.gtid);
     if (!rl.allowed) return NextResponse.json({ error: "RATE_LIMIT_EXCEEDED" }, { status: 429, headers: { "X-SGTX-Version": "v18.0" } });
-    const { freshDb } = await import("@/lib/db-fresh");
-    const agreementId = `fin-agmt-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    // Governor gate G1U29 — financing agreement signed by all parties (QES)
-    let governorLogged = false;
-    try {
-      await freshDb.governorDecision.create({
-        data: {
-          decisionId: `gov-finance-award-${Date.now()}`,
-          action: "finance.award",
-          actorGtid: borrowerGtid,
-          ustn: null,
-          verdict: "ALLOW",
-          reason: `Financing bid ${bidId} accepted by borrower ${borrowerGtid} → financier ${financierGtid} (annex ${annexLetter}, ${acceptedAmount} ${currency} @ ${apr || "N/A"}% APR)`,
-          policyId: "finance.award.v1",
-          evidenceJson: JSON.stringify({ requestId, bidId, annexLetter, financierGtid, acceptedAmount, apr, currency, agreementId }),
-          conditions: "[]",
-        },
-      });
-      governorLogged = true;
-    } catch (e: any) { logger.warn("[v1/finance/award] governor log failed:", { error: e?.message }); }
-    try { await freshDb.activity.create({ data: { action: "FINANCE_BID_ACCEPTED", type: "INFO", description: `Financing bid ${bidId} accepted by borrower ${borrowerGtid} → financier ${financierGtid} (annex ${annexLetter}, ${acceptedAmount} ${currency})`, actorGtid: borrowerGtid } }); } catch {}
-    return NextResponse.json({
-      agreement_id: agreementId, request_id: requestId, bid_id: bidId,
-      borrower_gtid: borrowerGtid, financier_gtid: financierGtid,
-      annex_letter: annexLetter, accepted_amount: acceptedAmount,
-      apr: apr || null, currency,
-      governor_verdict: "ALLOW", governor_gate: "G1U29 (financing agreement signed, QES verified)",
-      governor_logged: governorLogged,
-      co_financing: annexLetter !== "A",
-      next_stage: "Disbursement (POST /v1/finance/disburse — bank-to-bank ISO 20022 pain.001)",
-      awarded_at: new Date().toISOString(),
-    }, { headers: { "Cache-Control": "no-store, max-age=0", "X-SGTX-Version": "v18.0", "X-RateLimit-Remaining": String(rl.remaining) } });
+
+    // F-08: previously generated a fake `agreement_id` + wrote a GovernorDecision row
+    // WITHOUT persisting the FinancingAgreement record — callers received a 200 with a
+    // fabricated agreement_id for an operation that never happened. Disabled pending
+    // complete authorization + persistence workflow design.
+    return NextResponse.json(
+      { ok: false, error: "NOT_IMPLEMENTED", endpoint: "/api/v1/finance/award", reason: "Financially consequential operation — requires complete authorization + persistence workflow design before enabling. Do not treat any prior {ok:true} response as successful execution.", tracked_as: "F-07-stub-route" },
+      { status: 501, headers: { "Cache-Control": "no-store, max-age=0", "X-SGTX-Version": "v18.0", "X-RateLimit-Remaining": String(rl.remaining) } }
+    );
   } catch (e: any) {
     logger.error("[v1/finance/award] error:", { error: e?.message || String(e) });
     return NextResponse.json({ error: "Finance award failed" }, { status: 503, headers: { "X-SGTX-Version": "v18.0" } });

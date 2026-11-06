@@ -36,13 +36,13 @@ export async function GET(req: NextRequest) {
     const rl = checkRateLimit(caller.gtid);
     if (!rl.allowed) return NextResponse.json({ error: "RATE_LIMIT_EXCEEDED" }, { status: 429, headers: { "X-SGTX-Version": "v18.0" } });
     
-    let body: any = {};
-    if (GET === "POST") { try { body = await req.json(); } catch { /* empty body ok */ } }
-    
-    const { freshDb } = await import("@/lib/db-fresh");
-    try { await freshDb.activity.create({ data: { action: "settlement_reconciliation".toUpperCase().replace(/[^A-Z_]/g, '_'), type: "INFO", description: "Reconciliation records (v18 §13.4) by " + caller.gtid, actorGtid: caller.gtid } }); } catch {}
-    
-    return NextResponse.json({ ok: true, endpoint: "/api/v1/settlement/reconciliation", method: "GET", caller: caller.gtid, body, executed_at: new Date().toISOString() }, { headers: { "Cache-Control": "no-store, max-age=0", "X-SGTX-Version": "v18.0", "X-RateLimit-Remaining": String(rl.remaining) } });
+    // F-07-stub-route: previously a dead-branch (`if (GET === "POST")`) stub that
+    // logged a fake Activity row and returned `{ ok: true, body: {} }` without performing the
+    // documented v18 function. Disabled pending real implementation.
+    return NextResponse.json(
+      { ok: false, error: "NOT_IMPLEMENTED", endpoint: "/api/v1/settlement/reconciliation", reason: "This endpoint is not yet implemented. Do not treat any prior {ok:true} response as successful execution.", tracked_as: "F-07-stub-route" },
+      { status: 501, headers: { "Cache-Control": "no-store, max-age=0", "X-SGTX-Version": "v18.0", "X-RateLimit-Remaining": String(rl.remaining) } }
+    );
   } catch (e: any) {
     logger.error("[v1/settlement/reconciliation] error:", { error: e?.message || String(e) });
     return NextResponse.json({ error: "Request failed" }, { status: 503, headers: { "X-SGTX-Version": "v18.0" } });

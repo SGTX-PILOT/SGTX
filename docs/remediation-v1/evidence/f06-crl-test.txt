@@ -1,0 +1,22 @@
+=== F-06 CRL FAIL-CLOSED TEST (2026-11-06) ===
+Fix: rewrote src/app/api/v1/release/crl/route.ts
+- Query db.gtidRevocationLog for revoked GTIDs
+- If revoked records exist → return real CRL (status OK, 200)
+- If none → 503 fail-closed (status FAIL_CLOSED) — terminals must NOT trust any cert
+- If DB error → 503 fail-closed
+
+=== TEST: GET /api/v1/release/crl ===
+$ curl -s "http://localhost:3000/api/v1/release/crl" -w '\nHTTP %{http_code}'
+{
+  "crl": [],
+  "revoked_count": 0,
+  "updated_at": "2026-11-06T18:55:...",
+  "version": "v18.0",
+  "status": "FAIL_CLOSED",
+  "reason": "No revocation records found in the authoritative store. This does NOT certify that all release certificates are valid — it means revocation status cannot be verified. Terminals MUST fail-closed: do not honor any release certificate until the CRL contains verifiable data."
+}
+HTTP 503
+RESULT: PASS (was 200 with empty CRL before fix — falsely claimed no revocations)
+
+=== SUMMARY: F-06 RUNTIME-VERIFIED. CRL is fail-closed when revocation data is unverifiable. ===
+Enhancement: dedicated ReleaseCertificate model with per-certificate revocation tracking (currently GTID-level via GtidRevocationLog).

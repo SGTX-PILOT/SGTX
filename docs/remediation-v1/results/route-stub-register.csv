@@ -1,0 +1,31 @@
+RouteID,Path,Method,Disposition,Reason,AuthPreserved
+F-07-01,/api/v1/lab/requirements,POST,501 NOT_IMPLEMENTED,External lab-integration workflow (§6.2.8 Step 5),YES (getCaller)
+F-07-02,/api/v1/lab/results,POST,501 NOT_IMPLEMENTED,Lab results submission needs external integration (§11.4.5),YES
+F-07-03,/api/v1/lab/quote,POST,501 NOT_IMPLEMENTED,External lab-testing quote — needs provider integration,YES
+F-07-04,/api/v1/release/webhook,POST,501 NOT_IMPLEMENTED,External terminal/depot webhook — out-of-POC (§12.2),YES
+F-07-05,/api/v1/release/gate-out,POST,501 NOT_IMPLEMENTED,Terminal gate-out integration — out-of-POC,YES
+F-07-06,/api/v1/finance/disburse,POST,501 NOT_IMPLEMENTED,Financially consequential — bank disbursement (§10.21),YES
+F-07-07,/api/v1/gnn/trust,GET,501 NOT_IMPLEMENTED,Requires GNN model execution infrastructure,YES
+F-07-08,/api/v1/qc/requirements,POST,501 NOT_IMPLEMENTED,QC requirements workflow — out-of-POC (§6.2.9 Step 6),YES
+F-07-09,/api/v1/qc/coverage,GET,501 NOT_IMPLEMENTED,QC provider coverage DB — external integration (§11.5),YES
+F-07-10,/api/v1/qc/quote,POST,501 NOT_IMPLEMENTED,External QC-inspection quote — provider integration,YES
+F-07-11,/api/v1/financing/pre-clearance/[id]/respond,POST,501 NOT_IMPLEMENTED,Financier CFR issuance — workflow + persistence design (§7.3 A5),YES
+F-07-12,/api/v1/financing/pre-clearance/[id]/accept,POST,501 NOT_IMPLEMENTED,Financier CFR acceptance — workflow + persistence (§7.3 A4),YES
+F-07-13,/api/v1/distressed/outreach/standard,POST,501 NOT_IMPLEMENTED,External contact outreach — integration required (§14.2.7),YES
+F-07-14,/api/v1/distressed/offer,POST,501 NOT_IMPLEMENTED,Distressed-cargo marketplace op — out-of-POC (§14.2),YES
+F-07-15,/api/v1/distressed/insurance/package,POST,501 NOT_IMPLEMENTED,Evidence-package workflow — out-of-POC (§14.2.6),YES
+F-07-16,/api/v1/broker/services/quote,POST,501 NOT_IMPLEMENTED,External broker quote — provider integration (§11.4.7),YES
+F-07-17,/api/v1/ship/quote,POST,501 NOT_IMPLEMENTED,External ship-booking quote — provider integration,YES
+F-07-18,/api/v1/payment/manifest/dispatch,POST,501 NOT_IMPLEMENTED,Financially consequential — ISO 20022 pain.001 dispatch (§13),YES
+F-07-19,/api/v1/trade/bulk-edit,POST,501 NOT_IMPLEMENTED,Multi-row trade mutation — complex workflow (§6.14),YES
+F-07-20,/api/v1/lsp/quote,POST,501 NOT_IMPLEMENTED,External LSP quote — provider integration (§11.4.3),YES
+F-07-21,/api/v1/packing/[id]/reprint,POST,501 NOT_IMPLEMENTED,Logistics reprint workflow — out-of-POC (§8.13.6),YES
+F-07-22,/api/v1/dispute/fee,POST,501 NOT_IMPLEMENTED,Fee-calc rule engine not yet designed (§14.3),YES
+F-07-23,/api/v1/dispute/tri,POST,501 NOT_IMPLEMENTED,TRI algorithm complex — not yet designed,YES
+F-07-24,/api/v1/dispute/expert/invite,POST,501 NOT_IMPLEMENTED,External expert integration — out-of-POC,YES
+F-07-25,/api/v1/dispute/expert/opinion,POST,501 NOT_IMPLEMENTED,Expert opinion workflow — out-of-POC,YES
+F-07-26,/api/v1/verification/token,POST,501 NOT_IMPLEMENTED,Token issuance requires crypto + persistence design (§5.8.2),YES
+F-07-27,/api/v1/settlement/private-proof,GET,501 NOT_IMPLEMENTED,ZK proof generation infrastructure required (§22),YES
+F-07-28,/api/v1/settlement/reconciliation,GET,501 NOT_IMPLEMENTED,Reconciliation system not yet designed (§13.4),YES
+F-08,/api/v1/finance/award,POST,501 NOT_IMPLEMENTED,Financially consequential — fabricated agreement_id; needs persistence workflow. Do not treat any prior {ok:true} response as successful execution.,YES
+F-09,/api/v1/settlement/approve,POST,501 NOT_IMPLEMENTED,Financially consequential — fabricated settlement_hash; needs persistence workflow. Do not treat any prior {ok:true} response as successful execution.,YES

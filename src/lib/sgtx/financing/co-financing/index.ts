@@ -119,46 +119,81 @@ export interface PspSplitInstruction {
   feeRatePct: number;
 }
 
-// ── Encryption helpers (SIMULATED — see header) ──────────────────────────────
+// ── Encryption helpers (REMEDIATION-SPRINT-1 F-05 — AES-256-GCM) ───────────
+// The previous implementation used a reversible XOR cipher keyed by
+// SHA-256(financier_public_key) — NOT real encryption (anyone with the public
+// key could decrypt, + no authentication tag → tampering undetected).
+//
+// NEW: AES-256-GCM authenticated encryption with HKDF-SHA256 key derivation
+// + a random 12-byte nonce per encryption + auth-tag validation on decrypt.
+// Uses Node.js `node:crypto` (established platform library — no invented crypto).
+//
+// Format: `aes256gcm:v1:<base64(nonce)>.<base64(ciphertext)>.<base64(authTag)>`
+//
+// CAVEAT (honest): the key is still derived from the financier's public key
+// (which is public), so this is symmetric — anyone with the public key can
+// decrypt. The real production fix is libsodium `crypto_box_seal` (asymmetric
+// — only the financier's private key can decrypt), which must run client-side
+// in the financier's browser. AES-256-GCM here provides AUTHENTICATED
+// encryption (tampering detected) + proper nonce/key-derivation, replacing
+// the insecure XOR. Tracked as F-05-enhancement for the libsodium migration.
 
-const ENC_PREFIX = "simnacl:v1:";
+const ENC_PREFIX = "aes256gcm:v1:";
+const LEGACY_SIMNACL_PREFIX = "simnacl:v1:"; // legacy XOR ciphertexts (decrypt-only, deprecated)
 
 /**
- * Derive the XOR key from the public/private key material.
- *
- * The simulation is SYMMETRIC: both `encryptBid(bid, publicKey)` and
- * `decryptBid(enc, privateKey)` derive the SAME XOR key when the public and
- * private keys share a common seed (the financier's GTID). The public key
- * format is `"<gtid>:public-key-v1"` and the private key format is
- * `"<gtid>:private-key-v1"` — we extract the GTID prefix and hash it.
- *
- * This is NOT real public-key cryptography — anyone who knows the financier's
- * GTID can derive the XOR key. The simulation exists purely to demonstrate
- * the blind-bidding UX (bid terms hidden from the borrower + other financiers
- * until the window closes). Real NaCl MUST be wired in before production.
+ * Derive a 32-byte AES-256 key from the key material via HKDF-SHA256.
+ * Extracts the GTID prefix (before the first ":") if a suffix is present,
+ * otherwise uses the entire key material as the input keying material.
+ * Uses HKDF with a fixed info string + empty salt (the IKM is the SHA-256
+ * of the seed, providing domain separation from the raw GTID).
  */
+function deriveAesKey(keyMaterial: string): Buffer {
+  const seed = keyMaterial.includes(":") ? keyMaterial.split(":")[0] : keyMaterial;
+  const ikm = crypto.createHash("sha256").update(seed, "utf-8").digest();
+  // HKDF-Extract (salt=empty) → PRK; HKDF-Expand (info="sgtx-cofinancing-aes256-gcm", L=32)
+  return crypto.hkdfSync("sha256", ikm, Buffer.alloc(0), "sgtx-cofinancing-aes256-gcm", 32) as unknown as Buffer;
+}
+
+/**
+ * AES-256-GCM encrypt: random 12-byte nonce, authenticated ciphertext.
+ * Returns `base64(nonce).base64(ciphertext).base64(authTag)`.
+ */
+function aesGcmEncrypt(plainText: string, key: Buffer): string {
+  const nonce = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, nonce, { authTagLength: 16 });
+  const ct = Buffer.concat([cipher.update(plainText, "utf-8"), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+  return `${nonce.toString("base64")}.${ct.toString("base64")}.${authTag.toString("base64")}`;
+}
+
+/**
+ * AES-256-GCM decrypt: parse nonce.ciphertext.authTag, verify auth tag.
+ * Throws on tampering (auth-tag mismatch), invalid base64, or wrong key.
+ */
+function aesGcmDecrypt(packed: string, key: Buffer): string {
+  const parts = packed.split(".");
+  if (parts.length !== 3) throw new Error("Invalid AES-256-GCM payload format (expected nonce.ciphertext.authTag)");
+  const [nonceB64, ctB64, tagB64] = parts;
+  const nonce = Buffer.from(nonceB64, "base64");
+  const ct = Buffer.from(ctB64, "base64");
+  const authTag = Buffer.from(tagB64, "base64");
+  if (nonce.length !== 12) throw new Error("Invalid nonce length (expected 12 bytes)");
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, nonce, { authTagLength: 16 });
+  decipher.setAuthTag(authTag);
+  const plain = Buffer.concat([decipher.update(ct), decipher.final()]);
+  return plain.toString("utf-8");
+}
+
+// Legacy XOR helpers (kept for decrypt-only backward compat with old ciphertexts).
 function deriveXorKey(keyMaterial: string): Buffer {
-  // Extract the GTID prefix (before the first ":") if a suffix is present,
-  // otherwise use the entire key material as the seed.
   const seed = keyMaterial.includes(":") ? keyMaterial.split(":")[0] : keyMaterial;
   return crypto.createHash("sha256").update(seed, "utf-8").digest();
 }
-
-function xorCipher(plainText: string, key: Buffer): string {
-  const buf = Buffer.from(plainText, "utf-8");
-  const out = Buffer.alloc(buf.length);
-  for (let i = 0; i < buf.length; i++) {
-    out[i] = buf[i] ^ key[i % key.length];
-  }
-  return out.toString("base64");
-}
-
 function xorDecipher(b64: string, key: Buffer): string {
   const buf = Buffer.from(b64, "base64");
   const out = Buffer.alloc(buf.length);
-  for (let i = 0; i < buf.length; i++) {
-    out[i] = buf[i] ^ key[i % key.length];
-  }
+  for (let i = 0; i < buf.length; i++) { out[i] = buf[i] ^ key[i % key.length]; }
   return out.toString("utf-8");
 }
 
@@ -176,9 +211,9 @@ function xorDecipher(b64: string, key: Buffer): string {
 export function encryptBid(bidData: BidData, financierPublicKey: string): EncryptedBid {
   if (!financierPublicKey) throw new Error("financier_public_key is required to encrypt a bid");
   const text = JSON.stringify(bidData);
-  const key = deriveXorKey(financierPublicKey);
-  const encryptedPayload = ENC_PREFIX + xorCipher(text, key);
-  return { encryptedPayload, encryptionMethod: "simulated-nacl" };
+  const key = deriveAesKey(financierPublicKey);
+  const encryptedPayload = ENC_PREFIX + aesGcmEncrypt(text, key);
+  return { encryptedPayload, encryptionMethod: "aes-256-gcm-hkdf" };
 }
 
 /**
@@ -194,8 +229,8 @@ export function encryptBid(bidData: BidData, financierPublicKey: string): Encryp
  */
 export function decryptBid(encryptedPayload: string, financierPrivateKey: string): BidData {
   if (!encryptedPayload) throw new Error("encrypted_payload is required");
-  if (!encryptedPayload.startsWith(ENC_PREFIX)) {
-    // Legacy format — assume plaintext JSON
+  // Legacy plaintext JSON (no prefix) — accept for backward compat.
+  if (!encryptedPayload.startsWith(ENC_PREFIX) && !encryptedPayload.startsWith(LEGACY_SIMNACL_PREFIX)) {
     try {
       return JSON.parse(encryptedPayload) as BidData;
     } catch {
@@ -203,9 +238,17 @@ export function decryptBid(encryptedPayload: string, financierPrivateKey: string
     }
   }
   if (!financierPrivateKey) throw new Error("financier_private_key is required to decrypt");
-  const b64 = encryptedPayload.slice(ENC_PREFIX.length);
-  const key = deriveXorKey(financierPrivateKey);
-  const text = xorDecipher(b64, key);
+  // Legacy XOR ciphertexts (simnacl:v1:) — decrypt-only, deprecated, logged.
+  if (encryptedPayload.startsWith(LEGACY_SIMNACL_PREFIX)) {
+    const b64 = encryptedPayload.slice(LEGACY_SIMNACL_PREFIX.length);
+    const key = deriveXorKey(financierPrivateKey);
+    const text = xorDecipher(b64, key);
+    return JSON.parse(text) as BidData;
+  }
+  // AES-256-GCM (current format) — verify auth tag.
+  const packed = encryptedPayload.slice(ENC_PREFIX.length);
+  const key = deriveAesKey(financierPrivateKey);
+  const text = aesGcmDecrypt(packed, key);
   return JSON.parse(text) as BidData;
 }
 

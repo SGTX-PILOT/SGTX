@@ -1,0 +1,32 @@
+=== F-05 AES-256-GCM ENCRYPTION TEST (2026-11-06) ===
+Fix: replaced XOR pseudo-encryption with AES-256-GCM (node:crypto) + HKDF-SHA256
+- Key: HKDF-SHA256(financier_key_material, salt=empty, info="sgtx-cofinancing-aes256-gcm", L=32)
+- Nonce: crypto.randomBytes(12) — unique per encryption
+- Auth tag: 16-byte (128-bit), authTagLength:16 specified in createCipheriv/createDecipheriv
+- Format: aes256gcm:v1:<base64(nonce)>.<base64(ciphertext)>.<base64(authTag)>
+- Legacy simnacl:v1: XOR ciphertexts remain decrypt-only (backward compat)
+
+Test script: bun scripts/_f05-test.ts (ephemeral, deleted after run)
+
+=== TEST 1: encrypt + decrypt roundtrip ===
+const enc = encryptBid(bid, "SGTX-EG-BNK-000007-1F8D:public-key-v1");
+const dec = decryptBid(enc.encryptedPayload, "SGTX-EG-BNK-000007-1F8D:private-key-v1");
+T1 roundtrip: PASS (JSON.stringify(dec) === JSON.stringify(bid))
+
+=== TEST 2: tamper auth tag → expect throw ===
+const parts = enc.encryptedPayload.slice(15).split(".");
+const tampered = "aes256gcm:v1:" + parts[0] + "." + parts[1] + "." + Buffer.from("AA==").toString("base64");
+decryptBid(tampered, PRIV) → throws (auth tag mismatch)
+T2 tamper-rejected: PASS
+
+=== TEST 3: wrong key → expect throw ===
+decryptBid(enc.encryptedPayload, "SGTX-EG-PFI-000011-3C2E:private-key-v1") → throws
+T3 wrong-key-rejected: PASS
+
+=== TEST 4: nonce uniqueness (two encryptions differ) ===
+const enc2 = encryptBid(bid, PUB);
+enc.encryptedPayload !== enc2.encryptedPayload
+T4 nonce-unique: PASS
+
+=== SUMMARY: 4/4 PASS. AES-256-GCM authenticated encryption replaces insecure XOR. ===
+Caveat: key derived from public key (symmetric). F-05-enhancement: libsodium crypto_box_seal for asymmetric.

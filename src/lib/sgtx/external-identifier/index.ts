@@ -163,6 +163,48 @@ export function parseEvidence(raw: unknown): Record<string, any> {
 // ============ §57.1 registerIdentifier ============
 
 /**
+ * REMEDIATION-SPRINT-1 F-02: Validate that a USTN exists in the canonical
+ * Trade table before allowing an external identifier to be linked to it.
+ * Rejects nonexistent, malformed, or inaccessible USTNs → prevents orphaned
+ * ExternalIdentifier records (audit finding T-06 FAIL: linked CX-WRONG-USTN-002
+ * to nonexistent 'SGTX-FAKE-NOTEXIST-999').
+ *
+ * Returns true only if the USTN is non-empty, matches the basic format, AND
+ * a Trade row exists with that ustn. Returns false otherwise (logs the reason).
+ */
+const USTN_FORMAT_RE = /^(MC-\d{8}-\d{3}:UNLOCKED|SGTX-[A-Z]{2}-\d{2,}-[A-Z0-9]+-\d+|SGTX-[A-Z]{2}-[A-Z]+-\d{6}-[A-Z0-9]{8})$/;
+
+export async function validateUstnExists(ustn: string): Promise<{ valid: boolean; reason?: string }> {
+  if (!ustn || typeof ustn !== "string" || ustn.trim().length === 0) {
+    return { valid: false, reason: "USTN is empty" };
+  }
+  // Basic format gate — reject obvious garbage before hitting the DB.
+  // Accepts the three known formats: MC-YYYYMMDD-NNN:UNLOCKED (demo),
+  // SGTX-{COUNTRY}-{YY}-{TRADER}-{SEQ} (v18 canonical),
+  // SGTX-{COUNTRY}-{ROLE}-{6DIGITS}-{8ALNUM} (v17 legacy).
+  if (!USTN_FORMAT_RE.test(ustn.trim())) {
+    return { valid: false, reason: `USTN format not recognized: '${ustn.slice(0, 40)}'` };
+  }
+  try {
+    const trade = await db.trade.findUnique({
+      where: { ustn: ustn.trim() },
+      select: { ustn: true, status: true },
+    });
+    if (!trade) {
+      return { valid: false, reason: `No Trade row found for USTN '${ustn}'` };
+    }
+    return { valid: true };
+  } catch (err) {
+    logger.error("[external-identifier] validateUstnExists DB check failed", {
+      ustn, error: String(err),
+    });
+    // Fail-closed: if the DB check itself errors, reject (do not link to
+    // an unverified USTN).
+    return { valid: false, reason: `USTN existence check failed: ${String(err)}` };
+  }
+}
+
+/**
  * Register a new external identifier. If the (type, value) pair already
  * exists, returns the existing row (idempotent — useful when an external
  * system replays the same registration).
@@ -183,6 +225,17 @@ export async function registerIdentifier(
       type,
     });
     return null;
+  }
+  // REMEDIATION-SPRINT-1 F-02: if a USTN is supplied, validate it exists in
+  // the Trade table before registering. Prevents orphaned identifiers.
+  if (input.ustn) {
+    const ustnCheck = await validateUstnExists(input.ustn);
+    if (!ustnCheck.valid) {
+      logger.warn("[external-identifier] register rejected: invalid USTN", {
+        type, value, ustn: input.ustn, reason: ustnCheck.reason,
+      });
+      return null;
+    }
   }
 
   // Idempotency: try find first
@@ -350,6 +403,16 @@ export async function linkToUstn(
   ustn: string,
 ): Promise<ExternalIdentifierRow | null> {
   if (!type || !value || !ustn) return null;
+  // REMEDIATION-SPRINT-1 F-02: validate the USTN exists in the Trade table
+  // before linking. Rejects nonexistent/malformed USTNs → prevents orphaned
+  // ExternalIdentifier records (audit T-06 FAIL).
+  const ustnCheck = await validateUstnExists(ustn);
+  if (!ustnCheck.valid) {
+    logger.warn("[external-identifier] linkToUstn rejected: invalid USTN", {
+      type, value, ustn, reason: ustnCheck.reason,
+    });
+    return null;
+  }
   const normalized = normalizeIdentifierValue(type, value);
   // Try fetch first
   let existing = await getIdentifier(type, normalized);

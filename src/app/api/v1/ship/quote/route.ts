@@ -36,13 +36,13 @@ export async function POST(req: NextRequest, ctx?: any) {
     const rl = checkRateLimit(caller.gtid);
     if (!rl.allowed) return NextResponse.json({ error: "RATE_LIMIT_EXCEEDED" }, { status: 429, headers: { "X-SGTX-Version": "v18.0" } });
     
-    let body: any = {};
-    if (POST === "POST") { try { body = await req.json(); } catch { /* empty body ok */ } }
-    
-    const { freshDb } = await import("@/lib/db-fresh");
-    try { await freshDb.activity.create({ data: { action: "ship_quote".toUpperCase().replace(/[^A-Z_]/g, '_'), type: "INFO", description: "SHIP booking quote (v18 §11.4.4) by " + caller.gtid, actorGtid: caller.gtid } }); } catch {}
-    
-    return NextResponse.json({ ok: true, endpoint: "/api/v1/ship/quote", method: "POST", caller: caller.gtid, body, executed_at: new Date().toISOString() }, { headers: { "Cache-Control": "no-store, max-age=0", "X-SGTX-Version": "v18.0", "X-RateLimit-Remaining": String(rl.remaining) } });
+    // F-07-stub-route: previously a dead-branch (`if (POST === "POST")`) stub that
+    // logged a fake Activity row and returned `{ ok: true, body: {} }` without performing the
+    // documented v18 function. Disabled pending real implementation.
+    return NextResponse.json(
+      { ok: false, error: "NOT_IMPLEMENTED", endpoint: "/api/v1/ship/quote", reason: "This endpoint is not yet implemented. Do not treat any prior {ok:true} response as successful execution.", tracked_as: "F-07-stub-route" },
+      { status: 501, headers: { "Cache-Control": "no-store, max-age=0", "X-SGTX-Version": "v18.0", "X-RateLimit-Remaining": String(rl.remaining) } }
+    );
   } catch (e: any) {
     logger.error("[v1/ship/quote] error:", { error: e?.message || String(e) });
     return NextResponse.json({ error: "Request failed" }, { status: 503, headers: { "X-SGTX-Version": "v18.0" } });

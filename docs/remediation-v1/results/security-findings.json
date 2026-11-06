@@ -1,0 +1,105 @@
+{
+  "audit": "SGTX Remediation Sprint 1 — Security Findings",
+  "date": "2026-11-06",
+  "baseline": "c85f83df",
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "CRITICAL",
+      "title": "Authentication bypass on ExternalIdentifier link/register endpoints",
+      "status": "FIXED + RUNTIME-VERIFIED",
+      "root_cause": "isPublicPattern() in middleware.ts:1822 had a blanket path.startsWith('/api/sgtx/constitutional/') → return true that overrode the PUBLIC_ROUTES Set removal. The identifier routes (/identifiers + /identifiers/link) didn't end in /submit|/process|/reopen so they were blanket-public.",
+      "fix": "Added exclusion in middleware.ts:1832: if (/\\/identifiers(\\/link)?$/.test(path)) return false; — both routes now fall through to JWT enforcement.",
+      "verification": "4 runtime tests PASS: unauth POST→401, unauth GET→401, authed POST→200, authed GET→200",
+      "evidence": "docs/remediation-v1/evidence/f01-runtime-test.txt"
+    },
+    {
+      "id": "F-02",
+      "severity": "HIGH",
+      "title": "No USTN existence validation — orphaned ExternalIdentifier records",
+      "status": "FIXED + RUNTIME-VERIFIED",
+      "root_cause": "linkToUstn() + registerIdentifier() accepted any string for ustn — including nonexistent USTNs (SGTX-FAKE-NOTEXIST-999).",
+      "fix": "Added validateUstnExists() in src/lib/sgtx/external-identifier/index.ts: format regex (3 known USTN formats) + db.trade.findUnique() DB check + fail-closed on DB error. Called at top of linkToUstn + registerIdentifier.",
+      "verification": "nonexistent USTN→500 rejected, valid USTN→200",
+      "evidence": "docs/remediation-v1/evidence/f02-runtime-test.txt"
+    },
+    {
+      "id": "F-04",
+      "severity": "HIGH",
+      "title": "Passkey dev admin fallback — privilege escalation in preview",
+      "status": "FIXED",
+      "root_cause": "src/app/api/v1/auth/passkey/route.ts:223 — if (!employee && isDev) fell back to admin@sgtx.io + issued full admin JWT. Any credential_id with schema-drift error authenticated as admin.",
+      "fix": "Replaced isDev with process.env.SGTX_PASSKEY_DEV_DEMO === 'true' && isDev — explicit, disabled-by-default flag. Logs warning when active.",
+      "verification": "Code review (flag absent from .env → fallback never active)"
+    },
+    {
+      "id": "F-05",
+      "severity": "HIGH",
+      "title": "Co-financing XOR pseudo-encryption — reversible, no authentication",
+      "status": "FIXED + 4 TESTS PASS",
+      "root_cause": "src/lib/sgtx/financing/co-financing/index.ts — encryptBid/decryptBid used XOR cipher keyed by SHA-256(public_key). No auth tag, tampering undetectable, anyone with public key can decrypt.",
+      "fix": "Replaced with AES-256-GCM (node:crypto) + HKDF-SHA256 key derivation + 12-byte random nonce + 16-byte auth tag. Legacy XOR decrypt-only (backward compat).",
+      "verification": "4 tests PASS: roundtrip, tamper-rejected, wrong-key-rejected, nonce-unique",
+      "evidence": "docs/remediation-v1/evidence/f05-encryption-test.txt",
+      "enhancement": "F-05-enhancement: migrate to libsodium crypto_box_seal for true asymmetric encryption (client-side browser)"
+    },
+    {
+      "id": "F-06",
+      "severity": "CRITICAL",
+      "title": "CRL endpoint always returns empty — revocation unenforceable",
+      "status": "FIXED + RUNTIME-VERIFIED",
+      "root_cause": "src/app/api/v1/release/crl/route.ts always returned {crl:[], revoked_count:0} with HTTP 200 — falsely claiming no revocations.",
+      "fix": "DB-backed CRL: query GtidRevocationLog. If revoked records exist → return real CRL (status OK). If none → 503 fail-closed (status FAIL_CLOSED). If DB error → 503 fail-closed.",
+      "verification": "GET /api/v1/release/crl → 503 FAIL_CLOSED (no revoked GTIDs — terminals correctly instructed to fail-closed)",
+      "evidence": "docs/remediation-v1/evidence/f06-crl-test.txt",
+      "enhancement": "F-06-enhancement: dedicated ReleaseCertificate model with per-certificate revocation tracking"
+    },
+    {
+      "id": "F-07",
+      "severity": "HIGH",
+      "title": "28 dead-branch stub routes return fake {ok:true}",
+      "status": "FIXED",
+      "root_cause": "28 routes used if (POST === 'POST') dead-branch (always false) → returned {ok:true, body:{}} without performing work.",
+      "fix": "All 28 routes return HTTP 501 NOT_IMPLEMENTED with structured {ok:false, error, endpoint, reason, tracked_as}. Auth preserved. Fake Activity.create removed.",
+      "verification": "Smoke test: POST /api/v1/lab/quote → 501; GET /api/v1/settlement/private-proof → 501; unauth → 401 (auth still enforced)",
+      "evidence": "docs/remediation-v1/results/route-stub-register.csv"
+    },
+    {
+      "id": "F-08",
+      "severity": "HIGH",
+      "title": "Financing award fabricates agreement_id without persisting FinancingAgreement",
+      "status": "FIXED (safely disabled)",
+      "root_cause": "src/app/api/v1/finance/award/route.ts generated agreement_id + wrote GovernorDecision without persisting FinancingAgreement row.",
+      "fix": "Returns 501 NOT_IMPLEMENTED. Fake agreement_id + GovernorDecision write removed. Reason: 'Financially consequential operation — requires complete authorization + persistence workflow design before enabling.'",
+      "verification": "POST /api/v1/finance/award → 501 NOT_IMPLEMENTED"
+    },
+    {
+      "id": "F-09",
+      "severity": "HIGH",
+      "title": "Settlement approval fabricates settlement_hash without persisting Settlement",
+      "status": "FIXED (safely disabled)",
+      "root_cause": "src/app/api/v1/settlement/approve/route.ts computed settlement_hash + wrote GovernorDecision without persisting Settlement row or updating Trade.status.",
+      "fix": "Returns 501 NOT_IMPLEMENTED. Fake settlement_hash + GovernorDecision write removed.",
+      "verification": "POST /api/v1/settlement/approve → 501 NOT_IMPLEMENTED"
+    },
+    {
+      "id": "F-03",
+      "severity": "MEDIUM",
+      "title": "Duplicate external identifier — idempotent upsert, no 'already linked' signal",
+      "status": "OPEN",
+      "note": "linkToUstn upserts silently. Needs product decision on whether to return a distinct 'already-linked' response vs idempotent success."
+    },
+    {
+      "id": "F-10..F-15",
+      "severity": "MEDIUM/LOW",
+      "title": "AI orchestrator stubs, dead UI buttons, raw-fetch auth gap, next-themes phantom dep, phantom vitest globs, skipped test suites",
+      "status": "OPEN (out of sprint scope)"
+    }
+  ],
+  "governance_runtimes": {
+    "opa": { "claimed": false, "honest_status": "Rego files exist but NOT executed; TS mirror runs; no OPA binary" },
+    "wasmedge": { "claimed": false, "honest_status": "TS functions; no .wasm bytecode; no WasmEdge runtime" },
+    "nats": { "claimed": false, "honest_status": "Subjects/ACLs defined; publishes DB-logged; no NATS client/server" }
+  },
+  "production_authorization": "NOT AUTHORIZED"
+}

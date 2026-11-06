@@ -218,10 +218,16 @@ export async function POST(req: NextRequest) {
       // Schema drift / cold reload — fall through to dev demo path below.
     }
 
-    // Dev demo fallback: if no real employee is bound, look up a demo
-    // employee so the passkey flow remains exercisable from the AuthGateway.
-    if (!employee && isDev) {
+    // REMEDIATION-SPRINT-1 F-04 FIX: the previous code fell back to
+    // admin@sgtx.io on ANY `isDev` condition — meaning any passkey
+    // credential_id with a schema-drift error authenticated as admin in
+    // dev + Vercel preview deployments. This is now gated behind an
+    // EXPLICIT, disabled-by-default flag: SGTX_PASSKEY_DEV_DEMO="true".
+    // The flag is never set in production or preview unless an operator
+    // intentionally enables it for a controlled demo. Default: disabled.
+    if (!employee && process.env.SGTX_PASSKEY_DEV_DEMO === "true" && isDev) {
       try {
+        logger.warn("[auth/passkey] SGTX_PASSKEY_DEV_DEMO fallback active — authenticating as admin@sgtx.io (dev demo only, NEVER production)");
         employee = await db.employee.findFirst({
           where: { email: "admin@sgtx.io" },
           include: { tenant: true },

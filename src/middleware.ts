@@ -1823,6 +1823,13 @@ function isPublicPattern(path: string): boolean {
     // P0 FIX (SEC-008): Block constitutional MUTATION endpoints (submit, process, reopen)
     const constMutations = /\/(submit|process|reopen)$/;
     if (constMutations.test(path)) return false;
+    // REMEDIATION-SPRINT-1 F-01 FIX: the ExternalIdentifier registry routes
+    // (identifiers + identifiers/link) accept MUTATIONS (register/link) that
+    // create rows tying external refs to USTNs. They were blanket-public via
+    // this prefix match, allowing unauthenticated spoofing of CARGOX_REF /
+    // BL_NUMBER / etc. against any USTN. Both GET (list) + POST (register/link)
+    // are now auth-gated (JWT required) — correct for tenant-scoped data.
+    if (/\/identifiers(\/link)?$/.test(path)) return false;
     return true;
   }
   // v17 §20 — Unified Compliance Engines (Task P3b). All engines routes are

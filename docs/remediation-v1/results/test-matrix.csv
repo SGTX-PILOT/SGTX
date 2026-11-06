@@ -1,0 +1,22 @@
+TestID,TestName,Result,Environment,Evidence,BeforeStatus
+F-01-T1,unauth POST identifiers/link,401 PASS,Local,runtime-test,FAIL (200)
+F-01-T2,unauth GET identifiers,401 PASS,Local,runtime-test,FAIL (200)
+F-01-T3,authed POST identifiers/link,200 PASS,Local,runtime-test,PASS
+F-01-T4,authed GET identifiers,200 PASS,Local,runtime-test,PASS
+F-02-T1,link nonexistent USTN,500 rejected PASS,Local,runtime-test,FAIL (200)
+F-02-T2,link valid USTN,200 PASS,Local,runtime-test,PASS
+F-04,passkey dev fallback gated,FIXED (flag disabled by default),Static,code-review,FAIL (isDev)
+F-05-T1,AES-256-GCM roundtrip,PASS,Local,encryption-test,FAIL (XOR)
+F-05-T2,tamper auth tag rejected,PASS,Local,encryption-test,N/A (XOR had no auth)
+F-05-T3,wrong key rejected,PASS,Local,encryption-test,N/A
+F-05-T4,nonce uniqueness,PASS,Local,encryption-test,N/A (XOR deterministic)
+F-06-T1,CRL endpoint fail-closed,503 PASS,Local,runtime-test,FAIL (200 empty)
+F-07,28 stub routes 501,PASS (30 routes incl F-08/F-09),Local,route-stub-register,FAIL (ok:true)
+F-08,finance/award 501,PASS,Local,route-stub-register,FAIL (fake agreement_id)
+F-09,settlement/approve 501,PASS,Local,route-stub-register,FAIL (fake settlement_hash)
+VITEST,automated test suite,61 pass / 39 skip / 0 fail,Local,bun run test:ci,61/39/0
+LINT,eslint,exit 0 clean,Local,bun run lint,exit 0
+BUILD,next build,BLOCKED (OOM 3GB),Local,4 attempts SIGKILL,BLOCKED (OOM 2GB)
+OPA,governance runtime,NOT CLAIMED (honest),N/A,documentation,claimed (simulated)
+WASMEDGE,governance runtime,NOT CLAIMED (honest),N/A,documentation,claimed (simulated)
+NATS,governance runtime,NOT CLAIMED (honest),N/A,documentation,claimed (simulated)
