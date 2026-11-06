@@ -583,7 +583,7 @@ export const CORRELATED_EVENT_CLASSES: Array<{
 // §1.1 — 10-TERM SUCCESS CONDITION EQUALITY CHAIN
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type SuccessStatus = "verified" | "implemented" | "partial" | "pending";
+export type SuccessStatus = "verified" | "implemented" | "partial" | "pending" | "designed_runtime_not_configured" | "contained_fail_closed";
 
 export interface SuccessTerm {
   /** e.g. "Business Workflow" */
@@ -630,21 +630,21 @@ export const SUCCESS_CONDITION_TERMS: SuccessTerm[] = [
     status: "implemented",
     evidence: "src/lib/sgtx/governor/index.ts — G1-G7 gates + 38 constitutional points",
     description:
-      "G1-G7 Governor principles enforced by the Rust Axum Governor service + 38 immutable constitutional points (Points 1-29 + extended 30-38).",
+      "G1-G7 Governor principles enforced by the TypeScript Governor service (NOT a Rust Axum runtime — that is the blueprint target architecture) + 38 immutable constitutional points (Points 1-29 + extended 30-38).",
   },
   {
     term: "Policy Engine",
-    status: "implemented",
+    status: "designed_runtime_not_configured",
     evidence: "src/lib/sgtx/constitutional-policies/index.ts + governor/policies/*.rego.ts (OPA + WasmEdge)",
     description:
       "Open Policy Agent (OPA) evaluates every decision against authored Rego policies; WasmEdge executes signed WASM modules with no network/filesystem and a 50ms timeout.",
   },
   {
     term: "External Authority Model",
-    status: "implemented",
-    evidence: "src/lib/sgtx/gov/* (Nafeza, CargoX, ETA, CBE) + ISO 20022 + UNCITRAL + ICC (UCP 600)",
+    status: "contained_fail_closed",
+    evidence: "src/lib/sgtx/gov/* (Nafeza, CargoX, ETA, CBE — corrective v1: fail-closed, no fabricated provider outcomes) + ISO 20022 + UNCITRAL + ICC (UCP 600)",
     description:
-      "ISO 20022 message model, UNCITRAL Model Law on Electronic Transferable Records, ICC UCP 600 — external authority models that SGTX reconciles against, never overrides.",
+      "ISO 20022 message model, UNCITRAL Model Law on Electronic Transferable Records, ICC UCP 600 — external authority models that SGTX reconciles against, never overrides. CORRECTIVE v1: CargoX/NAFEZA integrations are fail-closed and BLOCKED pending provider approval/contracts; no live provider connection exists.",
   },
   {
     term: "Reconciliation Model",

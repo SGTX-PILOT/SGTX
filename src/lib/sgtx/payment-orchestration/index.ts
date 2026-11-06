@@ -131,11 +131,15 @@ export async function orchestrateStage1Payment(input: {
   // 5. Simulate PSP processing + split
   const pspReference = `PSP-S1-${Date.now()}-${Math.floor(Math.random() * 9000 + 1000)}`;
 
-  // 6. Government API calls (simulated)
+  // 6. Government API calls — CORRECTED (C-03/C-04, 7 Nov 2026):
+  //    Payment confirmation does NOT trigger or imply any government API call.
+  //    No CargoX envelope, no NAFEZA declaration, no fabricated ACID/acceptance.
+  //    Customs-document submission is a separate, human-authorized workflow.
   const governmentApiCalls = {
-    cargox: { acid: `ACI${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(Math.random() * 9000 + 1000)}`, status: "ACCEPTED" },
-    nafeza: { declarationId: `NAFEZA-${Date.now()}-${Math.floor(Math.random() * 9000 + 1000)}`, status: "ACCEPTED" },
-    eta: { uuid: crypto.randomUUID(), status: "VALID" },
+    cargox: null,
+    nafeza: null,
+    eta: null,
+    note: "No government API calls were made. Payment confirmation does not authorize customs-document submission; ACID intake and an authorized exporter/representative signature are required (SGTX v1.1.1 C-03).",
   };
 
   const fpr = await db.feePaymentRequest.create({
@@ -157,7 +161,7 @@ export async function orchestrateStage1Payment(input: {
       tenantGtid: input.payerGtid, tradeId: trade.id,
       category: "NEW_OFFER", priority: 95,
       title: `Stage 1 payment successful — ${requestId}`,
-      description: `Total: $${totalAmount.toFixed(2)} split across ${splits.length} payees via ${pspSelected}. FeeLock ACTIVE. ACID: ${governmentApiCalls.cargox.acid}. Nafeza: ${governmentApiCalls.nafeza.declarationId}. Container release authorised.`,
+      description: `Total: $${totalAmount.toFixed(2)} split across ${splits.length} payees via ${pspSelected}. FeeLock ACTIVE. Payment confirmed; customs-document submission is not yet confirmed — a NAFEZA-issued ACID and an authorized exporter/representative signature are required before any ACI envelope is created.`,
       ctaLabel: "View Details",
     },
     }) as any;

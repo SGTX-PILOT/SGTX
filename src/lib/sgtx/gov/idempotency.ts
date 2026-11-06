@@ -1,33 +1,22 @@
-// @ts-nocheck
+// ═══════════════════════════════════════════════════════════════════════
 // SGTX Part 7.7 — Idempotency Key Standard for external gov API calls.
+// CORRECTED (7 Nov 2026, Prompt v1.1.1 H-03):
 //
-// All outbound calls to Nafeza, CargoX, ETA, CBE and licensed PSPs MUST carry an
-// `X-Idempotency-Key` header so that duplicate retries (network blip, 5xx retry,
-// webhook replay) don't cause duplicate submissions (double SAD filings, double
-// payments, double ACID issuance).
+//   1. The idempotency key is now derived from the canonical request body
+//      ONLY (connector + body). The previous derivation embedded a UTC-second
+//      timestamp, so retries more than one second apart produced a NEW key and
+//      defeated dedupe entirely (H-03.6).
+//   2. SGTX does NOT claim this key is transmitted to CargoX as an
+//      X-Idempotency-Key — CargoX support for that header is UNCONFIRMED
+//      (BLOCKED provider question). This journal is SGTX-internal dedupe
+//      only. Uncertain outcomes go to UNKNOWN/RECONCILIATION_REQUIRED via
+//      ./operation-journal (Amendment 1), never blind retry.
 //
-// Format (Blueprint 7.7.2):
-//   idempotency_key = SHA256( request_body_canonical + timestamp_utc_rounded_to_second )
-// where:
-//   - request_body_canonical is the JSON body serialised with JCS (RFC 8785)
-//     — we approximate JCS with `JSON.stringify(obj, sortedKeys)` (sufficient for
-//       deterministic idempotency; full JCS would also handle unicode/number
-//       normalisation which is unnecessary for our internal payloads).
-//   - timestamp_utc_rounded_to_second is the current UTC time truncated to the
-//     nearest second in ISO 8601 (YYYY-MM-DDTHH:MM:SSZ). Truncating to the
-//     second means all retries within the same second share a key (true
-//     idempotency); retries after a second-boundary get a new key (which is
-//     correct because the external API may have already committed the previous
-//     attempt — a new key lets the upstream dedupe the *next* logical request).
-//
-// Part 7.7.4 Retry Behaviour:
-//   - If the external API returns 5xx, SGTX retries with the SAME idempotency key
-//     (reusing the same `utc_second` window) up to 3 times with exponential
-//     backoff (1s, 2s, 4s). After 3 retries the call is queued for manual review.
-//   - The wrapper stores the key + response for at least 24 hours so duplicates
-//     return the original response (idempotent behaviour).
-//   - For PSPs that don't support idempotency keys, SGTX adds a UUID in the
-//     payment reference field as a fallback (handled in payment/psp-split.ts).
+// Retained behaviour (Part 7.7.4): prior SUCCESSFUL responses with the same
+// key + connector short-circuit to the cached response; the durable journal
+// in ./operation-journal provides process-restart-safe dedupe for
+// state-changing provider operations.
+// ═══════════════════════════════════════════════════════════════════════
 
 import { createHash } from "crypto";
 import { db } from "@/lib/db";
@@ -58,22 +47,27 @@ export function canonicalJson(obj: unknown): string {
 /** Current UTC timestamp truncated to the nearest second (ISO 8601 `...Z`). */
 export function utcSecond(date: Date = new Date()): string {
   // `toISOString()` returns "2026-06-10T14:35:22.123Z" — slice off the ms + add Z.
+  // NOTE (H-03.6 correction): this helper is metadata-only. It is deliberately
+  // NOT part of idempotency key derivation — keys must be stable across retry
+  // delays, process restarts and concurrency.
   return date.toISOString().slice(0, 19) + "Z";
 }
 
 /**
- * Generate the Part 7.7.2 idempotency key for an outbound gov API request.
+ * Generate the idempotency key for an outbound gov API request (CORRECTED).
  *
- * Returns the SHA-256 hex digest of `canonicalJson(body) + utcSecond`.
- * The `utcSecondRef` parameter is an out-param: callers retrying within the
- * same second should pass the SAME `Date` object so the key is stable across
- * retries (true idempotency). New logical requests should let the function
- * default to `new Date()`.
+ * Returns the SHA-256 hex digest of the canonical JSON body. The previous
+ * `+ utcSecond` component is REMOVED (H-03.6): retries of the same logical
+ * request — whenever they occur — now share one key, which is the entire point
+ * of idempotency. Genuinely new logical requests are distinguished by their
+ * body content (callers that need per-operation uniqueness include their
+ * requestId in the body, e.g. adapter-auth GovRequest).
+ *
+ * `atDate` is accepted for backward compatibility and IGNORED.
  */
 export function generateGovIdempotencyKey(body: unknown, atDate?: Date): string {
   const canonical = canonicalJson(body);
-  const ts = utcSecond(atDate ?? new Date());
-  return createHash("sha256").update(canonical + ts).digest("hex");
+  return createHash("sha256").update(canonical).digest("hex");
 }
 
 // ---------------------------------------------------------------------------

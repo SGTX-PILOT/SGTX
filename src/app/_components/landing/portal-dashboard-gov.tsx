@@ -484,8 +484,13 @@ const GOV_SOVEREIGN_QUICK_ACTIONS = [
 ];
 
 const GOV_CONNECTOR_REGISTRY = [
-  { name: "Nafeza (EG Customs)", adapter: "nafeza-eg-v2", status: "ERROR", latency: "1.2s (maintenance)", icon: Landmark },
-  { name: "CargoX (eBL Platform)", adapter: "cargox-ebl-v3", status: "ACTIVE", latency: "240ms", icon: FileText },
+  // Corrective v1 (§11, 7 Nov 2026): truthful connector status. SGTX has NO
+  // live NAFEZA or CargoX connection — no provider approval, credentials,
+  // scopes or sandbox exist. Previous "ACTIVE/240ms" and "ERROR/maintenance"
+  // entries were fabricated. NAFEZA/CargoX are BLOCKED pending written provider
+  // confirmation (see CARGOX_PROVIDER_BLOCKERS.md).
+  { name: "Nafeza (EG Customs)", adapter: "nafeza-eg-v2", status: "NOT_CONNECTED", latency: "—", icon: Landmark },
+  { name: "CargoX (Egypt ACI + eBL)", adapter: "cargox-v3", status: "NOT_CONNECTED", latency: "—", icon: FileText },
   { name: "ETA (Single Window)", adapter: "eta-sw-v2", status: "ACTIVE", latency: "320ms", icon: Globe2 },
   { name: "CBE (Central Bank Reporting)", adapter: "cbe-iso20022-v1", status: "ACTIVE", latency: "410ms", icon: DollarSign },
   { name: "EU Customs (DG-TAXUD)", adapter: "eu-taxud-v1", status: "INACTIVE", latency: "—", icon: Globe2 },

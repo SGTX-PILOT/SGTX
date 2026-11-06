@@ -2,36 +2,34 @@
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
-import { submitShipment } from "@/lib/sgtx/gov";
+import { getIntegrationMode } from "@/lib/sgtx/gov/integration-mode";
 
-// POST /api/sgtx/gov/cargox/shipment — submit an ACI shipment envelope to CargoX
+// POST /api/sgtx/gov/cargox/shipment — RETIRED endpoint model (corrective v1).
 //
-// Per Blueprint 7.3.3 / 7.3.4 — POST /v3/shipments. The shipment envelope is
-// the actual ACI (Advance Cargo Information) submission that produces the ACID
-// used by the Nafeza SAD declaration. This is the endpoint the OneClick
-// Trigger Map calls in step 1 (Part 7.1 — "Seller clicks Pay Stage 1 → CargoX
-// POST /v3/shipments → after PSP webhook confirms split").
+// The previous handler implemented the Blueprint 7.3.3 `POST /v3/shipments`
+// model with an HMAC-simulated CargoX client that FABRICATED an ACID
+// (`ACIYYYYMMDD-NNNN` — ACIDs are issued by NAFEZA, never SGTX) and a
+// blockchain seal. Per the controlled Addendum v1.0 (§3 correction of §13.5.3):
 //
-// Body:
-//   ustn: string                              — required (used as external_reference when not supplied)
-//   envelope: {                               — required, matches CargoXShipmentEnvelope
-//     external_reference?: string,            — defaults to ustn
-//     shipper: { tax_id, name, country },     — required
-//     consignee: { tax_id, name, country },   — required
-//     goods_value: { amount, currency },      — required (amount > 0)
-//     container_numbers?: string[],
-//     documents?: [{ type, content_base64, filename }]
-//   }
+//   - The documented Egypt ACI envelope endpoint is
+//     POST /api/v3/integrations/envelope-egypt-aci/ with OAuth Bearer
+//     authentication and multipart form fields (acid_number, documents,
+//     documents_metadata, optional company_id/inbox_id).
+//   - The ACID originates at NAFEZA; creating an envelope is not issuance.
+//   - The create → sign → send sequence requires an authorized exporter /
+//     representative signature of relayed_transaction.hash (exporter-controlled
+//     CargoX blockchain key — SGTX never holds it).
 //
-// Returns: { ok, acid, status, blockchain_seal, tx_hash, notarized_at }
-//   acid format: ACIYYYYMMDD-NNNN (production-valid per GGOV4 / G1U31)
-//   status: ISSUED | PENDING | REJECTED
+// This route is therefore RETIRED: it returns a structured 501 with the
+// truthful reason (containment, not implementation — Amendment 2). The gated
+// envelope-creation path lives in src/lib/sgtx/gov/cargox-client.ts and is
+// exercised through the ACI workflow (mode-gated, default DISABLED).
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const govResult = await requireGovernor(req, { action: "sgtx.gov.cargox.shipment", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
-    const { ustn, envelope } = body || {};
+    const { ustn } = body || {};
 
     if (!ustn || typeof ustn !== "string") {
       return NextResponse.json(
@@ -40,41 +38,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!envelope || typeof envelope !== "object") {
-      return NextResponse.json(
-        { error: "Missing required field: envelope (object)" },
-        { status: 400 }
-      );
-    }
-
-    // Validate required nested fields up-front so callers get a 400 (not 500)
-    // on malformed envelopes.
-    const missing: string[] = [];
-    if (!envelope.shipper?.tax_id) missing.push("envelope.shipper.tax_id");
-    if (!envelope.shipper?.name) missing.push("envelope.shipper.name");
-    if (!envelope.consignee?.tax_id) missing.push("envelope.consignee.tax_id");
-    if (!envelope.consignee?.name) missing.push("envelope.consignee.name");
-    if (!envelope.goods_value?.amount || envelope.goods_value.amount <= 0) {
-      missing.push("envelope.goods_value.amount (>0)");
-    }
-    if (!envelope.goods_value?.currency) missing.push("envelope.goods_value.currency");
-    if (missing.length > 0) {
-      return NextResponse.json(
-        { error: `Envelope missing required fields: ${missing.join(", ")}` },
-        { status: 400 }
-      );
-    }
-
-    const result = await submitShipment(ustn, envelope) as any;
-
     return NextResponse.json({
-      ok: true,
-      acid: result.acid,
-      status: result.status,
-      blockchain_seal: result.blockchainSeal,
-      tx_hash: result.txHash,
-      notarized_at: result.notarizedAt,
-    }, { status: 201 });
+      ok: false,
+      blocked: true,
+      contained: true,
+      mode: getIntegrationMode("CARGOX_ACI"),
+      error: "CargoX shipment endpoint model retired",
+      reason:
+        "The POST /v3/shipments HMAC model is retired per the controlled Addendum v1.0. " +
+        "The documented Egypt ACI envelope-creation endpoint is POST /api/v3/integrations/envelope-egypt-aci/ " +
+        "(OAuth Bearer + multipart). NAFEZA issues the ACID (19 digits) — SGTX never generates one. " +
+        "Envelope creation is followed by an authorized exporter/representative signature of " +
+        "relayed_transaction.hash; the signing flow and send operation remain BLOCKED pending written " +
+        "CargoX confirmation. Use the gated ACI envelope workflow (src/lib/sgtx/gov/cargox-client.ts).",
+    }, { status: 501 });
   } catch (e: any) {
     logger.error("[gov/cargox/shipment POST] error:", e);
     return NextResponse.json(

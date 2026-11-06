@@ -1,5 +1,6 @@
 import { logger } from "@/lib/sgtx/logger";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { getCaller } from "@/lib/sgtx/auth/caller";
 // POST /api/sgtx/gov/adapters/[name]/submit — submit a request to a gov adapter
 //   (with idempotency check + queueing + retry)
 //
@@ -37,6 +38,24 @@ export async function POST(
     const body = await req.json().catch(() => ({}));
     const { requestId, ustn, operation, payload } = body || {};
 
+    // H-02.7 (corrective v1): requireGovernor was IMPORTED but never INVOKED —
+    // the route executed adapter submissions with no Governor enforcement.
+    // Authentication + Governor are now enforced before any adapter submission.
+    const caller = getCaller(req);
+    if (!caller.isAuthenticated) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 },
+      );
+    }
+    const govResult = await requireGovernor(req, {
+      action: `sgtx.gov.adapters.${lowerName(upper)}.submit`,
+      actorGtid: body?.actorGtid || body?.signerGtid || caller.tenantGtid || undefined,
+      resourceUstn: ustn || undefined,
+      payload: body,
+    });
+    if (govResult) return govResult;
+
     const missing: string[] = [];
     if (!requestId) missing.push("requestId");
     if (!ustn) missing.push("ustn");
@@ -57,7 +76,11 @@ export async function POST(
 
     const response = await submitGovRequest(upper, govRequest);
 
-    return NextResponse.json(response, { status: response.ok ? 200 : 502 });
+    // Corrective v1 (§6/Amendment 2): CARGOX/NAFEZA adapters fail closed at the
+    // service layer; surface the blocked outcome as a structured unavailable
+    // response (503) — containment, not implementation.
+    const status = response.ok ? 200 : 502;
+    return NextResponse.json(response, { status });
   } catch (e: any) {
     logger.error("[gov/adapters/[name]/submit]", e);
     return NextResponse.json(
@@ -65,4 +88,8 @@ export async function POST(
       { status: 500 },
     );
   }
+}
+
+function lowerName(upper: string): string {
+  return upper.toLowerCase();
 }

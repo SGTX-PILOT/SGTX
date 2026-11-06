@@ -75,8 +75,11 @@ export interface SystemComponent {
 export const SYSTEM_HEALTH: SystemComponent[] = [
   { name: "Governor Decision Engine", status: "operational", latency: "47ms", uptime: "99.97%", icon: Gavel, details: "Rust + NATS · all 7 gates (G1-G7) live" },
   { name: "Loom Hash Chain", status: "operational", latency: "2ms", uptime: "100%", icon: GitBranch, details: "SHA-256 chained · height 847,392 · 0 reorgs" },
-  { name: "OPA Policy Engine", status: "operational", latency: "12ms", uptime: "99.99%", icon: Scale, details: "Rego policies · 1,247 rules loaded" },
-  { name: "WasmEdge Sandbox", status: "operational", latency: "8ms", uptime: "99.98%", icon: CircuitBoard, details: "A5 forbidden blocked at compile-time · 0 violations" },
+  // Corrective v1 (§7, 7 Nov 2026): OPA and WasmEdge runtimes are NOT installed —
+  // policy evaluation is a TypeScript simulation. Previous "operational/99.99%"
+  // entries were fabricated metrics. Truthful status below (NOT_CONFIGURED).
+  { name: "OPA Policy Engine", status: "not_configured", latency: "—", uptime: "—", icon: Scale, details: "OPA runtime NOT installed · Rego policies exist but are NOT executed · TS simulation only · production-blocking" },
+  { name: "WasmEdge Sandbox", status: "not_configured", latency: "—", uptime: "—", icon: CircuitBoard, details: "WasmEdge runtime NOT installed · no .wasm binaries · TS simulation only · production-blocking" },
   { name: "QES Signing (Ed25519)", status: "operational", latency: "5ms", uptime: "100%", icon: KeyRound, details: "Egypt Trust CA · 2,847 signatures today" },
   { name: "ISO 20022 Bank Settlement", status: "operational", latency: "1.2s", uptime: "99.95%", icon: Banknote, details: "147 banks connected · pacs.008/009 native" },
   { name: "AI Compliance (z-ai)", status: "operational", latency: "340ms", uptime: "99.92%", icon: Brain, details: "GLM-4-plus primary · Groq/Ollama fallback" },

@@ -1,32 +1,36 @@
-// @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
-// SGTX Part 7.1 — OneClick Trigger Map orchestration.
+// ═══════════════════════════════════════════════════════════════════════════════
+// SGTX Part 7.1 — OneClick Trigger Map orchestration (Corrective remediation C-03)
+// ═══════════════════════════════════════════════════════════════════════════════
+// CORRECTIVE REWRITE (7 Nov 2026, Prompt v1.1.1).
 //
-// After the user clicks "Pay Stage 1" or "Settle Payment", the PSP webhook
-// confirms the split payment was executed. SGTX then triggers all government
-// API calls in the correct sequence (Part 7.1 OneClick Trigger Map):
+// The previous version of this orchestrator automatically fired the full
+// government chain (CargoX `POST /v3/shipments` → NAFEZA `POST
+// /api/v2/declaration` → CBE) as soon as a payment webhook confirmed Stage 1,
+// with a fallback that FABRICATED an ACID (`ACID-${Date.now()}`) when the
+// CargoX step had not run. That violated the corrected execution boundary:
 //
-//   STAGE1_PAID trigger (Seller clicks "Pay Stage 1"):
-//     1. CargoX  → POST /v3/shipments          (after PSP webhook confirms split)
-//     2. Nafeza  → POST /api/v2/declaration    (after CargoX ACID received)
-//     3. CBE     → PSP-specific or MT940/ISO 20022 (settlement confirmation)
+//   1. Payment confirmation must NOT automatically authorize customs-document
+//      submission (C-03.1/C-03.2).
+//   2. Commercial payment state is now SEPARATED from customs-document state.
+//      The trigger row records `aciWorkflowState: "ACID_PENDING"` — advancing
+//      it requires NAFEZA-issued ACID intake from an authorized source, ACI
+//      document validation, envelope creation (gated), and an AUTHORIZED
+//      EXPORTER/REPRESENTATIVE SIGNATURE of the provider-generated
+//      relayed_transaction.hash. None of these steps is driven by this
+//      orchestrator or by payment events.
+//   3. No automatic submission triggers remain in payment callbacks. The CBE
+//      step (internal settlement instruction record) and optional ETA step are
+//      retained; neither asserts any customs outcome.
 //
-//   SETTLE_PAYMENT trigger (Buyer clicks "Settle Payment"):
-//     1. CBE     → Settlement instruction      (trade principal settlement)
-//
-//   CONTRACT_LOCKED trigger (Buyer accepts quote):
-//     1. ETA     → POST /einvoice/v1/documents (immediate, before payment)
-//
-// Each step runs through the governor prescreen (Part 7.10 GGOV1-GGOV9) which
-// validates mTLS cert validity, idempotency uniqueness, ACID format, declaration
-// completeness, ETA XML schema, etc.
-//
-// All orchestration state is persisted in `OneClickTrigger` so a partial
-// failure can be resumed from the last successful step.
+// ACI workflow states are defined in ./aci-workflow (including
+// UNKNOWN/RECONCILIATION_REQUIRED per Amendment 1).
+// ═══════════════════════════════════════════════════════════════════════════════
 
 import { createHash } from "crypto";
 import { db } from "@/lib/db";
-import { submitShipment, submitDeclaration, submitInvoice, createSettlementInstruction } from "./index";
+import { submitInvoice, createSettlementInstruction } from "./index";
 import { governorPrescreenGov } from "./governor";
+import { logger } from "@/lib/sgtx/logger";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -56,6 +60,7 @@ async function logOutbound(params: {
   const respStr = params.response === undefined
     ? null
     : (typeof params.response === "string" ? params.response : canonical(params.response));
+  // Stable fingerprint (body only — no timestamp component; H-03.6).
   const idempotencyKey = sha256Hex(bodyStr).slice(0, 32);
   const logId = `LOG-${params.connectorName}-${Date.now()}-${idempotencyKey.slice(0, 6)}`;
   try {
@@ -75,7 +80,7 @@ async function logOutbound(params: {
         errorMessage: params.errorMessage ?? null,
       },
       update: {},
-        }) as any;
+    }) as any;
   } catch (e) {
     logger.error(`[oneclick/logOutbound] failed for ${params.connectorName}:`, e);
   }
@@ -92,7 +97,7 @@ async function ensureOneClickTrigger(params: {
   feeLockId?: string;
   paymentAttemptId?: string;
 }): Promise<{ id: string; ustn: string; orchestrationStatus: string }> {
-    const existing = await db.oneClickTrigger.findUnique({ where: { ustn: params.ustn } }) as any;
+  const existing = await db.oneClickTrigger.findUnique({ where: { ustn: params.ustn } }) as any;
   if (existing) return { id: existing.id, ustn: existing.ustn, orchestrationStatus: existing.orchestrationStatus };
 
   const created = await db.oneClickTrigger.create({
@@ -103,13 +108,18 @@ async function ensureOneClickTrigger(params: {
       feeLockId: params.feeLockId ?? null,
       paymentAttemptId: params.paymentAttemptId ?? null,
       orchestrationStatus: "PENDING",
+      // C-03.3: customs-document state starts pending ACID issuance — payment
+      // does NOT advance this state.
+      aciWorkflowState: "ACID_PENDING",
+      cargoxStatus: "NOT_TRIGGERED",
     },
-    }) as any;
+  }) as any;
   return { id: created.id, ustn: created.ustn, orchestrationStatus: created.orchestrationStatus };
 }
 
 // ---------------------------------------------------------------------------
-// 2. orchestrateStage1Payment — fires CargoX → Nafeza → CBE in sequence
+// 2. orchestrateStage1Payment — records payment/settlement state ONLY.
+//    No CargoX submission. No NAFEZA declaration. No customs outcome.
 // ---------------------------------------------------------------------------
 
 export interface OrchestrateParams {
@@ -119,9 +129,9 @@ export interface OrchestrateParams {
   paymentAttemptId?: string;
   /** Seller / exporter GTID — used to look up mTLS cert for governor GGOV1. */
   sellerGtid?: string;
-  /** Broker GTID — used for broker-certified Nafeza submission. */
+  /** Broker GTID — reserved for future broker-certified workflows (not used for auto-submission). */
   brokerGtid?: string;
-  /** Stage 1 trade data: invoice value, containers, etc. (for CargoX envelope). */
+  /** Stage 1 trade data — retained for context ONLY; it no longer triggers any CargoX call. */
   tradeData?: {
     containers?: string[];
     goodsValue?: number;
@@ -132,10 +142,9 @@ export interface OrchestrateParams {
     goods?: Array<{ hsCode: string; description: string; netWeightKg: number; grossWeightKg: number; packages: number; packageType: string }>;
     transport?: { incoterm: string; portOfLoading: string; portOfDischarge: string; vesselName: string };
   };
-  /** Invoice data for ETA submission (Part 7.1 — fires immediately after contract lock). */
+  /** Invoice data for ETA submission (internal simulated surface — no customs claim). */
   invoiceData?: any;
-  /** Whether to fire ETA in this orchestration run (default: false — ETA fires
-   * at contract lock, separate from Stage 1 payment). */
+  /** Whether to fire ETA in this orchestration run (default: false). */
   fireEta?: boolean;
   /** CBE settlement beneficiary IBAN — required for the CBE settlement step. */
   beneficiaryIban?: string;
@@ -149,8 +158,12 @@ export interface OrchestrateParams {
 export interface OrchestrationResult {
   ustn: string;
   orchestrationStatus: string;
-  cargox?: { acid: string; blockchainSeal: string };
-  nafeza?: { declarationId: string; status: string };
+  /** Truthful payment-vs-customs separation notice (C-03.3). */
+  customsDocumentNotice: string;
+  /** ACI workflow state — payment events never advance this (C-03). */
+  aciWorkflowState: string;
+  cargox?: { status: string; note: string };
+  nafeza?: { status: string; note: string };
   eta?: { uuid: string; qrCode: string };
   cbe?: { instructionId: string; status: string };
   governorVerdict: string;
@@ -158,22 +171,25 @@ export interface OrchestrationResult {
   errors: Array<{ step: string; message: string }>;
 }
 
+const CUSTOMS_DOCUMENT_NOTICE =
+  "Payment confirmed; customs-document submission is not yet confirmed. " +
+  "ACI envelope preparation requires: (1) a NAFEZA-issued ACID received from an authorized source, " +
+  "(2) validated ACI documents, and (3) an authorized exporter/representative signature of the " +
+  "provider-generated relayed_transaction.hash (exporter-controlled CargoX blockchain key — SGTX never holds it).";
+
 /**
- * Execute the OneClick Trigger Map orchestration (Part 7.1).
+ * Execute the OneClick payment/settlement orchestration (Part 7.1, corrected).
  *
- * Sequence for STAGE1_PAID:
- *   1. Governor prescreen (GGOV1-GGOV9) — DENY aborts the whole orchestration.
- *   2. CargoX submitDocument → ACID + blockchain seal
- *   3. Nafeza submitDeclaration (uses ACID from step 2)
- *   4. CBE createSettlementInstruction (if !skipCbeSettlement)
+ * What this orchestrator does after a verified PSP webhook:
+ *   1. Governor prescreen (GGOV1-GGOV9) — DENY aborts.
+ *   2. Records payment/settlement state (CBE settlement instruction — internal
+ *      record; optional ETA e-invoice step — internal simulated surface).
  *
- * ETA is fired only if `fireEta: true` (it normally fires at contract lock,
- * not at Stage 1 payment — Part 7.1 timing table).
- *
- * Partial failures are persisted: each step's status is updated in the
- * `OneClickTrigger` row. The orchestration status becomes PARTIAL if any step
- * failed but at least one succeeded, FAILED if all failed, COMPLETED if all
- * succeeded.
+ * What it deliberately does NOT do (corrected boundary):
+ *   - No CargoX ACI envelope submission (was: fabricated `POST /v3/shipments`).
+ *   - No NAFEZA declaration submission (was: fabricated `/api/v2/declaration`).
+ *   - No ACID generation or fallback of any kind.
+ *   - No customs outcome assertion.
  */
 export async function orchestrateStage1Payment(params: OrchestrateParams): Promise<OrchestrationResult> {
   const { ustn } = params;
@@ -191,7 +207,7 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
   await db.oneClickTrigger.update({
     where: { id: trigger.id },
     data: { orchestrationStatus: "IN_PROGRESS" },
-    }) as any;
+  }) as any;
 
   const errors: Array<{ step: string; message: string }> = [];
   let governorVerdict = "ALLOW";
@@ -208,7 +224,7 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
       webhookSignatureVerified: true, // OneClick always follows a verified PSP webhook
       retryCount: 0,
       connectorCallLogged: true, // we log every step below
-        }) as any;
+    }) as any;
     governorVerdict = gov.verdict;
     governorConditions = gov.conditions;
     if (gov.verdict === "DENY") {
@@ -219,7 +235,7 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
           governorDecisionId: gov.decisionId ?? null,
           errorMessage: `Governor DENY: ${gov.conditions.join("; ")}`,
         },
-            }) as any;
+      }) as any;
       await logOutbound({
         connectorName: "ONECLICK_TRIGGER",
         endpoint: "POST /v1/gov/oneclick-trigger",
@@ -229,117 +245,64 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
         statusCode: 403,
         status: "FAILED",
         errorMessage: `Governor DENY: ${gov.conditions.join("; ")}`,
-            }) as any;
+      }) as any;
       return {
         ustn,
         orchestrationStatus: "FAILED",
+        customsDocumentNotice: CUSTOMS_DOCUMENT_NOTICE,
+        aciWorkflowState: "ACID_PENDING",
         governorVerdict,
         governorConditions,
         errors: [{ step: "governor", message: `DENY: ${gov.conditions.join("; ")}` }],
       };
     }
   } catch (e: any) {
-        errors.push({ step: "governor", message: e?.message ?? String(e) }) as any;
+    errors.push({ step: "governor", message: e?.message ?? String(e) }) as any;
     governorVerdict = "CONDITIONAL";
   }
 
   const result: OrchestrationResult = {
     ustn,
     orchestrationStatus: "IN_PROGRESS",
+    customsDocumentNotice: CUSTOMS_DOCUMENT_NOTICE,
+    aciWorkflowState: "ACID_PENDING",
     governorVerdict,
     governorConditions,
     errors,
   };
 
-  // ── Step 1: CargoX submitShipment → ACID + blockchain seal ───────────────
-  // Per Blueprint 7.1 + 7.3.3, this is `POST /v3/shipments` with the shipment
-  // envelope (external_reference, shipper, consignee, goods_value, container_numbers,
-  // documents). The ACID returned is production-format `ACIYYYYMMDD-NNNN` so it
-  // passes governor gate GGOV4 / G1U31.
-  if (params.tradeData) {
-    try {
-      const td = params.tradeData;
-      // Convert camelCase shipper/consignee (from OrchestrateParams) to the
-      // snake_case form CargoX expects per Blueprint 7.3.3.
-      const shipperSnake = td.shipper
-        ? { tax_id: td.shipper.taxId, name: td.shipper.name, country: td.shipper.country }
-        : { tax_id: "", name: "", country: "" };
-      const consigneeSnake = td.consignee
-        ? { tax_id: td.consignee.taxId, name: td.consignee.name, country: td.consignee.country }
-        : { tax_id: "", name: "", country: "" };
-      const envelope = {
-        external_reference: ustn,
-        shipper: shipperSnake,
-        consignee: consigneeSnake,
-        goods_value: {
-          amount: td.goodsValue ?? 0,
-          currency: td.currency ?? "USD",
-        },
-        container_numbers: td.containers ?? [],
-        documents: td.invoice
-          ? [{
-              type: "INVOICE",
-              content_base64: Buffer.from(canonical(td.invoice)).toString("base64"),
-              filename: "invoice.json",
-            }]
-          : [],
-      };
+  // ── Step 1 (CORRECTED): CargoX ACI submission — REMOVED ───────────────────
+  // The previous auto-submission (`POST /v3/shipments` after the PSP webhook,
+  // with a fabricated-ACID fallback) violated C-03. Payment does not authorize
+  // customs-document submission. The workflow now records ACID_PENDING and
+  // requires the explicit ACI workflow (ACID intake → documents → envelope →
+  // AUTHORIZED SIGNATURE) driven by humans and verified provider contracts.
+  await db.oneClickTrigger.update({
+    where: { id: trigger.id },
+    data: {
+      cargoxStatus: "NOT_TRIGGERED",
+      // cargoxAcid intentionally left null — SGTX never generates an ACID (C-01).
+      aciWorkflowState: "ACID_PENDING",
+    },
+  }) as any;
+  result.cargox = {
+    status: "NOT_TRIGGERED",
+    note: "No CargoX operation was triggered by payment. ACI envelope preparation is a separate, human-authorized workflow (C-03).",
+  };
 
-      await db.oneClickTrigger.update({
-        where: { id: trigger.id },
-        data: { cargoxStatus: "IN_PROGRESS" },
-            }) as any;
-
-      const cargoxResult = await submitShipment(ustn, envelope) as any;
-      await db.oneClickTrigger.update({
-        where: { id: trigger.id },
-        data: {
-          cargoxStatus: "COMPLETED",
-          cargoxAcid: cargoxResult.acid,
-          cargoxSeal: cargoxResult.blockchainSeal,
-          cargoxCompletedAt: new Date(),
-        },
-            }) as any;
-      result.cargox = { acid: cargoxResult.acid, blockchainSeal: cargoxResult.blockchainSeal };
-    } catch (e: any) {
-            errors.push({ step: "cargox", message: e?.message ?? String(e) }) as any;
-      await db.oneClickTrigger.update({
-        where: { id: trigger.id },
-        data: { cargoxStatus: "FAILED", errorMessage: `CargoX: ${e?.message ?? e}` },
-            }) as any;
-    }
-  }
-
-  // ── Step 2: Nafeza submitDeclaration (uses ACID from step 1) ──────────────
-  try {
-    await db.oneClickTrigger.update({
-      where: { id: trigger.id },
-      data: { nafezaStatus: "IN_PROGRESS" },
-        }) as any;
-
-    const nafezaPayload = {
-      ustn,
-      acid: result.cargox?.acid ?? `ACID-${Date.now()}`,
-      tradeData: params.tradeData ?? null,
-      brokerGtid: params.brokerGtid ?? null,
-    };
-    const nafezaResult = await submitDeclaration(ustn, nafezaPayload);
-    await db.oneClickTrigger.update({
-      where: { id: trigger.id },
-      data: {
-        nafezaStatus: "COMPLETED",
-        nafezaDeclarationId: nafezaResult.declarationId,
-        nafezaCompletedAt: new Date(),
-      },
-        }) as any;
-    result.nafeza = { declarationId: nafezaResult.declarationId, status: nafezaResult.status };
-  } catch (e: any) {
-        errors.push({ step: "nafeza", message: e?.message ?? String(e) }) as any;
-    await db.oneClickTrigger.update({
-      where: { id: trigger.id },
-      data: { nafezaStatus: "FAILED", errorMessage: `Nafeza: ${e?.message ?? e}` },
-        }) as any;
-  }
+  // ── Step 2 (CORRECTED): NAFEZA declaration — REMOVED ──────────────────────
+  // The previous auto-declaration (with `acid: result.cargox?.acid ??
+  // ACID-${Date.now()}` fallback) violated C-01 and C-04. The Egyptian importer
+  // reviews/co-signs documents and submits the import declaration in NAFEZA —
+  // an external process SGTX surfaces as a task, never fabricates.
+  await db.oneClickTrigger.update({
+    where: { id: trigger.id },
+    data: { nafezaStatus: "EXTERNAL_IMPORTER_PROCESS" },
+  }) as any;
+  result.nafeza = {
+    status: "EXTERNAL_IMPORTER_PROCESS",
+    note: "The Egyptian importer reviews/co-signs ACI documents and submits the import declaration in NAFEZA. SGTX does not file declarations and reports no customs outcome (C-04).",
+  };
 
   // ── Step 3: ETA submitInvoice (optional, fires at contract lock normally) ─
   if (params.fireEta && params.invoiceData) {
@@ -347,7 +310,7 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
       await db.oneClickTrigger.update({
         where: { id: trigger.id },
         data: { etaStatus: "IN_PROGRESS" },
-            }) as any;
+      }) as any;
       const etaResult = await submitInvoice(ustn, params.invoiceData);
       await db.oneClickTrigger.update({
         where: { id: trigger.id },
@@ -357,24 +320,24 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
           etaQr: etaResult.qrCode,
           etaCompletedAt: new Date(),
         },
-            }) as any;
+      }) as any;
       result.eta = { uuid: etaResult.uuid, qrCode: etaResult.qrCode };
     } catch (e: any) {
-            errors.push({ step: "eta", message: e?.message ?? String(e) }) as any;
+      errors.push({ step: "eta", message: e?.message ?? String(e) }) as any;
       await db.oneClickTrigger.update({
         where: { id: trigger.id },
         data: { etaStatus: "FAILED", errorMessage: `ETA: ${e?.message ?? e}` },
-            }) as any;
+      }) as any;
     }
   }
 
-  // ── Step 4: CBE settlement (optional — skipCbeSettlement for STAGE1_PAID) ─
+  // ── Step 4: CBE settlement (optional — internal settlement record) ───────
   if (!params.skipCbeSettlement && params.beneficiaryIban && params.settlementAmount) {
     try {
       await db.oneClickTrigger.update({
         where: { id: trigger.id },
         data: { cbeStatus: "IN_PROGRESS" },
-            }) as any;
+      }) as any;
       const cbeResult = await createSettlementInstruction(
         ustn,
         params.settlementAmount,
@@ -388,21 +351,19 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
           cbeInstructionId: cbeResult.instructionId,
           cbeCompletedAt: new Date(),
         },
-            }) as any;
+      }) as any;
       result.cbe = { instructionId: cbeResult.instructionId, status: cbeResult.status };
     } catch (e: any) {
-            errors.push({ step: "cbe", message: e?.message ?? String(e) }) as any;
+      errors.push({ step: "cbe", message: e?.message ?? String(e) }) as any;
       await db.oneClickTrigger.update({
         where: { id: trigger.id },
         data: { cbeStatus: "FAILED", errorMessage: `CBE: ${e?.message ?? e}` },
-            }) as any;
+      }) as any;
     }
   }
 
-  // ── Aggregate orchestration status ───────────────────────────────────────
+  // ── Aggregate orchestration status (payment/settlement steps only) ───────
   const steps = [
-    { name: "cargox", ran: !!params.tradeData, result: result.cargox },
-    { name: "nafeza", ran: true, result: result.nafeza },
     { name: "eta", ran: !!params.fireEta && !!params.invoiceData, result: result.eta },
     { name: "cbe", ran: !params.skipCbeSettlement && !!params.beneficiaryIban, result: result.cbe },
   ];
@@ -421,7 +382,7 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
   await db.oneClickTrigger.update({
     where: { id: trigger.id },
     data: { orchestrationStatus: finalStatus },
-    }) as any;
+  }) as any;
 
   result.orchestrationStatus = finalStatus;
 
@@ -430,11 +391,18 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
     endpoint: "POST /v1/gov/oneclick-trigger",
     ustn,
     payload: { ustn, triggerType: "STAGE1_PAID" },
-    response: { status: finalStatus, completedSteps, failedSteps },
+    response: {
+      status: finalStatus,
+      completedSteps,
+      failedSteps,
+      aciWorkflowState: "ACID_PENDING",
+      cargoxStatus: "NOT_TRIGGERED",
+      nafezaStatus: "EXTERNAL_IMPORTER_PROCESS",
+    },
     statusCode: finalStatus === "FAILED" ? 500 : 200,
     status: finalStatus === "COMPLETED" ? "SUCCESS" : finalStatus === "PARTIAL" ? "PARTIAL" : "FAILED",
     errorMessage: errors.length > 0 ? errors.map((e) => `${e.step}: ${e.message}`).join("; ") : undefined,
-    }) as any;
+  }) as any;
 
   return result;
 }
@@ -446,23 +414,27 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
 export async function getOneClickTriggerStatus(ustn: string): Promise<{
   ustn: string;
   orchestrationStatus: string;
+  aciWorkflowState: string | null;
+  customsDocumentNotice: string;
   cargox: { status: string; acid: string | null; completedAt: string | null };
   nafeza: { status: string; declarationId: string | null; completedAt: string | null };
   eta: { status: string; uuid: string | null; completedAt: string | null };
   cbe: { status: string; instructionId: string | null; completedAt: string | null };
 } | null> {
-    const row = await db.oneClickTrigger.findUnique({ where: { ustn } }) as any;
+  const row = await db.oneClickTrigger.findUnique({ where: { ustn } }) as any;
   if (!row) return null;
   return {
     ustn: row.ustn,
     orchestrationStatus: row.orchestrationStatus,
+    aciWorkflowState: row.aciWorkflowState ?? "ACID_PENDING",
+    customsDocumentNotice: CUSTOMS_DOCUMENT_NOTICE,
     cargox: {
-      status: row.cargoxStatus,
-      acid: row.cargoxAcid,
+      status: row.cargoxStatus ?? "NOT_TRIGGERED",
+      acid: row.cargoxAcid, // NAFEZA-issued ACID only; null until received (C-01)
       completedAt: row.cargoxCompletedAt ? row.cargoxCompletedAt.toISOString() : null,
     },
     nafeza: {
-      status: row.nafezaStatus,
+      status: row.nafezaStatus ?? "EXTERNAL_IMPORTER_PROCESS",
       declarationId: row.nafezaDeclarationId,
       completedAt: row.nafezaCompletedAt ? row.nafezaCompletedAt.toISOString() : null,
     },

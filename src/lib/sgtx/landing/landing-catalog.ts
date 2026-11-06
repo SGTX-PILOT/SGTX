@@ -714,11 +714,11 @@ export interface AttackSurface {
 }
 
 export const ATTACK_SURFACES: AttackSurface[] = [
-  { number: 1, surface: "Public API (/v1/*)", exposure: "Internet", protection: "Nginx rate-limit, WasmEdge JWT, OPA + Governor gating, WAF (OWASP Coraza)" },
+  { number: 1, surface: "Public API (/v1/*)", exposure: "Internet", protection: "Nginx rate-limit, JWT auth, Governor gating (OPA/WasmEdge runtimes NOT_CONFIGURED — TS simulation; production-blocking)" },
   { number: 2, surface: "Governor Proxy (single ingress)", exposure: "Internal cluster", protection: "Active-active, circuit-breaker, mTLS, TLS 1.3" },
-  { number: 3, surface: "NATS JetStream", exposure: "Internal (not exposed)", protection: "CiliumNetworkPolicy; encrypted at rest" },
+  { number: 3, surface: "NATS JetStream", exposure: "Internal (not exposed)", protection: "CiliumNetworkPolicy; encrypted at rest [RUNTIME STATUS: NOT_CONFIGURED — TS simulation; production-blocking]" },
   { number: 4, surface: "Temporal Server", exposure: "Internal", protection: "K3s service mesh; least-privilege SA" },
-  { number: 5, surface: "WasmEdge Runtime", exposure: "Internal (sandboxed)", protection: "No network/FS access; pre-compiled modules with known hashes" },
+  { number: 5, surface: "WasmEdge Runtime", exposure: "Internal (sandboxed)", protection: "No network/FS access; pre-compiled modules with known hashes [RUNTIME STATUS: NOT_CONFIGURED — no .wasm binaries; TS simulation; production-blocking]" },
   { number: 6, surface: "PostgreSQL", exposure: "Internal", protection: "RLS enforced; TLS; pgaudit logging" },
   { number: 7, surface: "ClickHouse", exposure: "Internal", protection: "Separate credentials; read-only for analytics" },
   { number: 8, surface: "ZITADEL (identity)", exposure: "Internet (login)", protection: "WebAuthn/RSA; rate-limit; brute-force protection" },

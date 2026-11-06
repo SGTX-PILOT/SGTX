@@ -290,7 +290,7 @@ const STRIDE_ASSETS: StrideAsset[] = [
         severity: "HIGH",
         status: "MITIGATED",
         mitigation:
-          "Per-tenant rate limit (1000 req/min). NATS JetStream queue absorbs bursts. WasmEdge runtime is preemptible; excess requests return 429.",
+          "Per-tenant rate limit (1000 req/min). [RUNTIME TRUTH: NATS JetStream and WasmEdge are NOT installed — TypeScript simulations; burst absorption/preemption claims are design targets, not current runtime behaviour. Production-blocking backlog items.] Excess requests return 429 via in-process rate limiter.",
         residualRisk: "LOW",
         trustBoundary: "DMZ→Platform",
       },
@@ -301,7 +301,7 @@ const STRIDE_ASSETS: StrideAsset[] = [
         severity: "CRITICAL",
         status: "MITIGATED",
         mitigation:
-          "OPA Rego `permissions.rego` enforces RBAC. Dual-mode context (BUY/SELL/DUAL) prevents cross-context actions. Marketplace-buyer ban enforced in constitution.",
+          "[RUNTIME TRUTH: OPA is NOT installed — `permissions.rego` is not executed; RBAC is enforced by the TypeScript Governor. Production-blocking backlog item.] Dual-mode context (BUY/SELL/DUAL) prevents cross-context actions. Marketplace-buyer ban enforced in constitution.",
         residualRisk: "LOW",
         trustBoundary: "DMZ→Platform",
       },
@@ -510,7 +510,7 @@ const STRIDE_ASSETS: StrideAsset[] = [
         severity: "MEDIUM",
         status: "MITIGATED",
         mitigation:
-          "NATS JetStream queue per adapter (`gov.nafeza.declaration`). 3-retry exponential backoff (1s/2s/4s). Priority lane for P0 USTNs.",
+          "[RUNTIME TRUTH: NATS JetStream is NOT installed — in-memory TS queue simulation. Production-blocking backlog item.] 3-retry exponential backoff (1s/2s/4s). Priority lane for P0 USTNs.",
         residualRisk: "LOW",
         trustBoundary: "Platform→Government",
       },

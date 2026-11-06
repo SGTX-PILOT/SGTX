@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { orchestrateStage1Payment, getOneClickTriggerStatus } from "@/lib/sgtx/gov";
+import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { getCaller } from "@/lib/sgtx/auth/caller";
 
 // POST /api/sgtx/gov/oneclick-trigger — orchestrate all gov calls after Stage 1 payment (Part 7.1)
 //
@@ -35,6 +37,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // H-02.7 (corrective v1): this route previously had NO authentication and
+    // NO Governor enforcement — any unauthenticated caller could trigger the
+    // payment orchestration. Both are now enforced: 401 for unauthenticated
+    // callers, Governor decision for the operation itself.
+    const caller = getCaller(req);
+    if (!caller.isAuthenticated) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      );
+    }
+    const govResult = await requireGovernor(req, {
+      action: "sgtx.gov.oneclick-trigger",
+      actorGtid: body?.actorGtid || body?.signerGtid || caller.tenantGtid || undefined,
+      resourceUstn: ustn,
+      payload: body,
+    });
+    if (govResult) return govResult;
+
     const result = await orchestrateStage1Payment({
       ustn,
       tradeId: body.tradeId,
@@ -59,6 +80,8 @@ export async function POST(req: NextRequest) {
       ok: result.orchestrationStatus === "COMPLETED",
       ustn: result.ustn,
       orchestrationStatus: result.orchestrationStatus,
+      customsDocumentNotice: result.customsDocumentNotice,
+      aciWorkflowState: result.aciWorkflowState,
       cargox: result.cargox,
       nafeza: result.nafeza,
       eta: result.eta,

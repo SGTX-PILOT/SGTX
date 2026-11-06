@@ -38,13 +38,16 @@ export async function POST(req: NextRequest) {
 
     const result = await submitDocument(ustn, String(documentHash).toLowerCase(), documentType);
 
+    // Corrective v1 (C-02/Amendment 2): the legacy notarization operation is
+    // fail-closed containment — surface it as a structured 501, never fake 200.
     return NextResponse.json({
-      ok: true,
-      acid: result.acid,
-      blockchainSeal: result.blockchainSeal,
-      status: result.status,
-      notarizedAt: new Date().toISOString(),
-    });
+      ok: false,
+      blocked: true,
+      mode: result.mode,
+      error: "CargoX document notarization is not implemented",
+      reason: result.reason,
+      contained: true,
+    }, { status: 501 });
   } catch (e: any) {
     logger.error("[gov/cargox/submit] error:", e);
     return NextResponse.json(

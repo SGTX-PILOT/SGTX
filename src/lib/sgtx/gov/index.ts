@@ -1,13 +1,21 @@
-// @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
-// SGTX Part 7 — Government integration client stubs (Nafeza, CargoX, ETA, CBE).
+// ═══════════════════════════════════════════════════════════════════════════════
+// SGTX Part 7 — Government integration barrel (corrective remediation v1)
+// ═══════════════════════════════════════════════════════════════════════════════
+// CORRECTIVE REWRITE (7 Nov 2026, Prompt v1.1.1 — finding A8/barrel shadowing).
 //
-// Barrel re-export so callers can do:
-//   import { submitDeclaration, getFxRate } from "@/lib/sgtx/gov";
+// The previous barrel contained a local stub layer that SHADOWED the real
+// sub-module exports via `export *`, including a fake `submitDeclaration`
+// returning `{ accepted: true, reference: 'ACID-' + Date.now() }`. That layer
+// is REMOVED. Every name exported from this barrel now resolves to the real
+// (fail-closed, fabrication-free) implementation in its sub-module:
 //
-// Each sub-module is a TypeScript STUB that simulates the real government /
-// regulator API (mTLS / OAuth2 / signed XML / blockchain) and logs every
-// OUTBOUND interaction to the `IntegrationConnectorLog` table for audit,
-// idempotency and retry handling. No real network calls are made.
+//   ./cargox         — typed, gated Egypt ACI envelope client (C-01/C-02 fix)
+//   ./nafeza         — truthful NAFEZA boundary, no fabricated endpoints (C-04)
+//   ./aci-workflow   — explicit ACI workflow states incl. UNKNOWN/RECONCILIATION_REQUIRED
+//   ./acid           — NAFEZA ACID intake/validation (19-digit, string-only)
+//   ./integration-mode — fail-closed feature gates + kill switch (§6)
+//   ./operation-journal — durable idempotency/reconciliation journal (H-03)
+// ═══════════════════════════════════════════════════════════════════════════════
 
 export * from "./nafeza";
 export * from "./cargox";
@@ -19,36 +27,46 @@ export * from "./governor";
 export * from "./oneclick";
 export * from "./idempotency";
 export * from "./adapter-auth";
+export * from "./integration-mode";
+export * from "./aci-workflow";
+export * from "./acid";
+export * from "./operation-journal";
+export * from "./cargox-contract";
+export * from "./cargox-client";
 
-// Aliases for functions that routes import under different names.
-// cargox.ts exports submitDocument but oneclick.ts + cargox/shipment route
-// import submitShipment — provide an alias.
-export { submitDocument as submitShipment } from "./cargox";
+// ---------------------------------------------------------------------------
+// Compatibility shims for routes that import names not exported by the real
+// sub-modules. These are TRUTHFUL: they assert no provider outcome.
+// ---------------------------------------------------------------------------
 
-// nafeza.ts doesn't export downloadCertificate — the route at
-// /api/sgtx/gov/nafeza/certificate/[id] imports it. Provide a stub.
+/**
+ * downloadCertificate — previously a stub that fabricated a "Nafeza
+ * certificate" PDF on an invented endpoint. NAFEZA certificate download is
+ * BLOCKED (no official NAFEZA API contract/authorization — C-04), so this
+ * returns a truthful blocked result instead of fabricated PDF content.
+ */
 export async function downloadCertificate(certificateId: string): Promise<{
+  ok: false;
+  blocked: true;
   certificateId: string;
-  pdfBase64: string;
-  certificateHash: string;
-  downloadedAt: string;
+  reason: string;
 }> {
-  // Simulated download — in production this calls Nafeza's GET /api/v2/certificates/{id}/download
-  const pdfBase64 = Buffer.from(
-    `%PDF-1.4\nSGTX Nafeza Certificate ${certificateId}\nGenerated at ${new Date().toISOString()}\n%%EOF`,
-  ).toString("base64");
-  const { createHash } = await import("crypto");
-  const certificateHash = "sha256:" + createHash("sha256").update(pdfBase64).digest("hex");
   return {
+    ok: false,
+    blocked: true,
     certificateId,
-    pdfBase64,
-    certificateHash,
-    downloadedAt: new Date().toISOString(),
+    reason:
+      "NAFEZA certificate download is BLOCKED: SGTX holds no official NAFEZA API contract, " +
+      "authorization or credentials, and must not fabricate government certificate content (C-04).",
   };
 }
 
-// eta.ts doesn't export generateInvoicePdfA3 — the route at
-// /api/sgtx/gov/eta/pdf-a3 imports it. Provide a stub.
+/**
+ * generateInvoicePdfA3 — LOCAL PDF/A-3 rendering of an e-invoice payload for
+ * internal document preparation. This performs no provider call and asserts no
+ * provider acceptance (ETA submission remains a simulated surface documented in
+ * the discrepancy report).
+ */
 export async function generateInvoicePdfA3(params: {
   uuid: string;
   qrCode: string;
@@ -64,7 +82,7 @@ export async function generateInvoicePdfA3(params: {
   const { uuid, qrCode, ublXml, ustn } = params;
   const content = [
     `%PDF/A-3 Level B`,
-    `%SGTX ETA eInvoice PDF/A-3`,
+    `%SGTX eInvoice PDF/A-3 (local preparation — not an ETA submission)`,
     `UUID: ${uuid}`,
     `USTN: ${ustn || "—"}`,
     `QR: ${qrCode.slice(0, 50)}…`,
@@ -81,36 +99,6 @@ export async function generateInvoicePdfA3(params: {
 }
 
 // PSP functions that routes import from @/lib/sgtx/gov but actually live
-// in @/lib/sgtx/payment/. Re-export them so the gov routes resolve.
+// in @/lib/sgtx/payment/.
 export { selectOptimalPSP as selectOptimalPsp } from "@/lib/sgtx/payment/psp-adapters";
 export { getPspHealth } from "@/lib/sgtx/payment/fallback";
-
-// Stub: checkExpiry
-export async function checkExpiry(): Promise<any> { return []; }
-
-// Stub: getOneClickTriggerStatus
-export function getOneClickTriggerStatus(id: string): any { return { id, status: 'UNKNOWN' }; }
-
-// Stub: getPspHealth
-export function getPspHealth(): any { return { healthy: true }; }
-
-// Stub: getFxRate
-export function getFxRate(from: string, to: string): number { return 1; }
-
-// Stub: createSettlementInstruction
-export function createSettlementInstruction(input: any): any { return { id: 'SI-' + Date.now(), status: 'PENDING' }; }
-
-// Stub: selectOptimalPsp
-export function selectOptimalPsp(amount: number, currency: string): any { return { provider: 'default', fee: amount * 0.015 }; }
-
-// Stub: submitDeclaration
-export async function submitDeclaration(payload: any): Promise<any> { return { accepted: true, reference: 'ACID-' + Date.now() }; }
-
-// Stub: generateSadXml
-export function generateSadXml(declaration: any): string { return '<SAD></SAD>'; }
-
-// Stub: requestCertificate
-export async function requestCertificate(type: string, ustn: string): Promise<any> { return { id: 'CERT-' + Date.now(), status: 'PENDING' }; }
-
-// Stub: getDeclarationStatus
-export function getDeclarationStatus(id: string): any { return { id, status: 'PENDING' }; }

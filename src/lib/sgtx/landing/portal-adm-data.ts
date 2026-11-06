@@ -122,8 +122,10 @@ export const ADM_HEALTH_SCORE = {
 
 // ── PLATFORM HEALTH METRICS (for SVG mission control) ──────────────────────
 export const PLATFORM_HEALTH_METRICS = [
+  // Corrective v1 (§7): NATS JetStream runtime is NOT installed (TS simulation).
+  // The previously displayed 99.97% availability was a fabricated metric.
   { name: "Governor Engine", value: 99.9, unit: "%", status: "healthy", icon: Cpu },
-  { name: "NATS JetStream", value: 99.97, unit: "%", status: "healthy", icon: Activity },
+  { name: "NATS JetStream", value: 0, unit: "%", status: "not_configured", icon: Activity },
   { name: "PostgreSQL", value: 99.8, unit: "%", status: "healthy", icon: Database },
   { name: "AI Inference (z-ai)", value: 97.2, unit: "%", status: "healthy", icon: BrainCog },
   { name: "WasmEdge", value: 100, unit: "%", status: "healthy", icon: Server },
@@ -280,9 +282,12 @@ export const SYSTEM_TOPOLOGY = {
   nodes: [
     { id: "gov", name: "Governor", x: 50, y: 15, type: "core", health: 100, color: "#a78bfa", detail: "Rust + NATS · 47ms latency" },
     { id: "loom", name: "Loom Chain", x: 20, y: 35, type: "core", health: 100, color: "#22d3ee", detail: "SHA-256 · height 847,392 · 0 reorgs" },
-    { id: "opa", name: "OPA Engine", x: 80, y: 35, type: "core", health: 99, color: "#34d399", detail: "1,247 Rego rules · 12ms" },
-    { id: "wasm", name: "WasmEdge", x: 50, y: 50, type: "core", health: 99, color: "#fbbf24", detail: "A5 blocked at compile · 8ms" },
-    { id: "nats", name: "NATS JetStream", x: 15, y: 60, type: "infra", health: 100, color: "#60a5fa", detail: "Internal · encrypted at rest" },
+    // Corrective v1 (§7): truthful status — OPA/WasmEdge/NATS runtimes are NOT
+    // installed (TypeScript simulations); previous health/latency figures were
+    // fabricated metrics and are removed.
+    { id: "opa", name: "OPA Engine", x: 80, y: 35, type: "core", health: 0, color: "#94a3b8", detail: "NOT_CONFIGURED · TS simulation only" },
+    { id: "wasm", name: "WasmEdge", x: 50, y: 50, type: "core", health: 0, color: "#94a3b8", detail: "NOT_CONFIGURED · no .wasm binaries" },
+    { id: "nats", name: "NATS JetStream", x: 15, y: 60, type: "infra", health: 0, color: "#94a3b8", detail: "NOT_CONFIGURED · TS simulation only" },
     { id: "db", name: "Prisma DB (Turso)", x: 50, y: 75, type: "infra", health: 99, color: "#818cf8", detail: "libsql · 403 models · 23ms" },
     { id: "ai", name: "AI (z-ai)", x: 85, y: 60, type: "infra", health: 99, color: "#fb923c", detail: "GLM-4-plus · 340ms" },
     { id: "iso", name: "ISO 20022", x: 85, y: 85, type: "infra", health: 99, color: "#e879f9", detail: "147 banks · pacs.008/009" },
@@ -292,11 +297,14 @@ export const SYSTEM_TOPOLOGY = {
     { from: "gov", to: "nats" }, { from: "gov", to: "ai" }, { from: "opa", to: "wasm" },
     { from: "nats", to: "db" }, { from: "wasm", to: "db" }, { from: "gov", to: "iso" },
   ],
+  // Corrective v1 (§7): there are NO .wasm binaries in the repository — the
+  // previous "live/compiling" module list was fabricated. Truthful registry:
+  // all constitutional modules remain TS simulations pending WasmEdge runtime.
   wasmModules: [
-    { name: "constitutional_rules", version: "v18.0.3", status: "live", compiledAt: "2026-09-01", hash: "sha256:3f7a", hotReloadCount: 0 },
-    { name: "ai_authority_ladder", version: "v18.0.3", status: "live", compiledAt: "2026-09-01", hash: "sha256:8e2b", hotReloadCount: 0 },
-    { name: "jurisdiction_supremacy", version: "v18.0.2", status: "live", compiledAt: "2026-08-15", hash: "sha256:5c1d", hotReloadCount: 1 },
-    { name: "fee_bounds_enforcer", version: "v18.0.4", status: "compiling", compiledAt: null, hash: null, hotReloadCount: 0 },
+    { name: "constitutional_rules", version: "—", status: "not_configured", compiledAt: null, hash: null, hotReloadCount: 0 },
+    { name: "ai_authority_ladder", version: "—", status: "not_configured", compiledAt: null, hash: null, hotReloadCount: 0 },
+    { name: "jurisdiction_supremacy", version: "—", status: "not_configured", compiledAt: null, hash: null, hotReloadCount: 0 },
+    { name: "fee_bounds_enforcer", version: "—", status: "not_configured", compiledAt: null, hash: null, hotReloadCount: 0 },
   ],
   aiSummary: "A4: System topology: 8 nodes (4 core + 4 infra). All healthy (99-100%). Governor: 47ms. Loom: 847K blocks, 0 reorgs. OPA: 1,247 rules, 12ms. WasmEdge: A5 compile-time block active. WASM modules: 3 live, 1 compiling (fee_bounds_enforcer v18.0.4 — hot reload pending). Next hot reload: after multisig ceremony completes (3/5). Zero downtime deployment.",
 };

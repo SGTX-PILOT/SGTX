@@ -134,50 +134,54 @@ export async function submitSI(eblId: string): Promise<any> {
 }
 
 /**
- * Issue Transport Document (TD) — carrier issues the eBL
- * Transitions TD status from NOT_ISSUED → ISSUED
- * This is the moment the eBL becomes a legally valid transport document.
+ * Issue Transport Document (TD) — H-01 (corrective v1, 7 Nov 2026): DISABLED by default.
+ *
+ * eBL issue/transfer/surrender are legally significant provider lifecycle
+ * operations. A caller-supplied signature string is NOT proof of authorized
+ * provider signing. This service-layer guard complements the route gate
+ * (defense in depth) and fails closed unless SGTX_CARGOX_EBL_MODE permits
+ * WRITE — and even then no provider-verified lifecycle contract exists, so
+ * the operation remains unavailable (CONTAINED, not IMPLEMENTED).
  */
 export async function issueTD(eblId: string, blNumber: string, carrierSignature: any): Promise<any> {
-  try {
-    const ebl = await db.dcsaElectronicBL.update({
-      where: { eblId },
-      data: {
-        tdStatus: "ISSUED",
-        tdIssuedAt: new Date(),
-        blNumber,
-        carrierSignature: JSON.stringify(carrierSignature),
-        siStatus: "ACCEPTED",
-        siAcceptedAt: new Date(),
-      },
-    });
-    logger.info("[dcsa/eBL] TD issued", { eblId, blNumber });
-    return ebl;
-  } catch (err: any) {
-    logger.error("[dcsa/eBL] TD issue failed", { error: err?.message });
-    throw err;
+  void blNumber; void carrierSignature; void eblId;
+  const { assertIntegrationAllowed } = await import("@/lib/sgtx/gov/integration-mode");
+  const gate = assertIntegrationAllowed("CARGOX_EBL", "WRITE");
+  if (!gate.allowed) {
+    throw new Error(
+      `eBL TD issue is disabled (fail-closed): ${gate.reason} ` +
+      `Caller-supplied signature data is never accepted as proof of authorized provider signing.`
+    );
   }
+  throw new Error(
+    "eBL TD issue is not implemented: no provider-verified eBL lifecycle contract exists. " +
+    "CargoX eBL issue/transfer/surrender require role-appropriate authorization and a signature " +
+    "by the relevant user's blockchain key (disabled in this POC — Addendum v1.0 §6)."
+  );
 }
 
 /**
- * Surrender eBL — consignee surrenders the eBL to claim cargo
+ * Surrender eBL — H-01 (corrective v1, 7 Nov 2026): DISABLED by default.
+ *
+ * Same rules as issueTD: fail-closed; caller-supplied endorsement data is
+ * never accepted as proof of authorized provider signing; no provider-verified
+ * surrender contract exists in this POC (CONTAINED, not IMPLEMENTED).
  */
 export async function surrenderEBL(eblId: string, consigneeEndorsement: any): Promise<any> {
-  try {
-    const ebl = await db.dcsaElectronicBL.update({
-      where: { eblId },
-      data: {
-        tdStatus: "SURRENDERED",
-        tdSurrenderedAt: new Date(),
-        consigneeEndorsement: JSON.stringify(consigneeEndorsement),
-      },
-    });
-    logger.info("[dcsa/eBL] surrendered", { eblId });
-    return ebl;
-  } catch (err: any) {
-    logger.error("[dcsa/eBL] surrender failed", { error: err?.message });
-    throw err;
+  void eblId; void consigneeEndorsement;
+  const { assertIntegrationAllowed } = await import("@/lib/sgtx/gov/integration-mode");
+  const gate = assertIntegrationAllowed("CARGOX_EBL", "WRITE");
+  if (!gate.allowed) {
+    throw new Error(
+      `eBL surrender is disabled (fail-closed): ${gate.reason} ` +
+      `Caller-supplied endorsement data is never accepted as proof of authorized provider signing.`
+    );
   }
+  throw new Error(
+    "eBL surrender is not implemented: no provider-verified eBL lifecycle contract exists. " +
+    "CargoX eBL transfers/surrenders require role-appropriate authorization and a signature by " +
+    "the relevant user's blockchain key (disabled in this POC — Addendum v1.0 §6)."
+  );
 }
 
 /**

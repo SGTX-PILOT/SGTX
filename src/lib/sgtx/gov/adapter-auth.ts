@@ -34,7 +34,7 @@ export interface GovMtlsCertificate {
   serialNumber: string;
   fingerprint: string;
   keyType: "RSA-2048" | "RSA-4096" | "ECDSA-P256";
-  status: "ACTIVE" | "EXPIRED" | "REVOKED" | "ROTATING";
+  status: "ACTIVE" | "EXPIRED" | "REVOKED" | "ROTATING" | "NOT_CONFIGURED";
 }
 
 export interface GovAdapterConfig {
@@ -108,22 +108,29 @@ const ADAPTER_CONFIGS: Record<GovAdapterName, GovAdapterConfig> = {
   },
   CARGOX: {
     name: "CARGOX",
-    endpoint: "https://api.cargox.com/v1",
+    // CORRECTED (C-02, 7 Nov 2026): the previous fake base URL
+    // (https://api.cargox.com/v1) and mTLS auth claim are removed. The
+    // documented Egypt ACI envelope-creation endpoint is
+    // POST https://cargox.digital/api/v3/integrations/envelope-egypt-aci/
+    // with OAuth Bearer authentication. No CargoX credentials, app approval or
+    // scopes exist yet — the certificate slot is NOT_CONFIGURED until the
+    // provider issues real material.
+    endpoint: "https://cargox.digital/api/v3/integrations/envelope-egypt-aci/",
     mtlsCertificate: {
-      subject: "CN=sgtx-platform.cargox.com,O=SGTX Platform,L=Cairo,C=EG",
-      issuer: "CN=Egypt Trust CA G2,O=Egypt Trust for Digital Security,C=EG",
-      validFrom: "2026-02-15T00:00:00Z",
-      validUntil: "2028-02-14T23:59:59Z",
-      serialNumber: "1B:2C:3D:4E:5F:60:71:82:93:A4:B5:C6:D7:E8:F9:0A",
-      fingerprint: "ET-CARGOX-MTLS-SIM-FP-002",
-      keyType: "ECDSA-P256",
-      status: "ACTIVE",
+      subject: "NOT_CONFIGURED",
+      issuer: "NOT_CONFIGURED",
+      validFrom: "",
+      validUntil: "",
+      serialNumber: "",
+      fingerprint: "NOT_CONFIGURED",
+      keyType: "RSA-2048",
+      status: "NOT_CONFIGURED",
     },
     rateLimitPerMinute: 50,
     queueSubject: "gov.cargox.document",
     idempotencyTTL: 24 * 60 * 60 * 1000,
-    authScheme: "mTLS",
-    description: "CargoX blockchain document notarization (BL, invoice, cert of origin).",
+    authScheme: "mTLS+OAuth2",
+    description: "CargoX Egypt ACI envelope creation (OAuth Bearer + multipart per published docs; JOZOUR app approval/scopes pending).",
   },
   ETA: {
     name: "ETA",
@@ -222,10 +229,13 @@ function sleep(ms: number): Promise<void> {
 
 /** Generate a deterministic-ish government reference ID (declaration_id, acid, etc.). */
 function makeReference(adapter: GovAdapterName, operation: string): string {
+  // CORRECTED (C-01, 7 Nov 2026): the CARGOX prefix was "ACID" — this minted
+  // fabricated ACID-shaped references. ACIDs are issued by NAFEZA only; an
+  // internal SGTX operation reference must never masquerade as one.
   const prefix = adapter === "NAFEZA"
     ? "NAFEZA"
     : adapter === "CARGOX"
-      ? "ACID"
+      ? "CARGOX-OP"
       : adapter === "ETA"
         ? "ETA"
         : "CBE-SI";
@@ -363,6 +373,55 @@ export async function submitGovRequest(
   }
   if (!request.operation) {
     throw new Error("GovRequest.operation is required (e.g. declaration.submit)");
+  }
+
+  // 1b. CORRECTED (§6, 7 Nov 2026): execution-time integration-mode gate.
+  //     CARGOX and NAFEZA adapter requests fail closed when their surface is
+  //     DISABLED (the fail-closed default). The gate is re-checked at
+  //     EXECUTION time (not enqueue time), so flipping the mode env var to
+  //     DISABLED acts as an immediate kill switch for queued jobs as well.
+  //     ETA/CBE remain simulated internal surfaces (documented residual).
+  if (cfg.name === "CARGOX" || cfg.name === "NAFEZA") {
+    const surface = cfg.name === "CARGOX" ? "CARGOX_ACI" : "NAFEZA";
+    const { assertIntegrationAllowed } = await import("./integration-mode");
+    const gate = assertIntegrationAllowed(surface, "WRITE", {
+      ustn: request.ustn,
+    });
+    if (!gate.allowed) {
+      const blocked: GovResponse = {
+        ok: false,
+        requestId: request.requestId,
+        ustn: request.ustn,
+        adapter: cfg.name,
+        operation: request.operation,
+        status: "REJECTED",
+        error: gate.reason,
+        retryCount: 0,
+        idempotentReplay: false,
+        mode: "SIMULATION",
+      };
+      await persistGovResponse(cfg, request, blocked, gate.reason).catch(() => {});
+      return blocked;
+    }
+    // Even in an enabled mode there is no verified provider contract wired
+    // through this simulated adapter path — fail closed truthfully.
+    const blockedNoContract: GovResponse = {
+      ok: false,
+      requestId: request.requestId,
+      ustn: request.ustn,
+      adapter: cfg.name,
+      operation: request.operation,
+      status: "REJECTED",
+      error:
+        cfg.name === "CARGOX"
+          ? "No verified CargoX contract is wired through this adapter. Use the gated Egypt ACI envelope client (src/lib/sgtx/gov/cargox-client.ts); signing/send remain BLOCKED pending provider confirmation."
+          : "No official NAFEZA API contract, authorization or credentials exist. NAFEZA remains authoritative for its processes; SGTX does not fabricate declarations.",
+      retryCount: 0,
+      idempotentReplay: false,
+      mode: "SIMULATION",
+    };
+    await persistGovResponse(cfg, request, blockedNoContract, "no verified provider contract").catch(() => {});
+    return blockedNoContract;
   }
 
   // 2. Idempotency check — return cached response if this requestId was seen.

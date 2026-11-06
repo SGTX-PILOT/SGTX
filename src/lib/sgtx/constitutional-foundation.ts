@@ -40,7 +40,7 @@ export const GOVERNOR_PRINCIPLES: GovernorPrinciple[] = [
     id: "G2",
     name: "OPA Enforced",
     statement: "Open Policy Agent evaluates every decision against authored policies",
-    enforcement: "OPA sidecar; DENY is blocking",
+    enforcement: "OPA sidecar; DENY is blocking [RUNTIME STATUS: NOT_CONFIGURED — OPA is a TypeScript simulation in the current build; production-blocking backlog item]",
     fullText:
       "Open Policy Agent (OPA) evaluates every decision against authored Rego policies running as a sidecar next to the Governor. A DENY verdict from OPA is blocking; no downstream component can override it. Policies can be hot-reloaded only after multisig approval, and the policy version used in each decision is recorded with that decision.",
   },
@@ -48,7 +48,7 @@ export const GOVERNOR_PRINCIPLES: GovernorPrinciple[] = [
     id: "G3",
     name: "WasmEdge Constitutional",
     statement: "Constitutional rules execute as deterministic WebAssembly modules",
-    enforcement: "Compiled from Layer 0; cannot be overridden",
+    enforcement: "Compiled from Layer 0; cannot be overridden [RUNTIME STATUS: NOT_CONFIGURED — no WasmEdge runtime or .wasm binaries in the current build; TS simulation only; production-blocking backlog item]",
     fullText:
       "Constitutional rules execute as deterministic WebAssembly (WASM) modules in the WasmEdge runtime. The modules are compiled from Layer 0, signed by the Platform Governance Authority, sandboxed with no network or filesystem access, and bounded by a hard 50 ms execution timeout. They cannot be overridden by any user, administrator, or application code.",
   },

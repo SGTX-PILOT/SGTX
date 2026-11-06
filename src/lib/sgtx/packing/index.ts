@@ -698,8 +698,12 @@ export async function generateNafezaSad(input: {
   const containerNo = trade.shipments?.[0]?.containerNo || "N/A";
   const vesselName = trade.shipments?.[0]?.vesselName || "N/A";
 
-  // ACID (Advance Cargo Information Declaration) — Egyptian customs requirement
-  const acid = `ACI${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${String(Math.floor(Math.random() * 9000 + 1000))}`;
+  // ACID (Advance Cargo Information Declaration) — CORRECTED (C-01, 7 Nov 2026):
+  // The ACID is issued by NAFEZA after the Egyptian importer registers the
+  // shipment. SGTX NEVER generates one. The SAD carries ACID_PENDING until a
+  // NAFEZA-issued 19-digit ACID is received from an authorized source.
+  const acid: string | null = null;
+  const acidStatus = "ACID_PENDING";
 
   // Certificate requests based on RIA rules + commodity
   const certificateRequests: string[] = ["PHYTOSANITARY"];
@@ -714,6 +718,7 @@ export async function generateNafezaSad(input: {
     trader_tax_id: seller?.gtid?.replace(/-/g, "").slice(-9) || "N/A",
     ustn: input.ustn,
     acid,
+    acid_status: acidStatus,
     goods: [{
       hs_code: input.hsCode,
       description: trade.commodity,
@@ -746,7 +751,8 @@ export async function generateNafezaSad(input: {
 <SAD xmlns="urn:nafeza:sad:v2">
   <DeclarationNumber>${declarationNo}</DeclarationNumber>
   <DeclarationType>${input.regime}</DeclarationType>
-  <ACID>${acid}</ACID>
+  <ACID>${acid ?? ""}</ACID>
+  <AcidStatus>${acidStatus}</AcidStatus>
   <USTN>${input.ustn}</USTN>
   <CustomsOffice>${input.customsOffice || "N/A"}</CustomsOffice>
   <Exporter><GTID>${input.sellerGtid}</GTID><Name>${seller?.legalName}</Name><Country>${input.originCountry}</Country></Exporter>

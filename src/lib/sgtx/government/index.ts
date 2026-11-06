@@ -8,10 +8,13 @@ import crypto from "crypto";
 
 // ============ 7.9: Idempotency Key Generation ============
 export function generateIdempotencyKey(requestBody: object): string {
-  // JCS canonicalisation (RFC 8785) — simplified: sort keys
+  // CORRECTED (H-03.6, 7 Nov 2026): JCS canonicalisation (RFC 8785 approximation)
+  // with sorted keys. The previous derivation appended a UTC-second timestamp,
+  // which made retries >1s apart produce NEW keys and defeated dedupe. The key
+  // is now stable across retries, restarts and concurrency. It is an SGTX-internal
+  // journal key — NOT a claim that CargoX honors an X-Idempotency-Key header.
   const canonical = JSON.stringify(requestBody, Object.keys(requestBody).sort());
-  const timestamp = new Date().toISOString().slice(0, 19) + "Z"; // truncate to second
-  return crypto.createHash("sha256").update(canonical + timestamp).digest("hex");
+  return crypto.createHash("sha256").update(canonical).digest("hex");
 }
 
 // ============ 7.7: Retry Policy ============
@@ -88,27 +91,25 @@ export async function submitNafezaDeclaration(input: {
     transport: input.transport,
   };
 
-  const idempotencyKey = generateIdempotencyKey(requestBody);
-  const logId = await logConnectorCall({ apiName: "NAFEZA", endpoint: "POST /api/v2/declaration", ustn: input.ustn, requestBody, idempotencyKey });
-
-  // Simulate Nafeza API call (mTLS with Egypt Trust e-Seal)
-  // In production: actual HTTP POST to https://b2g.nafeza.gov.eg/api/v2/declaration
-  try {
-    const declarationId = `SAD${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(Math.random() * 900000 + 100000)}`;
-    const certReqs = input.certificateRequests.map(c => ({
-      type: c.type, status: "PENDING", request_id: `${c.type.slice(0, 5)}-REQ-${Math.floor(Math.random() * 900 + 100)}`,
-    }));
-
-    await updateConnectorLog(logId, {
-      responseBody: { declaration_id: declarationId, status: "ACCEPTED", certificate_requests: certReqs },
-      statusCode: 202, status: "SUCCESS",
-    });
-
-    return { ok: true, declarationId, certificateRequests: certReqs };
-  } catch (e: any) {
-    await updateConnectorLog(logId, { status: "FAILED", errorMessage: e.message, retryScheduledAt: new Date(Date.now() + 60000) });
-    return { ok: false, reason: e.message, fallback: RETRY_POLICIES.NAFEZA_DECLARATION.fallback };
-  }
+  // CORRECTED (C-04, 7 Nov 2026): the previous body simulated an accepted
+  // NAFEZA declaration on an unverified endpoint (`POST /api/v2/declaration`)
+  // and fabricated declaration IDs + certificate request IDs. SGTX holds no
+  // official NAFEZA API contract, authorization or credentials; NAFEZA remains
+  // the authoritative government system for its processes. This function now
+  // fails closed with a truthful reason — the blueprint's proposed direct
+  // NAFEZA SAD endpoint remains an UNVERIFIED interface (Addendum v1.0 §5).
+  void generateIdempotencyKey;
+  void logConnectorCall;
+  void requestBody;
+  return {
+    ok: false,
+    reason:
+      "BLOCKED: direct NAFEZA declaration submission is not implemented. SGTX holds no official " +
+      "NAFEZA API contract, authorization or credentials, and must not fabricate declaration " +
+      "acceptance. The Egyptian importer reviews/co-signs ACI documents and submits the import " +
+      "declaration in NAFEZA (external process).",
+    fallback: "Import declaration is submitted by the Egyptian importer in NAFEZA; SGTX surfaces this as an external task.",
+  } as { ok: false; reason: string; fallback: string };
 }
 
 export async function requestNafezaCertificate(input: {
@@ -117,24 +118,14 @@ export async function requestNafezaCertificate(input: {
   labReportRef: string;
   ustn: string;
 }): Promise<{ ok: true; certificateId: string; downloadUrl: string } | { ok: false; reason: string }> {
-  const requestBody = { type: input.type, lab_report_ref: input.labReportRef };
-  const idempotencyKey = generateIdempotencyKey(requestBody);
-  const logId = await logConnectorCall({ apiName: "NAFEZA", endpoint: `POST /api/v2/declaration/${input.declarationId}/certificates`, ustn: input.ustn, requestBody, idempotencyKey });
-
-  try {
-    const certificateId = `${input.type.slice(0, 5)}-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
-    const downloadUrl = `https://sgtx.io/certificates/${certificateId}.pdf`;
-
-    await updateConnectorLog(logId, {
-      responseBody: { certificate_id: certificateId, status: "ISSUED", download_url: downloadUrl },
-      statusCode: 200, status: "SUCCESS",
-    });
-
-    return { ok: true, certificateId, downloadUrl };
-  } catch (e: any) {
-    await updateConnectorLog(logId, { status: "FAILED", errorMessage: e.message });
-    return { ok: false, reason: e.message };
-  }
+  // CORRECTED (C-04, 7 Nov 2026): fabricated certificate IDs and download URLs
+  // on an unverified endpoint are removed. Fails closed with a truthful reason.
+  return {
+    ok: false,
+    reason:
+      "BLOCKED: NAFEZA certificate issuance is not implemented (no official NAFEZA API contract, " +
+      "authorization or credentials). SGTX must not fabricate government certificates or download URLs.",
+  } as { ok: false; reason: string };
 }
 
 export async function certifyNafezaDeclaration(input: {
@@ -142,18 +133,14 @@ export async function certifyNafezaDeclaration(input: {
   brokerGtid: string;
   ustn: string;
 }): Promise<{ ok: true; certifiedAt: string } | { ok: false; reason: string }> {
-  const requestBody = { broker_gtid: input.brokerGtid, action: "certify" };
-  const idempotencyKey = generateIdempotencyKey(requestBody);
-  const logId = await logConnectorCall({ apiName: "NAFEZA", endpoint: `PUT /api/v2/declaration/${input.declarationId}/certify`, ustn: input.ustn, requestBody, idempotencyKey });
-
-  try {
-    const certifiedAt = new Date().toISOString();
-    await updateConnectorLog(logId, { responseBody: { status: "CERTIFIED", certified_at: certifiedAt }, statusCode: 200, status: "SUCCESS" });
-    return { ok: true, certifiedAt };
-  } catch (e: any) {
-    await updateConnectorLog(logId, { status: "FAILED", errorMessage: e.message });
-    return { ok: false, reason: e.message };
-  }
+  // CORRECTED (C-04, 7 Nov 2026): the simulated broker-certified NAFEZA
+  // declaration on an unverified endpoint is removed. Fails closed.
+  return {
+    ok: false,
+    reason:
+      "BLOCKED: NAFEZA declaration certification is not implemented (no official NAFEZA API contract, " +
+      "authorization or credentials). SGTX must not fabricate government certification outcomes.",
+  } as { ok: false; reason: string };
 }
 
 // ============ 7.3: CargoX Client (ACI) ============
@@ -176,21 +163,24 @@ export async function submitCargoXShipment(input: {
     container_numbers: input.containerNumbers,
   };
 
-  const idempotencyKey = generateIdempotencyKey(requestBody);
-  const logId = await logConnectorCall({ apiName: "CARGOX", endpoint: "POST /v3/shipments", ustn: input.ustn, requestBody, idempotencyKey });
-
-  try {
-    // Simulate CargoX API (HMAC SHA256 signature + API key)
-    const acid = `ACI${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(Math.random() * 9000 + 1000)}`;
-    const blockchainSeal = "0x" + crypto.createHash("sha256").update(input.ustn + acid).digest("hex").slice(0, 40);
-
-    await updateConnectorLog(logId, { responseBody: { acid, status: "ISSUED", blockchain_seal: blockchainSeal }, statusCode: 201, status: "SUCCESS" });
-
-    return { ok: true, acid, blockchainSeal };
-  } catch (e: any) {
-    await updateConnectorLog(logId, { status: "FAILED", errorMessage: e.message, retryScheduledAt: new Date(Date.now() + 60000) });
-    return { ok: false, reason: e.message, fallback: RETRY_POLICIES.CARGOX.fallback };
-  }
+  // CORRECTED (C-02, 7 Nov 2026): the previous body simulated `POST
+  // /v3/shipments` with HMAC-SHA256 + API-key auth, FABRICATED an ACID
+  // (`ACIYYYYMMDD-NNNN` — NAFEZA issues ACIDs, never SGTX) and a blockchain
+  // seal. That endpoint model is RETIRED per the controlled Addendum v1.0:
+  // the documented Egypt ACI envelope endpoint is
+  // POST /api/v3/integrations/envelope-egypt-aci/ with OAuth Bearer +
+  // multipart (implemented, gated behind SGTX_CARGOX_ACI_MODE, in
+  // src/lib/sgtx/gov/cargox-client.ts). This legacy entry point fails closed.
+  void requestBody;
+  return {
+    ok: false,
+    reason:
+      "BLOCKED: the legacy CargoX shipment endpoint model (POST /v3/shipments, HMAC) is retired. " +
+      "The documented Egypt ACI envelope-creation endpoint is POST /api/v3/integrations/envelope-egypt-aci/ " +
+      "(OAuth Bearer + multipart). Use the gated client at src/lib/sgtx/gov/cargox-client.ts. " +
+      "Live calls remain BLOCKED until CargoX app approval, credentials, scopes and sandbox arrangements are confirmed.",
+    fallback: "Prepare ACI documents; create the envelope via the gated Egypt ACI client once authorized.",
+  } as { ok: false; reason: string; fallback: string };
 }
 
 // ============ 7.4: ETA Client (e-Invoice) ============

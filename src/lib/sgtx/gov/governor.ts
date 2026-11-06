@@ -28,6 +28,9 @@ import { createHash } from "crypto";
 import { db } from "@/lib/db";
 import { findActiveCertificate } from "./certificates";
 import { findIdempotentResponse, generateGovIdempotencyKey, canonicalJson } from "./idempotency";
+import { isValidNafezaAcid, looksSynthetic } from "./acid";
+import { parseUstnV18, validateUstnV18 } from "@/lib/sgtx/ustn/ustn-v18";
+import { validateUSTNFormat as validateUstnV17Legacy } from "@/lib/sgtx/ustn";
 
 export interface GovPrescreenInput {
   ustn: string;
@@ -91,6 +94,28 @@ export async function governorPrescreenGov(input: GovPrescreenInput): Promise<Go
   let severity = 0;
   const markConditional = () => { if (severity < 1) severity = 1; };
   const markDeny = () => { severity = 2; };
+
+  // ── GGOV0 — Canonical USTN validation (Amendment 4, H-02) ───────────────
+  // SGTX-{COUNTRY}-{YEAR}-{TRADER}-{SEQ} (v18 canonical) or documented legacy
+  // v17 format for already-issued USTNs. Malformed USTNs are DENIED — external
+  // references (ACID, CargoX envelope IDs, B/L numbers) are never valid USTNs.
+  if (input.ustn) {
+    const isV18 = validateUstnV18(input.ustn);
+    const isV17Legacy = !isV18 && validateUstnV17Legacy(input.ustn);
+    if (!isV18 && !isV17Legacy) {
+      conditions.push(
+        `USTN "${input.ustn}" is not canonically valid (v18 SGTX-{COUNTRY}-{YEAR}-{TRADER}-{SEQ} or legacy v17). ` +
+        `External identifiers (NAFEZA ACID, CargoX envelope_id, B/L number) must never be used as a USTN (Amendment 4).`
+      );
+      markDeny();
+    } else if (isV18) {
+      const parsed = parseUstnV18(input.ustn);
+      if (parsed && (parsed.sequence <= 0 || !Number.isFinite(parsed.sequence))) {
+        conditions.push(`USTN "${input.ustn}" has a non-positive sequence (Amendment 4).`);
+        markDeny();
+      }
+    }
+  }
 
   // ── GGOV1 / G1U28 — mTLS certificate valid and not expired ────────────────
   // Look up an ACTIVE certificate for the seller/broker tenant. If the tenant
@@ -175,17 +200,21 @@ export async function governorPrescreenGov(input: GovPrescreenInput): Promise<Go
     }
   }
 
-  // ── GGOV4 / G1U31 — ACID format valid (ACIYYYYMMDD-NNNN) ──────────────────
-  // ACID format per Blueprint 7.3.4: `ACI20260415-0001` (ACI + 8-digit date +
-  // dash + 4-digit sequence). If the caller passed an explicit ACID, validate
-  // the format. If not, the orchestrator will generate one — no check needed
-  // here. We allow `ACID-${Date.now()}` from the cargox stub for backwards
-  // compatibility (treated as a sandbox-format ACID).
-  if (input.acid) {
-    const productionPattern = /^ACI\d{8}-\d{4}$/;
-    const sandboxPattern = /^ACID-\d+$/;
-    if (!productionPattern.test(input.acid) && !sandboxPattern.test(input.acid)) {
-      conditions.push(`ACID format invalid: ${input.acid} (GGOV4) — expected ACIYYYYMMDD-NNNN`);
+  // ── GGOV4 / G1U31 — ACID format valid (CORRECTED, C-01) ──────────────────
+  // The ACID is issued by NAFEZA after the Egyptian importer registers the
+  // incoming shipment and is a unique 19-DIGIT number. SGTX never generates,
+  // fabricates, infers or substitutes an ACID. The previous gate accepted the
+  // SGTX-fabricated formats (`ACIYYYYMMDD-NNNN` and `ACID-<epoch>`) — those are
+  // now REJECTED on sight. The value must be a string (leading zeros preserved).
+  if (input.acid !== undefined && input.acid !== null && input.acid !== "") {
+    if (typeof input.acid !== "string") {
+      conditions.push(`ACID must be a 19-digit string (got ${typeof input.acid}) — numeric values destroy leading zeros (GGOV4/C-01).`);
+      markDeny();
+    } else if (looksSynthetic(input.acid)) {
+      conditions.push(`ACID "${input.acid}" matches a known SGTX-fabricated pattern — SGTX never generates ACIDs; NAFEZA-issued 19-digit ACIDs only (GGOV4/C-01).`);
+      markDeny();
+    } else if (!isValidNafezaAcid(input.acid)) {
+      conditions.push(`ACID "${input.acid}" is not a valid NAFEZA-issued 19-digit ACID (GGOV4/C-01).`);
       markDeny();
     }
   }

@@ -21,10 +21,12 @@
  *
  *   2. CargoX (cargox.io)            — Advance Cargo Information (ACID) on
  *                                       an Ethereum-compatible blockchain.
- *                                       Shipper creates ACID before vessel
- *                                       loading; CBP-equivalent "Nafeza"
- *                                       requires ACID before SAD acceptance.
- *                                       Accessed via HMAC-SHA256 + API key.
+ *                                       NAFEZA issues the ACID (19 digits)
+ *                                       after the Egyptian importer registers
+ *                                       the shipment. Documented Egypt ACI
+ *                                       envelope endpoint (corrective v1):
+ *                                       POST /api/v3/integrations/envelope-egypt-aci/
+ *                                       — OAuth Bearer + multipart (NOT HMAC).
  *
  *   3. ETA (eta.gov.eg)              — Egyptian Tax Authority e-Invoice.
  *                                       Every commercial invoice must be
@@ -316,8 +318,7 @@ export async function submitCargoX(document: any): Promise<SubmissionResult> {
           blockchainSeal: result.blockchainSeal,
         },
         notes:
-          "CargoX ACID issued (simulated HMAC-SHA256 + blockchain). CORE_READY: sandbox; " +
-          "PRODUCTION requires a registered CargoX blockchain key via Broker BYOC.",
+          "CORRECTED (C-02, 7 Nov 2026): the simulated HMAC-SHA256 CargoX path and its fabricated ACID are retired. The documented Egypt ACI endpoint is POST /api/v3/integrations/envelope-egypt-aci/ (OAuth Bearer + multipart); NAFEZA issues the ACID — SGTX never generates one. This success branch is retained only for a future verified provider contract.",
         mode: "SIMULATION",
       };
     }
