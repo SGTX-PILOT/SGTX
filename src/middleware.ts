@@ -903,9 +903,15 @@ const PUBLIC_ROUTES = new Set([
   // §91 Recovery Vault (3 routes)
   "/api/sgtx/constitutional/recovery-vault",
   "/api/sgtx/constitutional/recovery-vault/[id]",
-  // §57 External Identifiers (3 routes)
-  "/api/sgtx/constitutional/identifiers",
-  "/api/sgtx/constitutional/identifiers/link",
+  // §57 External Identifiers — AUDIT-V1 FIX: removed from PUBLIC_ROUTES to
+  // prevent unauthenticated mutations (T-08 FAIL: link/register endpoints
+  // accepted no-auth POSTs, creating ExternalIdentifier rows without a JWT).
+  // Both GET (list) + POST (register/link) now require JWT auth via middleware.
+  // The route handlers still import requireGovernor but don't call it — that
+  // remains a HIGH finding (mutations not governor-gated); the auth gate is the
+  // minimum safe fix. See docs/audit-v1/evidence/T-08-unauth-link-bypass.txt.
+  // "/api/sgtx/constitutional/identifiers",       // removed — now JWT-gated
+  // "/api/sgtx/constitutional/identifiers/link",  // removed — now JWT-gated
   // §63-65 Financial Exposure (3 routes)
   "/api/sgtx/constitutional/exposure",
   "/api/sgtx/constitutional/exposure/update",
