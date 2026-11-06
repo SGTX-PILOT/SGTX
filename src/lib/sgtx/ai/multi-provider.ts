@@ -1,25 +1,26 @@
 // SGTX Multi-Provider AI Consensus Orchestrator
 // ============================================================================
-// 5 AI providers working in CONSENSUS (not just fallback):
+// 5 AI providers working in CONSENSUS (all free-tier, no billing):
 //
-// 1. NVIDIA       — NIM API (PRIMARY — Llama 3.2 90B Vision Instruct, etc.)
-// 2. OpenRouter   — gateway to 100+ models (free + paid routing)
-// 3. HuggingFace  — open-source (Llama 3.1 8B, Mistral 7B)
-// 4. Groq         — ultra-fast inference (GRACEFUL-DISABLE: key removed from .env;
-//                    self-disables when GROQ_API_KEY is absent — re-add a working
-//                    key in .env to reactivate)
-// 5. Gemini       — Google (GRACEFUL-DISABLE: key removed from .env; re-add a
-//                    working GEMINI_API_KEY to reactivate)
+// 1. Gemini       — Google AI Studio (PRIMARY — gemini-3.8-flash, best free
+//                    quality+speed). Uses the new AQ.-prefix key format via the
+//                    x-goog-api-key header (legacy AIza keys were phased out
+//                    in 2026 + rejected as 'leaked'). Geo-blocks some regions.
+// 2. NVIDIA       — NIM API (Llama 3.2 90B Vision Instruct, Mistral Large 2, etc.)
+//                    Account must enable models at build.nvidia.com.
+// 3. OpenRouter   — gateway to 100+ models (free `:free` models + paid routing)
+// 4. HuggingFace  — open-source (Llama 3.1 8B, Mistral 7B) — router needs credits
+// 5. Groq         — ultra-fast inference (Llama 3.3 70B) — geo-blocks some regions
 //
 // Consensus modes:
-//   A1 (Advisory)    → single best model for the task (NVIDIA, fast + efficient)
-//   A2 (Constraining) → 2-model parallel consensus (NVIDIA + OpenRouter)
-//   A3 (Escalation)   → 3-5 model parallel consensus (longest/most-detailed wins)
+//   A1 (Advisory)    → single best model (Gemini) with fallback chain
+//   A2 (Constraining) → 2-model parallel consensus (Gemini + NVIDIA)
+//   A3 (Escalation)   → 5-model parallel consensus (longest/most-detailed wins)
 //
-// NVIDIA is the PRIMARY provider. OpenRouter + HuggingFace are secondary
-// consensus members. Groq + Gemini are kept as graceful-disable stubs so the
-// user can add working keys later — they throw immediately when their env keys
-// are absent, letting the chain move on to the next provider.
+// Fallback chain: Gemini → NVIDIA → OpenRouter → HuggingFace → Groq → static.
+// Gemini + Groq geo-block some regions (400/403) — the chain falls through
+// automatically to NVIDIA/OpenRouter/HF/static. All 5 keys are in .env.
+// z.ai (GLM/z-ai-web-dev-sdk) was REMOVED in session-7 per user directive.
 // ============================================================================
 
 import { createHash } from "crypto";
@@ -119,11 +120,13 @@ export interface AIResult {
 // moves to the next PROVIDER if both models in the current provider fail.
 
 // ── Model fallback lists (primary → secondary) ───────────────────────────
-// Groq + Gemini lists are kept for graceful-disable: they self-disable when
-// their env key is absent. Re-add a working key in .env to reactivate.
+// All 5 providers now have keys in .env (session-8). Gemini is PRIMARY (best
+// free model: gemini-3.8-flash). Groq + Gemini geo-block some regions (403/
+// 400 'location not supported') — the chain falls through to NVIDIA/OpenRouter/
+// HF/static when geo-blocked.
 const GROQ_MODELS = [process.env.GROQ_MODEL || "llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
 const NVIDIA_MODELS = [process.env.NVIDIA_MODEL || "meta/llama-3.2-90b-vision-instruct", "mistralai/mistral-large-2-instruct", "google/gemma-3-12b-it"];
-const GEMINI_MODELS = [process.env.GEMINI_MODEL || "gemini-1.5-pro", "gemini-2.0-flash"];
+const GEMINI_MODELS = [process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-2.5-flash"];
 const OPENROUTER_MODELS = [process.env.OPENROUTER_MODEL || "xingchen-agi/xing4.0-29b-a4b:free", "openrouter/free"];
 const HUGGINGFACE_MODELS = [process.env.HUGGINGFACE_MODEL || "meta-llama/Llama-3.1-8B-Instruct", "mistralai/Mistral-7B-Instruct-v0.3"];
 
@@ -154,8 +157,11 @@ async function callNVIDIA(systemPrompt: string, userPrompt: string, opts: { maxT
 }
 
 /**
- * Call Google Gemini (secondary provider).
- * Uses gemini-2.0-flash via the Generative Language API (configurable via GEMINI_MODEL env).
+ * Call Google Gemini (PRIMARY provider) — gemini-3.8-flash via the Generative
+ * Language API. Uses the x-goog-api-key header (required for the new AQ.-prefix
+ * keys; the legacy AIza keys were phased out + rejected as 'leaked' in 2026).
+ * NOTE: Google geo-blocks some regions (400 'User location is not supported').
+ * When geo-blocked, the consensus falls through to NVIDIA/OpenRouter/HF/static.
  * Throws on missing key, rate limit, HTTP error, or empty content.
  */
 async function callGemini(systemPrompt: string, userPrompt: string, opts: { maxTokens?: number; temperature?: number }): Promise<AIResult> {
@@ -165,10 +171,10 @@ async function callGemini(systemPrompt: string, userPrompt: string, opts: { maxT
   for (const model of GEMINI_MODELS) {
     const start = Date.now();
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: systemPrompt + "\n\n" + userPrompt }] }], generationConfig: { maxOutputTokens: opts.maxTokens || 1024, temperature: opts.temperature ?? 0.3 } }),
         signal: AbortSignal.timeout(30000),
       });
@@ -319,27 +325,28 @@ export async function runAI(opts: {
 
   const aiOpts = { maxTokens: max_tokens, temperature };
 
-  // Build the provider list (NVIDIA primary → OpenRouter → HuggingFace →
-  // Groq → Gemini). Groq/Gemini are graceful-disable stubs: their env keys
-  // are absent so they throw immediately and the chain moves on.
+  // Build the provider list (Gemini primary → NVIDIA → OpenRouter →
+  // HuggingFace → Groq). All 5 have keys in .env. Gemini + Groq geo-block
+  // some regions (400/403) — the chain falls through automatically.
   const allProviders = [
+    { name: "gemini", fn: () => callGemini(system_prompt, user_prompt, aiOpts) },
     { name: "nvidia", fn: () => callNVIDIA(system_prompt, user_prompt, aiOpts) },
     { name: "openrouter", fn: () => callOpenRouter(system_prompt, user_prompt, aiOpts) },
     { name: "huggingface", fn: () => callHuggingFace(system_prompt, user_prompt, aiOpts) },
     { name: "groq", fn: () => callGroq(system_prompt, user_prompt, aiOpts) },
-    { name: "gemini", fn: () => callGemini(system_prompt, user_prompt, aiOpts) },
   ] as const;
 
   // ── CONSENSUS LOGIC ──────────────────────────────────────────────────────
   const authority = authority_level;
 
   if (authority === "A1") {
-    // A1 (Advisory): NVIDIA (best free model) — fallback chain:
-    //   NVIDIA → OpenRouter → HuggingFace → Groq → Gemini → static
+    // A1 (Advisory): Gemini (best free model) — fallback chain:
+    // Gemini → NVIDIA → OpenRouter → HuggingFace → Groq → static
+    // (Gemini + Groq geo-block some regions; chain falls through automatically)
     for (const p of allProviders) {
       try {
         const result = await p.fn();
-        result.fallback_used = p.name !== "nvidia";
+        result.fallback_used = p.name !== "gemini";
         setCached(cKey, result);
         logInference({ agent_name, authority_level, provider: result.provider as AIProvider, model: result.model, latency_ms: result.latency_ms, fallback_used: result.fallback_used, output_length_tokens: result.content.length, input_context: user_prompt.substring(0, 100), success: true });
         return result;
@@ -349,10 +356,10 @@ export async function runAI(opts: {
       }
     }
   } else if (authority === "A2") {
-    // A2 (Constraining): 2-model parallel consensus — NVIDIA + OpenRouter
+    // A2 (Constraining): 2-model parallel consensus — Gemini + NVIDIA
     // (primary + best secondary gateway). First successful response wins
     // (race condition for speed + redundancy).
-    const consensusProviders = [allProviders[0], allProviders[1]]; // nvidia + openrouter
+    const consensusProviders = [allProviders[0], allProviders[1]]; // gemini + nvidia
     const results = await Promise.allSettled(consensusProviders.map(p => p.fn()));
     for (let i = 0; i < results.length; i++) {
       const r = results[i];
@@ -500,7 +507,7 @@ export function getProviderHealth(): {
   return {
     groq: { available: groqKey, keyConfigured: groqKey, model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile" },
     nvidia: { available: nvidiaKey, keyConfigured: nvidiaKey, model: process.env.NVIDIA_MODEL || "meta/llama-3.2-90b-vision-instruct" },
-    gemini: { available: geminiKey, keyConfigured: geminiKey, model: process.env.GEMINI_MODEL || "gemini-1.5-pro" },
+    gemini: { available: geminiKey, keyConfigured: geminiKey, model: process.env.GEMINI_MODEL || "gemini-3.8-flash" },
     openrouter: {
       available: openrouterKey,
       keyConfigured: openrouterKey,
