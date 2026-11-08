@@ -1309,6 +1309,114 @@ export function AdminAddOnsScreen() {
   );
 }
 
+// ── Integration Status (truthful, fail-closed) — v1.1.1 §6.10/§11/R45/R57 ──────
+// Consumes /api/sgtx/admin/integration-status and renders the REAL containment
+// state. Replaces the misleading "live health probes + outbound test" framing.
+// All action controls are disabled with explanatory text (Amendment 2).
+
+// Module-scope helper (NOT defined inside the panel — avoids remounting).
+function IntegrationStatusRow({ label, value }: { label: string; value?: string }) {
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <dt className="text-muted-foreground flex-shrink-0 text-[0.65rem]">{label}</dt>
+      <dd className="font-mono text-foreground text-right text-[0.6rem]">{value || "—"}</dd>
+    </div>
+  );
+}
+
+export function IntegrationStatusPanel() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["integration-status"],
+    queryFn: () => jfetch<any>("/api/sgtx/admin/integration-status"),
+  });
+  if (isLoading) return <QueryLoading />;
+  if (!data) return null;
+  const modeColor = (m: string) =>
+    m === "DISABLED" ? "#f87171" : m === "READ_ONLY_POC" ? "#fbbf24" : m === "AUTHORIZED_SANDBOX" ? "#60a5fa" : "#f87171";
+  return (
+    <div className="space-y-4">
+      {/* Platform status banner — fail-closed, not production-authorized */}
+      <Card className="p-4 border-amber-500/40 bg-amber-500/5">
+        <div className="flex items-start gap-3">
+          <AlertOctagon className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase">Platform Status</p>
+            <p className="text-sm font-semibold text-amber-600 dark:text-amber-400">{data.platformStatus}</p>
+            <p className="text-[0.65rem] text-muted-foreground mt-1">
+              All external integrations are fail-closed by default. No outbound provider calls are permitted.
+              Signing, eBL transfer, and declaration submission are BLOCKED pending provider confirmation.
+              The "Probe Routes" button below only verifies the local 501 containment response — it does NOT
+              test live provider connectivity.
+            </p>
+          </div>
+        </div>
+      </Card>
+      {/* §6.10 — per-surface modes (DISABLED default) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {(data.surfaces || []).map((s: any) => (
+          <Card key={s.surface} className="p-3">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-semibold">{s.surface}</span>
+              <Badge variant="outline" className="text-[0.6rem]" style={{ color: modeColor(s.mode), borderColor: modeColor(s.mode) }}>{s.mode}</Badge>
+            </div>
+            <p className="text-[0.6rem] text-muted-foreground font-mono">{s.envVar}</p>
+            <p className="text-[0.65rem] text-muted-foreground mt-1">{s.note}</p>
+          </Card>
+        ))}
+      </div>
+      {/* CargoX + NAFEZA boundary details */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Card className="p-3">
+          <div className="flex items-center gap-2 mb-2">
+            <Building2 className="w-4 h-4 text-gold" />
+            <span className="text-xs font-semibold">CargoX Boundary</span>
+          </div>
+          <dl className="space-y-1">
+            <IntegrationStatusRow label="ACI mode" value={data.cargox?.aciMode} />
+            <IntegrationStatusRow label="eBL mode" value={data.cargox?.eblMode} />
+            <IntegrationStatusRow label="Signing flow" value={data.cargox?.signingFlow} />
+            <IntegrationStatusRow label="Send operation" value={data.cargox?.sendOperation} />
+            <IntegrationStatusRow label="eBL transfer/surrender" value={data.cargox?.eblTransferSurrender} />
+            <IntegrationStatusRow label="Fabricated ACID gen" value={data.cargox?.fabricatedAcidGeneration} />
+            <IntegrationStatusRow label="Private key custody" value={data.cargox?.privateKeyCustody} />
+          </dl>
+        </Card>
+        <Card className="p-3">
+          <div className="flex items-center gap-2 mb-2">
+            <Globe2 className="w-4 h-4 text-gold" />
+            <span className="text-xs font-semibold">NAFEZA Boundary</span>
+          </div>
+          <dl className="space-y-1">
+            <IntegrationStatusRow label="Mode" value={data.nafeza?.mode} />
+            <IntegrationStatusRow label="Direct API" value={data.nafeza?.directApiIntegration} />
+            <IntegrationStatusRow label="ACID issuer" value={data.nafeza?.acidIssuer} />
+            <IntegrationStatusRow label="Time-based clearance" value={data.nafeza?.timeBasedClearance} />
+            <IntegrationStatusRow label="Fabricated endpoints" value={data.nafeza?.fabricatedEndpoints} />
+          </dl>
+        </Card>
+      </div>
+      {/* §7 — runtimes must never show "operational" unless actually invoked */}
+      <Card className="p-3">
+        <div className="flex items-center gap-2 mb-2">
+          <Server className="w-4 h-4 text-gold" />
+          <span className="text-xs font-semibold">Runtimes (§7 — never reported operational)</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {Object.entries(data.runtimes || {}).map(([k, v]: any) => (
+            <div key={k} className="rounded-md border border-border/40 p-2">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[0.65rem] font-semibold uppercase">{k}</span>
+                <Badge variant="outline" className="text-[0.55rem] text-amber-600 border-amber-500/40">{v.status}</Badge>
+              </div>
+              <p className="text-[0.6rem] text-muted-foreground leading-snug">{v.note}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 // ============================================================
 // 7. INTEGRATIONS
 // ============================================================
@@ -1319,7 +1427,7 @@ export function AdminIntegrationsScreen() {
     queryFn: () => jfetch<any[]>("/api/sgtx/integrations"),
   });
   const [testing, setTesting] = useState<string | null>(null);
-  const [testResults, setTestResults] = useState<Record<string, { ok: boolean; message: string; ms?: number }>>({});
+  const [testResults, setTestResults] = useState<Record<string, { ok: boolean; contained?: boolean; message: string; ms?: number }>>({});
 
   const integrations = data || [];
 
@@ -1330,10 +1438,12 @@ export function AdminIntegrationsScreen() {
       const r = await fetch(url, opts);
       const ms = Date.now() - t0;
       const ok = r.ok;
+      const contained = r.status === 501; // 501 = containment (fail-closed), NOT a provider failure
       let message = `${r.status} ${r.statusText}`;
       try { const j = await r.json(); message = j.error || j.message || message; } catch { /* text response ok */ }
-      setTestResults(prev => ({ ...prev, [name]: { ok, message, ms } }));
-      toast(ok ? `✓ ${name} reachable` : `✗ ${name} failed`, { description: `${message} (${ms}ms)` });
+      setTestResults(prev => ({ ...prev, [name]: { ok, contained, message, ms } }));
+      const label = ok ? "operational" : contained ? "contained (501)" : "failed";
+      toast(`${name}: ${label}`, { description: `${message} (${ms}ms)` });
     } catch (e: any) {
       const ms = Date.now() - t0;
       setTestResults(prev => ({ ...prev, [name]: { ok: false, message: e.message, ms } }));
@@ -1360,13 +1470,20 @@ export function AdminIntegrationsScreen() {
     <div className="space-y-5">
       <SectionHeader
         title="Government Integrations"
-        subtitle="Part 7 — Nafeza · CargoX · ETA · CBE · PSP · AIS · live health probes + outbound test"
+        subtitle="Part 7 — Nafeza · CargoX · ETA · CBE · PSP · AIS · fail-closed containment (DISABLED default — see Integration Status below)"
         action={
-          <Button size="sm" className="bg-gold-gradient text-sovereign h-7 text-xs" onClick={testAll} disabled={!!testing}>
-            {testing ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Zap className="w-3 h-3 mr-1" />} Test All
+          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={testAll} disabled={!!testing} title="Probes local route containment (501), NOT live provider connectivity">
+            {testing ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Zap className="w-3 h-3 mr-1" />} Probe Routes
           </Button>
         }
       />
+
+      <IntegrationStatusPanel />
+
+      <p className="text-[0.6rem] text-muted-foreground italic">
+        The "Probe Routes" button verifies that each government route returns its truthful 501 containment response.
+        It does NOT initiate any outbound provider call — integrations are fail-closed by default (v1.1.1 §6/§11).
+      </p>
 
       {isLoading ? <QueryLoading /> : error ? <QueryError message={(error as Error)?.message} onRetry={() => refetch()} /> : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1407,9 +1524,9 @@ export function AdminIntegrationsScreen() {
                   )}
                   {test && (
                     <div className="mt-2 pt-2 border-t border-border/40 flex items-center justify-between text-[0.65rem]">
-                      <span className="flex items-center gap-1" style={{ color: test.ok ? "#10b981" : "#f87171" }}>
-                        {test.ok ? <CheckCircle2 className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
-                        {test.ok ? "Reachable" : "Failed"}
+                      <span className="flex items-center gap-1" style={{ color: test.ok ? "#10b981" : test.contained ? "#fbbf24" : "#f87171" }}>
+                        {test.ok ? <CheckCircle2 className="w-3 h-3" /> : test.contained ? <Lock className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
+                        {test.ok ? "Operational" : test.contained ? "Contained (501)" : "Failed"}
                       </span>
                       {test.ms != null && <span className="font-mono text-muted-foreground">{test.ms}ms</span>}
                     </div>

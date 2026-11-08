@@ -71,7 +71,7 @@ export function PaymentOrchestrationScreen() {
       <ExecutiveCards cards={[
         { label: "Stage 1 Total", value: splitPreview ? fmtUsd(splitPreview.totalAmount) : "—", sub: `${splitPreview?.payeeCount || 0} payees`, icon: Banknote, accent: "#fbbf24" },
         { label: "FeeLock Status", value: paid ? "ACTIVE" : "PENDING", icon: ShieldCheck, accent: paid ? "#10b981" : "#fbbf24" },
-        { label: "Government APIs", value: paid ? "3 called" : "—", sub: paid ? "CargoX + Nafeza + ETA" : "Awaiting payment", icon: Building2, accent: "#60a5fa" },
+        { label: "Government APIs", value: paid ? "0 (fail-closed)" : "—", sub: paid ? "No provider calls triggered by payment (C-03)" : "Awaiting payment", icon: Building2, accent: "#fbbf24" },
         { label: "SGTX Fee (1.5%)", value: fmtUsd(1500), icon: Coins, accent: "#a78bfa" },
       ]} />
 

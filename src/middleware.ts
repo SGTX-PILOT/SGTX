@@ -161,6 +161,14 @@ const PUBLIC_ROUTES = new Set([
   // Admin MUTATIONS (suspend tenant, toggle flag, multisig ceremony) go
   // through the Governor + require 3-of-5 multisig — NOT this route.
   "/api/sgtx/admin/control-panel",
+  // v1.1.1 §6.10/§11 — Integration Status (truthful fail-closed state).
+  // Read-only: surfaces getIntegrationMode()/getCargoxIntegrationStatus()/
+  // getNafezaBoundaryStatus()/getCargoxAciClientStatus() + runtime labels
+  // (OPA/WasmEdge/NATS as TS_SIMULATION/NOT_CONFIGURED). No provider calls,
+  // no mutations, no secrets. Public so the admin IntegrationStatusPanel can
+  // render the real containment state without a session cookie (same as the
+  // control-panel route above).
+  "/api/sgtx/admin/integration-status",
   // CCL-004: Portal rendering routes — needed for the demo portal to load.
   // (readiness, integrations, inbox are read-only tenant data scoped by
   // query param; the demo login has no session cookie so these must be
