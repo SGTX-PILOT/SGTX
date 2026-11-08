@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
     // Generate the UBL 2.1 XML for embedding.
     const ublXml = generateUblXml(invoiceData);
 
-    const pdfResult = generateInvoicePdfA3({
+    const pdfResult = await generateInvoicePdfA3({
       uuid: resolvedUuid,
       qrCode: resolvedQr,
       ublXml,
@@ -141,7 +141,7 @@ export async function GET(req: NextRequest) {
     const ublXml = generateUblXml(invoiceData);
     const qrCode = generateInvoiceQr(invoiceData);
 
-    const pdfResult = generateInvoicePdfA3({ uuid, qrCode, ublXml, ustn });
+    const pdfResult = await generateInvoicePdfA3({ uuid, qrCode, ublXml, ustn });
 
     return NextResponse.json({
       ok: true,

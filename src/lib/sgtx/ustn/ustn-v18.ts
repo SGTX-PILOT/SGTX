@@ -151,6 +151,24 @@ export async function generateUstnV18(
 
 const USTN_V18_REGEX = /^SGTX-([A-Z]{2})-(\d{2})-([A-Z0-9]{3,4})-(\d{1,6})$/;
 
+// ── Amendment 4 (Prompt v1.1.1, H-02): ISO 3166-1 alpha-2 enforcement ──────
+// The regex alone accepts any two letters (e.g. "ZZ"); COUNTRY must be a
+// valid ISO 3166-1 alpha-2 code. Official alpha-2 set (249 codes).
+const ISO_3166_1_ALPHA_2 = new Set(
+  ("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ " +
+   "CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO " +
+   "FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE " +
+   "JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO " +
+   "MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW " +
+   "PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM " +
+   "TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW").split(" ")
+);
+
+/** Amendment 4: canonical normalization — trimmed, uppercased, single hyphens. */
+export function normalizeUstn(raw: string): string {
+  return String(raw ?? "").trim().toUpperCase().replace(/-+/g, "-");
+}
+
 export interface ParsedUstnV18 {
   prefix: string; // "SGTX"
   country: string; // 2-letter ISO
@@ -162,25 +180,52 @@ export interface ParsedUstnV18 {
 }
 
 /**
- * v18 §5.1.7 — Validate a USTN against the v18 format.
+ * v18 §5.1.7 — Validate a USTN against the v18 format (Amendment 4 enforced).
  * Returns the parsed components if valid, null otherwise.
+ *
+ * Amendment 4 (Prompt v1.1.1, H-02) enforcement added:
+ *   - COUNTRY must be a valid ISO 3166-1 alpha-2 code (not merely two letters).
+ *   - YEAR must be the CURRENT or PREVIOUS calendar year only (no open-ended
+ *     sliding window to 2099/21XX).
+ *   - SEQ must be a positive integer (zero rejected).
+ *   - Input is canonically normalized (trim, uppercase, single hyphens).
  */
 export function parseUstnV18(ustn: string): ParsedUstnV18 | null {
   if (!ustn || typeof ustn !== "string") return null;
-  const m = ustn.toUpperCase().match(USTN_V18_REGEX);
+  const m = normalizeUstn(ustn).match(USTN_V18_REGEX);
   if (!m) return null;
+
+  // Amendment 4: ISO 3166-1 alpha-2 country validation.
+  if (!ISO_3166_1_ALPHA_2.has(m[1])) return null;
+
   const year2 = parseInt(m[2], 10);
-  // Per v18 §5.1.2 the year is "last two digits of the year" — we
-  // infer the 4-digit year using a sliding window (26 → 2026, 99 → 2099,
-  // 00 → 2100). The platform's epoch is 2025, so years 26-99 → 20YY,
-  // years 00-25 → 21YY.
-  const yearFull = year2 >= 26 ? 2000 + year2 : 2100 + year2;
+  // Amendment 4: the year must be the current or the previous calendar year.
+  // "26" in 2026 → 2026 (current); "25" in 2026 → 2025 (previous). Any other
+  // two-digit year (future years, or anything older than last year) is
+  // invalid — the previous open sliding window (26→2026, 00–25→21XX) is
+  // removed because it silently accepted years up to 2110+.
+  const nowYear = new Date().getUTCFullYear();
+  const currentYear2 = nowYear % 100;
+  const previousYear2 = (nowYear - 1) % 100;
+  let yearFull: number;
+  if (year2 === currentYear2) {
+    yearFull = nowYear;
+  } else if (year2 === previousYear2) {
+    yearFull = nowYear - 1;
+  } else {
+    return null;
+  }
+
+  const sequence = parseInt(m[4], 10);
+  // Amendment 4: SEQ must be a positive integer.
+  if (!Number.isFinite(sequence) || sequence <= 0) return null;
+
   return {
     prefix: "SGTX",
     country: m[1],
     year: m[2],
     traderId: m[3],
-    sequence: parseInt(m[4], 10),
+    sequence,
     yearFull,
     format: "v18",
   };

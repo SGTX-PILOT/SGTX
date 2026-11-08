@@ -82,7 +82,7 @@ async function logOutbound(params: {
       update: {},
     }) as any;
   } catch (e) {
-    logger.error(`[oneclick/logOutbound] failed for ${params.connectorName}:`, e);
+    logger.error(`[oneclick/logOutbound] failed for ${params.connectorName}:`, e as Record<string, any>);
   }
 }
 

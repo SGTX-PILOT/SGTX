@@ -24,7 +24,6 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      // @ts-expect-error — spread on object union
       ...result,
     });
   } catch (e: any) {

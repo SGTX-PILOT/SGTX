@@ -17,7 +17,6 @@ import { getPspHealth } from "@/lib/sgtx/gov";
 
 export async function GET() {
   try {
-  // @ts-expect-error — argument count mismatch
     const result = await getPspHealth(null as any as any);
     return NextResponse.json({
       ok: true,

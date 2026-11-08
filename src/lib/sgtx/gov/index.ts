@@ -23,6 +23,11 @@ export * from "./eta";
 export * from "./cbe";
 export * from "./bank";
 export * from "./certificates";
+// TS2308 resolution: both ./certificates and ./adapter-auth export
+// `listCertificates`. Consumers import from the specific module directly;
+// this explicit re-export (the DB-backed certificate registry) wins over
+// the star exports and keeps the barrel unambiguous.
+export { listCertificates } from "./certificates";
 export * from "./governor";
 export * from "./oneclick";
 export * from "./idempotency";
@@ -72,13 +77,13 @@ export async function generateInvoicePdfA3(params: {
   qrCode: string;
   ublXml: string;
   ustn?: string;
-}): {
+}): Promise<{
   pdfBase64: string;
   pdfHash: string;
   xmpMetadata: string;
   loomHash: string;
   generatedAt: string;
-} {
+}> {
   const { uuid, qrCode, ublXml, ustn } = params;
   const content = [
     `%PDF/A-3 Level B`,

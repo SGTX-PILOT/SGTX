@@ -33,26 +33,23 @@ export async function GET(
     const format = new URL(req.url).searchParams.get("format") ?? "json";
     const result = await downloadCertificate(id);
 
-    if (format === "raw") {
-      const pdfBytes = Buffer.from(result.pdfBase64, "base64");
-      return new NextResponse(pdfBytes, {
-        status: 200,
-        headers: {
-          "Content-Type": "application/pdf",
-          "Content-Disposition": `attachment; filename="${id}.pdf"`,
-          "X-Certificate-Hash": result.certificateHash,
-          "X-Certificate-Id": result.certificateId,
-        },
-      });
-    }
-
-    return NextResponse.json({
-      ok: true,
-      certificateId: result.certificateId,
-      pdfBase64: result.pdfBase64,
-      certificateHash: result.certificateHash,
-      downloadedAt: result.downloadedAt,
-    });
+    // Corrective v1 (C-04 + Amendment 2): NAFEZA certificate download is
+    // BLOCKED — SGTX holds no official NAFEZA API contract/authorization and
+    // must not fabricate government certificate content. `downloadCertificate`
+    // always returns a blocked result; the previous code read
+    // pdfBase64/certificateHash off it (undefined) and either crashed in
+    // Buffer.from or returned a fabricated ok:true JSON. Return truthful
+    // 501 containment in both formats.
+    return NextResponse.json(
+      {
+        ...result,
+        requestedFormat: format,
+        note:
+          "The former raw-PDF/json success responses were unreachable dead code over a " +
+          "blocked provider operation and have been removed (NOT_IMPLEMENTED).",
+      },
+      { status: 501 }
+    );
   } catch (e: any) {
     logger.error("[gov/nafeza/certificate/[id] GET] error:", e);
     return NextResponse.json(

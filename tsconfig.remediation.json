@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": [
+    "src/lib/sgtx/gov/**/*.ts",
+    "src/lib/sgtx/ustn/**/*.ts",
+    "src/lib/sgtx/admin/control-panel-data.ts",
+    "src/app/api/sgtx/gov/**/*.ts",
+    "src/app/api/sgtx/dcsa/**/*.ts",
+    "src/app/_components/cinematic/admin-control-panel.tsx",
+    "tests/unit/gov/**/*.ts",
+    "tests/security/gov-gates/**/*.ts"
+  ]
+}

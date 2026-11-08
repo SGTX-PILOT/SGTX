@@ -65,19 +65,26 @@ export const SYSTEM_KPIs: SystemKPI[] = [
 
 export interface SystemComponent {
   name: string;
-  status: "operational" | "degraded" | "down";
+  // Corrective v1 (§7): "not_configured" added for governance runtimes that are
+  // designed but NOT installed — OPA, WasmEdge, and the NATS event bus.
+  status: "operational" | "degraded" | "down" | "not_configured";
   latency: string;
   uptime: string;
   icon: LucideIcon;
   details: string;
 }
 
+// Corrective v1 (§7, 7 Nov 2026): OPA and WasmEdge runtimes are NOT installed —
+// policy evaluation is a TypeScript simulation. Previous "operational/99.99%"
+// entries were fabricated metrics. Truthful status below (NOT_CONFIGURED).
 export const SYSTEM_HEALTH: SystemComponent[] = [
-  { name: "Governor Decision Engine", status: "operational", latency: "47ms", uptime: "99.97%", icon: Gavel, details: "Rust + NATS · all 7 gates (G1-G7) live" },
-  { name: "Loom Hash Chain", status: "operational", latency: "2ms", uptime: "100%", icon: GitBranch, details: "SHA-256 chained · height 847,392 · 0 reorgs" },
-  // Corrective v1 (§7, 7 Nov 2026): OPA and WasmEdge runtimes are NOT installed —
-  // policy evaluation is a TypeScript simulation. Previous "operational/99.99%"
-  // entries were fabricated metrics. Truthful status below (NOT_CONFIGURED).
+  // Corrective v1 (§7, updated 8 Nov 2026): the Governor decision engine IS a
+  // real TypeScript implementation executed in-process on every governed route,
+  // but the NATS event bus and Rust runtime are NOT installed — the previous
+  // "Rust + NATS · all 7 gates live" claim and the invented latency/uptime
+  // metrics were removed. Loom height "847,392" was also fabricated.
+  { name: "Governor Decision Engine", status: "operational", latency: "—", uptime: "—", icon: Gavel, details: "TypeScript gates G1–G7 enforced in-process · NATS event bus NOT installed · production-blocking" },
+  { name: "Loom Hash Chain", status: "operational", latency: "—", uptime: "—", icon: GitBranch, details: "SHA-256 chained audit trail · TypeScript implementation · live height served by the Loom service" },
   { name: "OPA Policy Engine", status: "not_configured", latency: "—", uptime: "—", icon: Scale, details: "OPA runtime NOT installed · Rego policies exist but are NOT executed · TS simulation only · production-blocking" },
   { name: "WasmEdge Sandbox", status: "not_configured", latency: "—", uptime: "—", icon: CircuitBoard, details: "WasmEdge runtime NOT installed · no .wasm binaries · TS simulation only · production-blocking" },
   { name: "QES Signing (Ed25519)", status: "operational", latency: "5ms", uptime: "100%", icon: KeyRound, details: "Egypt Trust CA · 2,847 signatures today" },
@@ -91,7 +98,7 @@ export const SYSTEM_HEALTH: SystemComponent[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 3. LIVE GOVERNOR DECISION FEED (last 8)
+// 3. SAMPLE GOVERNOR DECISIONS (static illustrative data — NOT a live feed)
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface GovernorDecision {
@@ -105,7 +112,11 @@ export interface GovernorDecision {
   aiAuthority: string;
 }
 
-export const LIVE_GOVERNOR_FEED: GovernorDecision[] = [
+// Corrective v1 (§11, 8 Nov 2026): renamed from LIVE_GOVERNOR_FEED. These are
+// STATIC ILLUSTRATIVE SAMPLES — presenting them as a "live" feed was a
+// fabricated representation. Real decisions are recorded in the
+// GovernorDecision table and GovOperationJournal.
+export const SAMPLE_GOVERNOR_FEED: GovernorDecision[] = [
   { id: "1", time: "14:23:47", gtid: "SGTX-EG-26-NH3T-0042", action: "Contract Lock", gate: "G3", verdict: "ALLOW", latency: "47ms", aiAuthority: "A4" },
   { id: "2", time: "14:23:42", gtid: "SGTX-IT-26-LSP-0117", action: "Milestone Release", gate: "G5", verdict: "ALLOW", latency: "52ms", aiAuthority: "A4" },
   { id: "3", time: "14:23:38", gtid: "SGTX-VN-26-FIN-0091", action: "Financing Request", gate: "G2", verdict: "CONDITIONAL", latency: "340ms", aiAuthority: "A2" },

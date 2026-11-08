@@ -124,7 +124,7 @@ export async function beginGovOperation(params: {
     // without a journal row we cannot dedupe or reconcile, so the caller must
     // treat this as blocked. Signal via a duplicate=unknown marker is unsafe —
     // we throw and let the caller block the provider call.
-    logger.error("[operation-journal] beginGovOperation failed (fail-closed):", e);
+    logger.error("[operation-journal] beginGovOperation failed (fail-closed):", e as Record<string, any>);
     throw new Error(
       "Operation journal unavailable — blocking external provider call (fail-closed, H-03.1).",
     );
@@ -150,7 +150,7 @@ export async function completeGovOperation(
       },
     });
   } catch (e) {
-    logger.error("[operation-journal] completeGovOperation failed:", e);
+    logger.error("[operation-journal] completeGovOperation failed:", e as Record<string, any>);
   }
 }
 
@@ -173,6 +173,6 @@ export async function markGovOperationUnknown(
       },
     });
   } catch (e) {
-    logger.error("[operation-journal] markGovOperationUnknown failed:", e);
+    logger.error("[operation-journal] markGovOperationUnknown failed:", e as Record<string, any>);
   }
 }

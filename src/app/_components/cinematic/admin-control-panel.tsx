@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
-  SYSTEM_KPIs, SYSTEM_HEALTH, LIVE_GOVERNOR_FEED, TENANT_REGISTRY,
+  SYSTEM_KPIs, SYSTEM_HEALTH, SAMPLE_GOVERNOR_FEED, TENANT_REGISTRY,
   CONSTITUTION_STATE, MULTISIG_KEYHOLDERS, MULTISIG_PENDING_CEREMONIES,
   AI_AGENT_REGISTRY, ATTACK_SURFACE, PASSKEY_RECOVERY_QUEUE,
   FEATURE_FLAGS, FEE_BOUNDS, CRON_JOBS, ADDON_ACTIVATIONS,
@@ -145,11 +145,11 @@ function OverviewTab() {
       {/* Live governor feed */}
       <div>
         <h3 className="text-[12px] font-semibold text-slate-300 mb-2 flex items-center gap-2">
-          <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" /> Live Governor Decision Feed
+          <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" /> Sample Governor Decisions (illustrative — not live)
         </h3>
         <div className="rounded-xl border border-white/[0.06] bg-white/[0.01] overflow-hidden">
-          {LIVE_GOVERNOR_FEED.map((d, i) => (
-            <div key={d.id} className={`flex items-center gap-3 px-3 py-2 text-[11px] ${i !== LIVE_GOVERNOR_FEED.length - 1 ? "border-b border-white/[0.03]" : ""}`}>
+          {SAMPLE_GOVERNOR_FEED.map((d, i) => (
+            <div key={d.id} className={`flex items-center gap-3 px-3 py-2 text-[11px] ${i !== SAMPLE_GOVERNOR_FEED.length - 1 ? "border-b border-white/[0.03]" : ""}`}>
               <span className="text-slate-500 font-mono w-16 flex-shrink-0">{d.time}</span>
               <span className="text-slate-400 font-mono truncate flex-1 min-w-0">{d.gtid}</span>
               <span className="text-slate-300 truncate w-32 hidden sm:block">{d.action}</span>
@@ -298,8 +298,8 @@ function GovernorTab() {
       <div>
         <h3 className="text-[12px] font-semibold text-slate-300 mb-2">Decision Log (last 8)</h3>
         <div className="rounded-xl border border-white/[0.06] overflow-hidden">
-          {LIVE_GOVERNOR_FEED.map((d, i) => (
-            <div key={d.id} className={`flex items-center gap-2 px-3 py-2 text-[11px] ${i !== LIVE_GOVERNOR_FEED.length - 1 ? "border-b border-white/[0.03]" : ""}`}>
+          {SAMPLE_GOVERNOR_FEED.map((d, i) => (
+            <div key={d.id} className={`flex items-center gap-2 px-3 py-2 text-[11px] ${i !== SAMPLE_GOVERNOR_FEED.length - 1 ? "border-b border-white/[0.03]" : ""}`}>
               <span className="text-slate-500 font-mono w-14 flex-shrink-0">{d.time}</span>
               <span className="text-slate-300 truncate flex-1 min-w-0">{d.action}</span>
               <span className="text-purple-300 font-mono flex-shrink-0">{d.gate}</span>

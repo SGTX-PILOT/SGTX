@@ -44,7 +44,6 @@ export async function POST(req: NextRequest) {
       };
     }
 
-  // @ts-expect-error — argument count mismatch
     const result = await submitDeclaration(ustn, payload as any);
 
     // Corrective v1 (C-04/Amendment 2): NAFEZA declaration submission is

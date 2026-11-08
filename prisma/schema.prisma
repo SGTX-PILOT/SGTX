@@ -2626,11 +2626,16 @@ model OneClickTrigger {
   cbeStatus       String?  // CERT-FIX: CBE status
   feeLockId       String?  // CERT-FIX: linked FeeLock ID
   governorDecisionId String? // CERT-FIX: linked Governor decision ID
+  // Corrective v1 (C-03): commercial-payment link kept SEPARATE from customs state
+  paymentAttemptId String? // Corrective v1 (C-03.3): commercial payment attempt reference (not a customs state)
   nafezaCompletedAt DateTime? // CERT-FIX: Nafeza completion timestamp
   cbeCompletedAt  DateTime? // CERT-FIX: CBE completion timestamp
   cargoxCompletedAt DateTime? // CERT-FIX: CargoX completion timestamp
   etaReference    String?  // CERT-FIX: ETA e-invoice reference
   etaCompletedAt  DateTime? // CERT-FIX: ETA completion timestamp
+  etaUuid         String?  // Corrective v1: ETA e-invoice UUID returned by the provider
+  etaQr           String?  // Corrective v1: ETA e-invoice QR code payload
+  cbeInstructionId String? // Corrective v1: CBE settlement instruction reference
   currentStep     Int      @default(0)
   totalSteps      Int      @default(3)
   stepsJson       String?

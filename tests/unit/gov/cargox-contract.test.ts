@@ -4,6 +4,7 @@
 // envelope-creation contract. Uses NO live provider calls.
 // ═══════════════════════════════════════════════════════════════════════════════
 import { describe, it, expect } from "vitest";
+import { createHash } from "node:crypto";
 import {
   parseEgyptAciEnvelopeResponse,
   validateEgyptAciEnvelopeRequest,
@@ -16,8 +17,9 @@ const VALID_ACID = "1234567890123456789";
 
 function sha256Of(content: Uint8Array): string {
   // Deterministic filler hash for schema tests (content equality is not under test).
-  const hex = Array.from(content).map((b) => b.toString(16).padStart(2, "0")).join("");
-  return hex.padEnd(64, "0").slice(0, 64);
+  // Native crypto: the previous Array.from(...) hex-expansion helper timed out on
+  // the 100 MB envelope case (21 × 5 MB buffers).
+  return createHash("sha256").update(content).digest("hex");
 }
 
 function validRequest() {
@@ -65,8 +67,8 @@ describe("C-02: Egypt ACI envelope contract — request validation", () => {
   it("rejects an envelope exceeding the 100 MB limit", () => {
     const req = validRequest();
     // ~21 documents × 5MB = 105MB
-    const docs = [];
-    const meta = [];
+    const docs: Array<{ filename: string; contentType: string; content: Uint8Array; sha256: string }> = [];
+    const meta: Array<{ filename: string; documentType: string }> = [];
     for (let i = 0; i < 21; i++) {
       const content = new Uint8Array(CARGOX_MAX_DOCUMENT_BYTES);
       docs.push({ filename: `doc-${i}.pdf`, contentType: "application/pdf", content, sha256: sha256Of(content) });

@@ -26,14 +26,14 @@ export async function POST(req: NextRequest) {
 
     const result = await requestCertificate(declarationId, certificateType);
 
-    return NextResponse.json({
-      ok: true,
-      certificateId: result.certificateId,
-      status: result.status,
-      pdfUrl: result.pdfUrl,
-      issuedAt: new Date().toISOString(),
-      certificateType,
-    });
+    // Corrective v1 (C-04 + Amendment 2): NAFEZA certificate issuance is
+    // BLOCKED — requestCertificate always returns a blocked result; the
+    // previous mapping fabricated ok:true + certificateId/status/pdfUrl that
+    // never existed on that result. Return truthful 501 containment.
+    return NextResponse.json(
+      { ...result, certificateType },
+      { status: 501 }
+    );
   } catch (e: any) {
     logger.error("[gov/nafeza/certificate] error:", e);
     return NextResponse.json(

@@ -22,12 +22,13 @@ export async function GET(req: NextRequest) {
 
     if (acid) {
       const result = await getDocumentStatus(acid);
-      return NextResponse.json({
-        ok: true,
-        acid,
-        verified: result.verified,
-        timestamp: result.timestamp,
-      });
+      // Corrective v1 (Amendment 2): the previous mapping returned a fake
+      // `ok: true, verified: …` shape with fields that do not exist on the
+      // blocked result. Return the truthful blocked result as 501 containment.
+      return NextResponse.json(
+        { acid, ...result },
+        { status: 501 }
+      );
     }
 
     if (documentHash && blockchainSeal) {
