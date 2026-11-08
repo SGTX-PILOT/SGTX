@@ -1,0 +1,142 @@
+{
+  "report": "SGTX CargoX/NAFEZA Corrective Remediation v1",
+  "generated": "2026-11-08",
+  "branch": "remediation/cargox-nafeza-corrective-v1",
+  "baseline_commit": "ea65cbff6060eeb0cc20b90a606e41fac1b639a7",
+  "prior_remediation_commit": "34091f245876916b1a7e5c78cf6d7be04103ab03",
+  "continuation_commits": ["01a1bb94", "e9188253"],
+  "status_labels": ["PASS", "FAIL", "BLOCKED", "NOT_TESTED", "NOT_IMPLEMENTED", "CONTAINED", "PARTIAL"],
+  "final_status": "PREPARATION AND CONTROLLED PROOF OF CONCEPT — NOT PRODUCTION-AUTHORIZED",
+  "findings": [
+    {
+      "id": "C-01",
+      "title": "Fabricated ACID generation",
+      "severity": "critical",
+      "status": "PASS",
+      "remediation": "All ACID-${Date.now()}/synthetic paths removed; ACID treated as external NAFEZA-issued 19-digit string with provenance states (gov/acid.ts)",
+      "evidence": ["repo-wide grep clean at HEAD", "tests/unit/gov/acid-validation.test.ts 10/10 PASS"],
+      "residual": "NAFEZA test ACID not available (PB-5)"
+    },
+    {
+      "id": "C-02",
+      "title": "Incorrect CargoX API endpoint and authentication",
+      "severity": "critical",
+      "status": "CONTAINED",
+      "remediation": "Typed client for POST {origin}/api/v3/integrations/envelope-egypt-aci/ (Bearer, multipart, strict response schema, journal, UNKNOWN_RECONCILIATION_REQUIRED); no simulated success; gated by SGTX_CARGOX_ACI_MODE (default DISABLED)",
+      "evidence": ["src/lib/sgtx/gov/cargox-client.ts", "src/lib/sgtx/gov/cargox-contract.ts", "tests/unit/gov/cargox-contract.test.ts 14/14 PASS", "tests/unit/gov/integration-mode.test.ts 8/8 PASS"],
+      "residual": "Envelope creation implemented but never executed live; signing + final send BLOCKED (PB-7, PB-8)"
+    },
+    {
+      "id": "C-03",
+      "title": "Unauthorized automated signing and one-click submission",
+      "severity": "critical",
+      "status": "PASS",
+      "remediation": "Payment state separated from customs state; auto-triggers removed; AWAITING_AUTHORIZED_SIGNATURE state machine; non-custody preserved",
+      "evidence": ["src/lib/sgtx/gov/oneclick.ts", "tests/security/gov-gates/oneclick-governor-regression.test.ts 9/9 PASS"],
+      "residual": "Provider signing action itself BLOCKED (PB-7)"
+    },
+    {
+      "id": "C-04",
+      "title": "Fabricated NAFEZA authority and customs outcomes",
+      "severity": "critical",
+      "status": "PASS",
+      "remediation": "Synthetic endpoints fail closed; time-based CLEARED removed; certificate routes converted to truthful 501 containment (Amendment 2)",
+      "evidence": ["src/lib/sgtx/gov/nafeza.ts", "src/app/api/sgtx/gov/nafeza/certificate*/route.ts", "tests/unit/gov/blocked-surfaces.test.ts 5/5 PASS"],
+      "residual": "No NAFEZA API contract (PB-12)"
+    },
+    {
+      "id": "H-01",
+      "title": "eBL operations not separately controlled",
+      "severity": "high",
+      "status": "CONTAINED",
+      "remediation": "issue_td/surrender fail-closed 501; caller-supplied carrierSignature not accepted; SGTX_CARGOX_EBL_MODE default DISABLED; ACI/eBL surfaces separated",
+      "evidence": ["src/app/api/sgtx/dcsa/ebl/route.ts", "src/lib/sgtx/gov/integration-mode.ts"],
+      "residual": "eBL transfer/surrender NOT_IMPLEMENTED (by design)"
+    },
+    {
+      "id": "H-02",
+      "title": "Tenant isolation and company authorization",
+      "severity": "high",
+      "status": "PARTIAL",
+      "remediation": "requireGovernor enforced on oneclick-trigger + adapter submit; CargoXCompanyConsent tenant-scoped model; Amendment 4 USTN enforcement added (ISO alpha-2, current/previous year, normalization, positive SEQ)",
+      "evidence": ["route files + live 401 probes (10/10)", "prisma CargoXCompanyConsent", "tests/unit/gov/ustn-amendment4.test.ts 14/14 PASS"],
+      "residual": "Authenticated HTTP E2E BLOCKED (no test credentials); service-layer coverage exists"
+    },
+    {
+      "id": "H-03",
+      "title": "Idempotency and reconciliation",
+      "severity": "high",
+      "status": "PASS",
+      "remediation": "Canonical-body key (UTC-second removed); durable GovOperationJournal; UNKNOWN_RECONCILIATION_REQUIRED with preserved fingerprints; no blind retry",
+      "evidence": ["src/lib/sgtx/gov/idempotency.ts", "src/lib/sgtx/gov/operation-journal.ts", "tests/unit/gov/idempotency-workflow-nafeza.test.ts 11/11 PASS"],
+      "residual": "CargoX X-Idempotency-Key support unconfirmed (PB-9)"
+    },
+    {
+      "id": "F-05",
+      "title": "Blind encryption with a publicly derivable key (AES-GCM)",
+      "severity": "high",
+      "status": "BLOCKED",
+      "deferred": true,
+      "remediation_required": "True public-key hybrid encryption (recipient public key + ephemeral symmetric content key)",
+      "note": "No encrypted-at-rest claim may be made for affected fields; production-blocking; tracked in remediation plan backlog"
+    },
+    {
+      "id": "F-06",
+      "title": "Certificate revocation granularity (GTID-level instead of serial-level)",
+      "severity": "medium",
+      "status": "BLOCKED",
+      "deferred": true,
+      "remediation_required": "Serial-number-level revocation checking",
+      "note": "Tracked in remediation plan backlog; production-blocking"
+    },
+    {
+      "id": "GOV-1",
+      "title": "Fabricated health metrics / misrepresentations (OPA, WasmEdge, NATS, Loom, live feed)",
+      "severity": "high",
+      "status": "PASS",
+      "remediation": "OPA/WasmEdge not_configured; NATS claim removed from Governor row; fabricated Loom height removed; LIVE feed relabelled SAMPLE (illustrative)",
+      "evidence": ["src/lib/sgtx/admin/control-panel-data.ts", "live admin API probe 2026-11-08"],
+      "residual": "Non-governance demo rows remain (follow-up content pass)"
+    },
+    {
+      "id": "NEW-1",
+      "title": "OneClickTrigger schema/runtime mismatch (paymentAttemptId/etaUuid/etaQr/cbeInstructionId)",
+      "severity": "critical",
+      "status": "PASS",
+      "remediation": "Columns added to Prisma model + db push + client regenerate",
+      "evidence": ["prisma/schema.prisma", "SQLite PRAGMA table_info verified 2026-11-08"]
+    },
+    {
+      "id": "NEW-2",
+      "title": "ETA PDF routes missing await on generateInvoicePdfA3 (undefined pdfBase64 in responses)",
+      "severity": "high",
+      "status": "PASS",
+      "remediation": "await added at both call sites",
+      "evidence": ["src/app/api/sgtx/gov/eta/pdf-a3/route.ts:71,144"]
+    },
+    {
+      "id": "NEW-3",
+      "title": "Fake-success route mappings over blocked results (cargox/verify, nafeza/certificate*)",
+      "severity": "high",
+      "status": "PASS",
+      "remediation": "Truthful 501 containment (Amendment 2); dead success branches removed",
+      "evidence": ["route diffs in 01a1bb94", "tests/unit/gov/blocked-surfaces.test.ts"]
+    },
+    {
+      "id": "NEW-4",
+      "title": "26 scoped type errors in remediation closure (incl. missing logger import)",
+      "severity": "high",
+      "status": "PASS",
+      "remediation": "Reduced to 0 via fixes; scoped tsc 0 errors",
+      "evidence": ["tsconfig.remediation.json run 2026-11-08"]
+    }
+  ],
+  "verification": {
+    "scoped_tsc_errors": 0,
+    "vitest": { "passed": 145, "skipped": 39, "failed": 0, "note": "skips are pre-existing registry-gated suites" },
+    "eslint_scoped": "exit 0",
+    "full_repo_tsc": "BLOCKED — OOM (4 GB sandbox kernel)",
+    "next_build": "BLOCKED — OOM during optimized production build (4 GB sandbox kernel)",
+    "live_route_probes": "10/10 affected routes 401 unauthenticated; admin status API truthful"
+  }
+}
