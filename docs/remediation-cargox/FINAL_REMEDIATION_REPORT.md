@@ -11,7 +11,7 @@
 | Starting commit (audit baseline) | `ea65cbff6060eeb0cc20b90a606e41fac1b639a7` |
 | Prior-session remediation commit (on main) | `34091f245876916b1a7e5c78cf6d7be04103ab03` |
 | Final branch | `remediation/cargox-nafeza-corrective-v1` |
-| Final commit SHA | `680bba0c` (branch tip; continuation commits `01a1bb94`, `e9188253`, `680bba0c` on top of verified `origin/main` @ `34091f24`) |
+| Final commit SHA | `252d2cd2e7581574a6bdcf110f8e68a1a1ab3ba4` (branch tip; continuation commits `01a1bb94`, `e9188253`, `680bba0c`, `252d2cd2` on top of verified `origin/main` @ `34091f24`) |
 | Branch pushed | **PASS** — `origin/remediation/cargox-nafeza-corrective-v1` (8 Nov 2026) |
 | Pull request | **BLOCKED (tooling)** — no GitHub API access from the sandbox; open via: `https://github.com/SGTX-PILOT/SGTX/compare/main...remediation/cargox-nafeza-corrective-v1` |
 | Merged to main | **NO** (forbidden by §15) |
