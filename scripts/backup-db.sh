@@ -28,12 +28,26 @@ KEEP_DAYS="${KEEP_DAYS:-30}"
 STAMP="$(date '+%Y%m%d-%H%M%S')"
 DB_DST="$BACKUP_DIR/custom-$STAMP.db"
 
-if [ ! -f "$DB_SRC" ]; then
-  echo "✗ Source database not found: $DB_SRC"
-  exit 1
+mkdir -p "$BACKUP_DIR"
+
+# ── SELF-HEAL (root-cause fix 2026-11-08) ─────────────────────────────────────
+# Sandbox recycle wipes db/custom.db (gitignored). The OLD behaviour was to
+# exit 1 here, leaving the patrol BLOCKED with no restore path. Now we delegate
+# to scripts/ensure-db.sh which restores custom.db from the durable
+# git-committed safety-snapshot (with latest.db + git-origin fallbacks) BEFORE
+# attempting the backup. This makes the patrol never fail due to a wiped DB.
+ENSURE="$PROJECT_DIR/scripts/ensure-db.sh"
+if [ -f "$ENSURE" ]; then
+  if ! bash "$ENSURE"; then
+    echo "✗ ensure-db failed — no durable restore source available"
+    exit 1
+  fi
 fi
 
-mkdir -p "$BACKUP_DIR"
+if [ ! -f "$DB_SRC" ]; then
+  echo "✗ Source database still missing after ensure-db: $DB_SRC"
+  exit 1
+fi
 
 # ── Snapshot via SQLite backup API (WAL-safe, consistent) ────────────────────
 bun -e "

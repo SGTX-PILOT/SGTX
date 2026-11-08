@@ -2,23 +2,36 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 // SGTX — BOOT-TIME AUTO-HYDRATION GUARD (Turso → local SQLite, with durable fallback)
 // ═══════════════════════════════════════════════════════════════════════════════
-// PROBLEM (2026-11-01 recurring wipe incident):
-//   The sandbox filesystem resets db/custom.db to an empty schema-only
-//   baseline on every recycle. The dev.sh data-loss guard SKIPS
-//   `prisma db push` because the file "exists" — but it is empty (405
-//   tables, 0 rows). The app then serves against a wiped database until
-//   the 6-hourly cron detects + restores. Window of data loss: up to 6h.
+// PROBLEM (2026-11-01 + 2026-11-08 recurring wipe incidents):
+//   The sandbox filesystem recycles working-tree files on every session
+//   boundary. db/custom.db is gitignored → wiped on every recycle. Two
+//   failure modes were observed:
+//     (a) custom.db reduced to an empty schema-only baseline (405 tables,
+//         0 rows) — the original 2026-11-01 incident.
+//     (b) custom.db MISSING ENTIRELY (2026-11-08) — libsql then creates an
+//         empty file with NO tables, the Tenant probe throws "no such
+//         table", and the OLD hydrate bailed with "tenant-table-missing"
+//         without restoring. The app served against a wiped DB until the
+//         next patrol. When the dev server was not running during a patrol,
+//         there was no restore path at all.
 //
-// FIX:
-//   On every Next.js server boot (instrumentation.ts register()), probe
-//   the local DB. If the sentinel table (Tenant) has 0 rows, the DB is
-//   wiped → mirror an authoritative source into local BEFORE the app
-//   serves traffic. Source priority (durable-first when remote is down):
+// FIX (2026-11-08 root-cause):
+//   1. PRE-FLIGHT FILE ENSURE: before opening the libsql client, if
+//      custom.db is missing OR has no Tenant table, file-copy the durable
+//      safety-snapshot.db wholesale into custom.db. This is a fast O(1)
+//      file operation that handles the missing-file case the old probe
+//      could not. (scripts/ensure-db.sh is the bash equivalent for
+//      pre-boot / patrol use; this is the in-process equivalent for
+//      instrumentation.ts register().)
+//   2. MIRROR: if after the file-ensure the Tenant table exists but has
+//      0 rows (snapshot was stale/empty), mirror an authoritative source
+//      (Turso when configured, else safety-snapshot) row-by-row.
+//   3. SEED TOP-UP: re-run canonical idempotent seeds so the DB reaches
+//      canonical demo state even when the snapshot lags behind.
 //
+//   Source priority (durable-first when remote is down):
 //     1. Turso remote  — freshest, authoritative (when token is valid).
-//     2. db/backups/safety-snapshot.db — git-committed, survives recycle
-//        (force-included via .gitignore `!db/backups/safety-snapshot.db`).
-//        Used when Turso is unreachable (401 / network / token revoked).
+//     2. db/backups/safety-snapshot.db — git-committed, survives recycle.
 //
 //   Non-fatal: any error is logged and swallowed so the server still boots.
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -117,6 +130,52 @@ export async function autoHydrateIfEmpty(): Promise<HydrateResult> {
 
   const t0 = Date.now();
   const { createClient } = await import("@libsql/client");
+  const { existsSync, copyFileSync } = await import("node:fs");
+
+  const LOCAL_PATH = LOCAL_URL.replace(/^file:/, "");
+  const SNAP_PATH = SAFETY_SNAPSHOT_URL.replace(/^file:/, "");
+
+  // ── PRE-FLIGHT FILE ENSURE (root-cause fix 2026-11-08) ─────────────────────
+  // If custom.db is missing (sandbox recycle wiped it) OR has no Tenant table
+  // (libsql created an empty file), file-copy the durable safety-snapshot
+  // wholesale. This is the case the OLD probe bailed on with
+  // "tenant-table-missing", leaving the app serving against a wiped DB.
+  let preFileRestored = false;
+  const snapExists = existsSync(SNAP_PATH);
+  const localMissing = !existsSync(LOCAL_PATH);
+
+  if (snapExists) {
+    let needsFileRestore = localMissing;
+    // If the file exists, probe for the Tenant table (cheap).
+    if (!needsFileRestore) {
+      try {
+        const probe = createClient({ url: LOCAL_URL });
+        await probe.execute("SELECT COUNT(*) AS n FROM Tenant");
+        probe.close();
+      } catch {
+        // Tenant table missing → empty libsql-created file → restore.
+        needsFileRestore = true;
+      }
+    }
+    if (needsFileRestore) {
+      try {
+        copyFileSync(SNAP_PATH, LOCAL_PATH);
+        preFileRestored = true;
+        console.warn(
+          `[auto-hydrate] pre-flight: custom.db ${localMissing ? "missing" : "had no Tenant table"} → file-copied safety-snapshot.db wholesale`
+        );
+      } catch (e) {
+        console.warn(
+          `[auto-hydrate] pre-flight file-copy failed (non-fatal): ${(e as Error).message}`
+        );
+      }
+    }
+  } else if (localMissing) {
+    console.warn(
+      "[auto-hydrate] pre-flight: custom.db missing AND safety-snapshot.db missing — cannot file-restore; falling through to mirror attempt"
+    );
+  }
+
   const local = createClient({ url: LOCAL_URL });
 
   try {
@@ -127,15 +186,41 @@ export async function autoHydrateIfEmpty(): Promise<HydrateResult> {
         (await local.execute("SELECT COUNT(*) AS n FROM Tenant")).rows[0].n
       );
     } catch {
-      // Tenant table itself missing → schema not pushed yet → let dev.sh /
-      // db:push handle it; nothing to hydrate against.
+      // Tenant table STILL missing after the file-ensure attempt. This means
+      // neither custom.db nor the safety-snapshot had a usable schema. Let
+      // dev.sh / db:push create the schema; nothing to hydrate against yet.
+      // (The pre-flight already tried its best; we no longer silently bail
+      // on a recoverable missing-file state.)
       return {
         hydrated: false,
-        reason: "tenant-table-missing",
+        reason: "tenant-table-missing-after-file-ensure",
         source: "none",
         rows: 0,
         tables: 0,
         durationMs: Date.now() - t0,
+        failures: 0,
+      };
+    }
+
+    // If the pre-flight file-copy restored data, report success immediately
+    // (the file-level copy already did the work the row-by-row mirror would
+    // do). Still run the canonical seed top-up for freshness.
+    if (preFileRestored && tenantCount > 0) {
+      const topup = await runCanonicalSeedTopup();
+      const durationMs = Date.now() - t0;
+      console.warn(
+        `[auto-hydrate] ✓ file-restored from safety-snapshot (${tenantCount} tenants) in ${durationMs}ms` +
+          (topup.ran
+            ? ` + seed top-up (${topup.durationMs}ms)`
+            : " (seed top-up skipped)")
+      );
+      return {
+        hydrated: true,
+        reason: `file-restored-from-safety-snapshot` + (topup.ran ? "+seed-topup" : ""),
+        source: "safety-snapshot",
+        rows: tenantCount,
+        tables: 0,
+        durationMs,
         failures: 0,
       };
     }
