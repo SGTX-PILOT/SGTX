@@ -207,11 +207,16 @@ export function generateShipmentUstn(
 }
 
 /**
- * Compute the per-shipment SGTX fee = shipmentValueUsd × 1.5%.
+ * Compute the per-shipment SGTX fee. The default class rate is 1.5% (the
+ * constitutional ceiling); any caller-supplied effective rate from the Fee
+ * Engine is clamped to the constitutional bounds 0.03%–1.50% of the fee
+ * basis (fee-engine/constants.ts RATE_FLOOR / RATE_CEILING) — a per-shipment
+ * fee can never be computed outside the constitution.
  */
-export function computeShipmentFee(shipmentValueUsd: number): number {
+export function computeShipmentFee(shipmentValueUsd: number, effectiveRate?: number): number {
   const value = Number(shipmentValueUsd) || 0;
-  return Math.round(value * SGTX_FEE_RATE_PER_SHIPMENT * 100) / 100;
+  const rate = Math.min(Math.max(Number(effectiveRate) || SGTX_FEE_RATE_PER_SHIPMENT, 0.0003), 0.015);
+  return Math.round(value * rate * 100) / 100;
 }
 
 /**

@@ -88,10 +88,12 @@ const MODULE_VERSIONS = {
 // 1.3.2 constitutional_rules.wasm — fee bounds, A5 prohibition, multisig
 function constitutionalRules(input: any): { verdict: Verdict; conditions: GovernorCondition[] } {
   const conditions: GovernorCondition[] = [];
-  // Fee bounds check (0.1% - 2.5%)
+  // Fee bounds check — CONSTITUTIONAL floor 0.03% / ceiling 1.50% of CFB
+  // (fee-engine/constants.ts RATE_FLOOR / RATE_CEILING; Workflow PDF Part C
+  // Fee model). No special rate or AI recommendation may exceed these.
   if (input.feeRate != null) {
-    if (input.feeRate < 0.001 || input.feeRate > 0.025) {
-      return { verdict: "DENY", conditions: [{ condition_id: "fee_out_of_bounds", label: `Fee rate ${(input.feeRate * 100).toFixed(2)}% violates constitutional bounds (0.1%-2.5%)`, status: "unmet" }] };
+    if (input.feeRate < 0.0003 || input.feeRate > 0.015) {
+      return { verdict: "DENY", conditions: [{ condition_id: "fee_out_of_bounds", label: `Fee rate ${(input.feeRate * 100).toFixed(3)}% violates constitutional bounds (0.03%-1.50% of CFB)`, status: "unmet" }] };
     }
   }
   // A5 prohibition — no autonomous execution

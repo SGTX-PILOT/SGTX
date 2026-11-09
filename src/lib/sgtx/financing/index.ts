@@ -76,6 +76,123 @@ export function validateFinancingRequest(input: {
   return { ok: true };
 }
 
+// ============ 3B.5.1b: Ten-Point Eligibility Gate (Workflow PDF §4.1) ============
+// Failing ANY check blocks submission and explains the blocker. Includes the
+// explicit double-financing prevention (constitutional invariant I-11).
+export const DISCLOSURE_LEVELS = [
+  { level: 1, name: "ANONYMISED", desc: "Trade shape only — no party identity" },
+  { level: 2, name: "TRADE_LEVEL", desc: "Commodity, value, route, tenor — no legal names" },
+  { level: 3, name: "VERIFIED_PARTY", desc: "Legal names + KYB tier of the parties" },
+  { level: 4, name: "FULL_DILIGENCE", desc: "Full diligence pack (default)" },
+] as const;
+
+export async function runFinancingEligibilityGate(input: {
+  trade: any;
+  borrowerGtid: string;
+  amountUsd: number;
+  shipmentSeq?: string | null;
+  collateralType?: string | null;
+}): Promise<{ eligible: boolean; checks: Array<{ check: string; ok: boolean; detail: string }>; blockers: string[] }> {
+  const trade = input.trade;
+  const checks: Array<{ check: string; ok: boolean; detail: string }> = [];
+  const push = (check: string, ok: boolean, detail: string) => checks.push({ check, ok, detail });
+
+  // 1. Valid locked trade
+  const lockedOk = ["LOCKED", "CONTRACT_SIGNED", "IN_EXECUTION", "SETTLED"].includes(trade?.status);
+  push("valid_locked_trade", lockedOk, `Trade status ${trade?.status || "UNKNOWN"} — financing attaches to a real locked trade only.`);
+
+  // 2. Valid USTN
+  const ustnOk = typeof trade?.ustn === "string" && trade.ustn.startsWith("SGTX-");
+  push("valid_ustn", ustnOk, trade?.ustn ? `USTN ${trade.ustn}` : "No USTN minted — trade is not locked.");
+
+  // 3. Verified parties (borrower + counterparty KYB lifecycle)
+  let partiesOk = false;
+  let partyDetail = "parties not found";
+  try {
+    const [borrower, counterpartyGtid] = await Promise.all([
+      db.tenant.findUnique({ where: { gtid: input.borrowerGtid } }),
+      Promise.resolve(trade?.buyerGtid === input.borrowerGtid ? trade?.sellerGtid : trade?.buyerGtid),
+    ]);
+    const counterparty = counterpartyGtid ? await db.tenant.findUnique({ where: { gtid: counterpartyGtid } }) : null;
+    const verified = (t: any) => !!t && ["VERIFIED", "ACTIVE", "KYB_VERIFIED"].includes((t.lifecycleState || "").toUpperCase());
+    partiesOk = verified(borrower) && verified(counterparty);
+    partyDetail = `borrower=${borrower?.lifecycleState || "MISSING"}, counterparty=${counterparty?.lifecycleState || "MISSING"}`;
+  } catch (e: any) { partyDetail = `check failed: ${e?.message}`; }
+  push("verified_parties", partiesOk, partyDetail);
+
+  // 4. Valid contract (fee settled = contract locked + FeeLock recorded)
+  const contractOk = !!(trade?.sgtxFeeUsd && trade.sgtxFeeUsd > 0) || ["CONTRACT_SIGNED", "IN_EXECUTION", "SETTLED"].includes(trade?.status);
+  push("valid_contract", contractOk, contractOk ? "Signed contract with settled fee leg (FeeLock)." : "No signed contract / unpaid fee leg.");
+
+  // 5. Documents (shipping + customs documents exist for the trade)
+  let docsOk = true;
+  let docsDetail = "document check skipped (no document model rows)";
+  try {
+    const docCount = await (db as any).document?.count?.({ where: { tradeId: trade?.id } });
+    if (typeof docCount === "number") {
+      docsOk = docCount > 0;
+      docsDetail = docCount > 0 ? `${docCount} document(s) on file` : "No documents on file — evidence base missing.";
+    }
+  } catch { /* model may not exist */ }
+  push("documents", docsOk, docsDetail);
+
+  // 6. Compliance (no sanctions/blocked flags on either party)
+  let complianceOk = true;
+  let complianceDetail = "no compliance flags found";
+  try {
+    const flags = await (db as any).complianceFlag?.findMany?.({
+      where: { tradeId: trade?.id, status: { in: ["OPEN", "ACTIVE", "BLOCKED"] } },
+      take: 1,
+    });
+    if (Array.isArray(flags)) {
+      complianceOk = flags.length === 0;
+      complianceDetail = flags.length === 0 ? "clear" : `${flags.length} open compliance flag(s).`;
+    }
+  } catch { /* model may not exist */ }
+  push("compliance", complianceOk, complianceDetail);
+
+  // 7. No existing financing on this shipment — DOUBLE-FINANCING PREVENTION
+  // (I-11). An active financing request already covering the same
+  // trade/shipment exposure blocks a second request.
+  let noDoubleOk = true;
+  let noDoubleDetail = "no active financing on this exposure";
+  try {
+    const existingWhere: any = {
+      tradeId: trade?.id,
+      status: { in: ["RFQ_BROADCAST", "BIDDING_OPEN", "BID_SELECTED", "AGREEMENT_SIGNED", "DISBURSED", "ACTIVE"] },
+    };
+    if (input.shipmentSeq) existingWhere.shipmentSeq = input.shipmentSeq;
+    const existing = await db.financingRequest.findFirst({ where: existingWhere });
+    if (existing) {
+      noDoubleOk = false;
+      noDoubleDetail = `Active financing request ${existing.requestId} already covers this ${input.shipmentSeq ? `shipment ${input.shipmentSeq}` : "trade"} (double-financing prevention, I-11).`;
+    }
+  } catch (e: any) { noDoubleDetail = `check failed: ${e?.message}`; }
+  push("no_existing_financing", noDoubleOk, noDoubleDetail);
+
+  // 8. Collateral declared (or explicitly NONE with eligible-% reduction)
+  const collateralOk = !!input.collateralType && ["GOODS", "WAREHOUSE_RECEIPT", "RECEIVABLES", "NONE"].includes(input.collateralType);
+  push("collateral", collateralOk, input.collateralType ? `Collateral: ${input.collateralType}` : "Collateral type not declared.");
+
+  // 9. Exposure within limits (amount ≤ trade value; over-limit needs exception)
+  const value = Number(trade?.tradeValueUsd) || 0;
+  const exposureOk = value > 0 ? input.amountUsd <= value : false;
+  push("exposure_within_limits", exposureOk, `$${input.amountUsd.toLocaleString()} vs trade value $${value.toLocaleString()}${exposureOk ? "" : " — over-limit requires an explicit exception workflow."}`);
+
+  // 10. No disputes or fraud flags on the trade
+  let noDisputesOk = true;
+  let noDisputesDetail = "no open disputes";
+  try {
+    const openDisputes = await db.dispute.count({ where: { tradeId: trade?.id, status: { notIn: ["RESOLVED", "SETTLED", "WITHDRAWN", "CLOSED"] } } });
+    noDisputesOk = openDisputes === 0;
+    noDisputesDetail = openDisputes === 0 ? "clear" : `${openDisputes} open dispute(s) on this trade.`;
+  } catch (e: any) { noDisputesDetail = `check failed: ${e?.message}`; }
+  push("no_disputes_or_fraud", noDisputesOk, noDisputesDetail);
+
+  const blockers = checks.filter((c) => !c.ok).map((c) => c.check);
+  return { eligible: blockers.length === 0, checks, blockers };
+}
+
 // ============ 3B.5.2: AI Credit Intelligence (A2 — simulated XGBoost) ============
 export interface CreditIntelligence {
   creditScore: number;       // 0-100

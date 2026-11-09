@@ -112,6 +112,12 @@ export interface AcceptanceInput {
   deliveryLat?: number;
   deliveryLng?: number;
   notes?: string;
+  // Goods-received verification (Workflow PDF Phase 5, exit criteria):
+  // received quantity is checked against the contracted quantity within a
+  // tolerance (default ±5%). Out-of-tolerance receipts are flagged for the
+  // Weight Shortage dispute category — they are recorded, never hidden.
+  contractedQuantity?: number;
+  tolerancePct?: number; // default 5
 }
 
 export interface DeliveryAcceptance {
@@ -192,6 +198,46 @@ function stringifyJsonArray(arr: any[]): string {
  *
  * This function is intentionally pure — no DB, no logging, no side effects.
  */
+/**
+ * Goods-received tolerance verification (Workflow PDF Phase 5 exit criteria).
+ * "DELIVERED confirmed with goods-received verification: received 39,880 kg
+ *  against 40,000 kg plus or minus 5% (minus 0.3%, within tolerance)."
+ *
+ * Pure — computes the deviation of the received quantity from the contracted
+ * quantity and compares it against the tolerance (default ±5%). An
+ * out-of-tolerance receipt does NOT block the acceptance (the goods were
+ * physically received) — it is flagged for the Weight Shortage dispute
+ * category so the parties can resolve it with evidence.
+ */
+export function verifyGoodsReceivedTolerance(input: {
+  contractedQuantity: number;
+  receivedQuantity: number;
+  tolerancePct?: number;
+}): {
+  contractedQuantity: number;
+  receivedQuantity: number;
+  deviationPct: number;
+  tolerancePct: number;
+  withinTolerance: boolean;
+} {
+  const contracted = Number(input.contractedQuantity) || 0;
+  const received = Number(input.receivedQuantity) || 0;
+  const tolerancePct =
+    input.tolerancePct !== undefined && !Number.isNaN(Number(input.tolerancePct))
+      ? Number(input.tolerancePct)
+      : 5; // Workflow PDF default: plus or minus 5%
+  const deviationPct =
+    contracted > 0 ? ((received - contracted) / contracted) * 100 : 0;
+  const withinTolerance = Math.abs(deviationPct) <= tolerancePct;
+  return {
+    contractedQuantity: contracted,
+    receivedQuantity: received,
+    deviationPct: Math.round(deviationPct * 100) / 100,
+    tolerancePct,
+    withinTolerance,
+  };
+}
+
 export function verifyTemperatureCompliance(acceptance: {
   temperatureMinC?: number | null;
   temperatureMaxC?: number | null;
@@ -485,6 +531,18 @@ export async function acceptDelivery(
     tempShape.temperatureActualC !== undefined;
   const tempCheck = hasTemp ? verifyTemperatureCompliance(tempShape) : null;
 
+  // Goods-received tolerance check (Workflow PDF Phase 5 exit): e.g.
+  // received 39,880 kg against 40,000 kg ±5% → minus 0.3% → within tolerance.
+  const goodsReceivedCheck =
+    acceptanceData.contractedQuantity !== undefined &&
+    Number(acceptanceData.contractedQuantity) > 0
+      ? verifyGoodsReceivedTolerance({
+          contractedQuantity: Number(acceptanceData.contractedQuantity),
+          receivedQuantity: Number(acceptanceData.quantityAccepted),
+          tolerancePct: acceptanceData.tolerancePct,
+        })
+      : null;
+
   const acceptanceTimestamp =
     acceptanceData.acceptanceTimestamp instanceof Date
       ? acceptanceData.acceptanceTimestamp
@@ -526,6 +584,10 @@ export async function acceptDelivery(
   if (tempCheck) {
     updateData.temperatureCompliant = tempCheck.compliant;
   }
+  if (goodsReceivedCheck) {
+    const grNote = `Goods-received verification: received ${goodsReceivedCheck.receivedQuantity.toLocaleString()} against contracted ${goodsReceivedCheck.contractedQuantity.toLocaleString()} (${goodsReceivedCheck.deviationPct >= 0 ? "+" : ""}${goodsReceivedCheck.deviationPct.toFixed(2)}%, tolerance ±${goodsReceivedCheck.tolerancePct}%) — ${goodsReceivedCheck.withinTolerance ? "WITHIN tolerance" : "OUT OF TOLERANCE — Weight Shortage dispute track"}.`;
+    updateData.notes = [updateData.notes, grNote].filter(Boolean).join(" | ");
+  }
 
   try {
     const updated = await db.deliveryAcceptance.update({
@@ -537,6 +599,7 @@ export async function acceptDelivery(
       receiverGtid: acceptanceData.receiverGtid,
       quantityAccepted: updateData.quantityAccepted,
       temperatureCompliant: tempCheck?.compliant,
+      goodsReceivedWithinTolerance: goodsReceivedCheck?.withinTolerance,
     });
     return updated as DeliveryAcceptance;
   } catch (err) {

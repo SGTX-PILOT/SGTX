@@ -68,6 +68,18 @@ export const RECONCILIATION_STATUSES = [
 /** Amount tolerance — within $0.01 → MATCHED. */
 const MATCH_TOLERANCE_USD = 0.01;
 
+/**
+ * §12.9 (Workflow PDF Phase 6, step 6.9): at least 95% match confidence
+ * auto-reconciles; lower confidence goes to human review (Tier-3 banks
+ * reconcile from MT940 / ISO 20022 statements).
+ */
+export const AUTO_RECONCILE_CONFIDENCE = 0.95;
+
+/** Pure: confidence (0–1) ≥ 95% auto-reconciles; anything lower is routed to review. */
+export function isAutoReconcilable(confidence: number): boolean {
+  return Number(confidence) >= AUTO_RECONCILE_CONFIDENCE;
+}
+
 // ============ Types ============
 
 export interface CreateReconInput {

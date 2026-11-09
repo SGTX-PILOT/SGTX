@@ -80,7 +80,7 @@ const PILLARS: Pillar[] = [
   { id: "G2", title: "Universal Trade Number", desc: "One USTN links buyer, seller, financier, lab, customs and government.", icon: Hash },
   { id: "G3", title: "Non-Custodial Settlement", desc: "FeeLock split via PSP. SGTX never holds your funds. Ever.", icon: Lock },
   { id: "G4", title: "Universal Trade Finance", desc: "RFQ broadcast, encrypted bidding, co-financing, DeFi risk oracle.", icon: Landmark },
-  { id: "G5", title: "AI-Governed Operations", desc: "A1 advisory, A2 constraining, A3 autonomous — full authority ladder.", icon: Cpu },
+  { id: "G5", title: "AI-Governed Operations", desc: "A1 advisory, A2 constraining, A3 human review — full authority ladder.", icon: Cpu },
   { id: "G6", title: "Sovereign Visibility", desc: "Government sees real-time trade flow, customs assessment, FX settlement.", icon: Eye },
   { id: "G7", title: "Open Compliance", desc: "Nafeza · CargoX · ETA · CBE. Sovereign rails, native integration.", icon: FileCheck },
 ];

@@ -39,6 +39,7 @@ const DISPUTE_CATEGORIES = [
   { value: "SERVICE_QUALITY", label: "Service Quality — broker/lab/QC failed" },
   { value: "FINANCING", label: "Financing — financier/borrower dispute" },
   { value: "SGTX_FEE", label: "SGTX Fee — fee calculation dispute" },
+  { value: "TRI", label: "TRI Score Challenge — trade readiness index disputed" },
 ];
 
 // ============================================================

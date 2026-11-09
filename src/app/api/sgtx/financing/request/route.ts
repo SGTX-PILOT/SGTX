@@ -5,6 +5,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import {
   validateFinancingRequest,
+  runFinancingEligibilityGate,
   computeCreditIntelligence,
   findMatchingFinanciers,
   generateRequestId,
@@ -26,6 +27,17 @@ export async function POST(req: NextRequest) {
         const validation = validateFinancingRequest({ trade, borrowerGtid, amountUsd, tenorDays, traderMode: traderMode || "DUAL", financingType }) as any;
     if (!validation.ok) {
             return NextResponse.json({ error: validation.reason, code: validation.code }, { status: 400 }) as any;
+    }
+
+    // §4.1 Ten-point eligibility gate (blocks submission and explains every blocker,
+    // including double-financing prevention I-11)
+    const eligibility = await runFinancingEligibilityGate({ trade, borrowerGtid, amountUsd: +amountUsd, shipmentSeq: shipmentSeq || null, collateralType: collateralType || null });
+    if (!eligibility.eligible) {
+      return NextResponse.json({
+        error: `Financing eligibility gate failed: ${eligibility.blockers.join(", ")}`,
+        code: "G4U1_ELIGIBILITY",
+        checks: eligibility.checks,
+      }, { status: 409 }) as any;
     }
 
         const borrower = await db.tenant.findUnique({ where: { gtid: borrowerGtid } }) as any;
@@ -105,6 +117,7 @@ export async function POST(req: NextRequest) {
       ok: true,
       requestId: financingRequest.requestId,
       id: financingRequest.id,
+      eligibilityChecks: eligibility.checks,
       creditIntelligence: creditIntel,
       rfqBroadcast: {
         matchesFound: matches.length,

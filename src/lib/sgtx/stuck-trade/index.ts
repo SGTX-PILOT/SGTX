@@ -2,10 +2,11 @@
 // SGTX Part 3.15.3.7 — Stuck Trade Recovery (G5UA8)
 //
 // Detects trades whose milestones are overdue beyond SLA and auto-escalates
-// per the v12 blueprint section 3.15.3.7 + gate G5UA8:
-//   L1 (notify)               — 24h overdue: Smart Inbox alert (priority 90)
-//   L2 (request intervention) — 72h overdue: alert + manual intervention request
-//   L3 (auto-cancel)          — 7d overdue:  trade auto-cancelled unless extended
+// per the Workflow PDF Phase 5 (Stuck-trade recovery) + gate G5UA8:
+//   L1 (notify)               — 12h overdue: reminder to the responsible party
+//   L2 (alert parties)        — 24h overdue: alert to buyer, seller AND admin
+//   L3 (human mediator, A3)   — 48h overdue: escalated to a human mediator
+// A delay NEVER cancels a trade automatically (no auto-cancel level exists).
 //
 // The detection runs as a periodic cron (every hour) and exposes a manual
 // trigger endpoint for tenant admins.
@@ -149,9 +150,10 @@ export async function detectStuckTrades(): Promise<StuckTradeDetection[]> {
       await sendEscalationAlert(trade, gateResult, overdueHours) as any;
     }
 
-    // L3: auto-cancel the trade (unless the parties have explicitly extended)
-    if (gateResult.escalationLevel === 3 && gateResult.escalationAction === "AUTO_CANCEL") {
-      await autoCancelStuckTrade(trade, gateResult) as any;
+    // L3: escalate to a HUMAN MEDIATOR (A3) — a delay never cancels a trade
+    // automatically (Workflow PDF Phase 5, Stuck-trade recovery).
+    if (gateResult.escalationLevel === 3 && gateResult.escalationAction === "HUMAN_MEDIATOR") {
+      await escalateToHumanMediator(trade, gateResult) as any;
     }
   }
 
@@ -224,38 +226,41 @@ async function sendEscalationAlert(
 }
 
 /**
- * L3 auto-cancel: transition the trade to CANCELLED status.
- * Per blueprint 3.15.3.7, the trade is auto-cancelled after 7 days overdue
- * unless the parties have manually extended it. Extension is performed via
- * a separate endpoint (POST /api/sgtx/stuck-trade/extend) that resets the SLA.
+ * L3 escalation to a human mediator (A3).
+ * Workflow PDF Phase 5: "48 hours escalation to a human mediator (A3)" and
+ * "A delay never cancels a trade automatically." The trade is NEVER
+ * cancelled by this path — the case is routed to a mediator with the ten
+ * recovery classes; only parties can cancel via explicit consent.
  */
-async function autoCancelStuckTrade(
+async function escalateToHumanMediator(
   trade: { id: string; ustn: string; buyerGtid: string; sellerGtid: string; commodity: string },
   gateResult: { decision_id: string; tenant_message: string },
 ): Promise<void> {
   try {
-    await db.trade.update({
-      where: { id: trade.id },
-      data: { status: "CANCELLED" },
-        }) as any;
     await db.activity.create({
       data: {
         tradeId: trade.id,
-        action: "AUTO_CANCELLED_STUCK",
-        type: "CRITICAL",
-        description: `Trade auto-cancelled by Stuck Trade Recovery (L3, gate G5UA8). Decision: ${gateResult.decision_id}. ${gateResult.tenant_message}`,
+        action: "STUCK_TRADE_MEDIATOR_ESCALATION",
+        type: "WARNING",
+        description: `Trade escalated to a human mediator (A3, gate G5UA8) after 48h overdue. Decision: ${gateResult.decision_id}. ${gateResult.tenant_message} The trade is NOT cancelled — recovery classes apply (waiting for party/provider/government/document/customs/bank/finance, physical disruption, data conflict, technical failure, legal or dispute).`,
         metadata: JSON.stringify({ gate: "G5UA8", level: 3, decision_id: gateResult.decision_id }),
       },
         }) as any;
-    // Resolve the StuckTradeAlert
-    await db.stuckTradeAlert.updateMany({
-      where: { ustn: trade.ustn, resolvedAt: null },
-      data: {
-        resolvedAt: new Date(),
-        resolution: "CANCELLED",
-        resolutionNotes: "Auto-cancelled by L3 escalation (G5UA8).",
-      },
-        }) as any;
+    // Inbox item for buyer, seller and every admin tenant (priority 90)
+    const admins = await db.tenant.findMany({ where: { type: "ADMIN" }, select: { gtid: true } }).catch(() => [] as any[]);
+    const recipients = [trade.buyerGtid, trade.sellerGtid, ...admins.map((a: any) => a.gtid)];
+    await db.inboxItem.createMany({
+      data: recipients.map((tenantGtid: string) => ({
+        tenantGtid,
+        tradeId: trade.id,
+        category: "ESCALATION",
+        priority: 90,
+        title: `Stuck trade — mediator review required (${trade.ustn.slice(0, 24)}…)`,
+        description: `48h overdue — escalated to a human mediator (A3). ${gateResult.tenant_message} A delay never cancels a trade automatically.`,
+        ctaLabel: "Open Recovery",
+      })),
+    }).catch(() => { /* createMany may be unavailable on this SQLite build */ });
+    // Keep the alert open — the mediator resolves it, not the system.
   } catch {
     // best-effort
   }

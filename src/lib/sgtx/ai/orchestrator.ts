@@ -569,17 +569,23 @@ export function enforceStuckTradeGate(opts: {
 } {
   const overdueMs = opts.now.getTime() - opts.expectedByDate.getTime();
   const overdueHours = Math.max(0, Math.floor(overdueMs / (60 * 60 * 1000)));
+  // Workflow PDF Phase 5 (Stuck-trade recovery):
+  //   12h overdue → reminder to the responsible party
+  //   24h overdue → alert to buyer, seller AND admin
+  //   48h overdue → escalation to a human mediator (A3)
+  // A delay NEVER cancels a trade automatically — there is no auto-cancel
+  // level; beyond 48h the case stays with the human mediator (A3).
   let escalationLevel: 0 | 1 | 2 | 3 = 0;
   let escalationAction = "MONITOR";
-  if (overdueHours >= 24 && overdueHours < 72) {
+  if (overdueHours >= 12 && overdueHours < 24) {
     escalationLevel = 1;
     escalationAction = "NOTIFY";
-  } else if (overdueHours >= 72 && overdueHours < 168) {
+  } else if (overdueHours >= 24 && overdueHours < 48) {
     escalationLevel = 2;
-    escalationAction = "REQUEST_INTERVENTION";
-  } else if (overdueHours >= 168) {
+    escalationAction = "ALERT_PARTIES";
+  } else if (overdueHours >= 48) {
     escalationLevel = 3;
-    escalationAction = "AUTO_CANCEL";
+    escalationAction = "HUMAN_MEDIATOR";
   }
   return {
     gate_id: "G5UA8",
@@ -588,7 +594,7 @@ export function enforceStuckTradeGate(opts: {
     tenant_message:
       escalationLevel === 0
         ? "Trade is on track."
-        : `Trade is overdue by ${overdueHours}h (escalation level ${escalationLevel}: ${escalationAction}).`,
+        : `Trade is overdue by ${overdueHours}h (escalation level ${escalationLevel}: ${escalationAction}). A delay never cancels a trade automatically.`,
     conditions: escalationLevel >= 2 ? ["manual-intervention-required"] : [],
     escalationLevel,
     escalationAction,

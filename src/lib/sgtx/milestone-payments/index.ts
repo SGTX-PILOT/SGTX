@@ -6,17 +6,26 @@
  * Each manifest leg fires ONLY when its milestone condition is verified by
  * physical execution tracking (never on planned events).
  *
- * Six milestone→payment mappings (§12.7):
- *   LOADED              → no payment triggered (waits for DEPARTED)
- *   CUSTOMS_SUBMITTED   → triggers EGP Lab + Phyto legs
- *                        (bank debits EGP, credits GOEIC/CAPQ → camt.054
+ * Six milestone→payment mappings (§12.7), completed to the full Manifest v2
+ * release table (Workflow PDF, Phase 5 "Payments driven by milestones"):
+ *   LOCKED             → SGTX fee leg (already settled at lock — recorded for
+ *                        completeness so the manifest shows 12 of 12 legs)
+ *   BOOKED             → triggers USD insurance leg (booking confirmed =
+ *                        planned event verified by the carrier)
+ *   LOADED             → no payment triggered (QC hold check only, §12.9)
+ *   CUSTOMS_SUBMITTED  → triggers EGP government/lab/logistics legs:
+ *                        customs inspection, phytosanitary, health cert,
+ *                        certificate of origin, laboratory, customs broker,
+ *                        trucking, THC
+ *                        (bank debits EGP, credits beneficiaries → camt.054
  *                         → SGTX matches EndToEndId → leg SETTLED → Nafeza
  *                         releases customs clearance)
  *   DEPARTED            → triggers USD freight leg (SWIFT gpi via RTGS,
  *                         UETR tracked → eBL issued)
  *   ARRIVED             → no payment triggered
  *   CUSTOMS_IMPORT      → triggers EGP customs duty leg (camt.054 →
- *                         Nafeza releases goods)
+ *                         Nafeza releases goods); deferred import-side fees
+ *                         flow through deferred-payments (DEFERRED_FEE)
  *   DELIVERED           → triggers USD seller balance leg (SWIFT gpi →
  *                         trade settlement complete)
  *
@@ -39,6 +48,8 @@ import { createHash } from "crypto";
 // ============ Types ============
 
 export type MilestoneType =
+  | "LOCKED"
+  | "BOOKED"
   | "LOADED"
   | "CUSTOMS_SUBMITTED"
   | "DEPARTED"
@@ -84,17 +95,32 @@ export interface VerifyResult {
 // ============ Pure helpers ============
 
 export const MILESTONE_LEG_MAP: Record<MilestoneType, string[]> = {
-  LOADED: [], // §12.7.1 — no payment triggered
-  CUSTOMS_SUBMITTED: ["LAB_EGP", "PHYTO_EGP"], // §12.7.2
+  LOCKED: ["SGTX_FEE"], // fee leg — already settled at lock; recorded so the manifest reconciles
+  BOOKED: ["INSURANCE_USD"], // booking confirmed (verified, not just planned)
+  LOADED: [], // §12.7.1 — no payment triggered (QC hold check only)
+  // §12.7.2 — full Manifest v2 customs batch: inspection, phyto, health,
+  // origin certificate, lab, broker, trucking, THC
+  CUSTOMS_SUBMITTED: [
+    "CUSTOMS_INSPECTION_EGP",
+    "PHYTO_EGP",
+    "HEALTH_EGP",
+    "ORIGIN_CERT_EGP",
+    "LAB_EGP",
+    "BROKER_EGP",
+    "TRUCKING_EGP",
+    "THC_EGP",
+  ],
   DEPARTED: ["FREIGHT_USD"], // §12.7.3
   ARRIVED: [], // §12.7.4 — no payment triggered
-  CUSTOMS_IMPORT: ["CUSTOMS_DUTY_EGP"], // §12.7.5
+  CUSTOMS_IMPORT: ["CUSTOMS_DUTY_EGP"], // §12.7.5 (+ deferred fees via DEFERRED_FEE)
   DELIVERED: ["SELLER_BALANCE_USD"], // §12.7.6
 };
 
 export const MILESTONE_CAMT054_EXPECTED: Record<MilestoneType, boolean> = {
+  LOCKED: false, // fee leg settled pre-lock via the mandated bank
+  BOOKED: false, // USD leg → SWIFT gpi UETR
   LOADED: false,
-  CUSTOMS_SUBMITTED: true, // EGP leg → camt.054
+  CUSTOMS_SUBMITTED: true, // EGP legs → camt.054
   DEPARTED: false, // USD leg → SWIFT gpi UETR (not camt.054)
   ARRIVED: false,
   CUSTOMS_IMPORT: true, // EGP leg → camt.054
@@ -486,6 +512,81 @@ function resolveLegPayable(
   const quotations = (trade.quotations || []) as any[];
 
   switch (legName) {
+    case "SGTX_FEE": {
+      // Fee leg — settled at lock (FeeLock ACTIVE before CONTRACT_SIGNED).
+      const fee = (trade as any).platformFeeUsd || (trade as any).sgtxFeeUsd || 0;
+      return {
+        amount: fee,
+        currency: "EGP",
+        beneficiaryId: "SGTX-PLATFORM",
+        beneficiaryName: "SGTX Platform",
+      };
+    }
+    case "INSURANCE_USD": {
+      const q = quotations.find(
+        (x) => x.status === "ACCEPTED" && (x.providerType === "INSURANCE" || x.serviceType === "INSURANCE"),
+      );
+      return {
+        amount: q?.feeUsd || 450,
+        currency: "USD",
+        beneficiaryId: q?.providerGtid || "SGTX-INSURER",
+        beneficiaryName: "Insurer",
+      };
+    }
+    case "CUSTOMS_INSPECTION_EGP": {
+      return {
+        amount: 200,
+        currency: "EGP",
+        beneficiaryId: "EG-CUSTOMS",
+        beneficiaryName: "Egyptian Customs (inspection)",
+      };
+    }
+    case "HEALTH_EGP": {
+      return {
+        amount: 40,
+        currency: "EGP",
+        beneficiaryId: "EG-NFSA",
+        beneficiaryName: "National Food Safety Authority",
+      };
+    }
+    case "ORIGIN_CERT_EGP": {
+      return {
+        amount: 25,
+        currency: "EGP",
+        beneficiaryId: "EG-CHAMBER",
+        beneficiaryName: "Chamber of Commerce (certificate of origin)",
+      };
+    }
+    case "BROKER_EGP": {
+      const q = quotations.find(
+        (x) => x.status === "ACCEPTED" && (x.providerType === "CBR" || x.serviceType === "CUSTOMS_BROKERAGE"),
+      );
+      return {
+        amount: q?.feeUsd || 150,
+        currency: "EGP",
+        beneficiaryId: q?.providerGtid || "EG-CBR",
+        beneficiaryName: "Customs Broker",
+      };
+    }
+    case "TRUCKING_EGP": {
+      const q = quotations.find(
+        (x) => x.status === "ACCEPTED" && (x.providerType === "LSP" || x.serviceType === "TRUCKING"),
+      );
+      return {
+        amount: q?.feeUsd || 255,
+        currency: "EGP",
+        beneficiaryId: q?.providerGtid || "EG-LSP",
+        beneficiaryName: "Trucking Provider",
+      };
+    }
+    case "THC_EGP": {
+      return {
+        amount: 300,
+        currency: "EGP",
+        beneficiaryId: "EG-TERMINAL",
+        beneficiaryName: "Origin Terminal (THC)",
+      };
+    }
     case "LAB_EGP": {
       const q = quotations.find(
         (x) => x.status === "ACCEPTED" && x.providerType === "LAB",
@@ -562,7 +663,18 @@ function inferMilestoneFromLegName(
   legId: string,
 ): MilestoneType | null {
   const upper = (legId || "").toUpperCase();
-  if (upper.endsWith("-LAB_EGP") || upper.endsWith("-PHYTO_EGP"))
+  if (upper.endsWith("-SGTX_FEE")) return "LOCKED";
+  if (upper.endsWith("-INSURANCE_USD")) return "BOOKED";
+  if (
+    upper.endsWith("-LAB_EGP") ||
+    upper.endsWith("-PHYTO_EGP") ||
+    upper.endsWith("-HEALTH_EGP") ||
+    upper.endsWith("-ORIGIN_CERT_EGP") ||
+    upper.endsWith("-CUSTOMS_INSPECTION_EGP") ||
+    upper.endsWith("-BROKER_EGP") ||
+    upper.endsWith("-TRUCKING_EGP") ||
+    upper.endsWith("-THC_EGP")
+  )
     return "CUSTOMS_SUBMITTED";
   if (upper.endsWith("-FREIGHT_USD")) return "DEPARTED";
   if (upper.endsWith("-CUSTOMS_DUTY_EGP")) return "CUSTOMS_IMPORT";

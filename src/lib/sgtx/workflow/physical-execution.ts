@@ -26,11 +26,15 @@ export const PHYSICAL_EXECUTION_PRINCIPLES = [
 ] as const;
 
 // ============ v18 §12.2 — Complete Workflow Steps ============
+// 12-stage physical model (Workflow PDF Phase 5): Preparation, Ready,
+// Loading, QC, Gate & Customs, Departure, In Transit, Arrival, Import &
+// Destination Processing, Delivery, Post-Delivery Verification, Physical
+// Completion. "A planned physical event is never a verified physical event."
 
 export const PHYSICAL_EXECUTION_STEPS = [
   {
     step: 1,
-    name: "Pre-Execution Setup (Automatic)",
+    name: "Preparation (Automatic)",
     substeps: [
       "1A — Loading Window Selection (A2 Schedule Optimiser suggests optimal slots based on port cutoffs, traffic, weather)",
       "1B — Booking Confirmation Upload (shipping line uploads PDF/email/EDI; A2 HF Donut extracts vessel/IMO/voyage/ETD/ETA/container numbers)",
@@ -41,48 +45,62 @@ export const PHYSICAL_EXECUTION_STEPS = [
   },
   {
     step: 2,
-    name: "Container Release & Loading",
-    substeps: [
-      "2A — Container Release Pre-Advice (sent to terminal; LSP acknowledges with token)",
-      "2B — Container Release Token (terminal issues release token; LSP presents at gate)",
-      "2C — Warehouse Loading (barcode scanning of pallets; each scan Loom-logged)",
-      "2D — Loaded Milestone (when last pallet loaded, system auto-confirms LOADED milestone via consensus)",
-    ],
+    name: "Ready (Seller)",
+    description: "Seller confirms goods packed, palletised (SSCC-18 bound), staged at the loading point with reefer pre-cooled to set-point. READY is a seller attestation — it is not loading.",
   },
   {
     step: 3,
-    name: "QC Inspection (Conditional Pass Support)",
-    description: "If buyer requested QC inspection at loading: A2 (Quality Assessment) runs. Outcomes: PASS, CONDITIONAL_PASS (with action plan), FAIL. CONDITIONAL_PASS freezes payment legs until action plan completed and verified.",
+    name: "Loading (Verified by Scans)",
+    substeps: [
+      "3A — Container Release Token (co-branded email + API webhook, one-time UUID valid 72 hours; LSP acknowledges in one click — no container leaves without SGTX confirmation)",
+      "3B — Warehouse Loading (barcode/voice SSCC scanning of pallets; each scan Governor-gated and Loom-logged)",
+      "3C — Loaded Milestone (when the last pallet is scanned and an optional weight sensor agrees, multisensor consensus auto-confirms LOADED)",
+    ],
   },
   {
     step: 4,
-    name: "Vessel Departure",
-    description: "DEPARTED milestone set by SHIP (or auto from AIS vessel tracking). Triggers freight payment leg (if terms = 'prepaid').",
+    name: "QC Inspection (Conditional Pass Support)",
+    description: "If buyer requested QC inspection at loading: A2 (Quality Assessment) runs. Outcomes: PASS, CONDITIONAL_PASS (with action plan), FAIL, REINSPECTION, DISPUTED, HOLD. Override of AI findings needs a reason of at least 10 characters (G5UA7). CONDITIONAL_PASS freezes settlement legs until the action plan is completed and verified.",
   },
   {
     step: 5,
-    name: "In-Transit Tracking",
-    description: "IN_TRANSIT milestone auto-set by AIS vessel tracking (system auto). Multi-clock view shows vessel position, ETA, weather, and any deviations.",
+    name: "Gate & Export Customs",
+    description: "Port gate-in recorded by terminal OCR or manual event (cross-checked with the booking); broker submits the export declaration (SAD) via Nafeza. Customs state is tracked separately from transport state.",
   },
   {
     step: 6,
-    name: "Arrival",
-    description: "ARRIVED milestone set by SHIP (or auto from AIS). Triggers import customs clearance workflow.",
+    name: "Departure",
+    description: "DEPARTED milestone set by SHIP (or auto from AIS vessel tracking) with the eBL issued (CargoX; carries the USTN). Triggers freight payment leg (if terms = 'prepaid').",
   },
   {
     step: 7,
-    name: "Import Customs Clearance",
-    description: "CUSTOMS_IMPORT milestone set when customs broker (CBR) submits import declaration + duties paid. Triggers customs duty payment leg.",
+    name: "In-Transit Tracking",
+    description: "IN_TRANSIT milestone auto-set by AIS vessel tracking (system auto). Multi-clock view shows vessel position, carrier ETA vs system ETA vs AI-predicted ETA, weather, and any deviations. Cold-chain watch: LSTM predicts remaining shelf life; excursions alert but never legally declare damage.",
   },
   {
     step: 8,
-    name: "Delivery",
-    description: "DELIVERED milestone set when buyer confirms receipt of goods (one click or voice). Triggers seller balance payment leg.",
+    name: "Arrival",
+    description: "ARRIVED milestone set by SHIP, port events or AIS twin — never from ETA alone. Triggers import customs clearance workflow.",
   },
   {
     step: 9,
-    name: "Settlement",
-    description: "SETTLED milestone set when all payment legs settled + bank confirms. Phase 5 ends; Phase 6 (Settlement) begins.",
+    name: "Import & Destination Processing",
+    description: "CUSTOMS_IMPORT milestone set when customs broker (CBR) submits import declaration + duties paid (deferred-duty workflow supported). Destination charges and deconsolidation tracked.",
+  },
+  {
+    step: 10,
+    name: "Delivery",
+    description: "DELIVERED milestone set when buyer confirms receipt of goods (one click or voice). Governor checks all earlier milestones are confirmed or holds resolved; goods-received check against tolerance (e.g. 39,880 kg against 40,000 kg ±5%). Triggers seller balance payment leg.",
+  },
+  {
+    step: 11,
+    name: "Post-Delivery Verification",
+    description: "Goods-received quantity/condition verified against the contract tolerance, POD confirmed, QC conditional-pass action plans closed, documents reconciled. POD_CONFIRMED evidences verified delivery — buyer click alone is not verified delivery.",
+  },
+  {
+    step: 12,
+    name: "Physical Completion",
+    description: "SETTLED milestone set when all payment legs settled + bank confirms and all holds cleared. Physical execution is complete; Phase 6 (Settlement & reconciliation) and Phase 9 (earned closure) follow — settlement is not closure.",
   },
 ];
 
@@ -224,9 +242,9 @@ export function getPhysicalExecutionPayload() {
     ai_authority: PHASE_5_AI_AUTHORITY,
     counts: {
       principles: PHYSICAL_EXECUTION_PRINCIPLES.length, // 9
-      workflow_steps: PHYSICAL_EXECUTION_STEPS.length, // 9
+      workflow_steps: PHYSICAL_EXECUTION_STEPS.length, // 12 (v18 physical model)
       pre_execution_substeps: PHYSICAL_EXECUTION_STEPS[0].substeps.length, // 5
-      container_release_substeps: PHYSICAL_EXECUTION_STEPS[1].substeps.length, // 4
+      loading_substeps: (PHYSICAL_EXECUTION_STEPS[2].substeps || []).length, // 3
       multi_clocks: MULTI_CLOCK_VIEW.clocks.length, // 7
       milestone_payment_triggers: MILESTONE_PAYMENT_TRIGGERS.length, // 8
       qc_hold_immediate_actions: QC_HOLD_IMPACT.immediateActions.length, // 3

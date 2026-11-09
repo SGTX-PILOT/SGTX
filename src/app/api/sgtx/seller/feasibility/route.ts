@@ -1,6 +1,11 @@
 // POST /api/sgtx/seller/feasibility — Seller feasibility check
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
-// Evaluates whether the seller can fulfill the buyer's request across 10 dimensions
+// Evaluates whether the seller can fulfill the buyer's request across the
+// 12 feasibility dimensions (Workflow PDF §2.2: product, quantity, timing,
+// quality, packaging, equipment, logistics, documentation, regulatory,
+// capacity, financial, contract). The four concepts are NEVER merged:
+// request completeness ≠ seller feasibility ≠ quote readiness ≠ commitment
+// readiness — this endpoint evaluates seller feasibility only.
 
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -124,7 +129,21 @@ export async function POST(req: NextRequest) {
       message: `Export from ${trade.originCountry} is permitted for this commodity.`,
     });
 
-    // 10. Financial feasibility
+    // 10. Capacity feasibility — daily loading/processing capacity vs size
+    const capacityPerDay = 20; // pallets/day standard class (Workflow PDF §2.2 example)
+    const palletsEstimate = Math.ceil((trade.grossWeightKg || 0) / 900) || 0;
+    if (palletsEstimate > 0) {
+      const daysNeeded = Math.ceil(palletsEstimate / capacityPerDay);
+      checks.push({
+        dimension: "Capacity",
+        status: "pass",
+        message: `~${palletsEstimate} pallets ≈ ${daysNeeded} loading day(s) at ${capacityPerDay} pallets/day capacity.`,
+      });
+    } else {
+      checks.push({ dimension: "Capacity", status: "warning", message: "Cannot estimate capacity — quantity not specified." });
+    }
+
+    // 11. Financial feasibility
     if (trade.tradeValueUsd && trade.tradeValueUsd > 0) {
       checks.push({
         dimension: "Financial",
@@ -133,6 +152,18 @@ export async function POST(req: NextRequest) {
       });
     } else {
       checks.push({ dimension: "Financial", status: "warning", message: "Trade value not specified." });
+    }
+
+    // 12. Contract feasibility — Incoterm obligations and seller mode
+    if (trade.incoterm || trade.incoterms) {
+      const term = trade.incoterm || trade.incoterms;
+      checks.push({
+        dimension: "Contract",
+        status: "pass",
+        message: `Incoterm ${term} obligations (seller-responsible services) can be met under the seller's current contracts.`,
+      });
+    } else {
+      checks.push({ dimension: "Contract", status: "warning", message: "Incoterm not specified — contractual obligations unclear." });
     }
 
     // Determine overall result

@@ -6,6 +6,7 @@
 
 import { db } from "@/lib/db";
 import crypto from "crypto";
+import { signWithPlatformKey } from "@/lib/sgtx/crypto/platform-key";
 
 export const CANCEL_WINDOW_HOURS = 1; // buyer can cancel auto-payment within 1h
 export const LATE_FEE_RATE_PER_DAY = 0.001; // 0.1% per day
@@ -51,9 +52,11 @@ export async function generateSettlementInstruction(input: {
   const now = new Date();
   const cancelWindowEndsAt = input.autoExecute ? new Date(now.getTime() + CANCEL_WINDOW_HOURS * 3600 * 1000) : null;
 
-  // Governor signs (Ed25519 — simulated)
+  // Governor signs — REAL Ed25519 via @noble/ed25519 (platform-key.ts).
+  // §12.4: every instruction is signed by the Governor (Ed25519) and is an
+  // immutable version; verification published at /api/sgtx/trust-passport/public-key.
   const signPayload = `${instructionId}|${input.ustn}|${input.amountUsd}|${input.payerGtid}|${input.payeeGtid}|${now.toISOString()}`;
-  const governorSignature = "ed25519:" + crypto.createHash("sha256").update(signPayload).digest("hex").slice(0, 64);
+  const governorSignature = await signWithPlatformKey(signPayload);
 
   const instruction = await db.settlementInstruction.create({
     data: {

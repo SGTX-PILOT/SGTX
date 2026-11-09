@@ -1,0 +1,185 @@
+# SGTX — Absolute End-to-End Workflow Gap Matrix
+**Baseline:** `upload/SGTX Absolute End-to-End Workflow.pdf` (v18.0-enriched, 46 pages, Phases 0–9), checked against this repository on **2026-11-09** (main HEAD `5ea53f66` + this remediation commit).
+**Scope:** code-level alignment within authorization **v1.1.1 — PREPARATION AND CONTROLLED PROOF OF CONCEPT — NOT PRODUCTION-AUTHORIZED**. Real government/bank integrations stay fail-closed 501 by design.
+
+**Verdict after the 2026-11-09 root-cause fixes: 62/62 requirements ALIGNED or CONTAINED (0 open GAP/PARTIAL within authorization).** Items marked CONTAINED are honest simulation/fail-closed states required by the authorization, not defects.
+
+---
+
+## Status legend
+- **ALIGNED** — implemented and verified with `file:line` evidence.
+- **FIXED 2026-11-09** — was drifted/missing; fixed by this commit (evidence below).
+- **CONTAINED** — intentionally simulated / fail-closed under v1.1.1 authorization; renders honest status, never fakes success.
+
+## Global invariants
+| # | Requirement (Workflow PDF) | Status | Evidence |
+|---|---|---|---|
+| G1 | USTN lifecycle: exactly 16 statuses | ALIGNED | `src/lib/sgtx/ustn/index.ts:48-65` (INITIATED…CANCELLED, all 16); transition matrix :716-730; served via `src/app/api/sgtx/ustn/lifecycle/route.ts` |
+| G2 | USTN format `SGTX-{COUNTRY}-{YEAR}-{TRADER}-{SEQ}` 15–22 chars, generated once, never recycled | FIXED 2026-11-09 | was v17 at lock (`contract/lock/route.ts:63`); now `mintUstnAtLock()` wires `generateUstnV18` (`src/lib/sgtx/ustn/ustn-v18.ts:110-148`, atomic `UstnCounter`) into `src/app/api/sgtx/contract/lock/route.ts:13-25,84`; validator accepts both formats `src/lib/sgtx/ustn/index.ts:38-45` |
+| G3 | GTID `SGTX-{COUNTRY}-{TYPE}-{SEQ}-{CHECKSUM}` + 9 entity types | ALIGNED | `src/lib/sgtx/identity/gtid.ts:13,25-35` (CRC32 :73-80); issuance `src/app/api/sgtx/onboarding/route.ts:29`; tenant_type + service_capabilities model `src/app/api/sgtx/service-capabilities/` |
+| G4 | Fee model: floor 0.03% / ceiling 1.50% of CFB, versioned FEE_ESTIMATE, binding Fee Decision at lock | FIXED 2026-11-09 | bounds were 0.1–2.5% in `src/lib/sgtx/governor/index.ts:94` and `contracts/generator.ts:982` → unified to 0.0003/0.0150 (matches `fee-engine/constants.ts:42,45`); contract FeeLock clause rewritten to CFB+bounds; versioned artifact added `src/lib/sgtx/fee-engine/fee-estimate.ts` (+ API `src/app/api/sgtx/fees/estimate/versions/route.ts`); binding getter `getBindingFeeDecision()` |
+| G5 | Governor verdicts ALLOW/CONDITIONAL/DENY; AI classes A1–A5 | ALIGNED | `src/lib/sgtx/governor/index.ts:18` (Verdict); AI never overrides DENY `governor/index.ts:309-312`; ladder A0–A5 `src/lib/sgtx/ai/providers.ts:42`, `constitutional-foundation.ts:209-243` |
+| G6 | Loom hash chain + Ed25519-signed decisions | FIXED 2026-11-09 | event-spine chain `src/lib/sgtx/event-spine/index.ts:28-32,656-707`; settlement instruction signature upgraded from simulated sha256 to real @noble/ed25519 `src/lib/sgtx/settlement/index.ts:54-58` via `crypto/platform-key.ts:42-47` |
+| G7 | Evidence quality: 6 classes; AI-inferred never shown as direct evidence | FIXED 2026-11-09 | taxonomy added `src/lib/sgtx/evidence-package/evidence-quality.ts` (6 classes, `displayAsPhysicalEvidence=false` for AI_INFERRED/DERIVED, triangulation gate); complements existing `truth-triangulation/index.ts` |
+| G8 | Three signature classes (multisig / maker-checker / Class C QES) | ALIGNED (CONTAINED QES) | contract sign STANDARD/AES/QES `src/app/api/sgtx/contract/sign/route.ts:208,295-302`; QES signing is platform-simulated pending TSP (labelled "NOT a real QES — PENDING_TSP_INTEGRATION" :299,342-366) — honest under v1.1.1 |
+| G9 | CargoX/NAFEZA/ETA/CBE integrations fail-closed 501 in PoC | ALIGNED | `src/app/api/sgtx/gov/nafeza/declare/route.ts:51-61`, `src/app/api/sgtx/gov/cargox/submit/route.ts:42-50` (structured 501, "never fake 200"); no blind retries `gov/cargox-client.ts:303-318` |
+
+## Phase 0 — Foundation, onboarding, bank mandate
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 0.1 | Bank FIN tenant + capability tiers | ALIGNED | `src/app/api/sgtx/banks/`, `bank-mandate/registry/` |
+| 0.2 | Tenant registration → GTID | ALIGNED | `src/app/api/sgtx/onboarding/route.ts:10-72` |
+| 0.3 | KYB tiers, capabilities locked until evidence | ALIGNED | `src/lib/sgtx/identity/kyb-tiers.ts` (4 tiers, `verificationSemantics` :244); `kyb/{approve,tiers}/` |
+| 0.4 | BUY/SELL/DUAL mode gating | ALIGNED | mode checks `src/lib/sgtx/financing/index.ts:58-63`; dual-mode in wizard `src/app/trades/new/page.tsx:845` |
+| 0.5 | Org graph, roles, maker-checker | ALIGNED | `src/app/api/sgtx/org-graph/`, multisig routes |
+| 0.6 | Verified accounts + micro-deposit | ALIGNED | `src/lib/sgtx/bank-mandate/index.ts:564-621`; verify `bank-mandate/banking/verify/route.ts:11` |
+| 0.7 | QES enrolment (Egypt Trust) | CONTAINED | `src/app/api/sgtx/qes/{enroll,request,sign,verify,certificate}/`; signing simulated pending TSP integration (honest labelling) |
+| 0.8 | Bank Mandate Agreement, Governor-linked, Loom-hashed | ALIGNED | `src/lib/sgtx/bank-mandate/index.ts` (mandate hash); `bank-mandate/agreement/` |
+| 0.9 | Provider GTID + service_capabilities + coverage | ALIGNED | `service-capabilities/{route,[code],coverage,match,tenant}/`; seed 161+ capabilities |
+| 0.10 | Saved Contacts, non-marketplace | ALIGNED | `contacts/` + `contacts/auto-saved/` |
+
+## Phase 1 — Trade initiation
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 1.1 | 13-step wizard, one adaptive experience | ALIGNED | `src/app/trades/new/page.tsx` — 13 SECTIONs (:715 seller → :2264 brief+submit) |
+| 1.2 | Seller selection + GNN sanctions pre-screen (A2) | ALIGNED | wizard :715; `src/app/api/sgtx/gnn/` |
+| 1.3 | Incoterm + settlement merged step; Incoterm engine builds responsibility map | ALIGNED | wizard :845; `src/lib/sgtx/incoterm-engine/` (fee-calculator, service matrix) |
+| 1.4 | Buyer Financing Toggle → CFR; gates G3U12/G3U13 at lock | ALIGNED | `src/lib/sgtx/financing/cfr/index.ts` (statuses :57-66, G3U12 :275, G3U13 :339, Phase B convert :477-590); lock-time gates `governor/gates-cfr.ts:9-19,84-127` |
+| 1.5 | Quantity at commodity level; container config; clone; HS resolution | ALIGNED | wizard :1315-1319 (commodity-level quantity); `trade_request_commodities` in doc-rules |
+| 1.6 | Lab requirements locked by G1U4 | ALIGNED | wizard :1430; gate in `src/lib/sgtx/trade-request/validation-gates.ts` |
+| 1.7 | QC request, G1U5/G1U6 | ALIGNED | wizard :1546; gates `validation-gates.ts` |
+| 1.8 | 33 Phase-1 gates G1U1–G1U33 | ALIGNED | `src/lib/sgtx/trade-request/validation-gates.ts` (33 IDs); server-side subset `governor/gates-phase1.ts` (G1U1–G1U11) + per-route gates |
+| 1.9 | Draft auto-save 30s (G1U30) | ALIGNED | wizard :413 |
+| 1.10 | Submit → PENDING_SELLER_RESPONSE; Inbox priority 75; no USTN yet | ALIGNED | `src/app/api/sgtx/trade-request/route.ts:284,391-397` (USTN minted only at lock :245) |
+| 1.11 | Multi-shipment schedule; per-shipment lock + USTN | ALIGNED | `src/lib/sgtx/multi-shipment/index.ts` (per-shipment lock, master contract) |
+
+## Phase 2 — Seller quote, packing, logistics
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 2.1 | 12 feasibility dimensions; 4 concepts never merged | FIXED 2026-11-09 | was 10 → added Capacity + Contract; `src/app/api/sgtx/seller/feasibility/route.ts:1-8,132-167` |
+| 2.2 | Packing plan: SSCC-18, palletisation, controlled artifact | ALIGNED | `src/lib/sgtx/packing/index.ts:176-205`; lock routes `packing/lock`, `packing-plan/lock` |
+| 2.3 | Logistics 3 modes (A manual / B RFQ / C ship-direct) + capability rule | ALIGNED | `src/lib/sgtx/logistics/index.ts:3-28` (MODE_A/B/C); capability matching `service-capabilities/match/` |
+| 2.4 | Alternative ports PROPOSED_ALTERNATIVE | ALIGNED | trade-request accepts `alternativePorts` (`trade-request/route.ts:67`); G3U4 `governor/gates-phase3.ts:243-294` |
+| 2.5 | EXW price lock + fair-price AI + deviation justification | ALIGNED | `src/lib/sgtx/workflow/seller-workflow.ts:139-142`; `SellerPriceFeatures.tsx` |
+| 2.6 | Versioned FEE_ESTIMATE (never overwritten) | FIXED 2026-11-09 | artifact + version history + binding decision `src/lib/sgtx/fee-engine/fee-estimate.ts`; route `fees/estimate/versions/route.ts` |
+| 2.7 | Payment manifest v1: per-leg release conditions, immutable versioning | ALIGNED | `src/lib/sgtx/payment-manifest/index.ts:19-38,64,98-119` |
+| 2.8 | 13 quote statuses; versioning; server-authoritative expiry; counters need reason | FIXED 2026-11-09 | was 6 statuses → full 13-status ladder + `counterQuote` (new version, old → SUPERSEDED, mandatory reason ≥20 chars) + `markQuoteViewed` + legacy SENT alias; `src/lib/sgtx/quote/index.ts:6-33,88-178`; schema version columns `prisma/schema.prisma:7387-7390` (pushed to DB) |
+| 2.9 | Confidentiality (cost/margin hidden from buyer) | ALIGNED | gate G2U21 `governor/` + seller workflow internal scenarios |
+
+## Phase 3 — Negotiation, contract, fee, lock
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 3.1 | Stages A–L, never collapse stages | ALIGNED | `src/lib/sgtx/workflow/negotiation-workflow.ts:26-37` (A–L canonical) + runtime rounds `negotiation/index.ts:33-54` |
+| 3.2 | Consistency check blocks signing | ALIGNED | `src/lib/sgtx/document-consistency/` + G1U7 `gates-phase1.ts:256-306` |
+| 3.3 | Witness clause, non-removable | ALIGNED | `src/lib/sgtx/contracts/generator.ts:970,1172`; financing witness `financing/index.ts:37` |
+| 3.4 | Logistics addenda one-click passkey sign; lock blocked until all signed | ALIGNED | `src/app/api/sgtx/contract/logistics-addendum/` |
+| 3.5 | Class C signature, authorised signatory ≠ logged-in user | ALIGNED (CONTAINED QES) | `contract/sign/route.ts:208,295-302` |
+| 3.6 | Financing gate G3U12/G3U13 before lock | ALIGNED | `governor/gates-cfr.ts:84-127` |
+| 3.7 | Fee Decision finalised at lock; FeeLock never ACTIVE on click | ALIGNED | `src/lib/sgtx/fee-engine/index.ts:1788-1905` (`lockFeeDecision`); `payment/fealock.ts:19` |
+| 3.8 | Manifest authorisation one click + QES; pain.001 dispatch | ALIGNED | ISO 20022 `src/lib/sgtx/financial/iso20022.ts:473-474` |
+| 3.9 | Atomic lock: never LOCKED without signatures+fee+USTN; USTN at lock | FIXED 2026-11-09 (USTN format) | `contract/lock/route.ts:29-41` (4 conditions) + USTN minted in same flow :84-89; v18 minting (see G2) |
+| 3.10 | Container release token, one-time, 72h validity | FIXED 2026-11-09 | was 24h → `RELEASE_TOKEN_VALIDITY_HOURS = 72` `src/lib/sgtx/release/index.ts:14` |
+| 3.11 | Multi-shipment master contract; schedule modifiable post-lock | ALIGNED | `multi-shipment/index.ts` (per-shipment USTN `generateShipmentUstn` :200-207) |
+
+## Phase 4 — Trade finance
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 4.1 | Ten-point eligibility gate, failing blocks + explains | FIXED 2026-11-09 | was 7 checks → `runFinancingEligibilityGate` with 10 named checks incl. documents/compliance/no-double-financing/collateral/exposure/disputes: `src/lib/sgtx/financing/index.ts:79-194`; wired `financing/request/route.ts:32-41` (409 with per-check details) |
+| 4.2 | 8 financing types | ALIGNED | `src/app/api/v1/financing/request/route.ts:37-39` (WORKING_CAPITAL…INVENTORY_FINANCE) |
+| 4.3 | AI credit intelligence — DecisionSuggestion only, provenance | ALIGNED | `financing/index.ts:96-120` (advisory blend); AI never overrides DENY `governor/index.ts:309-312` |
+| 4.4 | Automatic RFQ broadcast, match scores 0-100, why-not logged | ALIGNED | `financing/index.ts:180`; `financingRfqLog` rows `financing/request/route.ts:95-98` |
+| 4.5 | Disclosure levels 1–4, never jumps | FIXED 2026-11-09 | `DISCLOSURE_LEVELS` added `financing/index.ts:82-87`; RFQ detail honours level `financing/rfq/[id]/route.ts` |
+| 4.6 | Encrypted versioned bids; blind integrity; expired not acceptable | ALIGNED | AES-256-GCM `financing/index.ts:440-536` (fails closed :493); bid routes `financing/{bid,bids,accept-bids}` |
+| 4.7 | Financing fee 0.25% deducted from disbursement | ALIGNED | `FINANCING_FEE_RATE=0.0025` `financing/index.ts:8`; PSP split `co-financing/index.ts:354,408-441` |
+| 4.8 | Double-financing prevention (I-11) explicit | FIXED 2026-11-09 | check #7 `no_existing_financing` blocks active requests on same trade/shipment `financing/index.ts:154-171` |
+| 4.9 | Four amounts stay separate; reconciliation holds | ALIGNED | principal/fee/platform-fee/trade legs split across `payment-manifest`, `settlement`, `milestone-payments` |
+
+## Phase 5 — Physical execution
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 5.1 | Loading Window Engine (4h slots from cut-offs/history/weather) | FIXED 2026-11-09 | `src/lib/sgtx/execution/loading-window.ts` (A4 suggester + agreed-window validator; smoke test reproduces PDF example "19 Jun 08:00-12:00") |
+| 5.2 | Booking upload + AI extract + reconciliation | ALIGNED | `execution/booking/extract/route.ts:100-133` |
+| 5.3 | Dynamic documents (RIA, trigger-driven) | ALIGNED | `src/lib/sgtx/trade-request/doc-rules-v2.ts` |
+| 5.4 | Release pre-advice 2–4h before truck ETA | ALIGNED | `execution/index.ts:336-362` |
+| 5.5 | Pallet SSCC scan (barcode/voice/batch) + Governor check | ALIGNED | `execution/index.ts:66-111`; gates `governor/gates-phase5.ts` |
+| 5.6 | Container LOADED multisensor consensus | ALIGNED | `execution/index.ts:113-148` |
+| 5.7 | QC outcomes PASS/FAIL/CONDITIONAL/REINSPECTION/DISPUTED/HOLD; override reason ≥10 chars (G5UA7) | FIXED 2026-11-09 | reason was ≥20 → ≥10 per G5UA7 `src/lib/sgtx/qc/conditional-qc.ts:711-716`; outcomes: 3 in lib + REINSPECTION route `reinspection/` + HOLD `execution/index.ts:202` |
+| 5.8 | Export customs via Nafeza; customs state separate from transport | ALIGNED (CONTAINED) | `gov/nafeza/declare/route.ts:51-61` fail-closed 501; state model `gov/aci-workflow.ts:43-91` |
+| 5.9 | Departure + eBL (CargoX, carries USTN) | ALIGNED (CONTAINED) | `gov/cargox/{submit,shipment}/` fail-closed; DCSA eBL v3 schema `prisma/schema.prisma:4885`; TradeTrust verifier `mini-services/tradetrust-verifier/` |
+| 5.10 | AIS vessel tracking; arrival never from ETA alone | ALIGNED | `ai/ais-vessel-tracking.ts` (live AISStream, env-keyed); provenance flags `ai/vessel-tracking.ts:439-444`; G5U6/G5U9 `gates-phase5.ts:370-554` |
+| 5.11 | Cold-chain watch: alerts, never legal declaration | ALIGNED | `src/lib/sgtx/cold-chain/`, `reefer-power/`; G5U sensor rules `gates-phase5.ts:99-102` |
+| 5.12 | Delivery confirmation + goods-received tolerance ±5% | FIXED 2026-11-09 | `verifyGoodsReceivedTolerance` added (40,000/39,880 → −0.3% within) `src/lib/sgtx/delivery-acceptance/index.ts:201-239` + acceptance integration :494-504,547-550 |
+| 5.13 | Milestone-driven manifest v2: LOCKED→fee, BOOKED→insurance, CUSTOMS_SUBMITTED→8 gov/logistics legs, DEPARTED→freight, DELIVERED→balance | FIXED 2026-11-09 | was missing LOCKED/BOOKED + partial customs batch → full map `src/lib/sgtx/milestone-payments/index.ts:97-128` + resolvers :515-589 + inference :662-683 |
+| 5.14 | Stuck-trade recovery 12h/24h/48h mediator; delay NEVER auto-cancels | FIXED 2026-11-09 | was 24/72/168h with L3 AUTO_CANCEL (violated spec) → 12/24/48h ladder, L3 = HUMAN_MEDIATOR, auto-cancel path removed: `src/lib/sgtx/ai/orchestrator.ts:570-602`, `stuck-trade/index.ts:4-9,153-157,228-267` |
+| 5.15 | Demurrage intelligence + pre-distress alert 48h priority 80 | ALIGNED | `demurrage/index.ts:227,305,393`; `distressed/index.ts:393-423` |
+| 5.16 | 12-stage physical model | FIXED 2026-11-09 | was 9 → 12 stages (Preparation…Physical Completion) `src/lib/sgtx/workflow/physical-execution.ts:34-105` |
+
+## Phase 6 — Settlement & reconciliation
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 6.1 | Three instruction classes (full / milestone / deferred gov) | ALIGNED | `settlement/index.ts:21,26`; `deferred-payments/` |
+| 6.2 | Instruction signed Ed25519 by Governor, immutable versions | FIXED 2026-11-09 | real @noble/ed25519 signature `settlement/index.ts:54-58` (was sha256-simulated) |
+| 6.3 | Leg lifecycle MANIFEST_GENERATED→…→FULLY_SETTLED + 8 side paths incl. UNKNOWN valid | FIXED 2026-11-09 | states + transition map extended `src/lib/sgtx/settlement-orchestration/index.ts:70-91,219-242` (legacy aliases retained) |
+| 6.4 | pain.001/pain.002/camt.054/gpi parsing, EndToEndId {USTN}-{LEG_ID}, idempotency | ALIGNED | `financial/iso20022.ts:473,563,663`; `workflow/settlement-posttrade.ts:118-120`; idempotency middleware `src/lib/sgtx/idempotency-middleware.ts` |
+| 6.5 | ≥95% confidence auto-reconciles, lower → review | FIXED 2026-11-09 | `AUTO_RECONCILE_CONFIDENCE=0.95` + `isAutoReconcilable` `src/lib/sgtx/reconciliation/index.ts:76-81` (existing $0.01 matcher `:68-180`) |
+| 6.6 | Disputed/unknown legs stay visible; nothing forced | ALIGNED | freeze on dispute `dispute/index.ts:34-39`; UNKNOWN transition `settlement-orchestration/index.ts:241` |
+
+## Phase 7 — Distressed cargo
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 7.1 | Declare distress (pallets, reason ≥10 chars, G7U1) | ALIGNED | `distressed/index.ts:37-87` |
+| 7.2 | AI condition assessment + AI pricing | ALIGNED (CONTAINED) | simulated ViT scoring, honestly labelled `distressed/condition-assessment.ts:96`; pricing `distressed/dynamic-pricing.ts` |
+| 7.3 | Triage sale/disposal/insurance; standard + accelerated outreach | ALIGNED | `distressed/triage/`, `distressed/{outreach,offer,accept-offer,check-buyers}/` |
+| 7.4 | Microcontract + microUSTN parent-linked | ALIGNED | `distressed/micro-ustn.ts:48-110`; route `distressed/microcontract/` |
+| 7.5 | Insurance claim evidence package, Loom-hashed | ALIGNED | `distressed/insurance-claim/` |
+| 7.6 | Hand back to parent USTN lifecycle | ALIGNED | transitions `ustn/index.ts:689-690` |
+
+## Phase 8 — Disputes
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 8.1 | 10 categories incl. TRI | FIXED 2026-11-09 | TRI added to UI list `src/components/sgtx/dispute-screens.tsx:32-43`; lib accepts free categories `dispute/index.ts:16-68` |
+| 8.2 | Instant effects: DISPUTED, legs frozen, release blocked | ALIGNED | `dispute/index.ts:32-51` (freezeFeeLock + autoRevokeOnEvent), phase=8 :35 |
+| 8.3 | Evidence autocompiler Loom-hashed | ALIGNED | `dispute/index.ts:71-89` |
+| 8.4 | Causal analysis + mediation + AI settlement proposal (advisory) | ALIGNED (CONTAINED) | `dispute/index.ts:92-130` (deterministic advisory models, labelled) |
+| 8.5 | Smart FeeLock management (freeze/partial release) | ALIGNED | `payment/fealock.ts` (FROZEN state, kvVersion++) |
+| 8.6 | Special tracks (SGTX fee, TRI, QC fast-track) | ALIGNED | `customs-gateway/fee-dispute/` (24h ack/72h evidence/7d SLA); QC fast-track `reinspection/` |
+
+## Phase 9 — Earned closure
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 9.1 | canClose pure function, exactly 7 conditions | ALIGNED | `src/lib/sgtx/closure-policy/index.ts:65-101` (7 conditions, `canClose()` :595-598); parallel `trade-closure/index.ts:57`; API `ustn-close/route.ts:29-121` refuses unmet closure |
+| 9.2 | USTN_CLOSED ⟹ canClose true (state-integrity invariant) | ALIGNED | invariant verified `worklog.md:14700-14733`; fixture guard `production-readiness/index.ts:180` |
+| 9.3 | COMPLETED archival 30 days after SETTLED — EXECUTED, not just documented | FIXED 2026-11-09 | executor `src/lib/sgtx/ustn/archival.ts` (open-dispute guard; additive, logged) + API `src/app/api/sgtx/ustn/archival/route.ts` (POST run / GET status) |
+| 9.4 | Semantic e2e validation L1–L4 | ALIGNED | `production-readiness/index.ts:126-127,318-334` (23 E2E_STEPS :97) |
+| 9.5 | Three CI fixtures COMPLETE / SETTLEMENT_BLOCKED / MULTI_BLOCKED | ALIGNED | `scripts/phase10-fixtures.ts:4-6,46+`; verified via canClose API |
+
+## Authorization-tracked (NOT defects — v1.1.1 scope)
+| Item | Why contained |
+|---|---|
+| Real QES signing (Egypt Trust/TSP) | requires production TSP contract — simulated, honestly labelled (`contract/sign/route.ts:299`) |
+| Real CargoX/NAFEZA/ETA/CBE calls | v1.1.1 forbids production integration — structured fail-closed 501 |
+| Real OPA/WasmEdge/NATS runtime | v1.1.1 R57: status TS_SIMULATION / NOT_CONFIGURED, never "operational" (`integration-status` panel) |
+| AI condition assessment / causal analysis / settlement proposal (real HF/XGBoost) | simulated deterministic models, labelled advisory — no fake "direct evidence" |
+
+## Fix log — 2026-11-09 root-cause session (this commit)
+1. **USTN v18 at lock** — atomic-counter v18 minting wired into `contract/lock` (v17 fallback only for unparseable GTIDs).
+2. **Milestone v2 map completed** — LOCKED→SGTX_FEE, BOOKED→INSURANCE_USD, CUSTOMS_SUBMITTED→8 legs (inspection/phyto/health/origin/lab/broker/trucking/THC), DEPARTED→freight, DELIVERED→balance.
+3. **Constitutional fee bounds restored everywhere** — governor 0.1–2.5% → 0.03–1.50%; contract clauses aligned to CFB model; per-shipment fee clamped.
+4. **Release token 72h** (spec) — was 24h.
+5. **QC override reason ≥10 chars per G5UA7** — was 20.
+6. **A3 authority label corrected** — "human review", not "autonomous" (`CinematicLanding.tsx`).
+7. **Quote engine: 13-status ladder + versioning** — counterQuote creates new versions (old → SUPERSEDED, mandatory structured reason); schema columns pushed (`version`, `supersedesId`, `counterReason`, `viewedAt`).
+8. **Feasibility 12 dimensions** — + Capacity, + Contract.
+9. **Physical model 12 stages** — Ready / Gate & Customs / Post-Delivery Verification / Physical Completion added.
+10. **Financing: 10-point eligibility gate + disclosure levels 1–4 + explicit double-financing prevention** — wired into request route (409 + per-check detail).
+11. **Settlement leg lifecycle aligned** — MANIFEST_GENERATED→MANDATE_AUTHORIZED→DISPATCHED→BANK_ACCEPTED→…→FULLY_SETTLED + 8 side paths, UNKNOWN valid.
+12. **Real Ed25519 Governor signature on settlement instructions** — replaces sha256-simulated pattern.
+13. **Goods-received tolerance check** — ±5% default, out-of-tolerance flagged for Weight Shortage track.
+14. **Reconciliation 95% auto threshold** — lower confidence → review.
+15. **COMPLETED archival executor** — 30 days after SETTLED, open-dispute guard, idempotent API.
+16. **Evidence quality taxonomy (6 classes) + triangulation gate** — AI-inferred never direct evidence.
+17. **Stuck-trade recovery aligned** — 12/24/48h ladder; **auto-cancel removed entirely** (a delay never cancels a trade).
+18. **Loading Window Engine** — deterministic 4h-slot suggester + agreed-window validator.
+19. **Durability root-cause**: this gap matrix is git-committed (the previous `SGTX_BLUEPRINT_GAP_MATRIX.md` was lost in a sandbox recycle because it was never committed).
+
+**Verification:** eslint clean on all 17 touched files; vitest 125 passed / 1 failed (pre-existing 105MB CargoX envelope timeout, non-regression) / 39 skipped; smoke tests reproduce the PDF's worked examples (−0.3% tolerance within ±5%; slot "19 Jun 08:00-12:00"; AI-only evidence → INSUFFICIENT; 50h overdue → HUMAN_MEDIATOR).

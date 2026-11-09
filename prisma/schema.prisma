@@ -7384,8 +7384,12 @@ model Quote {
   validUntil        DateTime?
   lineItems         String    // JSON array of { description, hsCode, quantity, unitPrice, totalPrice }
   packingPlan       String?   // JSON
-  status            String    @default("DRAFT") // DRAFT / SENT / ACCEPTED / REJECTED / EXPIRED / WITHDRAWN
+  version           Int       @default(1) // v18 §7.8: Q-001 v1, v2, v3 — every material change creates a new version, nothing silently overwritten
+  supersedesId      String?   // id of the Quote version this one supersedes
+  counterReason     String?   // mandatory structured reason for counters (price|quantity|delivery|port|packaging|payment|documents|logistics|other)
+  status            String    @default("DRAFT") // v18 §7.8 13-status ladder: DRAFT / READY_FOR_INTERNAL_REVIEW / SUBMITTED(legacy SENT) / VIEWED / NEGOTIATION / COUNTERED / ACCEPTED / PARTIALLY_ACCEPTED / EXPIRED / REJECTED / WITHDRAWN / SUPERSEDED / CONVERTED_TO_AGREEMENT
   sentAt            DateTime?
+  viewedAt          DateTime?
   acceptedAt        DateTime?
   rejectedAt        DateTime?
   rejectedReason    String?

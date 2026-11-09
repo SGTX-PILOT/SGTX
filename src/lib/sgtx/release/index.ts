@@ -10,7 +10,8 @@ import { db } from "@/lib/db";
 import crypto from "crypto";
 import { checkFeeLockActive } from "@/lib/sgtx/payment/fealock";
 
-export const RELEASE_TOKEN_VALIDITY_HOURS = 24;
+// Phase 5 spec (release token): one-time UUID token, valid 72 hours.
+export const RELEASE_TOKEN_VALIDITY_HOURS = 72;
 
 // ============ 8.3.3: In-memory Rate Limiter ============
 // 60 req/min per terminal, 30 req/min per IP, 10 req/sec burst (burst folded into per-minute).

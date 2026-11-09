@@ -2,7 +2,27 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { generateUSTN } from "@/lib/sgtx/ustn";
+import { generateUstnV18 } from "@/lib/sgtx/ustn/ustn-v18";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+
+// v18 §5.1: USTN = SGTX-{COUNTRY}-{YEAR}-{TRADER}-{SEQ}, generated once,
+// never recycled. COUNTRY and TRADER derive from the seller's GTID (the
+// seller owns the shipment; REC-P2 example: seller SGTX-EG-TRD-002139-7F3A
+// → USTN SGTX-EG-26-F3A-1). Falls back to the legacy v17 format only when
+// the GTID cannot be parsed — history is never rewritten either way.
+async function mintUstnAtLock(trade: { sellerGtid: string | null; buyerGtid: string | null }): Promise<string> {
+  const gtid = trade.sellerGtid || trade.buyerGtid || "";
+  const country = gtid.split("-")[1] || "";
+  if (/^[A-Z]{2}$/i.test(country)) {
+    try {
+      const v18 = await generateUstnV18(country.toUpperCase(), gtid);
+      if (v18?.ustn) return v18.ustn;
+    } catch (err: any) {
+      logger.error("[contract/lock] v18 USTN generation failed, falling back to v17:", err?.message);
+    }
+  }
+  return generateUSTN(trade.buyerGtid || "", trade.sellerGtid || "");
+}
 
 // POST /api/sgtx/contract/lock — Phase 3 Contract Lock (Part 3.10-3.13)
 // §III: USTN is generated HERE (at contract lock), NOT at trade creation.
@@ -59,8 +79,9 @@ export async function POST(req: NextRequest) {
     }
 
     // §III: Generate USTN HERE (at contract lock, not at trade creation)
-    // Format: SGTX-{BUYER6}-{SELLER6}-{YYYYMMDDHHMMSS}-{RAND8}
-    const mintedUstn = trade.ustn || generateUSTN(trade.buyerGtid, trade.sellerGtid);
+    // v18 §5.1 format SGTX-{COUNTRY}-{YEAR}-{TRADER}-{SEQ} (atomic counter,
+    // never recycled); v17 fallback only for unparseable GTIDs.
+    const mintedUstn = trade.ustn || (await mintUstnAtLock({ sellerGtid: trade.sellerGtid, buyerGtid: trade.buyerGtid }));
 
     // Lock the contract: update status + phase + mint USTN
     await db.trade.update({

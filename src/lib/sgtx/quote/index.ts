@@ -3,7 +3,34 @@
 // Replaces the JSON-stuffed-in-Trade.globalNotes tech debt.
 import { db } from "@/lib/db";
 
-export const QUOTE_STATUSES = ["DRAFT", "SENT", "ACCEPTED", "REJECTED", "EXPIRED", "WITHDRAWN"] as const;
+// v18 §7.8 (Workflow PDF Phase 2.8): 13 quote statuses. SENT is kept as a
+// legacy alias of SUBMITTED so historical rows remain valid; new
+// transitions write the canonical name.
+export const QUOTE_STATUSES = [
+  "DRAFT",
+  "READY_FOR_INTERNAL_REVIEW",
+  "SUBMITTED", // legacy rows may store SENT
+  "VIEWED",
+  "NEGOTIATION",
+  "COUNTERED",
+  "ACCEPTED",
+  "PARTIALLY_ACCEPTED",
+  "EXPIRED",
+  "REJECTED",
+  "WITHDRAWN",
+  "SUPERSEDED",
+  "CONVERTED_TO_AGREEMENT",
+] as const;
+
+/** Legacy → canonical status normalisation (SENT → SUBMITTED). */
+export function normalizeQuoteStatus(status: string | null | undefined): string {
+  const s = (status || "").toUpperCase();
+  if (s === "SENT") return "SUBMITTED";
+  return s;
+}
+
+/** Statuses a quote must be in to be acceptable by the buyer. */
+export const QUOTE_ACCEPTABLE_STATUSES = ["SUBMITTED", "SENT", "VIEWED", "NEGOTIATION", "COUNTERED", "PARTIALLY_ACCEPTED"];
 export const PRICE_UNITS = ["CARTON", "PALLET", "KG", "CONTAINER", "UNIT"] as const;
 
 function genQuoteNumber(ustn: string): string {
@@ -63,14 +90,63 @@ export async function sendQuote(id: string) {
     const q = await db.quote.findUnique({ where: { id } });
     if (!q || q.status !== "DRAFT") return null;
     const validUntil = new Date(); validUntil.setDate(validUntil.getDate() + q.validityDays);
-    return await db.quote.update({ where: { id }, data: { status: "SENT", sentAt: new Date(), validUntil } });
+    // v18 §7.8: canonical submission status is SUBMITTED (server sets
+    // validUntil — the UI countdown is advisory only).
+    return await db.quote.update({ where: { id }, data: { status: "SUBMITTED", sentAt: new Date(), validUntil } });
+  } catch { return null; }
+}
+
+/** Buyer opened the quote package (status VIEWED, never re-submitted). */
+export async function markQuoteViewed(id: string) {
+  try {
+    const q = await db.quote.findUnique({ where: { id } });
+    if (!q || !QUOTE_ACCEPTABLE_STATUSES.includes(q.status)) return null;
+    if (q.viewedAt) return q;
+    return await db.quote.update({ where: { id }, data: { status: q.status === "SUBMITTED" || q.status === "SENT" ? "VIEWED" : q.status, viewedAt: new Date() } });
+  } catch { return null; }
+}
+
+/**
+ * v18 §7.8 — counteroffer: creates a NEW version, marks the old one
+ * COUNTERED (never an overwrite). A structured reason is mandatory.
+ */
+export async function counterQuote(id: string, changes: Record<string, any>, reasonCategory: string, reasonText: string) {
+  try {
+    const prev = await db.quote.findUnique({ where: { id } });
+    if (!prev || !QUOTE_ACCEPTABLE_STATUSES.includes(prev.status)) return null;
+    if (!reasonCategory || (reasonText || "").trim().length < 20) return null;
+    const next = await db.quote.create({
+      data: {
+        quoteNumber: `${prev.quoteNumber.split("-v")[0]}-v${(prev.version || 1) + 1}`,
+        ustn: prev.ustn, tradeId: prev.tradeId,
+        sellerGtid: prev.sellerGtid, buyerGtid: prev.buyerGtid,
+        totalQuote: changes.totalQuote ?? prev.totalQuote,
+        exwPrice: changes.exwPrice ?? prev.exwPrice,
+        sgtxFee: changes.sgtxFee ?? prev.sgtxFee,
+        exwTotal: changes.exwTotal ?? prev.exwTotal,
+        logisticsTotal: changes.logisticsTotal ?? prev.logisticsTotal,
+        totalCartons: prev.totalCartons, priceUnit: prev.priceUnit,
+        currency: prev.currency, incoterm: prev.incoterm,
+        lineItems: changes.lineItems ? JSON.stringify(changes.lineItems) : prev.lineItems,
+        packingPlan: prev.packingPlan,
+        validityDays: prev.validityDays,
+        version: (prev.version || 1) + 1,
+        supersedesId: prev.id,
+        counterReason: `${reasonCategory}: ${reasonText}`,
+        status: "COUNTERED",
+      },
+    });
+    await db.quote.update({ where: { id }, data: { status: "SUPERSEDED" } });
+    return next;
   } catch { return null; }
 }
 
 export async function acceptQuote(id: string) {
   try {
     const q = await db.quote.findUnique({ where: { id } });
-    if (!q || q.status !== "SENT") return null;
+    if (!q || !QUOTE_ACCEPTABLE_STATUSES.includes(q.status)) return null;
+    // v18 §7.8: acceptance makes this version the agreement of record
+    // (CONVERTED_TO_AGREEMENT is set downstream when the contract forms).
     return await db.quote.update({ where: { id }, data: { status: "ACCEPTED", acceptedAt: new Date() } });
   } catch { return null; }
 }
@@ -78,7 +154,7 @@ export async function acceptQuote(id: string) {
 export async function rejectQuote(id: string, reason?: string) {
   try {
     const q = await db.quote.findUnique({ where: { id } });
-    if (!q || q.status !== "SENT") return null;
+    if (!q || !QUOTE_ACCEPTABLE_STATUSES.includes(q.status)) return null;
     return await db.quote.update({ where: { id }, data: { status: "REJECTED", rejectedAt: new Date(), rejectedReason: reason || null } });
   } catch { return null; }
 }
@@ -91,8 +167,10 @@ export async function getQuoteByUSTN(ustn: string) {
 
 export async function expireStaleQuotes() {
   try {
+    // Server is authoritative: SUBMITTED (and legacy SENT) quotes past their
+    // validUntil are EXPIRED and can no longer be accepted.
     return await db.quote.updateMany({
-      where: { status: "SENT", validUntil: { lt: new Date() } },
+      where: { status: { in: ["SENT", "SUBMITTED", "VIEWED"] }, validUntil: { lt: new Date() } },
       data: { status: "EXPIRED" },
     });
   } catch { return { count: 0 }; }

@@ -708,8 +708,11 @@ export async function overrideQcResult(input: {
   if (!input.governorSignature || input.governorSignature.length < 16) {
     return { ok: false, code: "MULTISIG_REQUIRED", reason: "Multisig required: governorSignature must be a 16+ char hex string signed by the Platform Governor." };
   }
-  if (!input.overrideReason || input.overrideReason.length < 20) {
-    return { ok: false, code: "REASON_TOO_SHORT", reason: "overrideReason must be at least 20 characters to justify a QC override." };
+  // G5UA7 (Workflow PDF Phase 5, step 5.11): an AI-finding override needs a
+  // reason of at least 10 characters. (The stricter 20-char rule applies to
+  // price-deviation justifications, not QC overrides.)
+  if (!input.overrideReason || input.overrideReason.trim().length < 10) {
+    return { ok: false, code: "REASON_TOO_SHORT", reason: "overrideReason must be at least 10 characters to justify a QC override (gate G5UA7)." };
   }
 
   let inspection: any;
