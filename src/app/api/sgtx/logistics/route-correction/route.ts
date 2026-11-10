@@ -53,7 +53,22 @@ export async function GET(req: NextRequest) {
     }
     const laneKey = laneKeyFor(origin, destination);
     const plannedHours = sp.get("plannedHours");
-    if (plannedHours != null && Number.isFinite(Number(plannedHours)) && Number(plannedHours) > 0) {
+    // AUDIT FIX (2026-11-10 s3): a caller that supplies a non-positive or
+    // non-finite plannedHours is malformed — reject honestly with 422
+    // instead of silently falling through to the factor-only branch
+    // (silent-ignore hides caller bugs and drifts from the documented
+    // "planned=0 → 422" behaviour in the workflow gap matrix row 2.16).
+    if (plannedHours != null && !(Number.isFinite(Number(plannedHours)) && Number(plannedHours) > 0)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "INVALID_PLANNED_HOURS",
+          reason: "plannedHours, when supplied, must be a positive finite number.",
+        },
+        { status: 422 },
+      );
+    }
+    if (plannedHours != null) {
       const corrected = await applyRouteCorrection(laneKey, Number(plannedHours));
       return NextResponse.json({ ok: true, laneKey, ...corrected });
     }

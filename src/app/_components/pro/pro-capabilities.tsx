@@ -63,7 +63,7 @@ export function ProCapabilities({
               </span>
             </div>
             <h2 className="mt-5 text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-stone-900 sm:text-4xl lg:text-[44px]">
-              Five surfaces.
+              Five surfaces.{" "}
               <br />
               One canonical reference.
             </h2>

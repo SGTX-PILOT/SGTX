@@ -86,9 +86,9 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
               transition={{ duration: 0.65, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
               className="mt-7 text-[38px] font-semibold leading-[1.05] tracking-[-0.035em] text-stone-900 sm:text-5xl lg:text-[62px]"
             >
-              Trade without counterparties.
+              Trade without counterparties.{" "}
               <br />
-              Settle without custody.
+              Settle without custody.{" "}
               <br />
               <span className="text-emerald-700">Govern without doubt.</span>
             </motion.h1>

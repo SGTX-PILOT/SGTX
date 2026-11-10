@@ -247,7 +247,7 @@ export function ProWhy() {
             eyebrow="Why SGTX exists"
             title={
               <>
-                Global trade is fragmented.
+                Global trade is fragmented.{" "}
                 <br />
                 SGTX makes it converge.
               </>
@@ -349,7 +349,7 @@ export function ProHow({ onOpenLauncher }: { onOpenLauncher: () => void }) {
             eyebrow="How it works"
             title={
               <>
-                From intent to settlement.
+                From intent to settlement.{" "}
                 <br />
                 Three governed transitions.
               </>
@@ -458,7 +458,7 @@ export function ProPortals({
             eyebrow="The platform"
             title={
               <>
-                Twelve portals.
+                Twelve portals.{" "}
                 <br />
                 One platform.
               </>
@@ -592,7 +592,7 @@ export function ProCTA({
           transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
           className="mt-8 text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] sm:text-4xl lg:text-[44px]"
         >
-          The constitutional operating system
+          The constitutional operating system{" "}
           <br />
           for global trade is{" "}
           <span className="text-emerald-300">open for access.</span>

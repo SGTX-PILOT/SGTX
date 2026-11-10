@@ -85,7 +85,7 @@ export function ProFilm() {
               </div>
 
               <h2 className="mt-5 text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-stone-900 sm:text-4xl lg:text-[44px]">
-                Two minutes.
+                Two minutes.{" "}
                 <br />
                 The whole platform.
               </h2>
