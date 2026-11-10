@@ -6726,6 +6726,8 @@ model LogisticsQuoteV2 {
   notes                    String?
   createdAt                DateTime  @default(now())
   updatedAt                DateTime  @default(now()) @updatedAt
+  // Part G Gap A — link to the Mode B RFQ header this quote belongs to.
+  rfqHeaderId              String?
 
   @@index([ustn])
   @@index([graphId])
@@ -6733,6 +6735,76 @@ model LogisticsQuoteV2 {
   @@index([providerGtid])
   @@index([serviceType])
   @@index([status])
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Part G — Gap A (E2E Workflow PDF): "an RFQ header table (distribution mode,
+// categories, recipients, deadline, status) for Mode B."
+// One RFQ header per Mode B request. Direct quotes (logistics-quote-v2 rows)
+// reference the header via rfqHeaderId. Anonymous broadcasts never store
+// recipient identities in plaintext recipients — only a count + opt-out-respecting
+// send-time resolution. Seller identity is revealed ONLY on quote acceptance.
+// ═════════════════════════════════════════════════════════════════════════════
+model LogisticsRfqHeader {
+  id                String    @id @default(cuid())
+  rfqId             String    @unique // RFQ-YYYYMMDD-NNNNN
+  ustn              String?
+  tradeId           String?
+  // DIRECTED (specific saved providers) | ANONYMOUS_BROADCAST ("Seller via SGTX")
+  distributionMode  String    @default("DIRECTED")
+  categories        String?   // JSON array of service categories in this RFQ
+  recipients         String?   // JSON: DIRECTED → [{providerGtid}] ; ANONYMOUS → {recipientCount}
+  // v6.3 carry-over — mandatory geocoded pickup (gate G2U18c)
+  pickupAddress     String?
+  pickupLat         Float?
+  pickupLng         Float?
+  perContainerPickup String?  // JSON: per-container warehouse assignment
+  multiStop         Boolean   @default(false) // multi-stop pickup (ORTools ordering)
+  batchRfq          Boolean   @default(false) // one bundled RFQ for all containers
+  specialEquipment  String?   // JSON: reefer range, tail lift, chassis, air-ride
+  // v6.3 carry-over — quote deadline with auto-close (the RFQ closes by itself)
+  deadline          DateTime?
+  status            String    @default("OPEN") // DRAFT | OPEN | CLOSED | EXPIRED | CANCELLED
+  createdByGtid     String?
+  createdAt         DateTime  @default(now())
+  closedAt          DateTime?
+  notes             String?
+
+  @@index([ustn])
+  @@index([tradeId])
+  @@index([status])
+  @@index([deadline])
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Part G — Gap B (E2E Workflow PDF): "separation of manual cost entry from
+// provider quotations." Mode A (manual seller-typed costs) lives HERE, never
+// in the provider-quotation store (logistics-quote-v2). G2U18 (mandatory
+// service must have a cost) checks the UNION of both stores — together but
+// never merged. G2U18a: a manual cost >50% off the AI benchmark band needs a
+// written justification; ±30% sets the should-cost flag.
+// ═════════════════════════════════════════════════════════════════════════════
+model LogisticsManualCost {
+  id                    String    @id @default(cuid())
+  entryId               String    @unique // MCE-YYYYMMDD-NNNNN
+  ustn                  String?
+  tradeId               String?
+  serviceType           String // must be a valid Mode A manual-able service
+  description           String?
+  amount                Float
+  currency              String    @default("USD")
+  benchmarkLow          Float?    // AI benchmark band low (nightly percentiles)
+  benchmarkHigh         Float?    // AI benchmark band high
+  benchmarkDeviationPct Float?    // signed deviation vs band mid
+  shouldCostFlag        String?   // OK | SHOULD_COST_REVIEW (±30% vs band)
+  // G2U18a — written justification required when deviation > 50%
+  justification         String?
+  enteredByGtid         String?
+  createdAt             DateTime  @default(now())
+
+  @@index([ustn])
+  @@index([tradeId])
+  @@index([serviceType])
 }
 
 model LogisticsQuoteVersion {

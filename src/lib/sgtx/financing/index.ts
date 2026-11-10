@@ -489,6 +489,240 @@ export function buildRepaymentSchedule(amountFinanced: number, aprPct: number, t
   return schedule;
 }
 
+// ============ Part G Gap C — explicit day-count + rounding rules ============
+//
+// The Absolute End-to-End Workflow (source of truth) states:
+//   "Financing comparison uses tenor-adjusted interest; day count assumed
+//    actual/365." (Part G, Reconciliation #6)
+//   Part G "Gaps to close": "explicit day-count and rounding rules for
+//   financing."
+//
+// Worked-example ground truth (Phase 4 §4.2):
+//   Bank X: 60,000 @ 4.8% for 60 days → 473.42
+//     60000 × 0.048 × 60/365 = 473.42  ✓
+//   PFI Y:  40,000 @ 5.2% for 60 days → 341.92
+//     40000 × 0.052 × 60/365 = 341.92  ✓
+//   Bank Z: 100,000 @ 5.8% for 60 days → 953.42 ✓
+//   Blended APR = Σ(amount×apr)/Σamount = 4.96% ✓ ; interest 815.34 ✓
+//
+// These constants + helpers make that rule executable and auditable. Every
+// tenor-adjusted financing comparison in the platform MUST route through
+// them — the amortising schedule (buildRepaymentSchedule above) remains for
+// repayment plans, but bid comparisons and agreement cost disclosures use
+// simple tenor interest on actual/365, rounded half-up to 2 decimals.
+
+/** Day-count convention for all financing interest math (source of truth). */
+export const FINANCING_DAY_COUNT_CONVENTION = "ACTUAL_OVER_365" as const;
+
+/** Rounding rule for all financing amounts (source of truth). */
+export const FINANCING_ROUNDING_MODE = "HALF_UP_2DP" as const;
+
+/** Days in the day-count year (actual/365 — leap years do NOT change it). */
+export const FINANCING_DAYS_PER_YEAR = 365;
+
+/** Pure: round half-up to 2 decimals (monetary). */
+export function roundHalfUp2(amount: number): number {
+  return Math.round((Number(amount) + Number.EPSILON) * 100) / 100;
+}
+
+/**
+ * Pure: simple tenor interest on the actual/365 convention — the exact rule
+ * the E2E Workflow's worked example uses. amount × apr% × days/365, then
+ * HALF_UP_2DP.
+ */
+export function computeTenorInterestSimple(
+  amount: number,
+  aprPct: number,
+  tenorDays: number,
+): number {
+  const a = Number(amount);
+  const r = Number(aprPct) / 100;
+  const d = Number(tenorDays);
+  if (!Number.isFinite(a) || !Number.isFinite(r) || !Number.isFinite(d) || d <= 0) return 0;
+  return roundHalfUp2((a * r * d) / FINANCING_DAYS_PER_YEAR);
+}
+
+export interface FinancingBidForComparison {
+  financierName?: string;
+  amountOffered: number;
+  aprPct: number;
+}
+
+export interface FinancingBidCostLine {
+  financierName?: string;
+  amount: number;
+  aprPct: number;
+  tenorDays: number;
+  /** Simple interest for the tenor, actual/365, half-up 2dp. */
+  tenorInterest: number;
+  /** Total cost = principal + tenor interest — the PDF: "total cost is
+   *  shown, not only APR." */
+  totalCost: number;
+}
+
+/**
+ * Pure: tenor-adjusted bid comparison per the source-of-truth example —
+ * per-bid interest on actual/365, blended APR weighted by accepted amount,
+ * and blended tenor interest. Never mutates bids; no silent re rounding.
+ */
+export function compareFinancingBids(
+  bids: FinancingBidForComparison[],
+  tenorDays: number,
+): {
+  convention: string;
+  rounding: string;
+  lines: FinancingBidCostLine[];
+  blendedAprPct: number | null;
+  blendedTenorInterest: number;
+  totalPrincipal: number;
+} {
+  const lines: FinancingBidCostLine[] = (bids || []).map((b) => {
+    const amount = Number(b.amountOffered);
+    const aprPct = Number(b.aprPct);
+    const tenorInterest = computeTenorInterestSimple(amount, aprPct, tenorDays);
+    return {
+      financierName: b.financierName,
+      amount: roundHalfUp2(amount),
+      aprPct,
+      tenorDays,
+      tenorInterest,
+      totalCost: roundHalfUp2(amount + tenorInterest),
+    };
+  });
+  const totalPrincipal = lines.reduce((s, l) => s + l.amount, 0);
+  const blendedAprPct =
+    totalPrincipal > 0
+      ? roundHalfUp2(lines.reduce((s, l) => s + l.aprPct * l.amount, 0) / totalPrincipal)
+      : null;
+  const blendedTenorInterest = roundHalfUp2(
+    lines.reduce((s, l) => s + l.tenorInterest, 0),
+  );
+  return {
+    convention: FINANCING_DAY_COUNT_CONVENTION,
+    rounding: FINANCING_ROUNDING_MODE,
+    lines,
+    blendedAprPct,
+    blendedTenorInterest,
+    totalPrincipal: roundHalfUp2(totalPrincipal),
+  };
+}
+
+// ============ Part G Gap D — beneficiary rule on financier assignment ============
+//
+// The E2E Workflow (source of truth) states:
+//   Part G "Gaps to close": "an explicit beneficiary rule when a financier
+//   takes an assignment."
+//   Part G, Reconciliation #7: "confirm that the Phase 6 beneficiary for the
+//   seller's balance is consistent with any assignment or collateral terms
+//   in the financing agreement."
+//
+// RULE (executable, deterministic):
+//   1. No assignment in force → the seller-balance leg pays the SELLER
+//      (default; nothing about the financing changes settlement).
+//   2. A PERFECTED assignment of proceeds (collateral terms that assign the
+//      trade receivable to the financier) redirects the seller-balance leg
+//      payee to the FINANCIER — pro-rata by each financier's funded share
+//      when several financiers fill one request.
+//   3. A NON-perfected (agreed but unperfected) assignment does NOT change
+//      the payee; it is recorded and flagged for follow-up — settlement
+//      never silently redirects on an unperfected assignment.
+//   4. Disclosure levels still govern what the financier SEES; the
+//      assignment changes the payee, never the visibility rules.
+//   5. The four amounts stay separate (constitutional): financing
+//      principal, financing fee, SGTX platform fee, trade payment — an
+//      assignment moves ONLY the trade-payment (seller-balance) payee.
+//   6. Any payee change is a manifest VERSION bump (never an in-place
+//      mutation) — Loom-hashed like every other material change.
+
+export const ASSIGNMENT_BENEFICIARY_RULE = {
+  id: "ASSIGNMENT-BENEFICIARY-V1",
+  states: ["NONE", "AGREED_UNPERFECTED", "PERFECTED"] as const,
+  effect: {
+    NONE: "seller-balance leg pays the seller (default)",
+    AGREED_UNPERFECTED:
+      "payee unchanged; recorded + flagged — settlement never silently redirects on an unperfected assignment",
+    PERFECTED:
+      "seller-balance leg payee redirects to the financier(s), pro-rata by funded share; manifest version bumps",
+  },
+  constraints: [
+    "disclosure levels still govern financier visibility (payee ≠ visibility)",
+    "the four amounts stay separate — only the trade-payment payee moves",
+    "payee change ⇒ new manifest version, Loom-hashed (no in-place mutation)",
+  ],
+} as const;
+
+export interface FinancingAssignmentInput {
+  /** Collateral terms from the financing agreement. */
+  collateralType?: string | null;
+  /** Explicit proceeds-assignment clause present? */
+  assignmentOfProceeds?: boolean;
+  /** Assignment perfected (acknowledged by the debtor / registered)? */
+  perfected?: boolean;
+}
+
+export interface FinancierShareInput {
+  financierGtid: string;
+  fundedAmount: number;
+}
+
+/**
+ * Pure: resolves the seller-balance beneficiary per ASSIGNMENT-BENEFICIARY-V1.
+ * Returns the payee(s) with pro-rata shares for perfected multi-financier
+ * assignments, plus the rule state + audit note for the manifest version.
+ */
+export function resolveSellerBalanceBeneficiary(
+  assignment: FinancingAssignmentInput,
+  financierShares: FinancierShareInput[],
+  sellerGtid: string,
+): {
+  rule: string;
+  state: "NONE" | "AGREED_UNPERFECTED" | "PERFECTED";
+  payees: Array<{ gtid: string; share: number }>;
+  note: string;
+} {
+  const hasAssignment =
+    !!assignment.assignmentOfProceeds ||
+    String(assignment.collateralType || "").toUpperCase().includes("RECEIVABLES");
+  if (!hasAssignment) {
+    return {
+      rule: ASSIGNMENT_BENEFICIARY_RULE.id,
+      state: "NONE",
+      payees: [{ gtid: sellerGtid, share: 1 }],
+      note: ASSIGNMENT_BENEFICIARY_RULE.effect.NONE,
+    };
+  }
+  if (!assignment.perfected) {
+    return {
+      rule: ASSIGNMENT_BENEFICIARY_RULE.id,
+      state: "AGREED_UNPERFECTED",
+      payees: [{ gtid: sellerGtid, share: 1 }],
+      note: ASSIGNMENT_BENEFICIARY_RULE.effect.AGREED_UNPERFECTED,
+    };
+  }
+  const shares = (financierShares || []).filter(
+    (s) => s && s.financierGtid && Number(s.fundedAmount) > 0,
+  );
+  const totalFunded = shares.reduce((sum, s) => sum + Number(s.fundedAmount), 0);
+  if (shares.length === 0 || !(totalFunded > 0)) {
+    return {
+      rule: ASSIGNMENT_BENEFICIARY_RULE.id,
+      state: "AGREED_UNPERFECTED",
+      payees: [{ gtid: sellerGtid, share: 1 }],
+      note:
+        "Perfected assignment without fundable shares — payee unchanged; agreement data incomplete (flagged).",
+    };
+  }
+  return {
+    rule: ASSIGNMENT_BENEFICIARY_RULE.id,
+    state: "PERFECTED",
+    payees: shares.map((s) => ({
+      gtid: s.financierGtid,
+      share: Number(s.fundedAmount) / totalFunded,
+    })),
+    note: ASSIGNMENT_BENEFICIARY_RULE.effect.PERFECTED,
+  };
+}
+
 // ============ 3B.5.12.1: DeFi Protocol Risk Oracle ============
 export function defiProtocolActionability(riskScore: number): {
   color: string;

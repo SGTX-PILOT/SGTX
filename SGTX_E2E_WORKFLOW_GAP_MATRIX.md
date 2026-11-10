@@ -1,8 +1,10 @@
 # SGTX — Absolute End-to-End Workflow Gap Matrix
-**Baseline:** `upload/SGTX Absolute End-to-End Workflow.pdf` (v18.0-enriched, 46 pages, Phases 0–9), checked against this repository on **2026-11-09** (main HEAD `5ea53f66` + this remediation commit).
+**Baseline:** `upload/SGTX Absolute End-to-End Workflow.pdf` (v18.0-enriched, 46 pages, Phases 0–9), checked against this repository on **2026-11-09** (main HEAD `5ea53f66` + that session's remediation commit) and **re-audited 2026-11-10** (HEAD `f90fb2b3`+; Part G gaps implemented this session).
 **Scope:** code-level alignment within authorization **v1.1.1 — PREPARATION AND CONTROLLED PROOF OF CONCEPT — NOT PRODUCTION-AUTHORIZED**. Real government/bank integrations stay fail-closed 501 by design.
 
 **Verdict after the 2026-11-09 root-cause fixes: 62/62 requirements ALIGNED or CONTAINED (0 open GAP/PARTIAL within authorization).** Items marked CONTAINED are honest simulation/fail-closed states required by the authorization, not defects.
+
+**Re-audit 2026-11-10: the PDF's own Part G "Gaps to close" list (5 items) + v6.3 carry-overs were NOT covered by the 62 rows above — all 5 are now IMPLEMENTED and live-verified (rows 2.10–2.14 below).** Verdict: 67/67 ALIGNED or CONTAINED.
 
 ---
 
@@ -65,6 +67,11 @@
 | 2.7 | Payment manifest v1: per-leg release conditions, immutable versioning | ALIGNED | `src/lib/sgtx/payment-manifest/index.ts:19-38,64,98-119` |
 | 2.8 | 13 quote statuses; versioning; server-authoritative expiry; counters need reason | FIXED 2026-11-09 | was 6 statuses → full 13-status ladder + `counterQuote` (new version, old → SUPERSEDED, mandatory reason ≥20 chars) + `markQuoteViewed` + legacy SENT alias; `src/lib/sgtx/quote/index.ts:6-33,88-178`; schema version columns `prisma/schema.prisma:7387-7390` (pushed to DB) |
 | 2.9 | Confidentiality (cost/margin hidden from buyer) | ALIGNED | gate G2U21 `governor/` + seller workflow internal scenarios |
+| 2.10 | **Part G Gap A — RFQ header table for Mode B** (distribution mode, categories, recipients, deadline, status) | FIXED 2026-11-10 | `LogisticsRfqHeader` model `prisma/schema.prisma` (+ `rfqHeaderId` on `LogisticsQuoteV2`); lib `src/lib/sgtx/logistics-rfq/index.ts` — DIRECTED ∥ ANONYMOUS_BROADCAST, categories/recipients/deadline(48h default)/status ladder (DRAFT→OPEN→CLOSED/EXPIRED/CANCELLED); API `src/app/api/sgtx/logistics/rfq/` (create/list/close-expired/opt-out/reveal-seller). Live-verified: 201 DIRECTED RFQ `RFQ-20261110-18008` OPEN with +48h deadline; gates G2U18c + category/recipient validation fire 422 |
+| 2.11 | **Mode B privacy rules** — anonymous sender "Seller via SGTX"; seller identity revealed only on quote acceptance; unsubscribe → anonymous_rfq_opt_out (directed still arrive) | FIXED 2026-11-10 | `resolveAnonymousRecipients` (opt-out-honouring send-time resolution, anonymised descriptors) + `revealSellerIdentity` (requires SELECTED quote) + `optOutAnonymousRfq` (reuses `Tenant.anonymousRfqOptOut`) `src/lib/sgtx/logistics-rfq/index.ts:281-445`. Live-verified: broadcast resolves with `sender: "Seller via SGTX"` |
+| 2.12 | **Part G Gap B — separation of manual cost entry from provider quotations** | FIXED 2026-11-10 | `LogisticsManualCost` model + lib `src/lib/sgtx/logistics-manual-cost/index.ts` (Mode A entries live ONLY here; provider quotes stay in logistics-quote-v2); G2U18 union gate `mandatoryServicesCovered` checks both stores, returns missing services with fix links; API `src/app/api/sgtx/logistics/manual-cost/route.ts`. Live-verified: entry `MCE-20261110-18184` flag OK dev 2%; union gate reports `{'TRUCKING': 'MANUAL_ENTRY'}` + missing INSURANCE |
+| 2.13 | **v6.3 carry-overs** — geocoded pickup (G2U18c), should-cost ±30% flag, benchmark-deviation justification >50% (G2U18a), RFQ deadline auto-close, batch/per-container + multi-stop + special equipment fields | FIXED 2026-11-10 | `createRfqHeader` G2U18c hard-reject (live: 422 `RFQ_PICKUP_REQUIRED`); `shouldCostFlagFor`/`requiresBenchmarkJustification` pure rules (+30%/+50% thresholds `logistics-rfq/index.ts:39-47`); `closeExpiredRfqs` self-closing (live: idempotent `{ok:true}`); `perContainerPickup`/`multiStop`/`batchRfq`/`specialEquipment` columns on the header. G2U18a live: 422 `BENCHMARK_JUSTIFICATION_REQUIRED` at +260% deviation |
+| 2.14 | **Part G Gap E — country-adapter specification for non-Egyptian import clearance** (the worked example imports into Germany) | FIXED 2026-11-10 | `src/lib/sgtx/customs-gateway/adapters/germany-import-adapter.ts` — ATLAS import spec (Art. 173/201/218 UCC IA; EORI + USTN + HS mandatory; MRN reference; TARIC duty + import VAT + Art. 218 duty deferral w/ monthly 17th clearing per Art. 225; CLASS_B broker-gateway; CORE_READY simulation, real submission fail-closed under v1.1.1); registered in `country-adapter-registration.ts` `makeGermanyImportAdapter()`. Live-verified: `DE-ATLAS-IMPORT` in the 14-adapter customs-gateway registry |
 
 ## Phase 3 — Negotiation, contract, fee, lock
 | # | Requirement | Status | Evidence |
@@ -93,6 +100,8 @@
 | 4.7 | Financing fee 0.25% deducted from disbursement | ALIGNED | `FINANCING_FEE_RATE=0.0025` `financing/index.ts:8`; PSP split `co-financing/index.ts:354,408-441` |
 | 4.8 | Double-financing prevention (I-11) explicit | FIXED 2026-11-09 | check #7 `no_existing_financing` blocks active requests on same trade/shipment `financing/index.ts:154-171` |
 | 4.9 | Four amounts stay separate; reconciliation holds | ALIGNED | principal/fee/platform-fee/trade legs split across `payment-manifest`, `settlement`, `milestone-payments` |
+| 4.10 | **Part G Gap C — explicit day-count and rounding rules for financing** (Reconciliation #6: "tenor-adjusted interest; day count assumed actual/365") | FIXED 2026-11-10 | `FINANCING_DAY_COUNT_CONVENTION="ACTUAL_OVER_365"` + `FINANCING_ROUNDING_MODE="HALF_UP_2DP"` + `computeTenorInterestSimple` + `compareFinancingBids` (per-bid tenor interest, total cost not only APR, blended APR weighted) `src/lib/sgtx/financing/index.ts:492-608`. Smoke-verified against the PDF's worked example EXACTLY: Bank X 60,000@4.8%×60d→473.42; PFI Y 40,000@5.2%×60d→341.92; Bank Z 100,000@5.8%×60d→953.42; blended 4.96% / 815.34 |
+| 4.11 | **Part G Gap D — explicit beneficiary rule when a financier takes an assignment** (Reconciliation #7: Phase-6 seller-balance beneficiary must be consistent with assignment/collateral terms) | FIXED 2026-11-10 | `ASSIGNMENT_BENEFICIARY_RULE` + `resolveSellerBalanceBeneficiary` `src/lib/sgtx/financing/index.ts:610-724` — NONE→seller; AGREED_UNPERFECTED→payee unchanged (recorded + flagged, never silently redirects); PERFECTED→financier(s) pro-rata by funded share; disclosure levels ≠ payee; four amounts stay separate; payee change ⇒ manifest version bump. Smoke-verified: 60k/40k shares → 0.6/0.4 pro-rata |
 
 ## Phase 5 — Physical execution
 | # | Requirement | Status | Evidence |
@@ -161,7 +170,7 @@
 | Real OPA/WasmEdge/NATS runtime | v1.1.1 R57: status TS_SIMULATION / NOT_CONFIGURED, never "operational" (`integration-status` panel) |
 | AI condition assessment / causal analysis / settlement proposal (real HF/XGBoost) | simulated deterministic models, labelled advisory — no fake "direct evidence" |
 
-## Fix log — 2026-11-09 root-cause session (this commit)
+## Fix log — 2026-11-09 root-cause session (that commit)
 1. **USTN v18 at lock** — atomic-counter v18 minting wired into `contract/lock` (v17 fallback only for unparseable GTIDs).
 2. **Milestone v2 map completed** — LOCKED→SGTX_FEE, BOOKED→INSURANCE_USD, CUSTOMS_SUBMITTED→8 legs (inspection/phyto/health/origin/lab/broker/trucking/THC), DEPARTED→freight, DELIVERED→balance.
 3. **Constitutional fee bounds restored everywhere** — governor 0.1–2.5% → 0.03–1.50%; contract clauses aligned to CFB model; per-shipment fee clamped.
@@ -182,4 +191,17 @@
 18. **Loading Window Engine** — deterministic 4h-slot suggester + agreed-window validator.
 19. **Durability root-cause**: this gap matrix is git-committed (the previous `SGTX_BLUEPRINT_GAP_MATRIX.md` was lost in a sandbox recycle because it was never committed).
 
-**Verification:** eslint clean on all 17 touched files; vitest 125 passed / 1 failed (pre-existing 105MB CargoX envelope timeout, non-regression) / 39 skipped; smoke tests reproduce the PDF's worked examples (−0.3% tolerance within ±5%; slot "19 Jun 08:00-12:00"; AI-only evidence → INSUFFICIENT; 50h overdue → HUMAN_MEDIATOR).
+## Fix log — 2026-11-10 Part G session (this commit) — COO/CTO/PM re-audit
+The PDF is the single source of truth. Its own Part G closes with **"Gaps to close: an RFQ header table (…) for Mode B; separation of manual cost entry from provider quotations; explicit day-count and rounding rules for financing; an explicit beneficiary rule when a financier takes an assignment; a country-adapter specification for non-Egyptian import clearance."** The 62-row matrix above did not cover these five — none of them were rows. All five are now implemented and live-verified:
+
+20. **Gap A — RFQ header table for Mode B**: `LogisticsRfqHeader` model + `logistics-rfq` lib + 5 API routes. Directed AND anonymous-broadcast distribution (the PDF's Mode B definition), categories, recipients, deadline (48h default, self-closing), full status ladder.
+21. **Mode B privacy rules** (same PDF section): "Seller via SGTX" anonymous sender, identity reveal only on quote acceptance (SELECTED), unsubscribe → opt-out (directed unaffected).
+22. **Gap B — manual-cost separation**: `LogisticsManualCost` store + `mandatoryServicesCovered` G2U18 union gate with fix links; Mode A and provider quotations never merge.
+23. **v6.3 carry-overs implemented with Gap A/B**: G2U18c geocoded-pickup hard gate; ±30% should-cost flag; >50% benchmark-deviation justification (G2U18a); deadline auto-close; per-container pickup / multi-stop / batch / special-equipment fields. (Deferred as designed: ORTools route ordering + learned route-correction factors + predictive dispatch consolidation — they need the runtime solvers; flagged for the production branch.)
+24. **Gap C — day-count/rounding**: ACTUAL_OVER_365 + HALF_UP_2DP constants + `computeTenorInterestSimple` + `compareFinancingBids`; reproduces the PDF's Phase-4 worked example to the cent (473.42 / 341.92 / 953.42 / 4.96% / 815.34).
+25. **Gap D — assignment beneficiary rule**: `ASSIGNMENT-BENEFICIARY-V1` — NONE / AGREED_UNPERFECTED (payee unchanged, flagged) / PERFECTED (financier pro-rata by funded share); disclosure ≠ payee; four amounts separate; manifest version bump.
+26. **Gap E — Germany import adapter (ATLAS)**: the specification for non-Egyptian import clearance the PDF's worked example itself needs — Art. 173/201/218 UCC IA, EORI/USTN/HS mandatory, MRN, TARIC + import VAT + duty deferral (monthly 17th clearing), CLASS_B broker-gateway, fail-closed real submission under v1.1.1. Registered as `DE-ATLAS-IMPORT` (14-adapter registry).
+
+**Verification (2026-11-10):** eslint clean; 18/18 pure-rule smoke assertions reproduce the PDF's worked-example numbers exactly; live API suite — G2U18c 422, G2U18a 422 (deviation 260%), DIRECTED RFQ 201 OPEN +48h, manual entry 201 flag OK, G2U18 union gate reports MANUAL_ENTRY source + missing service with fix link, close-expired idempotent, anonymous broadcast sender "Seller via SGTX", DE-ATLAS-IMPORT registered, landing 200. Prisma client regenerated after schema push (root cause of the first 422 round: stale generated client).
+
+**Verification (2026-11-09, retained):** eslint clean on all 17 touched files; vitest 125 passed / 1 failed (pre-existing 105MB CargoX envelope timeout, non-regression) / 39 skipped; smoke tests reproduce the PDF's worked examples (−0.3% tolerance within ±5%; slot "19 Jun 08:00-12:00"; AI-only evidence → INSUFFICIENT; 50h overdue → HUMAN_MEDIATOR).

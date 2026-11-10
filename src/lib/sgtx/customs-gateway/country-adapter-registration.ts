@@ -315,6 +315,43 @@ export function makeChileAdapter(): CustomsAdapter {
   );
 }
 
+// ── Germany import adapter (Part G Gap E — E2E Workflow PDF) ──────────────
+// "a country-adapter specification for non-Egyptian import clearance" —
+// the worked example itself imports into Germany (CIF Hamburg/Bremerhaven),
+// so the ATLAS import adapter IS that specification.
+import {
+  ADAPTER_ID as DE_IMPORT_ADAPTER_ID,
+  ADAPTER_JURISDICTION as DE_IMPORT_JURISDICTION,
+  submitDEImportDeclaration,
+  getDEImportStatus,
+  amendDEImportDeclaration,
+  cancelDEImportDeclaration,
+  getDEImportAdapterDescriptor,
+} from "./adapters/germany-import-adapter";
+
+export function makeGermanyImportAdapter(): CustomsAdapter {
+  const d = getDEImportAdapterDescriptor();
+  return {
+    adapterId: DE_IMPORT_ADAPTER_ID,
+    jurisdiction: DE_IMPORT_JURISDICTION,
+    country: "Germany",
+    name: "ATLAS Import (Zoll)",
+    authority: d.authority,
+    system: d.system,
+    version: "1.0.0",
+    specificationVersion: d.specificationVersion,
+    // CLASS_B — broker-gateway: ATLAS credentials belong to the broker/
+    // importer (ELSTER-Zertifikat), never to SGTX.
+    classification: "CLASS_B",
+    supportedOperations: ["validate", "transform", "submit", "poll", "receive_event", "normalize_status", "normalize_error", "health_check", "amend", "cancel"],
+    status: "CORE_READY",
+    submit: submitDEImportDeclaration,
+    getStatus: getDEImportStatus,
+    amend: amendDEImportDeclaration,
+    cancel: cancelDEImportDeclaration,
+  } as CustomsAdapter;
+}
+
 export function makeEUAdapter(): CustomsAdapter {
   return makeCountryAdapter(
     {
@@ -346,7 +383,9 @@ export function registerAllCountryAdapters(
     registerFn(makeColombiaAdapter());
     registerFn(makeChileAdapter());
     registerFn(makeEUAdapter());
-    logger.info("[customs-gateway/country-registration] All 8 country adapters registered");
+    // Part G Gap E — non-Egyptian import clearance specification (ATLAS).
+    registerFn(makeGermanyImportAdapter());
+    logger.info("[customs-gateway/country-registration] All 9 country adapters registered");
   } catch (err: any) {
     logger.error("[customs-gateway/country-registration] registration failed", { error: err?.message });
   }
