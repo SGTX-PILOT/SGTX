@@ -892,3 +892,96 @@ export async function listBankMandates(filter?: { tenantGtid?: string; bankGtid?
     return [];
   }
 }
+
+// ============ §4.7.6 verifyPayerMandate (Part G reconciliation #3) ============
+
+/**
+ * E2E Workflow PDF (single source of truth) Part G decision #3:
+ *   "Mandate required for every paying side, not only the buyer."
+ *
+ * Verifies that ONE payer tenant holds a usable debit mandate for the
+ * given currency BEFORE its settlement legs dispatch. A payer mandate is
+ * usable when:
+ *   (a) the tenant captured banking details (accounts + mandate hash), AND
+ *   (b) EITHER the micro-deposit for that currency is VERIFIED, OR a signed
+ *       (QES) bank-mandate agreement exists for the tenant.
+ *
+ * Structured verdict — never throws, never blocks on infrastructure
+ * errors (those degrade to { ok: false, missing: [...] } so the caller can
+ * gate the dispatch with an honest 422 instead of a 500).
+ */
+export async function verifyPayerMandate(
+  payerGtid: string,
+  currency: "EGP" | "USD",
+): Promise<{
+  ok: boolean;
+  payerGtid: string;
+  currency: string;
+  hasBankingDetails: boolean;
+  microDepositVerified: boolean;
+  signedMandate: boolean;
+  missing: string[];
+  mandateRefs: string[];
+}> {
+  const verdict = {
+    ok: false,
+    payerGtid,
+    currency,
+    hasBankingDetails: false,
+    microDepositVerified: false,
+    signedMandate: false,
+    missing: [] as string[],
+    mandateRefs: [] as string[],
+  };
+  if (!payerGtid) {
+    verdict.missing.push("payer GTID");
+    return verdict;
+  }
+  try {
+    // (a) banking details envelope (accounts captured)
+    const banking = await getTenantJsonEnvelope<BuyerBankingDetails>(
+      payerGtid,
+      "banking_details",
+    );
+    if (banking) {
+      verdict.hasBankingDetails = true;
+      const acct =
+        currency === "EGP"
+          ? banking.egp_iban || banking.egp_bic
+          : banking.usd_iban || banking.usd_bic;
+      if (!acct) verdict.missing.push(`${currency} account details`);
+      // (b1) micro-deposit verification for this currency
+      const micro = banking.micro_deposit_status?.[
+        currency.toLowerCase() as "egp" | "usd"
+      ];
+      if (micro?.verified) verdict.microDepositVerified = true;
+    } else {
+      verdict.missing.push("banking details (accounts not captured)");
+    }
+
+    // (b2) signed mandate agreement (QES) for this tenant
+    const mandates = await listBankMandates({ tenantGtid: payerGtid });
+    const signed = mandates.filter((m: any) => m.status === "SIGNED" || m.status === "ACTIVE");
+    if (signed.length > 0) {
+      verdict.signedMandate = true;
+      verdict.mandateRefs = signed.map((m: any) => m.mandateId || "unknown");
+    }
+
+    if (!verdict.microDepositVerified && !verdict.signedMandate) {
+      verdict.missing.push(
+        `verified mandate for ${currency} (micro-deposit not verified / no signed agreement)`,
+      );
+    }
+    verdict.ok =
+      verdict.hasBankingDetails &&
+      (verdict.microDepositVerified || verdict.signedMandate) &&
+      verdict.missing.length === 0;
+    return verdict;
+  } catch (e: any) {
+    logger.warn("[bank-mandate] verifyPayerMandate failed", {
+      payerGtid, currency, error: e?.message,
+    });
+    verdict.missing.push(`verification infrastructure error: ${e?.message}`);
+    return verdict;
+  }
+}

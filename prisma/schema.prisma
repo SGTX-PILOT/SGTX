@@ -6710,6 +6710,12 @@ model LogisticsQuoteV2 {
   baseCost                 Float     @default(0)
   surcharges               String? // JSON array of { type, amount, description }
   totalCost                Float     @default(0)
+  // Part G reconciliation #8 — Mode C pricing unit: the quote is priced
+  // PER CONTAINER (or PER_UNIT) and the TOTAL is stored + shown separately
+  // ("the blueprint is inconsistent" — this repo makes the unit explicit:
+  // total = unitPrice × equipmentCount, never collapsed).
+  pricingUnit              String    @default("TOTAL") // TOTAL | PER_CONTAINER | PER_UNIT
+  unitPrice                Float? // set when pricingUnit != TOTAL
   maxExposure              Float     @default(0)
   // Validity
   issuedAt                 DateTime?
@@ -6728,6 +6734,9 @@ model LogisticsQuoteV2 {
   updatedAt                DateTime  @default(now()) @updatedAt
   // Part G Gap A — link to the Mode B RFQ header this quote belongs to.
   rfqHeaderId              String?
+  // v6.3 "direct negotiation with providers" — link to the 1:1
+  // negotiation thread this quote came from (set on acceptance).
+  directNegotiationId      String?
 
   @@index([ustn])
   @@index([graphId])
@@ -6820,6 +6829,97 @@ model LogisticsQuoteVersion {
 
   @@index([quoteId])
   @@index([version])
+}
+
+// ═════════════════════════════════════════════════════════════════════════
+// Part G v6.3 carry-over — "direct negotiation with providers":
+// a 1:1 seller↔provider negotiation thread OUTSIDE the RFQ broadcast.
+// The provider must be a saved contact (non-marketplace: no discovery,
+// no ranking). Rounds are versioned offers with mandatory counter reasons
+// (≥ 20 chars, same rule as quote counters). Acceptance mints a
+// logistics-quote-v2 row linked via directNegotiationId. Withdrawal and
+// expiry are explicit terminal states. (Deterministic PoC under v1.1.1.)
+// ═══════════════════════════════════════════════════════════════════════
+model LogisticsDirectNegotiation {
+  id                String    @id @default(cuid())
+  negotiationId     String    @unique // DN-YYYYMMDD-NNNNN
+  ustn              String?
+  tradeId           String?
+  serviceType       String // ROAD | AIR | OCEAN | RAIL | MULTIMODAL | ...
+  category          String? // RFQ-style service category
+  sellerGtid        String // saved-contact seller side
+  providerGtid      String // saved-contact provider side (1:1 only)
+  // Versioned rounds: [{round, side: SELLER|PROVIDER, price, currency,
+  //  validUntil, note, reason?, createdAt}] — every counter needs a reason.
+  rounds            String    @default("[]") // JSON array
+  roundCount        Int       @default(0)
+  // OPEN → COUNTERED → AGREED | WITHDRAWN | EXPIRED
+  status            String    @default("OPEN")
+  deadline          DateTime? // negotiation validity (auto-EXPIRE after)
+  agreedQuoteId     String? // logistics-quote-v2 quoteId set on ACCEPT
+  withdrawalReason  String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now()) @updatedAt
+
+  @@index([ustn])
+  @@index([sellerGtid])
+  @@index([providerGtid])
+  @@index([status])
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Part G v6.3 carry-over — "learned route-correction factors": lane-level
+// planned-vs-actual observations that update a correction factor applied to
+// future estimates on the same lane. Deterministic PoC under v1.1.1 —
+// an EWMA of actual/planned ratios with honest SIMULATED_LEARNED provenance
+// (never "verified" — planned stays planned, corrections are advisory and
+// always carry their provenance label).
+// ═══════════════════════════════════════════════════════════════════════
+model RouteCorrectionObservation {
+  id            String   @id @default(cuid())
+  observationId String   @unique // RCO-YYYYMMDD-NNNNN
+  laneKey       String // e.g. "EGCAI-DEHAM" (origin-destination normalized)
+  ustn          String?
+  mode          String? // ROAD | OCEAN | AIR | RAIL | MULTIMODAL
+  plannedHours  Float
+  actualHours   Float
+  plannedCost   Float?
+  actualCost    Float?
+  observedAt    DateTime @default(now())
+  source        String   @default("POC_SIMULATION") // honest labelling
+
+  @@index([laneKey])
+  @@index([observedAt])
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// Part G v6.3 carry-over — "predictive dispatch consolidation": advisory
+// proposals to consolidate compatible pending dispatches on the same lane
+// into one vehicle. DETERMINISTIC PoC heuristic (same lane + overlapping
+// time window + compatible equipment). Constitutional: advisory only —
+// nothing auto-matches, nothing auto-executes; parties accept or dismiss.
+// ═════════════════════════════════════════════════════════════════════
+model DispatchConsolidationProposal {
+  id                 String   @id @default(cuid())
+  proposalId         String   @unique // DCP-YYYYMMDD-NNNNN
+  laneKey            String
+  ustn               String?
+  // JSON: [{dispatchId, ustn?, pickup, dropoff, window, equipment}]
+  dispatches         String   @default("[]")
+  vehicleCountBefore Int      @default(0)
+  vehicleCountAfter  Int      @default(0)
+  // Advisory savings estimate — deterministic arithmetic, labelled.
+  estSavingsPct     Float?
+  windowStart        DateTime?
+  windowEnd          DateTime?
+  // PROPOSED | ACCEPTED | DISMISSED (human decision, never auto)
+  status             String   @default("PROPOSED")
+  createdByGtid      String?
+  createdAt          DateTime @default(now())
+  decidedAt          DateTime?
+
+  @@index([laneKey])
+  @@index([status])
 }
 
 model LogisticsRouteFeasibility {

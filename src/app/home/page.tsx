@@ -25,6 +25,7 @@
 // PLUS quick actions (role-specific navigation shortcuts).
 
 import { useQuery } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { CockpitShell, shouldShowAdmin } from "@/components/cockpit/CockpitShell";
 import { HealthScoreComposite } from "@/components/sgtx/HealthScoreComposite";
@@ -80,6 +81,17 @@ function deriveAction(item: any, tenantGtid: string): { href: string; actionLabe
 export default function HomePage() {
   const { payload, ready } = useSession();
   const { t } = useCockpitLocale();
+  // Hydration guard (canonical useSyncExternalStore pattern): the session
+  // store may be populated by a module-level microtask BEFORE React's first
+  // client render, which would make the first client render differ from the
+  // SSR HTML ("Loading session…") and log a hydration mismatch. The
+  // server-snapshot gate keeps the first client render identical to SSR; the
+  // real shell swaps in right after hydration — no setState-in-effect.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   const { data, isLoading } = useQuery<DashboardData>({
     queryKey: ["cockpit-dashboard", payload?.tenantGtid],
@@ -91,7 +103,7 @@ export default function HomePage() {
     enabled: ready && !!payload?.tenantGtid,
   });
 
-  if (!ready) return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">{t("common.loadingSession")}</div>;
+  if (!mounted || !ready) return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">{t("common.loadingSession")}</div>;
   if (!payload) return null;
 
   const tenantType = data?.tenant?.type || "";

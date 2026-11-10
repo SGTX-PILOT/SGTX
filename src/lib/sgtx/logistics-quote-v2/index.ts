@@ -59,6 +59,66 @@ export const QUOTE_STATUSES = [
   "SUPERSEDED",
 ] as const;
 
+// ============ Part G reconciliation #8 — Mode C pricing unit ============
+// The E2E Workflow PDF (single source of truth) Part G decision #8:
+//   "Mode C pricing unit: price per container, total shown separately
+//    (the blueprint is inconsistent)."
+// Implementation contract: a quote priced PER_CONTAINER stores its unit
+// price AND its computed total (= unitPrice × equipmentCount) — the unit is
+// never collapsed into the total, and the total is never shown without the
+// unit. Mode A/B quotes default to TOTAL (a single price for the service).
+
+export const PRICING_UNITS = ["TOTAL", "PER_CONTAINER", "PER_UNIT"] as const;
+
+/** Pure: Mode C total = unitPrice × containerCount (2dp, guarded). */
+export function modeCTotalFor(
+  unitPrice: number,
+  containerCount: number,
+): number {
+  const p = Number(unitPrice);
+  const n = Number(containerCount);
+  if (!Number.isFinite(p) || !Number.isFinite(n) || n <= 0) return 0;
+  return +(p * Math.max(1, Math.floor(n))).toFixed(2);
+}
+
+/**
+ * Pure: normalize an incoming pricing spec against the reconciliation rule.
+ * Returns the persisted triple { pricingUnit, unitPrice, totalCost } —
+ * PER_CONTAINER/PER_UNIT without a positive unitPrice is rejected as
+ * INCONSISTENT (never silently total-ized); TOTAL ignores unitPrice.
+ */
+export function normalizeModeCPricing(
+  pricingUnit: string | null | undefined,
+  unitPrice: number | null | undefined,
+  fallbackTotal: number,
+  equipmentCount: number = 1,
+):
+  | { ok: true; pricingUnit: string; unitPrice: number | null; totalCost: number; perContainer: boolean }
+  | { ok: false; error: "UNIT_PRICE_REQUIRED" } {
+  const unit = String(pricingUnit || "TOTAL").toUpperCase();
+  if (unit === "PER_CONTAINER" || unit === "PER_UNIT") {
+    const p = Number(unitPrice);
+    if (!Number.isFinite(p) || p <= 0) {
+      return { ok: false, error: "UNIT_PRICE_REQUIRED" };
+    }
+    return {
+      ok: true,
+      pricingUnit: unit,
+      unitPrice: +p.toFixed(2),
+      totalCost: modeCTotalFor(p, equipmentCount),
+      perContainer: true,
+    };
+  }
+  // TOTAL — single price for the whole service; unitPrice not stored.
+  return {
+    ok: true,
+    pricingUnit: "TOTAL",
+    unitPrice: null,
+    totalCost: Number(fallbackTotal) || 0,
+    perContainer: false,
+  };
+}
+
 // Quote state machine (allowed transitions).
 const QUOTE_STATE_MACHINE: Record<string, string[]> = {
   DRAFT: ["REQUESTED", "CANCELLED"],
@@ -275,8 +335,27 @@ export async function submitQuote(
       : [];
     const surchargesJson =
       surcharges.length > 0 ? JSON.stringify(surcharges) : null;
-    const totalCost = baseCost; // base only at this stage
-    const maxExposure = computeMaxExposure(baseCost, surcharges);
+
+    // ── Part G reconciliation #8 — Mode C pricing unit ────────────────
+    // The provider may price PER_CONTAINER (Mode C / ship-direct contract
+    // rates are quoted per box). The unit is stored explicitly and the
+    // TOTAL is computed + shown separately (unit × equipmentCount).
+    const pricing = normalizeModeCPricing(
+      providerResponse.pricingUnit,
+      providerResponse.unitPrice,
+      baseCost,
+      quote.equipmentCount || 1,
+    );
+    if (pricing.ok === false) {
+      return {
+        ok: false,
+        error: pricing.error,
+        reason:
+          "A PER_CONTAINER/PER_UNIT quote needs a positive unitPrice — the unit and the total are both stored (Part G reconciliation #8).",
+      };
+    }
+    const totalCost = pricing.totalCost; // unit × count (or the TOTAL price)
+    const maxExposure = computeMaxExposure(totalCost, surcharges);
     const validUntil =
       providerResponse.validUntil ||
       new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // default 30 days
@@ -288,6 +367,8 @@ export async function submitQuote(
         baseCost,
         surcharges: surchargesJson,
         totalCost,
+        pricingUnit: pricing.pricingUnit,
+        unitPrice: pricing.unitPrice,
         maxExposure,
         validUntil,
         issuedAt: new Date(),
@@ -316,6 +397,9 @@ export async function submitQuote(
     logger.info("logistics-quote-v2: quoted", {
       quoteId,
       baseCost,
+      pricingUnit: pricing.pricingUnit,
+      unitPrice: pricing.unitPrice,
+      totalCost,
       maxExposure,
     });
     return updated;

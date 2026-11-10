@@ -4,6 +4,7 @@ import {
   listManualCostEntries,
   mandatoryServicesCovered,
 } from "@/lib/sgtx/logistics-manual-cost";
+import { getCaller } from "@/lib/sgtx/auth/caller";
 
 // POST /api/sgtx/logistics/manual-cost — record ONE Mode A manual cost entry
 // (Part G Gap B: manual costs are stored SEPARATELY from provider
@@ -11,6 +12,7 @@ import {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const caller = getCaller(req);
     const result = await createManualCostEntry({
       ustn: body.ustn,
       tradeId: body.tradeId,
@@ -21,7 +23,7 @@ export async function POST(req: NextRequest) {
       benchmarkLow: body.benchmarkLow,
       benchmarkHigh: body.benchmarkHigh,
       justification: body.justification,
-      enteredByGtid: body.enteredByGtid,
+      enteredByGtid: body.enteredByGtid || caller.tenantGtid || undefined,
     });
     if (result && result.ok === false && result.error) {
       return NextResponse.json(result, { status: 422 });

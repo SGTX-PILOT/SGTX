@@ -147,6 +147,32 @@ function isValidCategory(c?: string | null): boolean {
   return !!c && (RFQ_SERVICE_CATEGORIES as readonly string[]).includes(c);
 }
 
+/**
+ * Recipients may arrive as plain GTID strings OR as objects
+ * ({tenantGtid|gtid|providerGtid, displayName}) — the object form is what
+ * the wizard/saved-contacts picker sends. Normalise to GTID + optional label.
+ * (Fix: object recipients were previously stringified to "[object Object]".)
+ */
+export type RfqRecipientInput =
+  | string
+  | { gtid?: string; tenantGtid?: string; providerGtid?: string; displayName?: string };
+
+function recipientGtidOf(r: RfqRecipientInput): string | null {
+  if (typeof r === "string") return r || null;
+  if (r && typeof r === "object") {
+    const gtid = r.providerGtid || r.tenantGtid || r.gtid;
+    return typeof gtid === "string" && gtid ? gtid : null;
+  }
+  return null;
+}
+
+function recipientLabelOf(r: RfqRecipientInput): string | null {
+  if (r && typeof r === "object" && typeof r.displayName === "string" && r.displayName) {
+    return r.displayName;
+  }
+  return null;
+}
+
 // ============ §1 createRfqHeader ============
 
 export interface CreateRfqHeaderInput {
@@ -156,8 +182,10 @@ export interface CreateRfqHeaderInput {
   distributionMode?: string;
   /** Service categories in this RFQ (≥1 required). */
   categories: string[];
-  /** DIRECTED: explicit provider GTIDs (≥1, deduped). ANONYMOUS: ignored. */
-  recipients?: string[];
+  /** DIRECTED: explicit provider GTIDs (≥1, deduped — plain strings or
+   *  {tenantGtid, displayName} objects from the saved-contacts picker).
+   *  ANONYMOUS: ignored. */
+  recipients?: RfqRecipientInput[];
   /** v6.3 G2U18c — mandatory geocoded pickup. */
   pickupAddress: string;
   pickupLat: number;
@@ -205,9 +233,18 @@ export async function createRfqHeader(input: CreateRfqHeaderInput): Promise<any>
     }
 
     // ── Recipient validation (per distribution mode) ──────────────────────
-    const recipients = Array.isArray(input.recipients)
-      ? [...new Set(input.recipients.map((r) => String(r)))].filter(Boolean)
-      : [];
+    // Normalise object/string recipients → [{providerGtid, displayName?}];
+    // dedupe on the GTID — FIRST entry wins (the first explicit selection
+    // is canonical; later duplicates never overwrite its label).
+    const recipientMap = new Map<string, string | null>();
+    for (const r of Array.isArray(input.recipients) ? input.recipients : []) {
+      const gtid = recipientGtidOf(r);
+      if (!gtid) continue;
+      if (!recipientMap.has(gtid)) {
+        recipientMap.set(gtid, recipientLabelOf(r));
+      }
+    }
+    const recipients = [...recipientMap.keys()];
     if (mode === "DIRECTED" && recipients.length === 0) {
       return {
         ok: false,
@@ -248,7 +285,12 @@ export async function createRfqHeader(input: CreateRfqHeaderInput): Promise<any>
       // on the anonymous header (privacy by construction).
       recipients:
         mode === "DIRECTED"
-          ? JSON.stringify(recipients.map((providerGtid) => ({ providerGtid })))
+          ? JSON.stringify(
+              recipients.map((providerGtid) => ({
+                providerGtid,
+                displayName: recipientMap.get(providerGtid) || undefined,
+              })),
+            )
           : JSON.stringify({ recipientCount: recipients.length || null }),
       pickupAddress: input.pickupAddress,
       pickupLat: Number(input.pickupLat),

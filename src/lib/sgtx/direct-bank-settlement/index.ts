@@ -36,6 +36,7 @@
 
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
+import { verifyPayerMandate } from "@/lib/sgtx/bank-mandate";
 import { createHash, randomUUID } from "crypto";
 
 // ============ Types ============
@@ -54,6 +55,9 @@ export interface SettlementLeg {
   due_date?: string;
   description: string;
   rmt_inf: string; // structured remittance information: USTN|LEG|FEE or GTID|QUOTE
+  /** Part G reconciliation #3 — which side of the trade pays this leg
+   * (mandate is required for EVERY paying side, not only the buyer). */
+  payer_id?: "BUYER" | "SELLER";
 }
 
 export interface MultiLegSettlementInstruction {
@@ -82,6 +86,17 @@ export interface DispatchResult {
   governorCheck: {
     passed: boolean;
     blockingFactors: string[];
+  };
+  /** Part G reconciliation #3 — per-paying-side mandate verification.
+   * Present whenever the gate ran; passed=false blocks dispatch. */
+  payerMandateCheck?: {
+    passed: boolean;
+    payers: Array<{
+      side: string;
+      gtid: string | null;
+      ok: boolean;
+      missing: string[];
+    }>;
   };
 }
 
@@ -455,6 +470,45 @@ export async function dispatchMultiLegSettlement(
   const fundingCurrency: "EGP" | "USD" =
     stage === 1 ? "EGP" : "USD";
 
+  // ── Part G reconciliation #3 — mandate required for EVERY paying side ──
+  // The legs carry payer_id tags (BUYER | SELLER); each distinct paying
+  // side must hold a usable mandate for the funding currency BEFORE the
+  // batch dispatches. A missing mandate blocks dispatch with a structured
+  // per-payer report (422-grade honesty — never a silent skip, never a
+  // blanket seller-pays assumption).
+  const payerSides = new Set(legs.map((l) => l.payer_id || "SELLER"));
+  const payerChecks: Array<{ side: string; gtid: string | null; ok: boolean; missing: string[] }> = [];
+  for (const side of payerSides) {
+    const gtid = side === "BUYER" ? trade.buyerGtid : trade.sellerGtid;
+    if (!gtid) {
+      payerChecks.push({ side, gtid: null, ok: false, missing: ["payer GTID not on trade"] });
+      continue;
+    }
+    const verdict = await verifyPayerMandate(gtid, fundingCurrency);
+    payerChecks.push({ side, gtid, ok: verdict.ok, missing: verdict.missing });
+  }
+  const payerMandateCheck = {
+    passed: payerChecks.every((p) => p.ok),
+    payers: payerChecks,
+  };
+  if (!payerMandateCheck.passed) {
+    logger.warn("[direct-bank-settlement] payer mandate gate blocked dispatch", {
+      ustn, stage, payers: payerChecks,
+    });
+    return {
+      batchId: "",
+      currency: fundingCurrency,
+      legs: [],
+      idempotencyKey: "",
+      status: "REJECTED_PAYER_MANDATE",
+      governorCheck: {
+        passed: gov.passed,
+        blockingFactors: gov.blockingFactors,
+      },
+      payerMandateCheck,
+    };
+  }
+
   // Step 2: Bank selection
   const bank = await selectBank(
     fundingCurrency,
@@ -517,7 +571,10 @@ export async function dispatchMultiLegSettlement(
           instructionId,
           ustn,
           tradeId: trade.id,
-          payerGtid: trade.sellerGtid || "SGTX-SELLER",
+          // Part G #3: the leg's PAYING side, not a blanket seller assumption.
+          payerGtid:
+            (leg.payer_id === "BUYER" ? trade.buyerGtid : trade.sellerGtid) ||
+            "SGTX-SELLER",
           payeeGtid: leg.beneficiary_id,
           amountUsd: leg.amount,
           currency: leg.currency,
@@ -558,6 +615,8 @@ export async function dispatchMultiLegSettlement(
       passed: true,
       blockingFactors: [],
     },
+    // Part G #3 — every paying side held a verified mandate at dispatch.
+    payerMandateCheck,
   };
 }
 
@@ -1076,6 +1135,7 @@ function buildStage1Legs(ustn: string, trade: any): SettlementLeg[] {
     terms: "MANDATORY",
     description: "SGTX platform fee (1.5%)",
     rmt_inf: `${ustn}|SGTX_FEE|${sgtxFee}`,
+    payer_id: "SELLER", // Part F: the seller pays the fee leg
   });
 
   // 2. Customs inspection fee
@@ -1089,6 +1149,7 @@ function buildStage1Legs(ustn: string, trade: any): SettlementLeg[] {
     terms: "MANDATORY",
     description: "Customs inspection fee",
     rmt_inf: `${ustn}|CUSTOMS_INSPECTION|200`,
+    payer_id: "SELLER", // export-side (EG) fee — seller-paid in the worked example
   });
 
   // 3. Phytosanitary + health certificates (agri commodities)
@@ -1103,6 +1164,7 @@ function buildStage1Legs(ustn: string, trade: any): SettlementLeg[] {
       terms: "MANDATORY",
       description: "Phytosanitary certificate",
       rmt_inf: `${ustn}|PHYTO|50`,
+      payer_id: "SELLER", // export-side certificate
     });
     legs.push({
       leg_id: "HEALTH_CERT_EGP",
@@ -1114,6 +1176,7 @@ function buildStage1Legs(ustn: string, trade: any): SettlementLeg[] {
       terms: "MANDATORY",
       description: "Health certificate",
       rmt_inf: `${ustn}|HEALTH_CERT|40`,
+      payer_id: "SELLER", // export-side certificate
     });
   }
 
@@ -1128,6 +1191,7 @@ function buildStage1Legs(ustn: string, trade: any): SettlementLeg[] {
     terms: "MANDATORY",
     description: "Certificate of Origin",
     rmt_inf: `${ustn}|COO|25`,
+    payer_id: "SELLER", // export-side certificate
   });
 
   // 5. Accepted quotations (lab, broker, trucking, QC)
@@ -1144,6 +1208,7 @@ function buildStage1Legs(ustn: string, trade: any): SettlementLeg[] {
       terms: "MANDATORY",
       description: q.serviceType || legName,
       rmt_inf: `${ustn}|${legName}|${q.feeUsd}|GTID:${q.providerGtid}|QUOTE:${q.quoteId}`,
+      payer_id: "SELLER", // pre-departure provider legs (lab/broker/trucking/QC)
     });
   }
 
@@ -1158,6 +1223,7 @@ function buildStage1Legs(ustn: string, trade: any): SettlementLeg[] {
     terms: "MANDATORY",
     description: "Terminal Handling Charge",
     rmt_inf: `${ustn}|PORT_THC|150`,
+    payer_id: "SELLER", // export port charges
   });
 
   // 7. CargoX ACI filing
@@ -1171,6 +1237,7 @@ function buildStage1Legs(ustn: string, trade: any): SettlementLeg[] {
     terms: "MANDATORY",
     description: "ACI filing",
     rmt_inf: `${ustn}|ACI|30`,
+    payer_id: "SELLER", // export-side filing
   });
 
   // 8. Insurance (cold chain / high value)
@@ -1185,6 +1252,7 @@ function buildStage1Legs(ustn: string, trade: any): SettlementLeg[] {
       terms: "MANDATORY",
       description: "Cargo insurance",
       rmt_inf: `${ustn}|INSURANCE|200`,
+      payer_id: "SELLER", // CIF/CIP-style insurance procured by seller
     });
   }
 
@@ -1219,6 +1287,7 @@ function buildStage2Legs(ustn: string, trade: any): SettlementLeg[] {
       : undefined,
     description: "Ocean freight",
     rmt_inf: `${ustn}|FREIGHT|${freightAmount}|GTID:${shipQuote?.providerGtid || "CARRIER"}|QUOTE:${shipQuote?.quoteId || "n/a"}`,
+    payer_id: /^(CIF|CIP|CFR|CPT)$/.test(String(trade.incoterm || "").toUpperCase()) ? "SELLER" : "BUYER", // C-terms: seller prepaids main carriage
   });
 
   // Destination charges (for DAP/DDP)
@@ -1234,6 +1303,7 @@ function buildStage2Legs(ustn: string, trade: any): SettlementLeg[] {
       terms: "MANDATORY",
       description: "Destination THC",
       rmt_inf: `${ustn}|DESTINATION|350`,
+      payer_id: "BUYER", // destination-side charges
     });
   }
 

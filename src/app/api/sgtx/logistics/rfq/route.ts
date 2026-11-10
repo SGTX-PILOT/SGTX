@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createRfqHeader, listRfqHeaders, resolveAnonymousRecipients } from "@/lib/sgtx/logistics-rfq";
+import { getCaller } from "@/lib/sgtx/auth/caller";
 
 // POST /api/sgtx/logistics/rfq — create the Mode B RFQ header (Part G Gap A)
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    // Session caller (middleware-injected x-tenant-gtid) defaults the
+    // creator identity so the audit trail shows who opened the RFQ.
+    const caller = getCaller(req);
     const result = await createRfqHeader({
       ustn: body.ustn,
       tradeId: body.tradeId,
@@ -19,7 +23,7 @@ export async function POST(req: NextRequest) {
       batchRfq: body.batchRfq,
       specialEquipment: body.specialEquipment,
       deadline: body.deadline,
-      createdByGtid: body.createdByGtid,
+      createdByGtid: body.createdByGtid || caller.tenantGtid || undefined,
       notes: body.notes,
     });
     // Structured gate failures (G2U18c etc.) are data errors → 422, never 500.
