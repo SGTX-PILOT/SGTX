@@ -26,6 +26,7 @@ const NAV_LINKS = [
   { label: "Why", target: "why" },
   { label: "How", target: "how" },
   { label: "Portals", target: "portals" },
+  { label: "Surfaces", target: "capabilities" },
   { label: "Access", target: "access" },
 ];
 

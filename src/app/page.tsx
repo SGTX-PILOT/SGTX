@@ -27,6 +27,7 @@ import dynamic from "next/dynamic";
 import { ProNav } from "./_components/pro/pro-nav";
 import { ProHero } from "./_components/pro/pro-hero";
 import { ProWhy, ProHow, ProPortals, ProCTA } from "./_components/pro/pro-sections";
+import { ProCapabilities } from "./_components/pro/pro-capabilities";
 import { ProFilm } from "./_components/pro/pro-film";
 import { ProFooter } from "./_components/pro/pro-footer";
 
@@ -98,13 +99,14 @@ export default function LandingPage() {
       {/* Sticky professional nav — wordmark, section links, ⌘K, primary CTA */}
       <ProNav onExplorePortals={openLauncher} onNavigate={navigate} />
 
-      {/* Main scroll content — 5 concise sections */}
+      {/* Main scroll content — 6 concise sections */}
       <main className="flex flex-1 flex-col">
         <ProHero onNavigate={navigate} onExplorePortals={openLauncher} />
         <ProFilm />
         <ProWhy />
         <ProHow onOpenLauncher={openLauncher} />
         <ProPortals onOpenPortal={openPortal} onOpenLauncher={openLauncher} />
+        <ProCapabilities onOpenSurface={(k) => setOpenSurface(k)} />
         <ProCTA onNavigate={navigate} onOpenLauncher={openLauncher} />
       </main>
 

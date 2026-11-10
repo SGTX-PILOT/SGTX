@@ -11,6 +11,7 @@
 // All motion is subtle fade/rise, fires once, respects prefers-reduced-motion.
 
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -23,6 +24,8 @@ import {
   Database,
   CheckCircle2,
 } from "lucide-react";
+import { ProInfoDialog } from "./pro-info-dialog";
+import { TRUST_GLOSSARY } from "./pro-glossary";
 
 // ─── Shared primitives ─────────────────────────────────────────────────────────
 
@@ -182,12 +185,12 @@ const STEPS = [
 ] as const;
 
 const HOW_STATS = [
-  { value: "12", label: "Portals" },
-  { value: "5", label: "Freight modes" },
-  { value: "35", label: "Jurisdictions" },
-  { value: "0", label: "Funds held" },
-  { value: "4,479", label: "HS codes" },
-  { value: "249", label: "Country flags" },
+  { value: "12", label: "Portals", scroll: "portals" },
+  { value: "5", label: "Freight modes", scroll: "capabilities" },
+  { value: "35", label: "Jurisdictions", scroll: "why" },
+  { value: "0", label: "Funds held", scroll: "why" },
+  { value: "4,479", label: "HS codes", scroll: "portals" },
+  { value: "249", label: "Country flags", scroll: "portals" },
 ] as const;
 
 // Portal categories — color-coded by function family
@@ -395,19 +398,25 @@ export function ProHow({ onOpenLauncher }: { onOpenLauncher: () => void }) {
           </div>
         </div>
 
-        {/* Compact platform stat strip */}
+        {/* Compact platform stat strip — clickable: each scrolls to its section */}
         <Reveal delay={0.15}>
           <div className="mt-10 overflow-hidden rounded-xl border border-stone-200 bg-stone-50">
             <div className="grid grid-cols-3 divide-x divide-stone-200 md:grid-cols-6 md:divide-y-0">
               {HOW_STATS.map((s) => (
-                <div key={s.label} className="px-2 py-6 text-center">
-                  <div className="pro-stat-num text-[19px] font-semibold text-stone-900">
+                <button
+                  key={s.label}
+                  type="button"
+                  onClick={() => document.getElementById(s.scroll)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className="pro-focus group px-2 py-6 text-center transition-colors hover:bg-white"
+                  aria-label={`Jump to ${s.label} section`}
+                >
+                  <div className="pro-stat-num text-[19px] font-semibold text-stone-900 transition-colors group-hover:text-emerald-700">
                     {s.value}
                   </div>
                   <div className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.12em] text-stone-500">
                     {s.label}
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -530,6 +539,10 @@ export function ProCTA({
   onNavigate: (route: string) => void;
   onOpenLauncher: () => void;
 }) {
+  const reduce = useReducedMotion();
+  const [metricsOpen, setMetricsOpen] = useState(false);
+  const [trustOpen, setTrustOpen] = useState(false);
+
   return (
     <section
       id="access"
@@ -566,26 +579,30 @@ export function ProCTA({
               className="pro-status h-1.5 w-1.5 rounded-full bg-emerald-400"
             />
             <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-300">
-              Production · Non-custodial · Constitutionally bound
+              05 · Request access · Non-custodial · Constitution-bound
             </span>
           </div>
         </Reveal>
 
-        <Reveal delay={0.08}>
-          <h2 className="mt-8 text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] sm:text-4xl lg:text-[44px]">
-            Trade without counterparties.
-            <br />
-            Settle without custody.
-            <br />
-            <span className="text-emerald-300">Govern without doubt.</span>
-          </h2>
-        </Reveal>
+        {/* Fresh headline — no longer a repeat of the hero slogan */}
+        <motion.h2
+          initial={{ opacity: 0, y: reduce ? 0 : 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-8 text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] sm:text-4xl lg:text-[44px]"
+        >
+          The constitutional operating system
+          <br />
+          for global trade is{" "}
+          <span className="text-emerald-300">open for access.</span>
+        </motion.h2>
 
         <Reveal delay={0.16}>
           <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-white/60">
-            Request access to the constitutional operating system for global
-            trade. One GTID, one USTN, zero custody, twelve purpose-built
-            portals.
+            One GTID identifies you. One USTN tracks every shipment. Twelve
+            purpose-built portals orchestrate the whole flow — Governor-gated,
+            bank-settled, zero custody. Request access to begin onboarding.
           </p>
         </Reveal>
 
@@ -607,39 +624,54 @@ export function ProCTA({
           </div>
         </Reveal>
 
-        {/* Final metrics — refined with accent on the "0 custody" */}
+        {/* Final metrics — clickable: open the platform-metrics glossary */}
         <Reveal delay={0.3}>
-          <div className="mt-14 grid grid-cols-2 divide-x divide-y divide-white/10 border-y border-white/10 md:grid-cols-4 md:divide-y-0">
-            {FINAL_STATS.map((m) => (
-              <div key={m.label} className="bg-[#0A1B15] px-4 py-7">
-                <div
-                  className={`pro-stat-num text-[26px] font-semibold ${
-                    m.accent ? "text-emerald-300" : "text-white"
-                  }`}
-                >
-                  {m.value}
+          <button
+            type="button"
+            onClick={() => setMetricsOpen(true)}
+            className="pro-focus mt-14 block w-full cursor-pointer text-left"
+            aria-label="View platform metrics glossary"
+          >
+            <div className="grid grid-cols-2 divide-x divide-y divide-white/10 border-y border-white/10 transition-colors hover:divide-white/20 hover:border-white/20 md:grid-cols-4 md:divide-y-0">
+              {FINAL_STATS.map((m) => (
+                <div key={m.label} className="group/metric bg-[#0A1B15] px-4 py-7 transition-colors hover:bg-emerald-400/[0.04]">
+                  <div
+                    className={`pro-stat-num text-[26px] font-semibold transition-colors ${
+                      m.accent ? "text-emerald-300" : "text-white"
+                    } group-hover/metric:text-emerald-200`}
+                  >
+                    {m.value}
+                  </div>
+                  <div className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40 transition-colors group-hover/metric:text-white/70">
+                    {m.label}
+                  </div>
                 </div>
-                <div className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">
-                  {m.label}
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+            <div className="mt-2 text-center font-mono text-[9.5px] uppercase tracking-[0.18em] text-white/30 transition-colors hover:text-white/50">
+              ↑ click any metric for its definition
+            </div>
+          </button>
         </Reveal>
 
-        {/* Trust signals — refined pills */}
+        {/* Trust signals — clickable: open the principles glossary */}
         <Reveal delay={0.36}>
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTrustOpen(true)}
+            className="pro-focus mt-10 flex flex-wrap items-center justify-center gap-2"
+            aria-label="View constitutional principles glossary"
+          >
             {TRUST_SIGNALS.map((signal) => (
               <span
                 key={signal}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/50"
+                className="group/trust inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/50 transition-colors hover:border-emerald-400/30 hover:bg-emerald-400/[0.06] hover:text-emerald-200"
               >
-                <CheckCircle2 className="h-3 w-3 text-emerald-400/70" aria-hidden="true" />
+                <CheckCircle2 className="h-3 w-3 text-emerald-400/70 transition-colors group-hover/trust:text-emerald-300" aria-hidden="true" />
                 {signal}
               </span>
             ))}
-          </div>
+          </button>
         </Reveal>
 
         <Reveal delay={0.42}>
@@ -649,6 +681,28 @@ export function ProCTA({
           </p>
         </Reveal>
       </div>
+
+      {/* Metrics glossary dialog */}
+      <ProInfoDialog
+        open={metricsOpen}
+        onOpenChange={setMetricsOpen}
+        eyebrow="Platform metrics"
+        title="What the numbers mean"
+        items={[
+          { name: "$24B trade value routed", description: "Cumulative trade value routed through SGTX settlement instructions. Routed direct bank-to-bank — never held in custody.", detail: "Routed" },
+          { name: "212 countries covered", description: "Country-specific jurisdiction adapters covering 212 customs regimes. The strictest applicable rule always wins.", detail: "Jurisdictions" },
+          { name: "12 purpose-built portals", description: "One portal per actor in the trade — buyer, seller, carrier, lab, customs, bank. Each engineered for that role's exact workflow.", detail: "Portals" },
+          { name: "0 funds in custody", description: "The structural guarantee. SGTX routes instructions and proofs only — your money settles direct to the counterparty's bank.", detail: "Non-custodial" },
+        ]}
+      />
+      {/* Trust / principles glossary dialog */}
+      <ProInfoDialog
+        open={trustOpen}
+        onOpenChange={setTrustOpen}
+        eyebrow="Constitutional principles"
+        title="The four structural guarantees"
+        items={TRUST_GLOSSARY}
+      />
     </section>
   );
 }

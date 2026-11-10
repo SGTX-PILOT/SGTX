@@ -5,11 +5,14 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 // Institutional footer on the deepest green-black:
 //   • Official PNG brand logo + a live system-status pill
-//   • Platform routes, Standards, Principles columns
+//   • Platform routes, Standards (clickable → glossary), Principles (clickable → glossary)
 //   • Refined fine print + back-to-top action
 // Sticky to the bottom via `mt-auto` on the page's flex column.
 
+import { useState } from "react";
 import { ArrowUp } from "lucide-react";
+import { ProInfoDialog } from "./pro-info-dialog";
+import { STANDARDS_GLOSSARY, PRINCIPLES_GLOSSARY } from "./pro-glossary";
 
 interface ProFooterProps {
   onNavigate: (route: string) => void;
@@ -40,6 +43,9 @@ const PRINCIPLES = [
 ] as const;
 
 export function ProFooter({ onNavigate }: ProFooterProps) {
+  const [standardsOpen, setStandardsOpen] = useState(false);
+  const [principlesOpen, setPrinciplesOpen] = useState(false);
+
   return (
     <footer className="mt-auto border-t border-white/[0.06] bg-[#071310] text-white">
       <div className="mx-auto max-w-6xl px-6 py-14 lg:px-8">
@@ -88,29 +94,51 @@ export function ProFooter({ onNavigate }: ProFooterProps) {
             </ul>
           </nav>
 
-          {/* Standards — informational, not clickable */}
+          {/* Standards — clickable: opens the standards glossary dialog */}
           <div>
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/60">
+            <button
+              type="button"
+              onClick={() => setStandardsOpen(true)}
+              className="pro-focus group flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/60 transition-colors hover:text-white"
+              aria-label="Open standards glossary"
+            >
               Standards
-            </h3>
+              <span aria-hidden className="text-white/30 transition-colors group-hover:text-emerald-300">→</span>
+            </button>
             <ul className="mt-4 space-y-2.5">
               {STANDARDS.map((s) => (
-                <li key={s} className="text-[13px] text-white/70">
-                  {s}
+                <li key={s}>
+                  <button
+                    onClick={() => setStandardsOpen(true)}
+                    className="pro-link pro-focus rounded-sm text-left text-[13px] text-white/70 transition-colors hover:text-white"
+                  >
+                    {s}
+                  </button>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Principles */}
+          {/* Principles — clickable: opens the principles glossary dialog */}
           <div>
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/60">
+            <button
+              type="button"
+              onClick={() => setPrinciplesOpen(true)}
+              className="pro-focus group flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/60 transition-colors hover:text-white"
+              aria-label="Open principles glossary"
+            >
               Principles
-            </h3>
+              <span aria-hidden className="text-white/30 transition-colors group-hover:text-emerald-300">→</span>
+            </button>
             <ul className="mt-4 space-y-2.5">
               {PRINCIPLES.map((p) => (
-                <li key={p} className="text-[13px] text-white/70">
-                  {p}
+                <li key={p}>
+                  <button
+                    onClick={() => setPrinciplesOpen(true)}
+                    className="pro-link pro-focus rounded-sm text-left text-[13px] text-white/70 transition-colors hover:text-white"
+                  >
+                    {p}
+                  </button>
                 </li>
               ))}
             </ul>
@@ -137,6 +165,23 @@ export function ProFooter({ onNavigate }: ProFooterProps) {
           </div>
         </div>
       </div>
+
+      {/* Standards glossary dialog */}
+      <ProInfoDialog
+        open={standardsOpen}
+        onOpenChange={setStandardsOpen}
+        eyebrow="Standards & protocols"
+        title="The standards SGTX is built on"
+        items={STANDARDS_GLOSSARY}
+      />
+      {/* Principles glossary dialog */}
+      <ProInfoDialog
+        open={principlesOpen}
+        onOpenChange={setPrinciplesOpen}
+        eyebrow="Constitutional principles"
+        title="The four structural guarantees"
+        items={PRINCIPLES_GLOSSARY}
+      />
     </footer>
   );
 }

@@ -14,6 +14,8 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import { ProInfoDialog } from "./pro-info-dialog";
+import { HERO_STATS_GLOSSARY } from "./pro-glossary";
 
 interface ProHeroProps {
   onNavigate: (route: string) => void;
@@ -40,6 +42,7 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
   const reduceMotion = useReducedMotion();
   const [progress, setProgress] = useState(reduceMotion ? 100 : 0);
   const [revealedGates, setRevealedGates] = useState<number[]>(reduceMotion ? SETTLEMENT_ROWS.map((_, i) => i) : []);
+  const [statsOpen, setStatsOpen] = useState(false);
 
   // Animate the settlement progress bar + staggered gate reveals once mounted
   useEffect(() => {
@@ -273,11 +276,14 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <div className="grid grid-cols-2 md:grid-cols-4">
             {HERO_STATS.map((s, i) => (
-              <div
+              <button
                 key={s.label}
-                className={`relative bg-white px-6 py-8 text-center md:text-left ${
+                type="button"
+                onClick={() => setStatsOpen(true)}
+                className={`pro-focus group relative bg-white px-6 py-8 text-left transition-colors hover:bg-stone-50/70 md:text-left ${
                   i < HERO_STATS.length - 1 ? "md:border-r md:border-stone-200" : ""
                 } ${i < 2 ? "border-b border-stone-200 md:border-b-0" : ""}`}
+                aria-label={`View metric: ${s.label}`}
               >
                 <div
                   className={`pro-stat-num text-[28px] font-semibold md:text-[32px] ${
@@ -289,13 +295,20 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
                 <div className="mt-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-stone-500">
                   {s.label}
                 </div>
+                {/* Hover affordance — reveals this stat is clickable */}
+                <span
+                  aria-hidden
+                  className="absolute bottom-3 right-4 font-mono text-[8.5px] uppercase tracking-[0.18em] text-stone-300 opacity-0 transition-opacity group-hover:opacity-100"
+                >
+                  details →
+                </span>
                 {s.accent && (
                   <span
                     aria-hidden
                     className="absolute right-4 top-4 hidden h-1.5 w-1.5 rounded-full bg-emerald-500 md:block"
                   />
                 )}
-              </div>
+              </button>
             ))}
           </div>
         </div>
@@ -312,6 +325,15 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
           <ChevronDown className="pro-scroll-cue h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
+
+      {/* ── Stats glossary dialog — opened by clicking any stat tile ─────── */}
+      <ProInfoDialog
+        open={statsOpen}
+        onOpenChange={setStatsOpen}
+        eyebrow="Platform metrics"
+        title="What the numbers mean"
+        items={HERO_STATS_GLOSSARY}
+      />
     </section>
   );
 }
