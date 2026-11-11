@@ -1349,6 +1349,32 @@ export async function middleware(req: NextRequest) {
         }
       }
     }
+    // F-1 FIX (2026-11-11 stress test, root-cause): public routes that
+    // "check auth themselves" (e.g. /api/v1/trade/drafts, /api/v1/gtid/resolve)
+    // read x-sgtx-payload to enrich responses with caller-specific fields.
+    // Previously the middleware returned early for public routes WITHOUT
+    // injecting the header, so these routes always saw null → 401 even with
+    // a valid token. Now: if a valid token is present, inject the same
+    // identity headers as the authenticated path (non-blocking — the route
+    // stays public, but caller identity is surfaced when available).
+    const authHeaderPub = req.headers.get("authorization");
+    const sessionCookiePub = req.cookies.get("sgtx-session")?.value;
+    const tokenPub = authHeaderPub?.replace("Bearer ", "") || sessionCookiePub;
+    if (tokenPub) {
+      const payloadPub = await verifyTokenEdge(tokenPub);
+      if (payloadPub) {
+        const pubHeaders = new Headers(req.headers);
+        const pubTenantGtid = payloadPub.tenantGtid || payloadPub.sub;
+        pubHeaders.set("x-tenant-gtid", String(pubTenantGtid));
+        pubHeaders.set("x-employee-id", String(payloadPub.sub));
+        pubHeaders.set("x-role", String(payloadPub.role || "USER"));
+        pubHeaders.set("x-mfa-verified", String(payloadPub.mfaVerified || false));
+        // gtid alias for the 62 routes that read caller?.gtid (see F-1 fix above)
+        const pubPayloadWithAlias = { ...payloadPub, gtid: (payloadPub as any).gtid || pubTenantGtid || payloadPub.sub };
+        pubHeaders.set("x-sgtx-payload", JSON.stringify(pubPayloadWithAlias));
+        return NextResponse.next({ request: { headers: pubHeaders } });
+      }
+    }
     return response;
   }
 
@@ -1429,11 +1455,23 @@ export async function middleware(req: NextRequest) {
       }
 
       // Inject verified identity headers for downstream page handlers.
+      // R2 FIX (2026-11-11, stress-test F-1): also inject x-sgtx-payload as
+      // JSON.stringify(payload) — 64 /api/v1/* route handlers read this header
+      // to enrich responses with caller-specific fields. Without it they
+      // returned null and the routes appeared unreachable. Root cause: the
+      // middleware never set this header even though the route contract
+      // required it. Now set in BOTH auth paths (here + line ~1624 below).
       const requestHeaders = new Headers(req.headers);
       requestHeaders.set("x-tenant-gtid", String(payload.tenantGtid || payload.sub));
       requestHeaders.set("x-employee-id", String(payload.sub));
       requestHeaders.set("x-role", String(payload.role || "USER"));
       requestHeaders.set("x-mfa-verified", String((payload as any).mfaVerified || false));
+      // F-1 FIX (2026-11-11 stress test, root-cause): 62 /api/v1/* route handlers
+      // read `caller?.gtid` from x-sgtx-payload but the JWT carries `tenantGtid`.
+      // Add a `gtid` alias so both field-name conventions resolve. This unblocks
+      // all 62 routes without touching each route file.
+      const payloadWithAlias = { ...payload, gtid: (payload as any).gtid || payload.tenantGtid || payload.sub };
+      requestHeaders.set("x-sgtx-payload", JSON.stringify(payloadWithAlias));
       return NextResponse.next({ request: { headers: requestHeaders } });
     }
 
@@ -1622,6 +1660,10 @@ export async function middleware(req: NextRequest) {
   requestHeaders.set("x-employee-id", String(employeeId));
   requestHeaders.set("x-role", String(role));
   requestHeaders.set("x-mfa-verified", String(payload.mfaVerified || false));
+  // F-1 FIX (2026-11-11 stress test, root-cause): add `gtid` alias for the 62
+  // /api/v1/* routes that read caller?.gtid. See matching fix above.
+  const payloadWithAlias = { ...payload, gtid: (payload as any).gtid || tenantGtid || employeeId };
+  requestHeaders.set("x-sgtx-payload", JSON.stringify(payloadWithAlias));
 
   return NextResponse.next({
     request: { headers: requestHeaders },

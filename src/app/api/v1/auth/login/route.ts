@@ -11,7 +11,13 @@ export const dynamic = "force-dynamic";
 // src/middleware.ts CSRF block (FIX-AUTH-COUNTRIES-KYC / Fix 1).
 export async function POST(req: NextRequest) {
   try {
-    const { email, password, device_id } = await req.json();
+    // F-6 FIX (2026-11-11 stress test): `await req.json()` threw on empty/
+    // malformed body → 500. Use the shared safeJsonBody helper so invalid
+    // bodies get a clean 400 instead of leaking a 500.
+    const { safeJsonBody } = await import("@/lib/sgtx/safe-json");
+    const { data: body, error } = await safeJsonBody(req);
+    if (error) return NextResponse.json({ error: `invalid body: ${error}` }, { status: 400 });
+    const { email, password, device_id } = body as { email?: string; password?: string; device_id?: string };
     if (!email || !password) return NextResponse.json({ error: "email + password required" }, { status: 400 });
     const ip = req.headers.get("x-forwarded-for") || "unknown";
     if (!checkRateLimit(`login:${ip}`, 5)) return NextResponse.json({ error: "Rate limit: 5 attempts/min" }, { status: 429, headers: { "Retry-After": "60" } });

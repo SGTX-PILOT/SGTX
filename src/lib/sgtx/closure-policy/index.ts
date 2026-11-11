@@ -559,6 +559,35 @@ export async function evaluateClosure(
     openExceptions.every((e) => (e.severity || 0) <= 2);
   const closeWithExceptionAllowed = onlyExceptionBlocker;
 
+  // ── R2 FIX (2026-11-11, blueprint Phase 9 page 42): POST_CLOSURE_OBSERVATION ─
+  // The blocker code was defined but never evaluated. Now we probe the
+  // post-closure status: if the USTN is already CLOSED and within its
+  // observation window, re-closure is blocked (POST_CLOSURE_OBSERVATION_ACTIVE).
+  // This makes the observation period the PDF names actually enforceable.
+  // See src/lib/sgtx/closure-policy/post-closure.ts for the window logic.
+  try {
+    const { getPostClosureStatus } = await import("@/lib/sgtx/closure-policy/post-closure");
+    const postClosure = await getPostClosureStatus(
+      ustn,
+      policy.postClosureObservationDays ?? 90,
+    );
+    if (postClosure.closed && postClosure.inObservationPeriod) {
+      conditions.push({
+        id: "requirePostClosureObservationClear",
+        label: "Post-closure observation period clear (Phase 9)",
+        blockerCode: "POST_CLOSURE_OBSERVATION_ACTIVE",
+        required: false, // informational — does not block first closure, blocks re-closure
+        met: false,
+        notes: `observation active — ${postClosure.daysRemaining} days remaining (ends ${postClosure.observationEndsAt})`,
+      });
+    }
+  } catch (err) {
+    logger.warn("[closure-policy] post-closure observation probe failed (non-fatal)", {
+      ustn,
+      error: String(err),
+    });
+  }
+
   const outcome = deriveOutcome(conditions, closeWithExceptionAllowed);
   const evaluation: ClosureEvaluation = {
     ustn,

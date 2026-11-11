@@ -30,6 +30,32 @@ export async function register() {
     }
   }
 
+  // ── SCHEMA GUARD (2026-11-11 root-cause: partial-deletion detection) ────────
+  // The auto-hydrate above only checks the Tenant sentinel. It CANNOT detect
+  // PARTIAL deletion (e.g. a buggy migration drops UniversalShipmentTrackingNumber
+  // while every other table survives). This guard diffs every Prisma model
+  // against actual SQLite tables in-process (~50ms) and LOUDLY warns on any
+  // drift. Non-fatal at boot (server still starts so a fix can be applied);
+  // the ensure-db.sh path is the hard gate that fails the restore.
+  if (process.env.SGTX_DISABLE_SCHEMA_GUARD !== "1") {
+    try {
+      const { runSchemaGuard } = await import("@/lib/sgtx/schema-guard");
+      const guard = await runSchemaGuard();
+      if (guard.ok) {
+        console.log(
+          `[schema-guard] OK: expected=${guard.expectedCount} actual=${guard.actualCount} missing=0 integrity=${guard.integrity} rows=${guard.totalRows}`
+        );
+      } else {
+        console.error(
+          `[schema-guard] ✗ DRIFT DETECTED — partial schema loss! missing=${guard.missingCount} (${guard.missing.slice(0, 10).join(", ")}) integrity=${guard.integrity}`
+        );
+        console.error("[schema-guard] → run `bash scripts/ensure-db.sh` to restore from durable snapshot");
+      }
+    } catch (e) {
+      console.warn(`[schema-guard] boot check failed (non-fatal): ${(e as Error).message}`);
+    }
+  }
+
   // Runtime-only initialization (never during build)
   if (process.env.NODE_ENV === "production") {
     // In production runtime, lazily init without importing heavy modules

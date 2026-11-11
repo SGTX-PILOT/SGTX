@@ -138,5 +138,21 @@ if [ "$LIVE_ROWS" -gt "${SNAP_ROWS:-0}" ] 2>/dev/null && [ "$LIVE_ROWS" -gt 0 ] 
   echo "[ensure-db]   ⚠ make durable: git add -f db/backups/safety-snapshot.db db/backups/integrity-manifest.json && git commit -m 'chore(db): refresh safety-snapshot' && git push origin main"
 fi
 
+# ── 3. SCHEMA GUARD (2026-11-11 root-cause: partial-deletion detection) ───────
+# The row-count check above cannot catch PARTIAL deletion (a dropped table
+# while other data survives). This guard diffs every Prisma model against
+# actual SQLite tables and FAILS HARD on any missing table. This is the
+# "never happen again" gate the owner mandated. See scripts/schema-guard.mjs.
+if [ -f "$PROJECT_DIR/scripts/schema-guard.mjs" ]; then
+  if ! bun run "$PROJECT_DIR/scripts/schema-guard.mjs" --quiet --db "$DB" >/tmp/sg-guard.out 2>&1; then
+    cat /tmp/sg-guard.out
+    echo "[ensure-db] ✗ SCHEMA GUARD FAILED — partial schema loss detected; restore incomplete"
+    echo "[ensure-db] → the durable snapshot itself is corrupted; manual intervention required"
+    exit 1
+  fi
+  GUARD_OUT="$(cat /tmp/sg-guard.out)"
+  [ -n "$GUARD_OUT" ] && echo "[ensure-db] $GUARD_OUT"
+fi
+
 [ "$QUIET" = "--quiet" ] || echo "[ensure-db] OK: custom.db = ${LIVE_STATS}"
 exit 0
