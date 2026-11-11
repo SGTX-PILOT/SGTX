@@ -14,7 +14,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, revokedCount: result.revokedCount, message: "Release authorisations revoked. Next query will return HOLD." });
     }
     // Default: push webhook
-    const result = await pushReleaseReadyWebhook({ ustn: body.ustn, containerNo: body.containerNo, authorisationId: body.authorisationId, validUntil: new Date(body.validUntil), terminalGtid: body.terminalGtid });
+    // API-AUDIT FIX 2026-11-11: new Date(undefined/invalid) threw "Invalid time
+    // value" (500). Validate honestly → 400 with a plain-language reason.
+    const validUntilTs = body.validUntil ? new Date(body.validUntil) : null;
+    if (!validUntilTs || isNaN(validUntilTs.getTime())) {
+      return NextResponse.json(
+        { error: "validUntil is required and must be a valid ISO-8601 timestamp." },
+        { status: 400 },
+      );
+    }
+    const result = await pushReleaseReadyWebhook({ ustn: body.ustn, containerNo: body.containerNo, authorisationId: body.authorisationId, validUntil: validUntilTs, terminalGtid: body.terminalGtid });
     return NextResponse.json(result);
   } catch (e: any) { logger.error("[release/webhook]", e); return NextResponse.json({ error: e.message }, { status: 500 }); }
 }

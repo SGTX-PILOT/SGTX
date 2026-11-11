@@ -57,6 +57,14 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const govResult = await requireGovernor(req, { action: "sgtx.disputes.mediation", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
+    // API-AUDIT FIX 2026-11-11: an empty/partial body reached
+    // crypto.createHash().update(NaN) inside postMediationMessage → opaque 500.
+    // Validate the mandatory mediation-message fields honestly → 422.
+    const required = ["disputeId", "senderGtid", "senderName", "senderRole", "messageType"];
+    const missing = required.filter((k) => !body?.[k]);
+    if (missing.length) {
+      return NextResponse.json({ error: "MISSING_FIELDS", missing }, { status: 422 });
+    }
     const result = await postMediationMessage(body);
     if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 400 });
     return NextResponse.json(result);

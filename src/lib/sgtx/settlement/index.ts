@@ -470,17 +470,21 @@ export async function generateMonthlyStatement(input: {
 
 // ============ 3B.7.7: Late Payment Penalty ============
 export async function calculateLatePaymentPenalties(): Promise<{ checked: number; penalized: number; newPenalties: any[] }> {
+  // API-AUDIT FIX 2026-11-11: SettlementInstruction has no `dueDate` column —
+  // every call threw PrismaClientValidationError. The honest overdue anchor in
+  // the current schema is `cancelWindowEndsAt` (an approved instruction past
+  // its cancel window without settling is late).
   const overdueInstructions = await db.settlementInstruction.findMany({
     where: {
       status: { in: ["PENDING_APPROVAL", "APPROVED"] },
-      dueDate: { not: null, lt: new Date() },
+      cancelWindowEndsAt: { not: null, lt: new Date() },
     },
     }) as any;
 
   const newPenalties: any[] = [];
   for (const inst of overdueInstructions) {
-    if (!inst.dueDate) continue;
-    const daysLate = Math.floor((Date.now() - inst.dueDate.getTime()) / 86400000);
+    if (!inst.cancelWindowEndsAt) continue;
+    const daysLate = Math.floor((Date.now() - new Date(inst.cancelWindowEndsAt).getTime()) / 86400000);
     if (daysLate <= 0) continue;
 
         const existing = await db.latePaymentPenalty.findUnique({ where: { instructionId: inst.id } }) as any;

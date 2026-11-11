@@ -9395,3 +9395,70 @@ model RoadDriver {
 
   @@index([ownerGtid])
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// v19 §26.5 + §27 — Global Implementability Framework data objects (2026-11-11)
+//   • JurisdictionPack — versioned, signed pack registry (§27.2, GI-01)
+//   • CorridorActivation — corridor readiness record (§27.3, GI-02)
+//   • TradePackPin — every trade is PINNED to the pack versions valid at its
+//     creation; a later pack activation NEVER re-pins an in-flight trade (AS-21)
+// ═══════════════════════════════════════════════════════════════════════════════
+model JurisdictionPack {
+  id            String    @id @default(cuid())
+  packId        String    @unique // e.g. "JP-EG-1" (country + version)
+  country       String // ISO-3166 alpha-2 (or bloc code, e.g. "EU")
+  version       Int
+  state         String    @default("JP-0") // JP-0 Draft … JP-5 Deprecated
+  modules       String    @default("{}") // JSON — the 10 §27.2 pack modules
+  effectiveFrom DateTime?
+  effectiveTo   DateTime? // set on deprecation; pinned trades continue (AS-21)
+  signedBy      String? // Class A multisig actor list (JSON)
+  loomHash      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([country, state])
+  @@index([country, version])
+}
+
+model CorridorActivation {
+  id                String    @id @default(cuid())
+  corridorId        String    @unique // e.g. "EG-EU-OCEAN-PERISH"
+  originPack        String // packId
+  destinationPack   String // packId
+  mode              String // OCEAN | ROAD | AIR | RORO | RAIL
+  commodityClasses  String    @default("[]") // JSON array
+  readinessItems    String    @default("[]") // JSON — 14 §27.3 items + evidence
+  gateResults       String    @default("{}") // JSON — per-item PASS/FAIL + reasons
+  state             String    @default("PROPOSED") // PROPOSED | ACTIVE | SUSPENDED
+  activatedAt       DateTime?
+  activatedBy       String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([state])
+}
+
+model TradePackPin {
+  id                  String   @id @default(cuid())
+  ustn                String
+  originPackId        String
+  destinationPackId   String
+  originCountry       String
+  destinationCountry  String
+  pinnedAt            DateTime @default(now())
+  note                String?
+
+  @@unique([ustn])
+  @@index([originPackId])
+  @@index([destinationPackId])
+}
+
+// DB integrity guard bookkeeping (scripts/db-integrity-guard.cjs). Declared in
+// the schema so `prisma db push` never tries to drop the guard's own table.
+model SgtxIntegrity {
+  checked_at   String @id
+  manifest_json String
+
+  @@map("_sgtx_integrity")
+}

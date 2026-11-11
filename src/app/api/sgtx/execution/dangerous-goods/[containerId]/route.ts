@@ -45,8 +45,6 @@ export async function GET(
         dgDeclarationDocId: true,
         segregationCode: true,
         emergencyContact: true,
-        // @ts-expect-error — limitedQuantities on TradeContainerSelect
-        limitedQuantities: true,
       },
     });
 

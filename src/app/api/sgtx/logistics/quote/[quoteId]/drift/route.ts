@@ -21,6 +21,11 @@ export async function GET(
     const result = await detectDrift(quoteId);
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {
+    // API-AUDIT FIX 2026-11-11: a missing quote is a 404, not a 500 —
+    // detectDrift throws "Quote X not found" for unknown ids.
+    if (String(e?.message || "").includes("not found")) {
+      return NextResponse.json({ error: e?.message }, { status: 404 });
+    }
     logger.error("[logistics/quote/drift] error:", e);
     return NextResponse.json({ error: e?.message || "Failed to detect drift" }, { status: 500 });
   }

@@ -9,6 +9,8 @@ import { resolveTriDispute } from "@/lib/sgtx/dispute";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    // API-AUDIT FIX 2026-11-11: undefined ustn reached Prisma (triDispute.update) and 500'd.
+    if (!body?.ustn) return NextResponse.json({ error: "MISSING_FIELDS", missing: ["ustn"] }, { status: 422 });
     const result = await resolveTriDispute(body as any, undefined as any, undefined as any);
     if (!result.ok) return NextResponse.json({ error: result.reason, code: result?.code }, { status: 400 });
     return NextResponse.json(result);

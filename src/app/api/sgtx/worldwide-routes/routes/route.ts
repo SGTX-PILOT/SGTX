@@ -16,6 +16,7 @@
 // capability (registered by Task 1-A's worldwide-routes-orchestrator module).
 import { NextRequest, NextResponse } from "next/server";
 import { brainOrchestrator, logger } from "@/lib/sgtx/brain-os";
+import { bootstrapBrainOS } from "@/lib/sgtx/brain-os/bootstrap";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,7 @@ function parseBoolean(value: string | null): boolean | undefined {
  * GET — search worldwide port routes via the Brain orchestrator.
  */
 export async function GET(req: NextRequest) {
+  await bootstrapBrainOS();
   try {
     const sp = req.nextUrl.searchParams;
     const rawLimit = parseNumber(sp.get("limit"));

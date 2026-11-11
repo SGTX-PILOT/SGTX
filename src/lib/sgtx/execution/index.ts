@@ -558,27 +558,33 @@ export async function confirmDelivery(input: {
 
 // ============ 3B.6.8: Stuck Trade Recovery ============
 export async function checkStuckTrades(): Promise<{ checked: number; escalated: number; newAlerts: any[] }> {
-  // Find all PENDING milestones with SLA deadlines
+  // API-AUDIT FIX 2026-11-11: the previous query used `slaDeadline` (a column
+  // that does not exist on Milestone) and a `shipment` relation Milestone does
+  // not have — every call threw PrismaClientValidationError. Honest derivation
+  // against the actual schema: a PENDING milestone older than the SLA_LEVEL_1
+  // window (12h) since createdAt is overdue; the trade resolves via USTN.
+  const cutoff = new Date(Date.now() - SLA_LEVEL_1_HOURS * 3600_000);
   const pendingMilestones = await db.milestone.findMany({
     where: {
       status: "PENDING",
-      slaDeadline: { not: null, lt: new Date() },
+      createdAt: { lt: cutoff },
     },
-    include: { shipment: { include: { trade: true } } },
     }) as any;
 
   const newAlerts: any[] = [];
   for (const m of pendingMilestones) {
-    if (!m.slaDeadline || !m.shipment) continue;
-    const hoursOverdue = Math.floor((Date.now() - m.slaDeadline.getTime()) / 3600000);
+    const hoursOverdue = Math.floor((Date.now() - new Date(m.createdAt).getTime()) / 3600000);
 
     let escalationLevel = "LEVEL_1";
     if (hoursOverdue >= SLA_LEVEL_3_HOURS) escalationLevel = "LEVEL_3";
     else if (hoursOverdue >= SLA_LEVEL_2_HOURS) escalationLevel = "LEVEL_2";
 
-    // Check if alert already exists
+    // Trade context via USTN (Milestone has no shipment relation)
+    const trade = await db.trade.findFirst({ where: { ustn: m.ustn } }).catch(() => null);
+    const stuckReason = `MILESTONE_${m.type}`;
+    // Check if alert already exists (same trade + same stuck reason)
     const existing = await db.stuckTradeAlert.findFirst({
-      where: { shipmentId: m.shipmentId, milestoneType: m.type },
+      where: { ustn: m.ustn, stuckReason },
         }) as any;
 
     if (existing) {
@@ -586,26 +592,28 @@ export async function checkStuckTrades(): Promise<{ checked: number; escalated: 
       if (existing.escalationLevel !== escalationLevel) {
         await db.stuckTradeAlert.update({
           where: { id: existing.id },
-          data: { escalationLevel, hoursOverdue },
+          data: { escalationLevel, hoursOverdue, lastEscalatedAt: new Date() },
                 }) as any;
         // Notify based on new level
-        await notifyStuckTrade(m, escalationLevel, hoursOverdue);
+        await notifyStuckTrade({ ...m, trade }, escalationLevel, hoursOverdue);
       }
     } else {
       const alert = await db.stuckTradeAlert.create({
         data: {
-          shipmentId: m.shipmentId,
+          alertId: `STA-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
           ustn: m.ustn,
-          milestoneType: m.type,
-          slaDeadline: m.slaDeadline,
+          tradeId: trade?.id ?? null,
+          stuckReason,
+          stuckSince: m.createdAt,
+          currentStatus: m.status,
           hoursOverdue,
           escalationLevel,
-          responsibleGtid: m.shipment.trade?.sellerGtid || null,
-          notifiedParties: JSON.stringify([m.shipment.trade?.buyerGtid, m.shipment.trade?.sellerGtid].filter(Boolean)),
+          escalationAction: escalationLevel === "LEVEL_3" ? "HUMAN_MEDIATOR" : "NOTIFY_PARTIES",
+          status: "OPEN",
         },
             }) as any;
       newAlerts.push(alert);
-      await notifyStuckTrade(m, escalationLevel, hoursOverdue);
+      await notifyStuckTrade({ ...m, trade }, escalationLevel, hoursOverdue);
     }
   }
 
@@ -613,7 +621,7 @@ export async function checkStuckTrades(): Promise<{ checked: number; escalated: 
 }
 
 async function notifyStuckTrade(milestone: any, level: string, hoursOverdue: number) {
-  const trade = milestone.shipment?.trade;
+  const trade = milestone.trade;
   if (!trade) return;
   const parties = [trade.buyerGtid, trade.sellerGtid].filter(Boolean);
   let priority = 70;

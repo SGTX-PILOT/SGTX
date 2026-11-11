@@ -31,7 +31,13 @@ start_dev() {
   pkill -9 -f "next-server" 2>/dev/null || true
   sleep 2
   
-  # Clear cache every 3rd restart
+  # ROOT-CAUSE FIX 2026-11-11: watchdog restarts previously launched `next dev`
+  # DIRECTLY, bypassing the `predev` ensure-db hook — so a watchdog restart after
+  # a sandbox recycle could boot against a missing/empty DB. Run the durable
+  # ensure chain (integrity guard + restore-if-needed + refresh-if-grown)
+  # BEFORE every watchdog (re)start, exactly like `bun run dev` does.
+  bash "$(dirname "$0")/ensure-db.sh" --quiet >> "$WLOG" 2>&1 || true
+    # Clear cache every 3rd restart
   if [ $((restart_count % 3)) -eq 0 ]; then
     log "Clearing .next cache"
     rm -rf .next
@@ -60,11 +66,24 @@ if ! is_alive; then
   start_dev
 fi
 
+# ROOT-CAUSE FIX 2026-11-11: periodic durable refresh. The old watchdog only
+# polled health; the safety snapshot was refreshed ONLY at dev boot, so rows
+# written during a session were silently lost if the sandbox recycled before
+# the next boot. Refresh-if-grown every DB_REFRESH_INTERVAL seconds (default
+# 300s) bounds the silent data-loss window to ≤ the interval.
+DB_REFRESH_INTERVAL="${DB_REFRESH_INTERVAL:-300}"
+last_refresh=0
+
 # Main loop
 while true; do
   sleep "$POLL_INTERVAL"
   if ! is_alive; then
     log "Health FAILED — restarting"
     start_dev
+  fi
+  now=$(date +%s)
+  if [ $((now - last_refresh)) -ge "$DB_REFRESH_INTERVAL" ]; then
+    last_refresh=$now
+    bash "$(dirname "$0")/ensure-db.sh" --quiet >> "$WLOG" 2>&1 || true
   fi
 done

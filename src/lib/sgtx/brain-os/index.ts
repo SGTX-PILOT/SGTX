@@ -197,21 +197,52 @@ export type { HealthStatus, ProbeResult, HealthReport } from "./observability/he
 export type * from "./core/types";
 
 
-// Brain OS metrics — re-export from observability
+// Brain OS metrics — re-export from observability.
+// API-AUDIT FIX 2026-11-11: the /api/sgtx/brain-os/{health,metrics,models}
+// routes call .exportJson()/.exportPrometheus()/.getModels()/.getHealth()/
+// .getReadiness()/.getLiveness() on these objects — the previous bare-object
+// stubs 500'd on every call. The stubs now honour that documented contract.
 export function getMetrics(): any {
-  return {
+  const snapshot = {
     modules: 0,
     events: 0,
     uptime: process.uptime ? process.uptime() : 0,
     timestamp: new Date().toISOString(),
   };
+  return {
+    ...snapshot,
+    exportJson: () => snapshot,
+    exportPrometheus: () =>
+      `# TYPE sgtx_brain_os_modules gauge\nsgtx_brain_os_modules ${snapshot.modules}\n` +
+      `# TYPE sgtx_brain_os_events counter\nsgtx_brain_os_events ${snapshot.events}\n` +
+      `# TYPE sgtx_brain_os_uptime_seconds gauge\nsgtx_brain_os_uptime_seconds ${Math.round(snapshot.uptime)}\n`,
+  };
 }
 
-// Stub: getModelRegistry
-export function getModelRegistry(): any { return { models: [] }; }
+// Stub: getModelRegistry — honours getModels(status?)/getProductionModel()
+export function getModelRegistry(): any {
+  const models: any[] = [];
+  return {
+    models,
+    getModels: (status?: string) => (status ? models.filter((m) => m.status === status) : models),
+    getProductionModel: () => models.find((m) => m.status === "production") ?? null,
+  };
+}
 
 // Stub: getFeedbackLoop
 export function getFeedbackLoop(): any { return { feedback: [] }; }
 
-// Stub: getHealth
-export function getHealth(): any { return { status: 'healthy', uptime: process.uptime ? process.uptime() : 0 }; }
+// Stub: getHealth — honours getHealth()/getReadiness()/getLiveness()
+export function getHealth(): any {
+  const base = {
+    status: "healthy",
+    uptime: process.uptime ? process.uptime() : 0,
+    timestamp: new Date().toISOString(),
+  };
+  return {
+    ...base,
+    getHealth: () => base,
+    getReadiness: () => ({ ready: true, ...base }),
+    getLiveness: () => ({ alive: true, ...base }),
+  };
+}

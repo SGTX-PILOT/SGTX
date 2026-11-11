@@ -15,6 +15,8 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const govResult = await requireGovernor(req, { action: "sgtx.government.bank-settlement", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
+    // API-AUDIT FIX 2026-11-11: undefined ustn reached Prisma (bankSettlementInstruction.create) and 500'd.
+    if (!body?.ustn) return NextResponse.json({ error: "MISSING_FIELDS", missing: ["ustn"] }, { status: 422 });
     if (body.action === "confirm") {
       const result = await confirmBankSettlement(body);
       if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 400 });

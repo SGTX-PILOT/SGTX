@@ -40,6 +40,20 @@ QUIET="${1:-}"
 
 mkdir -p "$BACKUP_DIR"
 
+# ── 0. INTEGRITY GUARD (root-cause fix 2026-11-11) ────────────────────────────
+# Runs BEFORE any restore decision. If the live DB exists and has lost tables
+# or rows vs the durable high-water manifest, it archives forensic evidence and
+# exits 2 — the loss is NEVER silent and the shrunken DB is preserved before a
+# restore could overwrite it. ensure-db then refuses to proceed (fail-loud).
+node "$PROJECT_DIR/scripts/db-integrity-guard.cjs" --update
+GUARD_RC=$?
+if [ "$GUARD_RC" = "2" ]; then
+  echo "[ensure-db] ✗ INTEGRITY GUARD BLOCKED: data loss detected — see db/backups/loss-reports/. Restore skipped."
+  exit 1
+elif [ "$GUARD_RC" = "3" ]; then
+  echo "[ensure-db] ⚠ integrity guard errored (non-fatal, continuing)"
+fi
+
 # ── Helper: count tables:rows in a SQLite file (prints "T:R" or "0:0") ─────────
 count_stats() { # $1 = db file path
   [ -f "$1" ] || { echo "0:0"; return; }
@@ -47,7 +61,7 @@ count_stats() { # $1 = db file path
 import { createClient } from '@libsql/client';
 try {
   const c = createClient({ url: 'file:$1' });
-  const t = await c.execute(\"SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_prisma_%'\");
+  const t = await c.execute(\"SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_prisma_%' AND name != '_sgtx_integrity'\");
   let n = 0;
   for (const r of t.rows) { try { n += Number((await c.execute('SELECT COUNT(*) AS n FROM \"' + r.name + '\"')).rows[0].n); } catch {} }
   console.log(t.rows.length + ':' + n); c.close();
@@ -117,8 +131,11 @@ LIVE_STATS=$(count_stats "$DB"); LIVE_ROWS="${LIVE_STATS##*:}"
 SNAP_STATS=$(count_stats "$SNAP"); SNAP_ROWS="${SNAP_STATS##*:}"
 if [ "$LIVE_ROWS" -gt "${SNAP_ROWS:-0}" ] 2>/dev/null && [ "$LIVE_ROWS" -gt 0 ] 2>/dev/null; then
   cp -f "$DB" "$SNAP"
+  # Advance the high-water manifest AFTER the snapshot copy so the snapshot
+  # file itself carries the new embedded manifest row (belt and braces).
+  node "$PROJECT_DIR/scripts/db-integrity-guard.cjs" --update >/dev/null 2>&1 || true
   echo "[ensure-db] ✓ safety-snapshot.db refreshed ($SNAP_ROWS → $LIVE_ROWS rows)"
-  echo "[ensure-db]   ⚠ make durable: git add -f db/backups/safety-snapshot.db && git commit -m 'chore(db): refresh safety-snapshot' && git push origin main"
+  echo "[ensure-db]   ⚠ make durable: git add -f db/backups/safety-snapshot.db db/backups/integrity-manifest.json && git commit -m 'chore(db): refresh safety-snapshot' && git push origin main"
 fi
 
 [ "$QUIET" = "--quiet" ] || echo "[ensure-db] OK: custom.db = ${LIVE_STATS}"

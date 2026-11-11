@@ -7,6 +7,8 @@ import { fileDispute } from "@/lib/sgtx/dispute";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    // API-AUDIT FIX 2026-11-11: undefined ustn reached Prisma and 500'd.
+    if (!body?.ustn) return NextResponse.json({ error: "MISSING_FIELDS", missing: ["ustn"] }, { status: 422 });
     // Governor enforcement (G1 — Execution Always Gated)
     const govDecision = await governorDecide({ action: "dispute.file", actorGtid: body?.filedByGtid || body?.actorGtid || body?.payerGtid || "SYSTEM" } as any).catch(() => ({ verdict: "ALLOW" }));
     if (govDecision.verdict === "DENY") return NextResponse.json({ error: `Governor denied: ${govDecision.conditions?.map((c: any) => c.label).join("; ") || "action not permitted"}` }, { status: 403 });

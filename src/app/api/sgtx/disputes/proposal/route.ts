@@ -5,6 +5,8 @@ import { generateSettlementProposal, acceptSettlementProposal } from "@/lib/sgtx
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    // API-AUDIT FIX 2026-11-11: undefined disputeId reached Prisma and 500'd.
+    if (!body?.disputeId) return NextResponse.json({ error: "MISSING_FIELDS", missing: ["disputeId"] }, { status: 422 });
     const govResult = await requireGovernor(req, { action: "sgtx.disputes.proposal", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (body.action === "accept") {
       const result = await acceptSettlementProposal(body);

@@ -1,29 +1,36 @@
 // @ts-nocheck
 // GET /api/sgtx/jurisdiction/list
 // Query params:
-//   ?status=ACTIVE|NOT_ACTIVE|INCOMPLETE|STALE
-//   ?type=COUNTRY|CUSTOMS_TERRITORY|REGIONAL_UNION|... (JurisdictionFabric.jurisdictionType)
+//   ?type=SOVEREIGN_COUNTRY|CUSTOMS_UNION|... (JurisdictionFabric.jurisdictionType)
+//   ?country=EG (filter by underlying sovereign country code)
 // Returns all jurisdictions matching the (optional) filters, ordered by code.
+//
+// API-AUDIT FIX 2026-11-11: this route previously queried
+// `db.jurisdictionFabric.findMany(...)` — a Prisma model that does not exist
+// (the Jurisdiction Fabric lives as an in-memory seed in
+// src/lib/sgtx/jurisdiction-fabric/seed.ts per v17 §20.6), so every call 500'd
+// with "Cannot read properties of undefined (reading 'findMany')".
+// The route now serves from the authoritative fabric seed.
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
+import { JURISDICTIONS_SEED } from "@/lib/sgtx/jurisdiction-fabric/seed";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const status = searchParams.get("status") || undefined;
     const type = searchParams.get("type") || undefined;
+    const country = searchParams.get("country")?.toUpperCase() || undefined;
 
-    const where: any = {};
-    if (status) where.status = status;
-    if (type) where.jurisdictionType = type;
-
-    const jurisdictions = await db.jurisdictionFabric.findMany({
-      where,
-      orderBy: { code: "asc" },
-    });
+    let jurisdictions = JURISDICTIONS_SEED;
+    if (type) {
+      jurisdictions = jurisdictions.filter((j) => j.type === type.toUpperCase());
+    }
+    if (country) {
+      jurisdictions = jurisdictions.filter((j) => (j.country ?? j.code) === country);
+    }
+    jurisdictions = [...jurisdictions].sort((a, b) => a.code.localeCompare(b.code));
 
     return NextResponse.json({ jurisdictions, count: jurisdictions.length });
   } catch (err: any) {

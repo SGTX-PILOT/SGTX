@@ -33,6 +33,6 @@ export async function GET(req: NextRequest) {
   const where: any = {};
   if (ustn) where.ustn = ustn;
   if (sellerGtid) where.sellerGtid = sellerGtid;
-    const sads = await db.customsDeclaration.findMany({ where, orderBy: { generatedAt: "desc" } }) as any;
+    const sads = await db.customsDeclaration.findMany({ where, orderBy: { createdAt: "desc" } }) as any;
     return NextResponse.json({ sads, total: sads.length }) as any;
 }

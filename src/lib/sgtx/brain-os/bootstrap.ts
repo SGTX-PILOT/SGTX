@@ -20,6 +20,10 @@ import { tradeReadinessCapability } from "./capabilities/trade-readiness-capabil
 import { dynamicPricingCapability } from "./capabilities/dynamic-pricing-capability";
 import { distressedCargoCapability } from "./capabilities/distressed-cargo-capability";
 import { workflowOrchestrationCapability } from "./capabilities/workflow-orchestration-capability";
+// API-AUDIT FIX 2026-11-11: worldwideRoutesModule was exported but never
+// registered by the bootstrap — every /api/sgtx/worldwide-routes/* call failed
+// with "No module registered for capability: logistics.worldwide-routes-search".
+import { worldwideRoutesModule } from "./capabilities/worldwide-routes-orchestrator";
 
 let bootstrapped = false;
 let bootstrapPromise: Promise<void> | null = null;
@@ -33,6 +37,7 @@ export const CAPABILITY_MODULES = [
   dynamicPricingCapability,
   distressedCargoCapability,
   workflowOrchestrationCapability,
+  worldwideRoutesModule,
 ] as const;
 
 /**

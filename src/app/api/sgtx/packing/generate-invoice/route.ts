@@ -33,6 +33,6 @@ export async function GET(req: NextRequest) {
   const where: any = {};
   if (ustn) where.ustn = ustn;
   if (sellerGtid) where.sellerGtid = sellerGtid;
-    const invoices = await db.invoice.findMany({ where, orderBy: { generatedAt: "desc" } }) as any;
+    const invoices = await db.invoice.findMany({ where, orderBy: { createdAt: "desc" } }) as any;
     return NextResponse.json({ invoices, total: invoices.length }) as any;
 }

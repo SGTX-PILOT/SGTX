@@ -12,6 +12,8 @@ import { triggerAdvisoryDispute } from "@/lib/sgtx/dispute";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    // API-AUDIT FIX 2026-11-11: undefined ustn reached Prisma and 500'd.
+    if (!body?.ustn) return NextResponse.json({ error: "MISSING_FIELDS", missing: ["ustn"] }, { status: 422 });
     const govResult = await requireGovernor(req, { action: "sgtx.disputes.trigger", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const result = await triggerAdvisoryDispute(body);
     if (!result.ok) return NextResponse.json({ error: result.reason, code: result?.code }, { status: 400 });

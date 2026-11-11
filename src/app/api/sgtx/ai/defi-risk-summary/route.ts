@@ -59,7 +59,14 @@ export async function GET(req: NextRequest) {
   const collateralType = req.nextUrl.searchParams.get("collateralType") || "GOODS";
   const language = req.nextUrl.searchParams.get("language") || "en";
 
-  return POST({
-    json: async () => ({ stablecoin, protocol, healthFactor, collateralType, language }),
-  } as unknown as NextRequest);
+  // API-AUDIT FIX 2026-11-11: the previous wrapper passed a header-less fake
+  // request into POST, so requireGovernor crashed reading req.headers.get.
+  // Forward a REAL NextRequest (same headers/session) with the query params
+  // as the JSON body.
+  const forwarded = new NextRequest(req.url, {
+    method: "POST",
+    headers: req.headers,
+    body: JSON.stringify({ stablecoin, protocol, healthFactor, collateralType, language }),
+  });
+  return POST(forwarded);
 }

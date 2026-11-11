@@ -28,6 +28,6 @@ export async function GET(req: NextRequest) {
   const where: any = {};
   if (shipmentId) where.shipmentId = shipmentId;
   if (ustn) where.ustn = ustn;
-    const preadvices = await db.containerReleasePreadvice.findMany({ where, orderBy: { createdAt: "desc" } }) as any;
+    const preadvices = await db.containerReleasePreadvice.findMany({ where, orderBy: { sentAt: "desc" } }) as any;
     return NextResponse.json({ preadvices }) as any;
 }

@@ -51,7 +51,7 @@ import { createHash } from "crypto";
 
 // ============ §4.7.1 Constants ============
 
-export type CapabilityTier = 1 | 2 | 3;
+export type CapabilityTier = 1 | 2 | 3 | 4 | 5;
 
 export const CAPABILITY_TIERS: Record<CapabilityTier, { label: string; supportedMessages: string[] }> = {
   1: {
@@ -65,6 +65,15 @@ export const CAPABILITY_TIERS: Record<CapabilityTier, { label: string; supported
   3: {
     label: "H2H / SFTP",
     supportedMessages: ["MT101", "MT103", "MT940", "MT942"],
+  },
+  // v19 §27.5 (GI-04) — bank tiers extended for world scale:
+  4: {
+    label: "Local real-time / open-banking API",
+    supportedMessages: ["pain.001 (local rail)", "open-banking payment-initiation", "local instant scheme status"],
+  },
+  5: {
+    label: "Licensed payment partner",
+    supportedMessages: ["partner-initiated pain.001", "partner confirmation webhook"],
   },
 };
 
@@ -108,7 +117,7 @@ export interface BankCapability {
   ibanPrefixes: string[];
   tier: CapabilityTier;
   tierLabel: string;
-  endpoints: { iso20022?: string | null; h2hSftp: boolean };
+  endpoints: { iso20022?: string | null; h2hSftp: boolean; localInstantRail?: boolean; viaPaymentPartner?: boolean };
   supportedMessages: string[];
   healthStatus: "HEALTHY" | "DEGRADED" | "OFFLINE";
   publicKey: string | null;
@@ -406,6 +415,9 @@ export async function getBankCapability(bankGtid: string): Promise<BankCapabilit
     endpoints: {
       iso20022: row.iso20022Endpoint ?? null,
       h2hSftp: row.capabilityTier === 3,
+      // v19 GI-04 tier semantics
+      localInstantRail: row.capabilityTier === 4,
+      viaPaymentPartner: row.capabilityTier === 5,
     },
     supportedMessages: tier.supportedMessages,
     healthStatus: row.healthStatus ?? "HEALTHY",
@@ -431,6 +443,8 @@ export async function listBanks(): Promise<BankCapability[]> {
       endpoints: {
         iso20022: row.iso20022Endpoint ?? null,
         h2hSftp: row.capabilityTier === 3,
+        localInstantRail: row.capabilityTier === 4,
+        viaPaymentPartner: row.capabilityTier === 5,
       },
       supportedMessages: tier.supportedMessages,
       healthStatus: row.healthStatus ?? "HEALTHY",
