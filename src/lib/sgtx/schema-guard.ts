@@ -34,11 +34,23 @@ export type SchemaGuardResult = {
 };
 
 function extractExpectedModels(schemaText: string): Set<string> {
-  const models = new Set<string>();
-  const re = /^[ \t]*model[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\{/gm;
+  const tables = new Set<string>();
+  // Match `model Name {` and capture the block body up to the closing `}`.
+  // Handles @@map("tablename") directives where a model maps to a differently-
+  // named table. Returns TABLE names (not model names) for direct comparison.
+  const blockRe = /^[ \t]*model[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\{([\s\S]*?)\n\}/gm;
   let m;
-  while ((m = re.exec(schemaText)) !== null) models.add(m[1]);
-  return models;
+  while ((m = blockRe.exec(schemaText)) !== null) {
+    const modelName = m[1];
+    const body = m[2];
+    const mapMatch = body.match(/@@map\(\s*["']([^"']+)["']\s*\)/);
+    if (mapMatch) {
+      tables.add(mapMatch[1]); // model maps to a differently-named table
+    } else {
+      tables.add(modelName); // default: table name == model name
+    }
+  }
+  return tables;
 }
 
 /**

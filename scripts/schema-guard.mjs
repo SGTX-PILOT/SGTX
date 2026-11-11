@@ -50,18 +50,29 @@ const QUIET = args.includes("--quiet");
 const JSON_OUT = args.includes("--json");
 
 // ── 1. Extract expected model names from prisma/schema.prisma ──────────────────
-// Matches `model Foo {` at top level. Prisma model names are PascalCase and
-// map 1:1 to SQLite table names (no @@map directives in this schema).
+// Extract expected table names from prisma/schema.prisma. Handles @@map
+// directives (a model may map to a differently-named table). Returns a Set
+// of TABLE names (not model names) for direct comparison with SQLite tables.
 function extractExpectedModels(schemaText) {
-  const models = new Set();
-  // Match `model Name {` — allow leading whitespace, require `{` on same line
-  // or after the name. Model names: letters, digits, underscore.
-  const re = /^[ \t]*model[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\{/gm;
+  const tables = new Set();
+  // Match `model Name {` and capture the model name + the block body up to the
+  // closing `}`. Prisma model blocks are brace-delimited.
+  const blockRe = /^[ \t]*model[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\{([\s\S]*?)\n\}/gm;
   let m;
-  while ((m = re.exec(schemaText)) !== null) {
-    models.add(m[1]);
+  while ((m = blockRe.exec(schemaText)) !== null) {
+    const modelName = m[1];
+    const body = m[2];
+    // Check for @@map("tablename") directive in the block body
+    const mapMatch = body.match(/@@map\(\s*["']([^"']+)["']\s*\)/);
+    if (mapMatch) {
+      // Model maps to a differently-named table
+      tables.add(mapMatch[1]);
+    } else {
+      // Default: table name == model name
+      tables.add(modelName);
+    }
   }
-  return models;
+  return tables;
 }
 
 // ── 2. Query actual SQLite tables ─────────────────────────────────────────────
