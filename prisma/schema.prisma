@@ -9515,3 +9515,44 @@ model SgtxIntegrity {
 
   @@map("_sgtx_integrity")
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// §32 — LOGISTICS SLA CLOCKS ENGINE (Master Logistics Architecture Baseline)
+// ═══════════════════════════════════════════════════════════════════════════
+// 13 independent logistics clocks per the baseline §32. Prior to this model,
+// only payment-settlement SLAs existed (payment-sla/index.ts, 5 types). The
+// baseline forbids substituting generic severity-hour tables for these
+// operational clocks — each tracks a distinct logistics milestone with its
+// own start/stop event, responsible party, calendar/timezone, and escalation.
+//
+// Clock types (LOGISTICS_SLA_TYPES in src/lib/sgtx/logistics-sla/index.ts):
+//   QUOTE_RESPONSE, BOOKING, EMPTY_PICKUP, LOADING, GATE_IN, DEPARTURE,
+//   BORDER, HANDOVER, ARRIVAL, CUSTOMS, DELIVERY, EMPTY_RETURN, PAYMENT
+//
+// Lifecycle: RUNNING → STOPPED | BREACHED | WAIVED. A clock that passes its
+// deadlineAt while RUNNING is flipped to BREACHED by checkBreaches(). Waivers
+// require a responsible governor + reason (append-only: waivedAt/waivedBy/waiverReason).
+model LogisticsSlaClock {
+  id                     String   @id @default(cuid())
+  ustn                   String   // trade / shipment this clock belongs to
+  legId                  String?  // optional transport-graph leg reference
+  clockType              String   // one of LOGISTICS_SLA_TYPES (13)
+  status                 String   @default("RUNNING") // RUNNING|STOPPED|BREACHED|WAIVED
+  startedAt              DateTime @default(now())
+  deadlineAt             DateTime // startedAt + target (calendar-aware target)
+  stoppedAt              DateTime?
+  breachedAt             DateTime?
+  waivedAt               DateTime?
+  waivedByGtid           String?
+  waiverReason           String?
+  responsiblePartyGtid   String?  // party accountable for this clock's stop event
+  timezone               String   @default("Africa/Cairo")
+  escalationThresholdMins Int     @default(0) // mins before deadline to pre-escalate
+  escalatedAt            DateTime?
+  metadata               String?  // JSON string: calendar ref, holiday adjustments, notes
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@index([ustn, clockType])
+  @@index([status, deadlineAt])
+}
