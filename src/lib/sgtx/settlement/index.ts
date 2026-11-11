@@ -327,12 +327,35 @@ export async function cancelSettlement(input: {
 }
 
 // ============ 3B.7.4: Deferred Government Fee Trigger ============
+// LOG-BASELINE FIX (2026-11-11, §2 LOCKED POLICY): government and SGTX fees
+// are spot-payment obligations. Legacy DeferredFee rows carrying a gov/SGTX
+// feeType (they predate the canDeferFee guard) must NOT be minted into
+// deferred GOVERNMENT_FEE settlement instructions. They are skipped and a
+// policy-violation alert is raised for manual remediation through the
+// official channel. Logistics-provider fees continue through the normal path.
 export async function triggerDeferredFees(ustn: string, milestoneType: string): Promise<{ triggered: number; instructions: string[] }> {
   const fees = await db.deferredFee.findMany({
     where: { ustn, status: "DEFERRED", trigger: milestoneType },
     }) as any;
+  const { canDeferFee } = await import("@/lib/sgtx/financial-categories");
   const instructions: string[] = [];
   for (const fee of fees) {
+    // §2 guard: classify the fee; gov/SGTX categories are spot-only.
+    const decision = canDeferFee(fee.feeType);
+    if (!decision.deferrable) {
+      await db.inboxItem.create({
+        data: {
+          tenantGtid: fee.payerGtid, category: "SHIPMENT_ALERT", priority: 100,
+          title: `Policy violation — deferred ${fee.feeType} is spot-only (baseline §2)`,
+          description: `A legacy deferred fee of category ${decision.category} (${fee.feeType}, $${fee.amountUsd}) was found. Government and SGTX fees are spot-payment obligations and cannot be deferred (Master Logistics Baseline §2). RemEDIATE: settle through the applicable official channel; deadline amendments follow the competent authority's official process. ${decision.detail}`,
+          ctaLabel: "Remediate",
+        },
+            }) as any;
+      logger.warn("[triggerDeferredFees] SPOT_PAYMENT_REQUIRED — legacy gov/SGTX deferred fee skipped + alert raised", {
+        ustn, feeType: fee.feeType, feeId: fee.id,
+      });
+      continue;
+    }
     // Governor: check fee within guarantee
     if (fee.guaranteeAmount && fee.amountUsd > fee.guaranteeAmount) {
       await db.inboxItem.create({

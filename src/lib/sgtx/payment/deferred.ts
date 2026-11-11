@@ -71,6 +71,15 @@ export interface DeferredEscalationResult {
 // ============ 6.8.1: Create deferred payment (during Stage 1) ============
 // Payer toggles "Defer" for eligible fees. System creates a guarantee with a
 // defined expiry date (default 30 days, jurisdiction-specific).
+//
+// LOG-BASELINE FIX (2026-11-11, §2 LOCKED POLICY): government and SGTX fees
+// are spot-payment obligations — an ordinary deferral of the STAGE1 split
+// (which bundles the SGTX platform fee + customs/phyto/NFSA/COO government
+// fees) is NOT PERMITTED. Previously this function defaulted stage to
+// STAGE1 and marked the request deferred — an active violation of the
+// baseline's locked policy. Now guarded by canDeferStage: the only path
+// through is an authorized SGTX financial authority exception (documented,
+// recorded) per baseline §4.1.
 export async function createDeferredPayment(input: {
   ustn: string;
   feePaymentRequestId?: string;
@@ -83,7 +92,32 @@ export async function createDeferredPayment(input: {
   shipmentId?: string;
   stage?: string;
   splits?: string;
+  feeType?: string;                 // LOG-BASELINE: direct fee classification
+  exceptionAuthority?: string;      // "SGTX_FINANCIAL_AUTHORITY" for the controlled-exception path
+  exceptionReason?: string;
+  exceptionRef?: string;
 }): Promise<{ ok: true; feePaymentRequestId: string; guaranteeExpiry: string } | { ok: false; reason: string }> {
+  // ── §2 LOCKED POLICY GUARD ────────────────────────────────────────────────
+  // Classify by explicit feeType when supplied; otherwise by the PSP stage
+  // (STAGE1 = the gov+SGTX bundle). Reject non-deferrable categories.
+  const { canDeferFee, canDeferStage } = await import("@/lib/sgtx/financial-categories");
+  const exception = input.exceptionAuthority
+    ? {
+        exceptionAuthority: input.exceptionAuthority,
+        exceptionReason: input.exceptionReason || "",
+        exceptionRef: input.exceptionRef,
+      }
+    : undefined;
+  const decision = input.feeType
+    ? canDeferFee(input.feeType, exception)
+    : canDeferStage(input.stage ?? "STAGE1", exception); // old default was STAGE1 — guard it the same way
+  if (!decision.deferrable) {
+    return {
+      ok: false,
+      reason: `SPOT_PAYMENT_REQUIRED [${decision.category}]: ${decision.detail} (policy=${decision.policy})`,
+    };
+  }
+
   const trade = await db.trade.findUnique({ where: { ustn: input.ustn } });
   if (!trade) return { ok: false, reason: `Trade not found for USTN ${input.ustn}` };
 

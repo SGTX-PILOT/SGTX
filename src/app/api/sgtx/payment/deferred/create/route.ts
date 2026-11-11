@@ -25,9 +25,17 @@ export async function POST(req: NextRequest) {
       shipmentId: body.shipmentId,
       stage: body.stage,
       splits: body.splits,
+      feeType: body.feeType,
+      exceptionAuthority: body.exceptionAuthority,
+      exceptionReason: body.exceptionReason,
+      exceptionRef: body.exceptionRef,
     });
 
-    if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 400 });
+    // LOG-BASELINE §2: SPOT_PAYMENT_REQUIRED is a policy rejection → 422.
+    if (!result.ok) {
+      const status = String(result.reason || "").startsWith("SPOT_PAYMENT_REQUIRED") ? 422 : 400;
+      return NextResponse.json({ error: result.reason, code: status === 422 ? "SPOT_PAYMENT_REQUIRED" : undefined }, { status });
+    }
     return NextResponse.json(result);
   } catch (e: any) {
     logger.error("[payment/deferred/create]", e);

@@ -165,6 +165,24 @@ export async function POST(req: NextRequest) {
       return { body: { error: "At least one container is required" }, status: 400 };
     }
 
+    // ── LOG-BASELINE §10 (2026-11-11): named-place validation ──────────────
+    // DAP/DPU/DDP require a sufficiently specified delivery destination;
+    // other Incoterms validate the named port/place; the chosen Incoterms
+    // version is validated. A bare country is rejected as too coarse.
+    const { validateIncotermForRequest } = await import("@/lib/sgtx/incoterm-engine/named-place-validation");
+    const incotermPlace = validateIncotermForRequest({
+      incoterm,
+      namedIncotermPlace: body?.namedIncotermPlace ?? destPort,
+      incotermsVersion: body?.incotermsVersion ?? undefined,
+      destinationCountry: destCountry ?? undefined,
+    });
+    if (!incotermPlace.ok) {
+      return {
+        body: { error: incotermPlace.reason, code: incotermPlace.code },
+        status: 422,
+      };
+    }
+
     // ── Verify buyer & seller exist ────────────────────────────
     const [buyer, seller] = await Promise.all([
       db.tenant.findUnique({ where: { gtid: buyerGtid } }),

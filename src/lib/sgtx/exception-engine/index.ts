@@ -157,6 +157,14 @@ export const RECOVERY_PATHS = [
 
 /**
  * Exception lifecycle states.
+ *
+ * LOG-BASELINE FIX (2026-11-11, §31): the baseline requires a 9-state machine:
+ * DETECTED, ACKNOWLEDGED, UNDER_ASSESSMENT, PROTECTIVE_ACTION_REQUIRED,
+ * CORRECTIVE_ACTION_PENDING, WAITING_FOR_AUTHORIZATION, RESOLVED, CLOSED,
+ * REOPENED. The legacy 6-state ladder (OPEN/ACKNOWLEDGED/IN_PROGRESS/
+ * RESOLVED/ESCALATED/CLOSED) is retained for backward compatibility with
+ * existing rows; CANONICAL_EXCEPTION_STATUSES is the canonical ladder new
+ * code uses, and EXCEPTION_STATE_MAP maps legacy → canonical.
  */
 export const EXCEPTION_STATUSES = [
   "OPEN",
@@ -166,6 +174,114 @@ export const EXCEPTION_STATUSES = [
   "ESCALATED",
   "CLOSED",
 ] as const;
+
+export const CANONICAL_EXCEPTION_STATUSES = [
+  "DETECTED",
+  "ACKNOWLEDGED",
+  "UNDER_ASSESSMENT",
+  "PROTECTIVE_ACTION_REQUIRED",
+  "CORRECTIVE_ACTION_PENDING",
+  "WAITING_FOR_AUTHORIZATION",
+  "RESOLVED",
+  "CLOSED",
+  "REOPENED",
+] as const;
+export type CanonicalExceptionStatus = (typeof CANONICAL_EXCEPTION_STATUSES)[number];
+
+// Legacy → canonical mapping (read-time normalization).
+export const EXCEPTION_STATE_MAP: Record<string, CanonicalExceptionStatus> = {
+  OPEN: "DETECTED",
+  ACKNOWLEDGED: "ACKNOWLEDGED",
+  IN_PROGRESS: "UNDER_ASSESSMENT",
+  ESCALATED: "WAITING_FOR_AUTHORIZATION",
+  RESOLVED: "RESOLVED",
+  CLOSED: "CLOSED",
+};
+
+// Canonical transition table (§31): linear progression with REOPENED branch
+// from CLOSED/RESOLVED back into UNDER_ASSESSMENT.
+export const CANONICAL_EXCEPTION_TRANSITIONS: Record<CanonicalExceptionStatus, CanonicalExceptionStatus[]> = {
+  DETECTED: ["ACKNOWLEDGED", "UNDER_ASSESSMENT", "CLOSED"],
+  ACKNOWLEDGED: ["UNDER_ASSESSMENT", "PROTECTIVE_ACTION_REQUIRED", "CLOSED"],
+  UNDER_ASSESSMENT: ["PROTECTIVE_ACTION_REQUIRED", "CORRECTIVE_ACTION_PENDING", "WAITING_FOR_AUTHORIZATION", "RESOLVED", "CLOSED"],
+  PROTECTIVE_ACTION_REQUIRED: ["CORRECTIVE_ACTION_PENDING", "UNDER_ASSESSMENT"],
+  CORRECTIVE_ACTION_PENDING: ["WAITING_FOR_AUTHORIZATION", "UNDER_ASSESSMENT", "RESOLVED"],
+  WAITING_FOR_AUTHORIZATION: ["RESOLVED", "CORRECTIVE_ACTION_PENDING"],
+  RESOLVED: ["CLOSED", "REOPENED"],
+  CLOSED: ["REOPENED"],
+  REOPENED: ["UNDER_ASSESSMENT", "PROTECTIVE_ACTION_REQUIRED"],
+};
+
+// ── §31 mode-specific playbooks ───────────────────────────────────────────────
+// "Generic 12/24/48-hour thresholds may be escalation parameters but cannot
+//  substitute for recovery workflows." Each mode gets a playbook of ordered
+//  recovery actions with owner + evidence requirements. The baseline names
+//  these playbook coverage areas; each entry: { step, owner, evidence }.
+export const MODE_EXCEPTION_PLAYBOOKS: Record<string, Array<{ step: string; owner: string; evidence: string }>> = {
+  ROAD: [
+    { step: "Stop safely; secure the scene; assess cargo/person risk", owner: "driver", evidence: "incident report + geolocation" },
+    { step: "Notify carrier + insurer + (theft/accident) police", owner: "carrier ops", evidence: "notification log" },
+    { step: "Protective action: replacement vehicle / reefer power / transloading plan", owner: "carrier ops + provider", evidence: "recovery instruction" },
+    { step: "Revise ETA + assess cost impact + customer notice", owner: "control tower", evidence: "revised plan entry" },
+    { step: "Governor authorization for material recovery action", owner: "governance", evidence: "governor decision" },
+    { step: "Resolve + close with resolution evidence", owner: "ops manager", evidence: "resolution record" },
+  ],
+  SEA: [
+    { step: "Confirm disruption with carrier (rollover/blank sailing/offload/omission)", owner: "carrier ops", evidence: "carrier notice" },
+    { step: "Rebook options + downstream commitment reassessment", owner: "forwarder", evidence: "rebooking plan" },
+    { step: "Demurrage/detention clock impact + free-time extension request", owner: "ops", evidence: "recalculation" },
+    { step: "Customer notice + revised ETA + cost impact", owner: "control tower", evidence: "notice log" },
+    { step: "Governor authorization for material rebooking", owner: "governance", evidence: "governor decision" },
+    { step: "Resolve + close", owner: "ops manager", evidence: "resolution record" },
+  ],
+  AIR: [
+    { step: "Confirm irregularity (offload/missed connection/security rejection)", owner: "airline/GHA", evidence: "irregularity record" },
+    { step: "Rebook flight / protect perishable cargo priority", owner: "forwarder", evidence: "rebooking instruction" },
+    { step: "Cold-chain/quality assessment when perishable", owner: "QC", evidence: "assessment report" },
+    { step: "Customer notice + revised ETA", owner: "control tower", evidence: "notice log" },
+    { step: "Resolve + close", owner: "ops manager", evidence: "resolution record" },
+  ],
+  RAIL: [
+    { step: "Confirm disruption (wagon shortage/route disruption/interchange delay)", owner: "railway operator", evidence: "operator notice" },
+    { step: "Alternative wagon / gauge-change / road-bridge plan", owner: "forwarder", evidence: "recovery plan" },
+    { step: "Customer notice + revised ETA", owner: "control tower", evidence: "notice log" },
+    { step: "Resolve + close", owner: "ops manager", evidence: "resolution record" },
+  ],
+  RORO: [
+    { step: "Confirm damage/identity issue at terminal or vessel", owner: "terminal/stevedore", evidence: "inspection report + photos" },
+    { step: "Insurance claim linkage + protective custody of vehicle keys", owner: "ops", evidence: "claim reference" },
+    { step: "Customer/owner notice", owner: "control tower", evidence: "notice log" },
+    { step: "Resolve + close", owner: "ops manager", evidence: "resolution record" },
+  ],
+  FERRY: [
+    { step: "Confirm sailing disruption/cutoff miss", owner: "ferry operator", evidence: "operator notice" },
+    { step: "Rebook next sailing + protective custody of cargo", owner: "forwarder", evidence: "rebooking + custody record" },
+    { step: "Resolve + close", owner: "ops manager", evidence: "resolution record" },
+  ],
+  BARGE: [
+    { step: "Confirm waterway restriction/navigation hold", owner: "barge operator", evidence: "operator notice" },
+    { step: "Alternative transshipment plan", owner: "forwarder", evidence: "recovery plan" },
+    { step: "Resolve + close", owner: "ops manager", evidence: "resolution record" },
+  ],
+  WAREHOUSE: [
+    { step: "Confirm discrepancy (shortage/damage/quarantine)", owner: "warehouse operator", evidence: "receiving report" },
+    { step: "Quarantine/segregate affected stock", owner: "warehouse operator", evidence: "location record" },
+    { step: "Claim linkage + revised inventory", owner: "ops", evidence: "claim + adjustment" },
+    { step: "Resolve + close", owner: "ops manager", evidence: "resolution record" },
+  ],
+  CUSTOMS: [
+    { step: "Confirm hold/examination/additional-doc request", owner: "customs representative", evidence: "authority notice" },
+    { step: "Provide requested docs / attend examination", owner: "broker", evidence: "submission record" },
+    { step: "Assessment payment through official channel (spot — §2)", owner: "payer", evidence: "official receipt" },
+    { step: "Release confirmation + resolve", owner: "ops manager", evidence: "release record" },
+  ],
+  MULTIMODAL: [
+    { step: "Locate the failing leg + confirm with its provider", owner: "control tower", evidence: "leg status" },
+    { step: "Per-leg recovery per that mode's playbook", owner: "leg provider", evidence: "mode playbook steps" },
+    { step: "Cross-leg custody continuity plan at the boundary", owner: "control tower", evidence: "custody plan" },
+    { step: "Resolve + close", owner: "ops manager", evidence: "resolution record" },
+  ],
+};
 
 /**
  * Default SLA hours by severity (§73).

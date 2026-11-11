@@ -515,6 +515,10 @@ model Invoice {
   ublXml        String?  // CERT-FIX: UBL 2.1 XML representation
   dueDate       DateTime?
   paidAt        DateTime?
+  // LOG-BASELINE §4 (2026-11-11): party-standing engine fields.
+  paidAmountUsd Float    @default(0) // partial payments; remaining debt = amountUsd - paidAmountUsd
+  disputed      Boolean  @default(false) // formal dispute flag (effect per contract/law — never unilateral erasure)
+  extensionHistory String? // JSON append-only audit trail of beneficiary-approved extensions (§4.1)
   createdAt     DateTime @default(now())
   @@index([tradeId])
   @@index([payerGtid, status])
@@ -2729,6 +2733,55 @@ model DeferredFee {
   updatedAt       DateTime @updatedAt
   @@index([ustn, status])
 }
+
+// ═══ LOG-BASELINE §3 (2026-11-11): LOGISTICS_CREDIT_AGREEMENT_ENGINE ═══
+// Per Master Logistics Architecture Corrective Baseline §3 — provider credit
+// agreements with covered services, payment terms, credit limit/exposure and
+// atomic reservation→invoice conversion (Available = Limit − Outstanding −
+// Active Reservations). Agreement types: DEFERRED | CREDIT_ACCOUNT | HYBRID.
+model CreditAgreement {
+  id                    String   @id @default(cuid())
+  agreementId           String   @unique // canonical agreement reference
+  debtorPartyGtid       String   // contracting legal entity (debtor)
+  beneficiaryPartyGtid  String   // beneficiary legal entity (provider/financier)
+  agreementType         String   // DEFERRED | CREDIT_ACCOUNT | HYBRID
+  coveredServices       String?  // JSON array of expressly covered service codes
+  paymentTerms          String?  // exact NET/custom terms from the signed agreement
+  invoiceTrigger        String?  // trigger event that raises an invoice
+  billingCycle          String?  // billing cycle from the agreement
+  creditLimit           Float    @default(0) // approved exposure
+  outstandingCredit     Float    @default(0) // existing receivables under this agreement
+  currency              String   @default("USD")
+  releaseConditions     String?  // JSON: pre-release conditions
+  securityTerms         String?  // JSON: permitted guarantees
+  effectiveAt           DateTime?
+  expiresAt             DateTime?
+  status                String   @default("ACTIVE") // ACTIVE | SUSPENDED | EXPIRED | REVOKED
+  contractHash          String?  // signed agreement evidence hash
+  beneficiaryAuthorization String? // JSON: beneficiary approval evidence
+  notes                 String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  @@index([debtorPartyGtid, status])
+  @@index([beneficiaryPartyGtid])
+}
+
+// Active credit reservations — atomic reservation→invoice conversion (§3).
+model CreditReservation {
+  id            String   @id @default(cuid())
+  agreementId   String   // → CreditAgreement.agreementId
+  reference     String   @unique // shipment/leg/order reference the reservation covers
+  amount        Float    // reserved amount
+  status        String   @default("ACTIVE") // ACTIVE | CONVERTED | RELEASED | EXPIRED
+  convertedInvoiceId String?
+  reservedAt    DateTime @default(now())
+  convertedAt   DateTime?
+  releasedAt    DateTime?
+  notes         String?
+  createdAt     DateTime @default(now())
+  @@index([agreementId, status])
+}
+
 
 model PackingList {
   id              String   @id @default(cuid())

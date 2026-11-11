@@ -468,12 +468,88 @@ export async function recordColdChainAlert(input: {
 }
 
 // ============ 3B.6.7: Delivery Confirmation ============
+// ── LOG-BASELINE §35 (2026-11-11): formal POD requirement ─────────────────────
+// Baseline: "Replace one-click DELIVERED with delivery appointment, destination
+// arrival, recipient authorization, cargo identity, delivered quantity,
+// condition, delivery time/location, receiver acknowledgement/signature,
+// driver identity, evidence and exception reference."
+export type DeliveryPod = {
+  deliveryOutcome:
+    | "COMPLETE"
+    | "PARTIAL"
+    | "FAILED"
+    | "REFUSED"
+    | "DAMAGED"
+    | "AUTHORIZED_ALTERNATIVE_RECIPIENT";
+  deliveredQuantity: number; // quantity actually delivered (cargo identity check)
+  expectedQuantity?: number; // expected per the consignment
+  condition: "GOOD" | "DAMAGED" | "SHORTAGE";
+  receiverName: string; // recipient authorization — who received
+  receiverSignatureConfirmed: boolean; // receiver acknowledgement/signature
+  deliveryLocation: string; // delivery time/location — named place
+  deliveryTimestamp?: string;
+  driverIdentity?: string; // driver identity
+  photos?: string[]; // evidence refs
+  exceptionReference?: string; // exception reference if any
+  authorizedAlternativeRecipient?: { name: string; authorizationRef: string };
+};
+
+const POD_DELIVERY_OUTCOMES = new Set([
+  "COMPLETE", "PARTIAL", "FAILED", "REFUSED", "DAMAGED", "AUTHORIZED_ALTERNATIVE_RECIPIENT",
+]);
+
 export async function confirmDelivery(input: {
   shipmentId: string;
   buyerGtid: string;
   voiceTranscript?: string;
   biometricVerified?: boolean;
-}): Promise<{ ok: true; milestoneId: string; settlementTriggered: boolean } | { ok: false; reason: string; code?: string }> {
+  pod?: DeliveryPod;
+}): Promise<{ ok: true; milestoneId: string; settlementTriggered: boolean; deliveryOutcome?: string; podEvidenceHash?: string } | { ok: false; reason: string; code?: string }> {
+  // ── §35 FORMAL POD GATE: the one-click path is REPLACED ────────────────────
+  // A bare buyer click no longer flips the shipment to DELIVERED. The caller
+  // must supply the formal POD record (delivered quantity, condition,
+  // receiver acknowledgement, location, outcome, driver identity when
+  // available, and — for alternative-recipient outcomes — the authorization
+  // reference). Evidence hash of the POD is sealed onto the milestone.
+  if (!input.pod) {
+    return {
+      ok: false,
+      code: "POD_REQUIRED",
+      reason:
+        "Formal proof of delivery is required (Master Logistics Baseline §35): supply pod { deliveryOutcome (COMPLETE|PARTIAL|FAILED|REFUSED|DAMAGED|AUTHORIZED_ALTERNATIVE_RECIPIENT), deliveredQuantity, condition (GOOD|DAMAGED|SHORTAGE), receiverName, receiverSignatureConfirmed, deliveryLocation, driverIdentity?, photos?, exceptionReference? }. A one-click delivery confirmation is no longer accepted.",
+    };
+  }
+  const pod = input.pod;
+  if (!POD_DELIVERY_OUTCOMES.has(pod.deliveryOutcome)) {
+    return { ok: false, code: "POD_INVALID", reason: `pod.deliveryOutcome must be one of COMPLETE|PARTIAL|FAILED|REFUSED|DAMAGED|AUTHORIZED_ALTERNATIVE_RECIPIENT (got ${pod.deliveryOutcome})` };
+  }
+  if (typeof pod.deliveredQuantity !== "number" || pod.deliveredQuantity < 0) {
+    return { ok: false, code: "POD_INVALID", reason: "pod.deliveredQuantity must be a non-negative number (cargo identity/delivered quantity)" };
+  }
+  if (!["GOOD", "DAMAGED", "SHORTAGE"].includes(pod.condition)) {
+    return { ok: false, code: "POD_INVALID", reason: "pod.condition must be GOOD|DAMAGED|SHORTAGE" };
+  }
+  if (!pod.receiverName || !String(pod.receiverName).trim()) {
+    return { ok: false, code: "POD_INVALID", reason: "pod.receiverName required — recipient authorization: who received the cargo" };
+  }
+  if (!pod.receiverSignatureConfirmed) {
+    return { ok: false, code: "POD_INVALID", reason: "pod.receiverSignatureConfirmed must be true — receiver acknowledgement/signature is mandatory for formal POD" };
+  }
+  if (!pod.deliveryLocation || !String(pod.deliveryLocation).trim()) {
+    return { ok: false, code: "POD_INVALID", reason: "pod.deliveryLocation required — delivery time/location" };
+  }
+  if (pod.deliveryOutcome === "AUTHORIZED_ALTERNATIVE_RECIPIENT") {
+    if (!pod.authorizedAlternativeRecipient?.name || !pod.authorizedAlternativeRecipient?.authorizationRef) {
+      return { ok: false, code: "POD_INVALID", reason: "authorized-alternative-recipient delivery requires authorizedAlternativeRecipient { name, authorizationRef }" };
+    }
+  }
+  // FAILED / REFUSED outcomes must carry an exception reference so the
+  // exception workflow takes over (controlled continuity, not silent loss).
+  if ((pod.deliveryOutcome === "FAILED" || pod.deliveryOutcome === "REFUSED") && !pod.exceptionReference) {
+    return { ok: false, code: "POD_INVALID", reason: "pod.exceptionReference required for FAILED/REFUSED deliveries — the exception case takes over (controlled continuity)" };
+  }
+
+
   const shipment = await db.shipment.findUnique({
     where: { id: input.shipmentId },
     include: { trade: true },
@@ -516,44 +592,80 @@ export async function confirmDelivery(input: {
     };
   }
 
-  // Confirm delivery
+  // Confirm delivery — milestone carries the formal-POD outcome + evidence seal.
+  // The POD JSON hash is sealed in evidenceHash; the outcome summary is the label.
+  const podCanonical = JSON.stringify({
+    deliveryOutcome: pod.deliveryOutcome,
+    deliveredQuantity: pod.deliveredQuantity,
+    expectedQuantity: pod.expectedQuantity ?? null,
+    condition: pod.condition,
+    receiverName: pod.receiverName,
+    receiverSignatureConfirmed: pod.receiverSignatureConfirmed,
+    deliveryLocation: pod.deliveryLocation,
+    deliveryTimestamp: pod.deliveryTimestamp ?? null,
+    driverIdentity: pod.driverIdentity ?? null,
+    photos: pod.photos ?? null,
+    exceptionReference: pod.exceptionReference ?? null,
+    authorizedAlternativeRecipient: pod.authorizedAlternativeRecipient ?? null,
+    voiceTranscript: input.voiceTranscript ?? null,
+    biometricVerified: !!input.biometricVerified,
+  });
+  const podEvidenceHash = crypto.createHash("sha256").update(podCanonical).digest("hex");
+  const deliveryStatusLabel =
+    pod.deliveryOutcome === "COMPLETE"
+      ? `Formal POD — complete delivery (qty ${pod.deliveredQuantity}, ${pod.condition}, receiver ${pod.receiverName})`
+      : `Formal POD — ${pod.deliveryOutcome} (qty ${pod.deliveredQuantity}, ${pod.condition}, receiver ${pod.receiverName}${pod.exceptionReference ? `, exception ${pod.exceptionReference}` : ""})`;
   const milestone = await db.milestone.create({
     data: {
       shipmentId: input.shipmentId,
       ustn: shipment.ustn,
       sequence: 8,
       type: "DELIVERED",
-      label: "Buyer confirmed delivery",
+      label: deliveryStatusLabel,
       status: input.biometricVerified ? "AUTO_CONFIRMED" : "CONFIRMED",
       actorGtid: input.buyerGtid,
       confirmedAt: new Date(),
       autoConfirmed: !!input.biometricVerified,
       voiceTranscript: input.voiceTranscript || null,
       biometricVerified: !!input.biometricVerified,
+      evidenceHash: podEvidenceHash,
     },
     }) as any;
 
-  // Update shipment status
-    await db.shipment.update({ where: { id: input.shipmentId }, data: { status: "DELIVERED", arrivedAt: shipment.arrivedAt || new Date() } }) as any;
+  // Update shipment status — outcome-aware (§35: complete/partial/failed/refused/
+  // damaged/authorized-alternative are distinct outcomes, not one DELIVERED).
+  const shipmentStatus =
+    pod.deliveryOutcome === "COMPLETE" || pod.deliveryOutcome === "AUTHORIZED_ALTERNATIVE_RECIPIENT"
+      ? "DELIVERED"
+      : pod.deliveryOutcome === "PARTIAL"
+        ? "DELIVERY_PARTIAL"
+        : pod.deliveryOutcome === "DAMAGED"
+          ? "DELIVERY_DAMAGED"
+          : "DELIVERY_FAILED";
+    await db.shipment.update({ where: { id: input.shipmentId }, data: { status: shipmentStatus, arrivedAt: shipment.arrivedAt || new Date() } }) as any;
 
   // Check if any holds block settlement
   const settlementHolds = holds.filter(h => h.blocksSettlement);
-  const settlementTriggered = settlementHolds.length === 0;
+  // §35: settlement is only triggered by a COMPLETE (or authorized-alternative)
+  // delivery; PARTIAL/DAMAGED/FAILED/REFUSED route to exception handling first.
+  const settlementTriggered =
+    settlementHolds.length === 0 &&
+    (pod.deliveryOutcome === "COMPLETE" || pod.deliveryOutcome === "AUTHORIZED_ALTERNATIVE_RECIPIENT");
 
   // Notify seller
   await db.inboxItem.create({
     data: {
       tenantGtid: shipment.trade.sellerGtid, tradeId: shipment.tradeId,
       category: "NEW_OFFER", priority: 95,
-      title: `Delivery confirmed — ${shipment.ustn.slice(0, 28)}…`,
+      title: `Delivery ${pod.deliveryOutcome === "COMPLETE" ? "confirmed" : "recorded: " + pod.deliveryOutcome} — ${shipment.ustn.slice(0, 28)}…`,
       description: settlementTriggered
-        ? `Buyer confirmed delivery. Settlement instruction generation triggered (Phase 6).`
-        : `Buyer confirmed delivery, but settlement is blocked by ${settlementHolds.length} hold(s). Resolve action plans to release.`,
+        ? `Formal POD accepted (receiver ${pod.receiverName}, qty ${pod.deliveredQuantity}, ${pod.condition}, ${pod.deliveryLocation}). Settlement instruction generation triggered (Phase 6).`
+        : `Formal POD recorded with outcome ${pod.deliveryOutcome} (${pod.condition}). ${settlementHolds.length > 0 ? `Settlement blocked by ${settlementHolds.length} hold(s); ` : ""}${pod.deliveryOutcome !== "COMPLETE" ? "exception/dispute workflow takes over before settlement." : "Resolve holds to release settlement."}`,
       ctaLabel: settlementTriggered ? "View Settlement" : "Resolve Holds",
     },
     }) as any;
 
-  return { ok: true, milestoneId: milestone.id, settlementTriggered };
+  return { ok: true, milestoneId: milestone.id, settlementTriggered, deliveryOutcome: pod.deliveryOutcome, podEvidenceHash };
 }
 
 // ============ 3B.6.8: Stuck Trade Recovery ============

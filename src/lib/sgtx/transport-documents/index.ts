@@ -443,11 +443,57 @@ export async function issueDocument(
  * Transitions ISSUED → SURRENDERED. Used for e-BL release flow
  * (the shipper/surrendering party surrenders the negotiable document
  * to the carrier so the consignee can claim the cargo).
+ *
+ * LOG-BASELINE FIX (2026-11-11, Master Logistics Baseline §17.1):
+ * The carrier — or a legally authorized party — supplies the authoritative
+ * confirmation. AI, a customer click or an unverified message CANNOT
+ * complete surrender. Previously this function took NO actor and the API
+ * route never invoked requireGovernor (dead import) — any caller could flip
+ * ISSUED → SURRENDERED. Now:
+ *   • `surrenderedBy` (actor GTID) is REQUIRED.
+ *   • Authority check: the actor must be the document ISSUER (the carrier
+ *     for a B/L), the HOLDER (the surrendering shipper), or explicitly
+ *     authorized via opts.authorizedBy === "GOVERNOR" (the route layer
+ *     gates this with requireGovernor — the only path that may set it).
+ *   • The actor + timestamp are recorded in the payload (append-only audit).
  */
-export async function surrenderDocument(id: string): Promise<any> {
+export async function surrenderDocument(
+  id: string,
+  surrenderedBy: string,
+  opts?: { authorizedBy?: "GOVERNOR" | "SELF" },
+): Promise<any> {
   try {
+    if (!surrenderedBy) {
+      return { ok: false, error: "ACTOR_REQUIRED", detail: "surrenderedBy (actor GTID) is required — surrender must be actor-attributed" };
+    }
     const doc = await db.transportDocument.findUnique({ where: { id } });
     if (!doc) return { ok: false, error: "DOCUMENT_NOT_FOUND" };
+
+    // ── Authority verification (§17.1: carrier or legally authorized party) ──
+    // The actor must be the issuer (carrier), the holder (surrendering
+    // shipper), or carrying an explicit GOVERNOR authorization from the
+    // route layer (which itself verifies the caller through requireGovernor).
+    const isIssuer = doc.issuerGtid && doc.issuerGtid === surrenderedBy;
+    const isHolder = doc.holderGtid && doc.holderGtid === surrenderedBy;
+    const governorAuthorized = opts?.authorizedBy === "GOVERNOR";
+    if (!isIssuer && !isHolder && !governorAuthorized) {
+      logger.warn("transport-documents: surrender DENIED — actor is neither issuer, holder nor governor-authorized", {
+        id,
+        actor: surrenderedBy,
+        issuerGtid: doc.issuerGtid,
+        holderGtid: doc.holderGtid,
+      });
+      return {
+        ok: false,
+        error: "SURRENDER_AUTHORITY_DENIED",
+        detail:
+          "Only the carrier (issuer), the document holder (surrendering shipper) or a Governor-authorized party may complete surrender — baseline §17.1",
+        actor: surrenderedBy,
+        issuerGtid: doc.issuerGtid,
+        holderGtid: doc.holderGtid,
+      };
+    }
+
     if (!isValidTransition(doc.status, "SURRENDERED")) {
       return {
         ok: false,
@@ -457,20 +503,165 @@ export async function surrenderDocument(id: string): Promise<any> {
         allowed: DOCUMENT_STATE_MACHINE[doc.status] || [],
       };
     }
+    const existingPayload = safeParseJson(doc.payload) || {};
+    const newPayload = {
+      ...existingPayload,
+      surrenderedBy,
+      surrenderedByRole: isIssuer ? "ISSUER" : isHolder ? "HOLDER" : "GOVERNOR_AUTHORIZED",
+    };
     const updated = await db.transportDocument.update({
       where: { id },
       data: {
         status: "SURRENDERED",
         surrenderedAt: new Date(),
+        payload: JSON.stringify(newPayload),
       },
     });
-    logger.info("transport-documents: surrendered", { id });
+    logger.info("transport-documents: surrendered (actor-attributed)", {
+      id,
+      surrenderedBy,
+      role: newPayload.surrenderedByRole,
+    });
     return updated;
   } catch (err) {
     logger.error("transport-documents: surrenderDocument failed", {
       id,
       error: String(err),
     });
+    return { ok: false, error: String(err) };
+  }
+}
+
+// ============ §5e-2 requestTelexRelease (two-step, §17.1) ============
+
+/**
+ * STEP 1 of the telex-release flow. The shipper/holder REQUESTS a telex
+ * release from the carrier. This does NOT surrender the document and does
+ * NOT release cargo — it records the request in the payload audit trail.
+ * Only the holder (or issuer) may request. Status stays ISSUED.
+ * The carrier's confirmTelexRelease (step 2) is the authoritative action.
+ */
+export async function requestTelexRelease(
+  id: string,
+  requestedBy: string,
+): Promise<any> {
+  try {
+    if (!requestedBy) return { ok: false, error: "ACTOR_REQUIRED" };
+    const doc = await db.transportDocument.findUnique({ where: { id } });
+    if (!doc) return { ok: false, error: "DOCUMENT_NOT_FOUND" };
+    if (doc.documentType !== "BILL_OF_LADING" && doc.documentType !== "E_BL") {
+      return { ok: false, error: "NOT_A_BILL_OF_LADING", detail: "telex release applies to ocean bills of lading only" };
+    }
+    const isHolder = doc.holderGtid && doc.holderGtid === requestedBy;
+    const isIssuer = doc.issuerGtid && doc.issuerGtid === requestedBy;
+    if (!isHolder && !isIssuer) {
+      return {
+        ok: false,
+        error: "TELEX_REQUEST_AUTHORITY_DENIED",
+        detail: "only the document holder (shipper) or issuer (carrier) may request a telex release",
+      };
+    }
+    if (doc.status !== "ISSUED") {
+      return { ok: false, error: "INVALID_TRANSITION", from: doc.status, to: "ISSUED+TELEX_REQUESTED", detail: "telex release request requires an ISSUED document" };
+    }
+    const existingPayload = safeParseJson(doc.payload) || {};
+    const newPayload = {
+      ...existingPayload,
+      telexReleaseRequest: {
+        requestedBy,
+        requestedAt: new Date().toISOString(),
+        status: "PENDING_CARRIER_CONFIRMATION",
+      },
+    };
+    const updated = await db.transportDocument.update({
+      where: { id },
+      data: { payload: JSON.stringify(newPayload) },
+    });
+    logger.info("transport-documents: telex release REQUESTED (awaiting carrier confirmation)", { id, requestedBy });
+    return updated;
+  } catch (err) {
+    logger.error("transport-documents: requestTelexRelease failed", { id, error: String(err) });
+    return { ok: false, error: String(err) };
+  }
+}
+
+// ============ §5e-3 confirmTelexRelease (carrier-authoritative) ============
+
+/**
+ * STEP 2 of the telex-release flow — THE authoritative action.
+ * Per baseline §17.1: "Carrier or legally authorized party supplies
+ * authoritative confirmation. AI, customer click or unverified message
+ * cannot complete surrender/telex release."
+ * Only the ISSUER (the carrier that issued the B/L) or an explicit
+ * Governor authorization may confirm. Confirmation transitions
+ * ISSUED → SURRENDERED with telexRelease markers in the payload audit.
+ */
+export async function confirmTelexRelease(
+  id: string,
+  confirmedBy: string,
+  opts?: { authorizedBy?: "GOVERNOR" | "SELF" },
+): Promise<any> {
+  try {
+    if (!confirmedBy) return { ok: false, error: "ACTOR_REQUIRED" };
+    const doc = await db.transportDocument.findUnique({ where: { id } });
+    if (!doc) return { ok: false, error: "DOCUMENT_NOT_FOUND" };
+    if (doc.documentType !== "BILL_OF_LADING" && doc.documentType !== "E_BL") {
+      return { ok: false, error: "NOT_A_BILL_OF_LADING" };
+    }
+    const isIssuer = doc.issuerGtid && doc.issuerGtid === confirmedBy;
+    const governorAuthorized = opts?.authorizedBy === "GOVERNOR";
+    if (!isIssuer && !governorAuthorized) {
+      logger.warn("transport-documents: telex release CONFIRM DENIED — actor is not the issuing carrier", {
+        id,
+        actor: confirmedBy,
+        issuerGtid: doc.issuerGtid,
+      });
+      return {
+        ok: false,
+        error: "TELEX_CONFIRM_AUTHORITY_DENIED",
+        detail: "telex release confirmation is carrier-authoritative: only the issuing carrier (or Governor-authorized party) may confirm — baseline §17.1",
+        actor: confirmedBy,
+        issuerGtid: doc.issuerGtid,
+      };
+    }
+    if (!isValidTransition(doc.status, "SURRENDERED")) {
+      return {
+        ok: false,
+        error: "INVALID_TRANSITION",
+        from: doc.status,
+        to: "SURRENDERED",
+        allowed: DOCUMENT_STATE_MACHINE[doc.status] || [],
+      };
+    }
+    const existingPayload = safeParseJson(doc.payload) || {};
+    const request = existingPayload.telexReleaseRequest;
+    const newPayload = {
+      ...existingPayload,
+      telexRelease: {
+        confirmedBy,
+        confirmedByRole: isIssuer ? "ISSUER_CARRIER" : "GOVERNOR_AUTHORIZED",
+        confirmedAt: new Date().toISOString(),
+        request: request || null,
+      },
+      surrenderedBy: confirmedBy,
+      surrenderedByRole: isIssuer ? "ISSUER_TELEX" : "GOVERNOR_TELEX",
+    };
+    const updated = await db.transportDocument.update({
+      where: { id },
+      data: {
+        status: "SURRENDERED",
+        surrenderedAt: new Date(),
+        payload: JSON.stringify(newPayload),
+      },
+    });
+    logger.info("transport-documents: telex release CONFIRMED by carrier-authoritative actor", {
+      id,
+      confirmedBy,
+      role: newPayload.telexRelease.confirmedByRole,
+    });
+    return updated;
+  } catch (err) {
+    logger.error("transport-documents: confirmTelexRelease failed", { id, error: String(err) });
     return { ok: false, error: String(err) };
   }
 }

@@ -1,0 +1,2060 @@
+SGTX / Jozour LLC
+
+MASTER LOGISTICS
+ARCHITECTURE
+
+Corrective Baseline, Commercial Rules & Implementation Directive
+
+COO / CTO / PROJECT MANAGEMENT CONSOLIDATED SPECIFICATION
+
+  -----------------------------------------------------------------------
+  Document control                    Value
+  ----------------------------------- -----------------------------------
+  Document ID                         SGTX-LOG-ARCH-CORR-001
+
+  Version                             1.0 — Consolidated baseline
+
+  Date                                11 November 2026
+
+  Prepared for                        SGTX development, architecture,
+                                      operations and governance teams
+
+  Authority                           Proposed corrective baseline;
+                                      subject to controlled review and
+                                      approval
+
+  Production status                   Preparation and controlled proof of
+                                      concept; not production-authorized
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+  IMPORTANT This document consolidates the audit findings and decisions
+  supplied in the conversation. It is not an independent repository
+  audit, legal opinion, customs certification or production
+  authorization.
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+
+Purpose: establish one internally consistent logistics execution,
+financial, custody, evidence and governance architecture against which
+the existing SGTX blueprint and implementation can be reconciled.
+
+Document purpose and use
+
+This specification is the proposed master corrective baseline for SGTX
+logistics. It is intended to guide correction of the existing blueprint,
+design review, implementation planning, acceptance testing and
+independent verification. It does not authorize production deployment or
+replace the existing SGTX constitutional architecture.
+
+The starting audit examined trucking request-to-proof-of-delivery in
+depth. Air, rail, RoRo and multimodal were checked less deeply through
+Section 20 engine lists and keyword coverage in v18 and the Absolute
+Workflow (Section 25). Accordingly, cross-mode items in this document
+are implementation requirements and audit leads; they are not
+represented as independently verified defects beyond the scope of the
+supplied audit.
+
+Executive management decision
+
+  -----------------------------------------------------------------------
+  CORE RULE Every commercial obligation must identify its debtor and
+  beneficiary; every physical movement must identify its responsible
+  party and custodian; every material state transition must have the
+  required authority and evidence; and every financial and operational
+  outcome must remain traceable to the original trade transaction.
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+
+Scope
+
+-   Domestic and international trucking, including container chassis,
+    pallet transport, destination trucking and empty-container return.
+
+-   Ocean FCL, LCL and bulk; air freight; rail; RoRo; ferry; barge;
+    multimodal/intermodal movement.
+
+-   Warehousing, cross-docking, terminal/depot operations, customs and
+    border processing.
+
+-   Commercial quotations, contracts, credit agreements, government and
+    SGTX fees, overdue standing, extensions and settlement.
+
+-   Custody, release authority, events, documents, evidence, exceptions,
+    compliance, security and production-readiness controls.
+
+Priority definitions
+
+  -----------------------------------------------------------------------
+  Priority                            Meaning
+  ----------------------------------- -----------------------------------
+  P0                                  Foundational control or blocker.
+                                      Must be designed and verified
+                                      before dependent functionality is
+                                      accepted.
+
+  P1                                  Required capability for complete
+                                      logistics operation. May follow the
+                                      foundational controls.
+
+  P2                                  Advanced optimization, analytics or
+                                      enhancement after validated core
+                                      operations.
+  -----------------------------------------------------------------------
+
+Non-negotiable product boundary
+
+SGTX is governed trade-execution infrastructure. It is not a freight
+marketplace, generic logistics SaaS, replacement customs broker, payment
+custodian, carrier, terminal operator or autonomous AI executor. SGTX
+coordinates, validates, authorizes within its legal and contractual
+scope, records and audits. External authorities and physical custodians
+retain their own legal and operational powers.
+
+Contents
+
+  -----------------------------------------------------------------------
+  Part                                Title
+  ----------------------------------- -----------------------------------
+  Part I                              Commercial, financial and party
+                                      governance
+
+  Part II                             Canonical logistics architecture
+
+  Part III                            Request, quotation, dispatch and
+                                      trucking
+
+  Part IV                             Ocean, air, rail, RoRo and
+                                      multimodal
+
+  Part V                              Warehouse, customs, compliance and
+                                      risk
+
+  Part VI                             Event, evidence, integration and
+                                      security architecture
+
+  Part VII                            Operational control, state machines
+                                      and management
+
+  Part VIII                           Constitutional governance and
+                                      technical implementation
+
+  Part IX                             User experience and technology
+                                      governance
+
+  Part X                              Correction of the existing
+                                      blueprint
+
+  Part XI                             Implementation and acceptance
+
+  Part XII                            Final COO / CTO decisions
+
+  Appendix A                          Original audit findings and
+                                      traceability register
+
+  Appendix B                          Minimum data and workflow
+                                      acceptance checklist
+
+  Appendix C                          Open verification and
+                                      legal-validation items
+  -----------------------------------------------------------------------
+
+MASTER CORRECTIVE BASELINE
+
+PART I — COMMERCIAL, FINANCIAL AND PARTY GOVERNANCE
+
+1. Universal party identity and responsibility engine
+
+Priority: P0. Create PARTY_IDENTITY_AND_AUTHORITY_ENGINE. A buyer,
+seller, importer, exporter, shipper, consignee, payer, beneficiary,
+forwarder, contracting carrier, performing carrier, equipment owner,
+depot operator, terminal operator, warehouse operator, customs
+representative, authorized agent and physical custody holder are
+distinct roles. One legal entity may perform several roles, but SGTX
+must not assume they are identical.
+
+  -----------------------------------------------------------------------
+  Party role                          Responsibility
+  ----------------------------------- -----------------------------------
+  Buyer / Seller                      Commercial purchase and supply
+                                      parties.
+
+  Importer / Exporter of record       Party bearing the applicable
+                                      import/export responsibilities.
+
+  Shipper / Consignee / Notify party  Shipment-document roles and cargo
+                                      presentation/receipt.
+
+  Payer / Beneficiary                 Debtor and payment recipient for
+                                      each specific obligation.
+
+  Forwarder / Contracting carrier /   Coordination, contractual carriage
+  Performing carrier                  and physical execution are
+                                      distinct.
+
+  Equipment owner / Depot / Terminal  Equipment control and physical
+                                      handover roles.
+
+  Warehouse operator / Custody holder Storage, handling and physical
+                                      possession.
+
+  Customs representative / Authorized Functions performed under
+  agent                               documented delegated authority.
+  -----------------------------------------------------------------------
+
+-   Legal-entity identity, branches and establishment references.
+
+-   Authorized representatives, scoped permissions, power-of-attorney
+    and delegated authority.
+
+-   Beneficiary verification, contracting relationships and role
+    assignment per shipment, leg and invoice.
+
+-   Jurisdiction, registrations, document expiry, authority revocation
+    and suspension.
+
+-   Group relationships must not automatically create group-level
+    liability or service suspension.
+
+  -----------------------------------------------------------------------
+  CONTROL A freight forwarder does not inherit a shipping line’s
+  authority; a trucker does not automatically authorize terminal release;
+  an employee cannot extend a receivable merely because they can access a
+  provider dashboard.
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+
+2. Three independent financial categories
+
+  -----------------------------------------------------------------------
+  LOCKED POLICY Government charges and SGTX fees are spot-payment
+  obligations. Logistics provider charges follow the signed agreement. An
+  ordinary logistics credit agreement cannot defer government or SGTX
+  fees.
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+  Category                Policy                  Ordinary deferral
+  ----------------------- ----------------------- -----------------------
+  Government              Spot payment through    Not permitted.
+                          applicable official     
+                          channel; independently  
+                          verified.               
+
+  SGTX                    Spot payment through    Not permitted.
+                          authorized SGTX payment 
+                          channel; verified.      
+
+  Logistics provider      Prepaid, milestone,     Permitted within
+                          deferred,               contract scope.
+                          credit-account or       
+                          hybrid according to     
+                          signed agreement.       
+  -----------------------------------------------------------------------
+
+2.1 Government obligations
+
+Capture duties, taxes, customs and regulatory charges, official
+beneficiary, assessment/declaration reference, amount, currency, due
+date, official payment channel, payment reference, verifiable evidence,
+reversal/refund status and official clearance acknowledgement. SGTX
+payment confirmation cannot substitute for government confirmation.
+
+2.2 SGTX obligations
+
+Capture fee type, contractual/policy basis, calculation basis, shipment
+or service reference, payer, beneficiary, amount, currency, due date,
+payment instruction, verified payment and refund/reversal history.
+Prevent double-charging where multiple legs reference one commercial fee
+obligation.
+
+2.3 Logistics provider obligations
+
+Permitted arrangements: PREPAID, MILESTONE, DEFERRED, CREDIT_ACCOUNT and
+HYBRID. Hybrid examples may include mobilization payment with a deferred
+balance. Percentages, triggers and deadlines must come from the signed
+agreement and must not be hardcoded as universal splits.
+
+3. Provider credit and deferred-payment engine
+
+Priority: P0. Create LOGISTICS_CREDIT_AGREEMENT_ENGINE,
+CREDIT_LIMIT_AND_EXPOSURE_ENGINE and PAYMENT_TERMS_ENGINE.
+
+  -----------------------------------------------------------------------
+  Required field                      Description
+  ----------------------------------- -----------------------------------
+  agreement_id / debtor_party_id /    Unique agreement and contracting
+  beneficiary_party_id                legal entities.
+
+  agreement_type / covered_services   DEFERRED, CREDIT_ACCOUNT or HYBRID;
+                                      expressly covered services.
+
+  payment_terms / invoice_trigger /   Exact NET/custom terms, trigger and
+  billing_cycle                       billing cycle.
+
+  credit_limit / outstanding_credit / Approved exposure, existing
+  reserved_credit / available_credit  receivables, reservations and
+                                      remaining capacity.
+
+  currency / release_conditions /     Contractual currency, pre-release
+  security_terms                      conditions and permitted
+                                      guarantees.
+
+  effective_at / expires_at / status  Validity period and ACTIVE,
+                                      SUSPENDED, EXPIRED or REVOKED
+                                      state.
+
+  contract_hash /                     Signed agreement and beneficiary
+  beneficiary_authorization           approval evidence.
+  -----------------------------------------------------------------------
+
+Credit calculation: Available Credit = Credit Limit − Outstanding
+Exposure − Active Reservations. Posting an invoice and converting a
+reservation must be atomic so the same amount is not counted twice.
+
+Example: $20,000 limit − $5,000 existing outstanding − $4,000 new
+reservation = $11,000 available. No immediate buyer payment is required
+when a valid agreement covers the shipment and no contracted pre-release
+payment is due.
+
+Dispatch authorization requires an accepted quote, executable order,
+valid provider agreement when used, available credit, satisfied
+pre-dispatch terms, acceptable party standing, operational readiness,
+regulatory checks and applicable governance approvals. A provider
+agreement must not cover another legal entity or unrelated beneficiary
+unless expressly authorized.
+
+4. Global party financial standing and service suspension
+
+  -----------------------------------------------------------------------
+  LOCKED POLICY A verified, matured and unpaid obligation places the
+  relevant debtor party on SGTX service hold until verified settlement or
+  an authorized beneficiary extension that makes the obligation current.
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+  State                               Meaning / service treatment
+  ----------------------------------- -----------------------------------
+  ACTIVE                              No blocking overdue debt.
+
+  PAYMENT_DUE                         Payment approaching or due; apply
+                                      contractual deadline/grace rules
+                                      only.
+
+  OVERDUE                             Verified obligation has passed due
+                                      date unpaid; service hold
+                                      triggered.
+
+  EXTENSION_PENDING                   Request not approved; hold remains.
+
+  EXTENDED_CURRENT                    Beneficiary-approved future date;
+                                      reassess standing.
+
+  PARTIALLY_SETTLED                   Partial payment; remaining debt
+                                      remains unless revised terms
+                                      approved.
+
+  DISPUTED                            Formal dispute; effect depends on
+                                      contract/law, not unilateral
+                                      deletion.
+
+  VERIFICATION_PENDING                Payment submitted but not verified;
+                                      not settled.
+
+  SUSPENDED                           At least one blocking overdue
+                                      obligation remains.
+
+  REACTIVATION_PENDING / REACTIVATED  Reassessment followed by
+                                      restoration only when all blocking
+                                      obligations resolved.
+  -----------------------------------------------------------------------
+
+4.1 Extension authority
+
+Only the beneficiary of the specific receivable may approve an
+extension, acting through an authorized representative. Record original
+invoice and amount, outstanding balance, original and new due dates,
+revised schedule, beneficiary legal entity, approver, timestamp, reason,
+contract reference and verifiable approval. Never overwrite the invoice
+or erase overdue history.
+
+Government deadline amendments must follow the competent authority’s
+official process. SGTX fee deadline changes require authorized SGTX
+financial authority and applicable controlled exception process. Neither
+is an ordinary provider-credit extension.
+
+4.2 Service-hold effects
+
+  -----------------------------------------------------------------------
+  Function                            On-hold treatment
+  ----------------------------------- -----------------------------------
+  New requests, quotes, commercial    Block.
+  commitments, transport orders,      
+  dispatches, new credit utilization  
+  and new release eligibility         
+
+  Existing shipments, history,        Allow.
+  invoices, payment submission,       
+  evidence, disputes and extension    
+  requests                            
+
+  Safety, protection and existing     Allow only under controlled
+  custody continuity                  procedures; do not abandon cargo or
+                                      endanger people.
+  -----------------------------------------------------------------------
+
+A paid invoice does not restore service while another blocking overdue
+obligation remains. A partial payment does not clear standing unless the
+beneficiary approves revised settlement. The debtor’s unilateral dispute
+does not erase debt or reset the due date. An unverified provider claim
+must not trigger a hold. Entity-level suspension applies by default;
+unrelated affiliates are not automatically suspended without enforceable
+group liability.
+
+5. Immutable double-entry financial ledger
+
+Priority: P0. Create SGTX_FINANCIAL_LEDGER_ENGINE. Support balanced
+debit/credit journals, accounts receivable/payable, allocations, partial
+settlement, credit notes, refunds, reversals, currency conversion,
+reconciliation, audit, retention and period close. Never delete posted
+entries; use linked corrections/reversals. Every entry identifies legal
+entity, currency and original obligation. Use decimal monetary types,
+not binary floating point. Government funds, SGTX revenue, provider
+receivables and customer liabilities must remain distinct.
+
+6. Container financial clearance and physical release
+
+A container or controlled equipment is release-eligible only after all
+applicable financial and operational conditions are satisfied. These
+include government and SGTX spot charges, logistics charges
+contractually due before release, other due carrier/terminal/depot
+charges, party standing, valid carrier/equipment instruction,
+customs/regulatory clearance and physical custodian requirements.
+
+  ----------------------------------------------------------------------------
+  Point             Authority /       Physical          Required evidence
+                    arrangement       custodian         
+  ----------------- ----------------- ----------------- ----------------------
+  Empty depot out   Equipment owner,  Depot operator.   Release instruction,
+                    carrier or                          identity, equipment
+                    authorized agent                    inspection, empty EIR.
+                    release                             
+                    instruction.                        
+
+  Export terminal   Booking/carrier   Export terminal.  Booking, appointment,
+  gate-in           arrangements and                    container/seal
+                    terminal                            verification, gate
+                    acceptance rules.                   receipt/interchange.
+
+  Import terminal   Carrier/agent     Import terminal.  DO/equivalent, customs
+  gate-out          authorization                       status, applicable
+                    plus customs and                    charges, gate-out EIR.
+                    terminal                            
+                    requirements.                       
+
+  Empty return      Equipment         Receiving depot.  Return instruction,
+                    owner/carrier and                   condition report,
+                    authorized depot                    empty return EIR.
+                    return                              
+                    arrangement.                        
+  ----------------------------------------------------------------------------
+
+Separate states: GOVERNMENT_FINANCIAL_CLEARANCE,
+SGTX_FINANCIAL_CLEARANCE, PROVIDER_FINANCIAL_CLEARANCE,
+CARRIER_RELEASE_AUTHORIZATION, CUSTOMS_RELEASE_CLEARANCE,
+TERMINAL_RELEASE_ELIGIBILITY, PHYSICAL_GATE_OUT_CONFIRMED and
+CUSTODY_TRANSFER_CONFIRMED. One state does not imply another.
+
+  -----------------------------------------------------------------------
+  LEGAL BOUNDARY SGTX may determine its own contractual/service
+  eligibility and record evidence; it must not claim a legal right to
+  physically detain cargo unless enforceable contract or law permits it.
+  Physical release remains with the legally and operationally authorized
+  custodian.
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+
+MASTER CORRECTIVE BASELINE
+
+PART II — CANONICAL LOGISTICS ARCHITECTURE
+
+7. Universal shipment, cargo and transport data model
+
+  -----------------------------------------------------------------------
+  Entity                              Function
+  ----------------------------------- -----------------------------------
+  SHIPMENT / CONSIGNMENT / CARGO_ITEM Commercial movement, consignment
+                                      and goods identity.
+
+  PACKAGING_UNIT / CONTAINER          Pallet/carton/crate units and
+                                      independently identifiable shipping
+                                      equipment.
+
+  TRANSPORT_CONTRACT /                Provider agreement and versioned
+  SERVICE_QUOTATION                   commercial offer.
+
+  TRANSPORT_ORDER                     Accepted executable instruction.
+
+  TRANSPORT_LEG / TRIP / TRIP_STOP    Individual movement segments,
+                                      actual journey and operational
+                                      stops.
+
+  EQUIPMENT_ASSIGNMENT /              Truck, chassis, wagon,
+  DRIVER_ASSIGNMENT                   vessel/flight resources and
+                                      authorized driver.
+
+  CUSTODY_TRANSFER                    Physical transfer of cargo and/or
+                                      equipment.
+
+  EXECUTION_EVENT / EVIDENCE_RECORD / Operational event, proof and
+  DOCUMENT_RECORD                     governed document.
+
+  FINANCIAL_OBLIGATION /              Amounts owed, payment
+  PAYMENT_RECORD /                    attempts/confirmation and release
+  FINANCIAL_CLEARANCE                 assessment.
+
+  EXCEPTION_CASE / DELIVERY_RECORD /  Disruption, POD, equipment return
+  RETURN_RECORD / SETTLEMENT_RECORD   and financial closure.
+  -----------------------------------------------------------------------
+
+One shipment can have several consignments, containers, vehicles,
+providers, trips and transport legs. Cargo custody and equipment custody
+may transfer separately. Do not force a shipment into one vehicle, one
+provider or one linear state.
+
+8. Canonical transport taxonomy
+
+The original audit found four inconsistent mode lists. Do not create a
+fifth list. Separate four concepts:
+
+  -----------------------------------------------------------------------
+  Concept                             Values / examples
+  ----------------------------------- -----------------------------------
+  Physical transport mode             ROAD, SEA, AIR, RAIL,
+                                      INLAND_WATERWAY.
+
+  Transport service / handling type   FCL, LCL, BULK, RORO, FERRY,
+                                      PARCEL, COURIER and specialized
+                                      services.
+
+  Movement pattern                    SINGLE_MODE, INTERMODAL,
+                                      MULTIMODAL.
+
+  Provider capability                 TRUCKING, OCEAN_FREIGHT,
+                                      AIR_FREIGHT, RAIL_FREIGHT,
+                                      RORO_HANDLING, TERMINAL, DEPOT,
+                                      WAREHOUSE, CUSTOMS, LAST_MILE and
+                                      others.
+  -----------------------------------------------------------------------
+
+FCL/LCL are ocean service types; RoRo is specialized sea
+transport/handling; multimodal is a movement pattern; parcel is a
+delivery service class. All forms, APIs, database constraints,
+reporting, Sections 6.9, 11.2, 12.2.10, 20 and 25 consume one versioned
+catalogue.
+
+9. Mode recommendation and feasibility engine
+
+Replace Section 6.9.2.3 logic. Evaluate geography, origin/destination,
+actual international corridors, border availability, cargo type,
+weight/volume, equipment, dangerous goods, temperature, delivery time,
+provider capability, cost, customs, permits and Incoterm.
+Egypt–Jordan–Saudi road movement must be selectable when actual
+corridor, permit, vehicle and border requirements permit. Weight must
+not cause arbitrary Ocean fallback. No silent selection when no mode is
+feasible.
+
+MASTER CORRECTIVE BASELINE
+
+PART III — REQUEST, QUOTATION, DISPATCH AND TRUCKING
+
+10. Shipment request and Incoterm validation
+
+Correct Section 6.4.2. Capture buyer/seller legal entities, shipper,
+consignee, payer/beneficiary, origin and destination
+countries/addresses, named Incoterm place, cargo description, HS
+classification where applicable, origin country, weight/dimensions,
+package/pallet quantities, container/equipment requirements, dangerous
+goods, temperature, dates, customs requirements and supporting
+documents.
+
+For DAP, DPU and DDP require a sufficiently specified delivery
+destination. Validate the named port/place where relevant for other
+Incoterms. Create INCOTERM_RESPONSIBILITY_ENGINE to map export/import
+clearance, freight, risk transfer, insurance, loading, unloading,
+delivery and cost allocation. Do not infer cargo risk from who pays
+freight. Validate the chosen Incoterms version and interpretation.
+
+11. Quotation, contract and commercial change engine
+
+Replace the scalar service_quotations model in Section 17.11 with an
+itemized, versioned COMMERCIAL_QUOTATION_ENGINE.
+
+  -----------------------------------------------------------------------
+  Quotation fields                    Required content
+  ----------------------------------- -----------------------------------
+  Identity and scope                  quotation_id, version, shipment,
+                                      provider, capability, physical
+                                      mode, service type, equipment.
+
+  Pricing                             quantity, unit of measure, unit
+                                      rate, line total, currency, taxes,
+                                      discounts and calculation basis.
+
+  Payment                             MANDATORY/CREDIT, payment
+                                      arrangement, terms, invoice trigger
+                                      and release conditions.
+
+  Accessorials                        Tolls, fuel, waiting,
+                                      loading/unloading, handling,
+                                      terminal, depot, storage,
+                                      detention, demurrage, redelivery,
+                                      cancellation, reefer power and
+                                      inspections.
+
+  Risk and evidence                   Liability limit, insurance
+                                      reference, validity, superseded
+                                      version, Governor decision and Loom
+                                      evidence.
+  -----------------------------------------------------------------------
+
+Quote states: DRAFT, SUBMITTED, UNDER_REVIEW, APPROVED, ACCEPTED,
+REJECTED, WITHDRAWN, EXPIRED, SUPERSEDED and CANCELLED. Never overwrite
+accepted quotations. A material change creates a new version and
+requires relevant acceptance and authorization.
+
+Create SHIPMENT_CHANGE_CONTROL_ENGINE. Destination, origin, Incoterm,
+cargo quantity, weight, container count, temperature, equipment, mode,
+provider, consignee, route or delivery date changes trigger authority,
+pricing, credit, insurance, customs, permits, ETA and provider
+acceptance reassessment.
+
+12. Dispatch, trip planning and driver/vehicle controls
+
+Replace abbreviated Section 11.6.2 with TRANSPORT_ORDER_ENGINE,
+TRANSPORT_LEG_ENGINE, TRIP_PLANNING_ENGINE, ROUTE_VALIDATION_ENGINE and
+DRIVER_AND_VEHICLE_ASSIGNMENT_ENGINE.
+
+-   Accepted quote and executable transport order.
+
+-   Provider capability and legal authorization.
+
+-   Vehicle/equipment availability and compatibility.
+
+-   Driver identity, qualification, authorization and
+    jurisdiction-specific driving/rest compliance.
+
+-   Permits, insurance, cargo restrictions, route/border feasibility and
+    appointment dependencies.
+
+-   Payment assurance, global financial standing and required
+    clearances.
+
+-   Loading readiness, reefer readiness and supporting documentation.
+
+Correct Section 16.11’s Saigon Port geography. Add geographic
+consistency, stop order, vehicle capacity, multi-container capacity,
+pickup/delivery dependencies, restricted roads, border sequence,
+appointments and rest requirements. A truck cannot collect another
+container while loaded unless a valid multi-stop plan and capacity
+support it.
+
+13. Truck equipment and cargo modelling
+
+  -----------------------------------------------------------------------
+  Cargo packaging                     Road equipment
+  ----------------------------------- -----------------------------------
+  Pallet, carton, crate, drum, bag,   Tractor, standard trailer,
+  bundle, loose cargo, vehicle,       container chassis, 20/40/45-foot
+  containerized cargo.                chassis where available, flatbed,
+                                      curtainsider, box, reefer, lowbed,
+                                      tanker and specialized trailers.
+
+  -----------------------------------------------------------------------
+
+Keep cargo packaging, container and road equipment separate. Capture
+container identity, owner/carrier, size/type, condition, empty/laden
+status, chassis, tractor registration, seal, weight/VGM where required,
+reefer set-point, genset and plug-power status.
+
+14. Stuffing, inspection, loading and sealing
+
+Separate pallet trucking, container trucking, factory stuffing,
+warehouse stuffing, container-yard stuffing, CFS handling, direct
+loading and destination terminal trucking. The Beheira–Damietta
+22-pallet example must not share the same operation as two reefer
+containers.
+
+  -----------------------------------------------------------------------
+  Activity                            Required workflow
+  ----------------------------------- -----------------------------------
+  Empty pickup                        Depot assignment, release
+                                      reference, identity check and empty
+                                      EIR.
+
+  Reefer PTI                          Pre-trip inspection and readiness
+                                      report.
+
+  Genset / plug power                 Assignment, connection, operating
+                                      status and evidence.
+
+  Temperature                         Set point, actual readings, alarm
+                                      and excursion workflow.
+
+  Seal                                Seal number, responsible party,
+                                      application and verification
+                                      evidence.
+
+  Weighing / VGM                      Weighing location, equipment,
+                                      result, validation and required
+                                      submission.
+
+  Stuffing / inspection               Location, sequence, quantities,
+                                      condition, damage and responsible
+                                      operator.
+  -----------------------------------------------------------------------
+
+Identify who releases cargo, loads it, counts/inspects it, applies and
+verifies the seal, accepts custody and signs the applicable waybill.
+Select CMR, national waybill or other document based on mode, route and
+law.
+
+15. Gate, interchange and custody verification
+
+Correct Sections 12.3.4 and 12.6.11. A five-minute geofence event cannot
+prove terminal gate acceptance, physical cargo handover or gate-out.
+
+Distinct events: APPROACHING_GATE, GEOFENCE_ENTERED, ARRIVED_AT_GATE,
+GATE_CHECK_IN, GATE_IN_ACCEPTED, GATE_OUT_ACCEPTED and
+CUSTODY_TRANSFER_CONFIRMED. Evidence may include terminal/depot systems,
+EIR, carrier, booking/appointment, driver app, telematics and authorized
+operator confirmation. Manual fallback must preserve provenance and
+limitations.
+
+  -----------------------------------------------------------------------
+  Workflow                            Sequence
+  ----------------------------------- -----------------------------------
+  Empty depot out                     Release instruction →
+                                      driver/vehicle verification →
+                                      inspection → empty EIR → physical
+                                      pickup.
+
+  Export gate-in                      Booking → appointment →
+                                      container/seal verification →
+                                      terminal acceptance → gate receipt
+                                      → terminal custody.
+
+  Import gate-out                     Customs clearance → carrier release
+                                      → financial clearance → terminal
+                                      acceptance → physical gate-out →
+                                      EIR.
+  -----------------------------------------------------------------------
+
+16. Trucking exceptions and international road
+
+Create ROAD_CORRIDOR_ENGINE, ROAD_EXCEPTION_ENGINE and
+ROAD_COMPLIANCE_ENGINE. Exception playbooks must cover breakdown,
+accident, cargo shift/damage, theft/attempted theft, reefer failure,
+temperature excursion, seal discrepancy, route deviation, driver
+unavailability, vehicle replacement, border delay/closure, inspection,
+missed appointment, terminal rejection, traffic, fuel shortage and
+unsafe conditions.
+
+Each exception requires owner, location, severity, safety/cargo risk,
+immediate protective action, evidence, notification, escalation, revised
+ETA, cost impact, authorization and resolution. International corridors
+must include country sequence, borders, permits, driver documents,
+customs/transit documents and guarantees where applicable, insurance,
+restrictions, inspections, transloading, border acceptance and local
+driving requirements.
+
+MASTER CORRECTIVE BASELINE
+
+PART IV — OCEAN, AIR, RAIL, RORO AND MULTIMODAL
+
+17. Ocean freight
+
+Complete Sections 20 and 25 with a full ocean lifecycle: request →
+quotation → booking submission/acceptance → amendments/cancellation →
+equipment allocation → empty pickup → stuffing → VGM → shipping
+instructions → draft B/L → review/amendment → issuance → vessel events →
+discharge → import release → container return.
+
+17.1 Bill of lading
+
+Support draft receipt/review, amendment request, approval, final issue,
+amendment after issue, surrender request/confirmation, telex release
+request/confirmation and legally permitted cancellation. Carrier or
+legally authorized party supplies authoritative confirmation. AI,
+customer click or unverified message cannot complete surrender/telex
+release.
+
+17.2 Vessel schedules and cutoffs
+
+Track booking, shipping instruction, VGM, gate-in and cargo cutoffs;
+loading, departure, transshipment, arrival, discharge and cargo
+availability. Handle rollover, blank sailing, offload, port omission,
+substitution, cancellation, schedule change and failed transshipment.
+Reassess downstream commitments and costs.
+
+17.3 Demurrage/detention
+
+Track terminal demurrage, equipment detention, combined charges where
+applicable, party-specific free time, empty-return deadline,
+contract/tariff, extensions, disputes and supporting calculations. Do
+not hardcode universal free-time periods or rely on a generic 48-hour
+alert.
+
+17.4 LCL and bulk
+
+LCL: CFS receiving, measurement, consolidation, stuffing, manifest,
+movement, deconsolidation, destination receiving, segregation,
+collection and shortage/damage reconciliation. Bulk: vessel nomination,
+cargo readiness, loading instructions, draft survey,
+weighing/measurement, sampling/quality where applicable, supervision,
+discharge survey, shortage/overage and final quantity reconciliation.
+
+18. Air freight
+
+Create AIR_FREIGHT_EXECUTION_ENGINE. Correct Sections 20.47–20.52 and
+provider type mapping. Separate airline, freight forwarder, ground
+handler, cargo terminal, screening provider, customs representative and
+delivery provider.
+
+Lifecycle: request, quote, booking, cargo acceptance, security
+screening, documents, airline acceptance, ground handling, departure,
+transit/connection, arrival, customs, cargo release, destination
+delivery and POD. Track MAWB, HAWB, booking, acceptance receipt,
+security, flight and connection, manifest, arrival, release and delivery
+evidence. Exceptions: cancellation, delay, offload, missed
+cutoff/connection, substitution, capacity refusal, damage, security
+rejection, missing docs, storage and customs hold.
+
+19. Rail freight
+
+Convert Section 20.54 from a ten-bullet object list into a complete
+execution engine and add rail capability in Section 11.2. Lifecycle:
+request, quote, booking, wagon/equipment assignment, receiving, loading,
+rail document, departure, interchange, border processing, transit,
+destination terminal, unloading and final delivery. Model railway
+operator, train, wagon, container on rail, terminal, corridor, schedule,
+consignment document, interchange, rail leg and delivery provider.
+Exceptions include cancellation, delay, wagon shortage, route
+disruption, border/interchange delay, gauge change where applicable,
+damage, detention, congestion, missed connection and customs/security
+hold.
+
+20. RoRo
+
+Integrate existing Sections 20.55–20.86 rather than discard them. Add
+RoRo to mode/service selection and provider capabilities. Support
+vehicle/rolling cargo ID, VIN/chassis where applicable, condition
+inspection, photos, keys and custody, fuel/battery condition where
+relevant, terminal receiving, stevedore handover, vessel
+loading/discharge, damage, destination release and recipient handover.
+Connect quotation, contracts, transport orders, custody, invoices,
+evidence and exceptions.
+
+21. Multimodal, ferry and barge
+
+Create MULTIMODAL_ORCHESTRATION_ENGINE. Each leg has its own provider,
+contract, price, payment terms, responsibility, cargo/equipment,
+documents, timeline, custody status, liability framework, exceptions and
+evidence. Every provider-to-provider boundary requires explicit custody
+transfer showing cargo and equipment separately, condition, seal,
+documents, time, location and acceptance.
+
+Incoterm responsibility must be mapped to named place and relevant
+obligations; per-leg liability must not be replaced by one blanket
+regime. Ferry supports booking, schedule, vehicle/cargo acceptance,
+cutoff, boarding, disembarkation and evidence. Barge supports waterways,
+capacity, loading, discharge, navigation restrictions, terminals and
+handovers.
+
+MASTER CORRECTIVE BASELINE
+
+PART V — WAREHOUSE, CUSTOMS, COMPLIANCE AND RISK
+
+22. Warehouse execution
+
+Create WAREHOUSE_EXECUTION_ENGINE. Lifecycle: appointment, arrival,
+gate-in, receiving, quantity and damage inspection, quality control,
+put-away, inventory, storage, picking, packing, cross-docking, dispatch,
+release and gate-out. Support ASN, dock scheduling, stock identity,
+lot/batch where applicable, location, temperature, quarantine,
+adjustment, outbound control, discrepancies and reconciliation. Every
+warehouse movement references cargo and custody records.
+
+23. Customs and border execution
+
+Create GLOBAL_CUSTOMS_EXECUTION_ENGINE with jurisdiction-specific
+adapters. Retain Egypt/Nafeza/CargoX direction as baseline. Common
+lifecycle: declaration preparation, validation, mapping, authorization,
+submission, acknowledgement, reference assignment, polling, amendment,
+examination notice, inspection, hold, additional-document request,
+assessment, official payment verification, release and reconciliation.
+
+Physical examination captures authority, location, appointment,
+cargo/container identity, start/end, seal removal/replacement, findings,
+sampling, damage/discrepancy, hold, release decision and evidence.
+Adapter roadmap: Egypt, United States (ACE as U.S.-specific adapter),
+European Union (relevant UCC/ICS2/AES/NCTS procedures), UAE, Saudi
+Arabia, United Kingdom and additional markets. A placeholder or
+simulation is not production readiness.
+
+24. Global trade compliance
+
+Create GLOBAL_TRADE_COMPLIANCE_ENGINE. Evaluate restricted-party
+screening, sanctions, export controls, import restrictions, dual-use
+goods, prohibited commodities, licenses, dangerous goods, country of
+origin, certificates and product-specific rules. Each rule requires
+jurisdiction, source, effective date, version, owner and review. AI may
+assist document extraction and risk identification but cannot issue
+regulatory approval.
+
+25. Insurance, liability and claims
+
+Create CARGO_RISK_AND_INSURANCE_ENGINE, CARRIER_LIABILITY_ENGINE and
+CARGO_CLAIMS_ENGINE. Capture cargo, carrier, vehicle/equipment and
+warehouse policies; period, limits, deductibles, exclusions, insured
+parties, territories and cargo restrictions. Distinguish statutory
+carrier liability, contractual liability and separately purchased cargo
+insurance. Claims connect contract, cargo, leg, custody, evidence,
+assessment, resolution and settlement.
+
+MASTER CORRECTIVE BASELINE
+
+PART VI — EVENT, EVIDENCE, INTEGRATION AND SECURITY ARCHITECTURE
+
+26. Unified event and evidence architecture
+
+Every material event must record event_id/type, aggregate type/id, event
+time, recorded time, source system, actor party/user, location,
+authority type, evidence references, previous/resulting state,
+governance decision, signature and evidence hash.
+
+Classify government, carrier, terminal/depot, warehouse, contract,
+provider, customer, driver, telematics, user-submitted and AI advisory
+evidence separately. Record provenance, source, timestamp, integrity,
+verification status, party, shipment/leg/stop and limitations. AI
+summaries are not authoritative physical-release or custody evidence.
+
+Never overwrite historical evidence. Use correction, superseding,
+revocation and reverification events, preserving the original record and
+links.
+
+27. Event integrity and transaction reliability
+
+Strengthen Loom/NATS integration with append-only business events,
+transactional outbox, durable delivery, idempotency, duplicate
+detection, replay protection, event versioning, consumer tracking,
+failed-event reconciliation and conflict detection. A repeated terminal
+message must not create repeated physical gate-out events. A failed NATS
+publication must not leave authoritative database state and audit
+evidence inconsistent. Use controlled saga/workflow patterns for
+long-running multi-service operations. Do not impose full event sourcing
+everywhere without a justified requirement.
+
+28. External integration governance
+
+Create EXTERNAL_INTEGRATION_GOVERNANCE_ENGINE. Each integration defines
+owner, external party, data ownership/source of truth, authentication,
+authorization, signing, webhook validation, API version, rate limits,
+retry, timeout, idempotency, reconciliation, monitoring, failure state,
+manual fallback and recovery. Cover carriers, airlines, rail operators,
+trucking, terminals, depots, CFS, warehouses, telematics, customs,
+payment channels and electronic transport documents. External HTTP
+success does not prove the business event occurred.
+
+29. Security and separation of duties
+
+P0 controls: RBAC, ABAC, legal-entity and tenant isolation, least
+privilege, MFA, privileged access, device/session security,
+secrets/credential management, key management/rotation, encryption in
+transit/at rest, signed approvals, security logging, access reviews,
+incident response and independent penetration tests.
+
+Maker-checker controls are required for high-risk extensions,
+credit-limit changes, payment overrides, refunds, beneficiary changes,
+release exceptions, provider authorizations, policy changes and key
+administration. A person must not create and approve a high-risk
+financial change and use it to reactivate their own account without
+independent authority.
+
+30. Offline operations and business continuity
+
+Provide controlled offline capture for drivers, depots, warehouses and
+field teams: secure instructions, evidence capture, device identity,
+timestamp, local integrity, synchronization, duplicate/conflict
+detection and reconciliation. OFFLINE_CAPTURED is distinct from
+SERVER_VERIFIED and GOVERNED_EVENT_ACCEPTED.
+
+Create SGTX_BUSINESS_CONTINUITY_AND_RECOVERY_ENGINE covering encrypted
+independent backups, tested restores, database recovery, Loom
+preservation, NATS recovery/replay, key recovery/rotation, integration
+outages, incident command, operational fallback, approved RPO/RTO,
+retention and recurring disaster-recovery exercises. Untested backups do
+not support production authorization.
+
+MASTER CORRECTIVE BASELINE
+
+PART VII — OPERATIONAL CONTROL, STATE MACHINES AND MANAGEMENT
+
+31. Unified exception and recovery engine
+
+Create UNIFIED_EXCEPTION_AND_RECOVERY_ENGINE with states DETECTED,
+ACKNOWLEDGED, UNDER_ASSESSMENT, PROTECTIVE_ACTION_REQUIRED,
+CORRECTIVE_ACTION_PENDING, WAITING_FOR_AUTHORIZATION, RESOLVED, CLOSED
+and REOPENED. Each case captures shipment/container/leg, source,
+location, severity, risk, responsible party, accountable owner,
+immediate action, notifications, revised plan/ETA, financial impact,
+authorization, evidence and resolution.
+
+Build mode-specific playbooks for road, ocean, air, rail, RoRo, ferry,
+barge, warehouse, customs and multimodal. Generic 12/24/48-hour
+thresholds may be escalation parameters but cannot substitute for
+recovery workflows.
+
+32. SLA and time management
+
+Create LOGISTICS_SLA_ENGINE for quote response, booking, empty pickup,
+loading, gate-in, departure, border, handover, arrival, customs
+processing, delivery, empty return and payment. Every clock defines
+start/stop event, target, calendar, timezone, holiday rules, responsible
+party, escalation threshold, exclusions, extension and evidence.
+Preserve event UTC and applicable local timezone. Do not assume all
+carrier/port/border calendars are identical.
+
+33. Demurrage, detention and time-based charges
+
+Create DEMURRAGE_DETENTION_ENGINE linked to obligations and ledger.
+Track equipment-level clocks, party free time, tariff/contract,
+start/stop evidence, empty-return deadline, extensions, recalculation,
+dispute, calculation and final invoice reconciliation. No universal
+48-hour or generic free-time assumption.
+
+34. Cargo claims and disputes
+
+Create CARGO_CLAIMS_AND_DISPUTES_ENGINE for damage, loss, shortage,
+contamination, temperature excursion, late delivery, wrong cargo, excess
+charge, missing documentation, unauthorized substitution, service
+failure and demurrage disputes. Link to cargo, contract, provider, leg,
+custody history, photographs, inspection evidence and financial
+settlement. A dispute only affects payment deadlines/standing under
+applicable law, contract or authorized beneficiary agreement.
+
+35. Delivery, POD and equipment return
+
+Correct Section 12.7.3. Replace one-click DELIVERED with delivery
+appointment, destination arrival, recipient authorization, cargo
+identity, delivered quantity, condition, delivery time/location,
+receiver acknowledgement/signature, driver identity, evidence and
+exception reference. Support complete, partial, failed, refused, damaged
+and authorized-alternative-recipient delivery.
+
+Use driver submission, receiver acknowledgement, location, cargo
+identity, photos/documents and external confirmation as available.
+Delivery and container return are independent lifecycles. Empty return
+records instruction, depot, container identity, inspection,
+damage/cleaning, gate-in, empty EIR, receipt time, owner acknowledgement
+and financial reconciliation.
+
+36. Control tower
+
+Provide role-specific executive, operations, financial, provider, buyer,
+governance and security dashboards. Monitor active shipments, mode
+performance, delay/risk, financial exposure, overdue debts, suspended
+parties, disputes, container dwell, event completeness, driver/equipment
+movements, schedules, terminal/depot/warehouse, missing evidence,
+delivery, return, credit use, payment, extensions, authorization,
+evidence integrity, integration failure and security incidents. Every
+alert has an owner, object reference and next action.
+
+37. Capability maturity
+
+Create CAPABILITY_MATURITY_ENGINE with DOCUMENTED, DESIGNED,
+IMPLEMENTED, TESTED, SANDBOX_INTEGRATED, PRODUCTION_INTEGRATED,
+OPERATIONALLY_VALIDATED and PRODUCTION_AUTHORIZED states. A UI, database
+table, object catalogue, simulated customs connection, provider list or
+tracking pin is not proof of operational readiness. Each capability has
+owner, evidence, tests, limitations and authorization status.
+
+MASTER CORRECTIVE BASELINE
+
+PART VIII — CONSTITUTIONAL GOVERNANCE AND TECHNICAL IMPLEMENTATION
+
+38. Preserve the existing constitutional execution pipeline
+
+  -----------------------------------------------------------------------
+  Sequence                            Control
+  ----------------------------------- -----------------------------------
+  1. User intent                      Authenticated and scoped request.
+
+  2. SGTX API gateway                 Entry, validation and access
+                                      controls.
+
+  3. Business service                 Domain operation and preconditions.
+
+  4. Governor                         Governance decision.
+
+  5. OPA                              Policy evaluation.
+
+  6. WasmEdge constitutional engine   Constitutional enforcement.
+
+  7. AI/compliance consultation       Advisory, validation, risk
+                                      identification and escalation only.
+
+  8. Human authorization              Where policy or risk classification
+                                      requires it.
+
+  9. Cryptographic signature          Required material approval
+                                      signature.
+
+  10. Loom evidence                   Governance and execution evidence.
+
+  11. NATS event                      Authorized event publication.
+
+  12. Authorized execution            Only the action within granted
+                                      scope.
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+  NON-NEGOTIABLE No logistics engine, frontend, user, AI agent,
+  integration or administrator may bypass the Governor, OPA, WasmEdge,
+  required human authorization, cryptographic signature, Loom evidence or
+  authorized NATS execution. Existing A5 prohibition remains unchanged.
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+
+Create distinct scoped decisions for contract acceptance, credit use,
+dispatch, loading, government payment, SGTX payment, carrier release,
+release eligibility, custody handover, delivery, empty return,
+settlement, beneficiary extension, suspension and restoration. One
+approval does not implicitly approve another action.
+
+39. Authoritative state machines
+
+39.1 Shipment lifecycle
+
+DRAFT → REQUEST_SUBMITTED → VALIDATION_PENDING → READY_FOR_QUOTATION →
+QUOTATION_IN_PROGRESS → COMMERCIAL_ACCEPTED → FINANCIAL_REVIEW →
+FINANCIALLY_CLEARED → EXECUTION_PLANNING → TRANSPORT_ORDER_ACCEPTED →
+DISPATCH_READY → IN_EXECUTION → IN_TRANSIT → EXCEPTION → AT_DESTINATION
+→ DELIVERY_PENDING → DELIVERY_PARTIAL / DELIVERED → RETURN_PENDING →
+RETURN_COMPLETED → FINANCIAL_RECONCILIATION → CLOSED. CANCELLED is an
+authorized branch. Shipment state must coexist with independently
+progressing legs and containers.
+
+39.2 Transport leg
+
+PLANNED, QUOTED, CONTRACTED, ASSIGNED, READY, DISPATCHED, IN_TRANSIT,
+AT_HANDOVER, HANDOVER_PENDING, HANDOVER_ACCEPTED, ARRIVED, COMPLETED,
+EXCEPTION, CANCELLED.
+
+39.3 Container lifecycle
+
+EMPTY_AT_DEPOT, EMPTY_RELEASE_PENDING, EMPTY_RELEASED, PICKED_UP,
+AT_STUFFING_LOCATION, STUFFING_IN_PROGRESS, LOADED, SEALED,
+READY_FOR_EXPORT, EXPORT_GATE_IN_PENDING, EXPORT_GATE_IN_ACCEPTED,
+IN_TRANSIT, VESSEL_LOADED, AT_SEA, VESSEL_ARRIVED, DISCHARGED,
+IMPORT_RELEASE_PENDING, IMPORT_GATE_OUT_ELIGIBLE,
+IMPORT_GATE_OUT_COMPLETED, DESTINATION_DELIVERY_PENDING, DELIVERED,
+EMPTY_RETURN_PENDING, EMPTY_RETURNED, CLOSED.
+
+39.4 Invoice/payment lifecycle
+
+DRAFT, ISSUED, SUBMITTED, PAYMENT_DUE, PARTIALLY_PAID,
+PAYMENT_PENDING_VERIFICATION, PAID_VERIFIED, OVERDUE, DISPUTED,
+EXTENDED, CANCELLED, CREDITED, REVERSED, SETTLED.
+
+39.5 State-transition rejection
+
+Reject dispatch without executable order; dispatch with blocking
+financial hold; credit beyond capacity; government/SGTX clearance
+without evidence or authorized official amendment; release without
+required clearance/authority; delivery without POD; return without
+receipt evidence; B/L surrender without authoritative confirmation;
+extension without beneficiary authority; reactivation with any other
+blocking overdue debt; or unauthorized direct API/database state
+manipulation.
+
+40. Logical service boundaries
+
+These are target logical boundaries, not permission to create duplicate
+services. Inspect current repository and database before mapping or
+implementing.
+
+  -----------------------------------------------------------------------
+  Service                             Responsibility
+  ----------------------------------- -----------------------------------
+  party-identity-service              Legal entities and scoped
+                                      authority.
+
+  shipment-service / cargo-service    Shipment, consignment, goods and
+                                      packaging.
+
+  transport-order-service /           Orders, legs, trips, stops and
+  transport-planning-service          routes.
+
+  mode-engine-service /               Mode-specific rules and equipment.
+  equipment-service                   
+
+  provider-capability-service         Provider qualification and
+                                      capability.
+
+  quotation-service /                 Versioned offers and contractual
+  contract-service                    terms.
+
+  credit-agreement-service /          Credit and payable obligations.
+  financial-obligation-service        
+
+  ledger-service /                    Accounting postings and payment
+  payment-verification-service        proof.
+
+  party-standing-service /            Service eligibility and release
+  release-clearance-service           assessment.
+
+  custody-service / document-service  Handover, documents and evidence.
+  / evidence-service                  
+
+  customs-adapter-service /           Government connections and trade
+  compliance-service                  screening.
+
+  exception-service /                 Disruptions, POD and warehouse
+  delivery-service /                  operations.
+  warehouse-service                   
+
+  claims-service / settlement-service Claims, invoices and
+                                      reconciliation.
+
+  integration-service / audit-service External integration, audit and
+  / recovery-service                  resilience.
+  -----------------------------------------------------------------------
+
+State-changing APIs require authentication, legal-entity authorization,
+schema/state validation, idempotency, concurrency protection, governance
+evaluation, evidence requirements, audit, versioning, consistent errors
+and controlled retry/reconciliation. Frontends cannot directly mutate
+authoritative status.
+
+MASTER CORRECTIVE BASELINE
+
+PART IX — USER EXPERIENCE AND TECHNOLOGY GOVERNANCE
+
+41. Role-specific operating workspaces
+
+Buyer workspace: requests, cargo, comparison, quotations, contracts,
+credit agreements, government/SGTX/provider charges, party standing,
+tracking, documents, POD and disputes. Provider workspace: capabilities,
+quotes, contracts, credit exposure, transport orders, drivers/equipment,
+custody, incidents, invoices, collections, beneficiary extensions and
+performance. Driver/field app: trip, pickup, container/seal scans,
+loading, departure, arrival, gate evidence, incident, handover, POD and
+empty return. SGTX operations/governance: payment verification,
+standing, extensions, clearance, disputes, compliance, exceptions,
+integrations, evidence and policy monitoring.
+
+Use a shared accessible responsive design system, searchable timelines,
+contextual evidence, document previews, itemized financial views and
+explicit states. Distinguish NOT_PAID, PAYMENT_SUBMITTED,
+PAYMENT_PENDING_VERIFICATION, PAID_VERIFIED, EXTENDED_BY_BENEFICIARY,
+OVERDUE and SERVICE_HOLD. Do not communicate status by color alone.
+
+42. Technology selection and dependency governance
+
+Select technology only after inspecting the current repository/runtime.
+Prioritize supported dependencies, security maintenance, clear
+licensing, relational integrity, portable deployment, integration
+capability, observability, maintainability, performance and vendor
+independence. Do not upgrade solely because a version number is newer.
+
+Before adding a package: inspect existing dependencies, check
+maintenance and advisories, review license, runtime/platform
+compatibility, duplicate functionality, then lock validated version and
+run tests. Prefer relational constraints for
+commercial/financial/operational data; existing NATS with
+durability/outbox/idempotency; secure evidence and cryptographic hashes;
+mobile-first field capture; and governed AI advisory services.
+
+MASTER CORRECTIVE BASELINE
+
+PART X — CORRECTION OF THE EXISTING BLUEPRINT
+
+43. Section-by-section correction register
+
+  -----------------------------------------------------------------------
+  Existing section        Required correction     Priority
+  ----------------------- ----------------------- -----------------------
+  6.4.2                   Named                   P0
+                          origin/destination,     
+                          delivery address and    
+                          Incoterm place          
+
+  6.9.2.1                 Normalize mode/service  P0
+                          selection; include RoRo 
+                          and supported types     
+
+  6.9.2.3                 Replace regional-only   P0
+                          and defective           
+                          weight/default logic    
+
+  6.9.3.3                 Add chassis/equipment   P0
+                          taxonomy; separate      
+                          cargo packaging         
+
+  11.2                    Rebuild provider        P0
+                          capability catalogue    
+
+  11.4.3                  Separate                P0
+                          pallet/container        
+                          trucking; resolve       
+                          payment contradiction   
+
+  11.6.2                  Executable dispatch,    P0
+                          orders, legs, trips and 
+                          stops                   
+
+  11.6.3                  Scanning, loading, seal P0
+                          and custody evidence    
+
+  12.2.3                  Warehouse loading and   P0
+                          physical handover       
+                          responsibility          
+
+  12.2.10                 Canonical taxonomy      P0
+
+  12.3.4                  Multi-source milestone  P0
+                          verification            
+
+  12.6.11                 Separate empty depot    P0
+                          out, export gate-in and 
+                          import gate-out         
+
+  12.7.3                  Formal ePOD rather than P0
+                          one-click delivery      
+
+  12                      Mode-specific exception P0/P1
+                          and controlled          
+                          continuity              
+
+  16.11                   Correct Saigon Port     P0
+                          geography and           
+                          impossible sequence     
+
+  17.11                   Itemized, unit-based,   P0
+                          versioned quotations    
+
+  20.43–20.46             International road and  P1
+                          border workflow         
+
+  20.47–20.52             Air freight execution   P1
+
+  20.54                   Complete rail engine    P1
+                          and capability          
+
+  20.55–20.86             Integrate RoRo into     P1
+                          common architecture     
+
+  20.79                   Road corridor and       P1
+                          transit process         
+
+  20.80                   Normalize transport     P0
+                          references              
+
+  20.124                  Actionable road         P1
+                          incident/recovery       
+                          management              
+
+  25                      Mode-neutral and        P0
+                          mode-specific operating 
+                          standard                
+
+  28.12                   Record resolved         P0
+                          commercial and physical 
+                          release decisions       
+
+  30                      Complete unified        P0
+                          logistics architecture  
+                          and controls            
+  -----------------------------------------------------------------------
+
+Any additional subsection numbering must be selected after reviewing the
+full v18 document. Do not duplicate numbers, silently renumber or leave
+superseded rules active.
+
+44. Revised Section 25 structure
+
+  -----------------------------------------------------------------------
+  Proposed subsection                 Content
+  ----------------------------------- -----------------------------------
+  25.1                                Universal shipment lifecycle
+
+  25.2                                Party identity and responsibility
+
+  25.3                                Request, Incoterms and commercial
+                                      validation
+
+  25.4                                Transport selection and feasibility
+
+  25.5                                Quotations and contracting
+
+  25.6                                Payment and credit arrangements
+
+  25.7                                Global standing and suspension
+
+  25.8                                Transport orders, legs, trips and
+                                      dispatch
+
+  25.9                                Custody and handover standards
+
+  25.10                               Trucking
+
+  25.11                               Ocean FCL
+
+  25.12                               Ocean LCL
+
+  25.13                               Bulk
+
+  25.14                               Air freight
+
+  25.15                               Rail
+
+  25.16                               RoRo
+
+  25.17                               Ferry and barge
+
+  25.18                               Multimodal/intermodal
+
+  25.19                               Warehousing
+
+  25.20                               Customs and border processing
+
+  25.21                               Container/equipment release and
+                                      return
+
+  25.22                               Destination delivery and ePOD
+
+  25.23                               Claims and exceptions
+
+  25.24                               Government and SGTX fee clearance
+
+  25.25                               Provider invoices and settlement
+
+  25.26                               Evidence and audit closure
+
+  25.27                               SLA and performance
+
+  25.28                               Security, compliance and recovery
+  -----------------------------------------------------------------------
+
+Every Section 25 workflow must specify preconditions, actors, data,
+documents, state transitions, authorization, financial conditions,
+custody responsibility, evidence, exceptions, recovery, exit conditions
+and tests.
+
+MASTER CORRECTIVE BASELINE
+
+PART XI — IMPLEMENTATION AND ACCEPTANCE
+
+45. Mandatory end-to-end acceptance scenarios
+
+45.1 Financial scenarios
+
+-   Valid NET 30 trucking agreement: credit may be used within its
+    scope.
+
+-   Unpaid government or SGTX spot fee: applicable financial clearance
+    is blocked.
+
+-   Government and SGTX paid; provider deferred amount not yet due:
+    proceed only if every other release/contract condition is met.
+
+-   Verified overdue logistics invoice: debtor party service hold.
+
+-   Provider approves extension: reassess only the relevant obligation
+    and overall standing.
+
+-   Debtor attempts self-extension or provider attempts to extend
+    government/SGTX fee: reject.
+
+-   Partial payment, pending verification, payment reversal or multiple
+    overdue invoices: correct hold/reconciliation outcome.
+
+-   Unrelated subsidiary has no debt: do not automatically suspend
+    without enforceable group rules.
+
+45.2 Container scenarios
+
+-   Empty pickup without depot authorization; empty pickup with valid
+    release.
+
+-   Export without terminal appointment; geofence entry without gate
+    confirmation.
+
+-   Customs cleared without carrier authorization; DO without customs
+    clearance.
+
+-   Outstanding terminal charges; valid deferred provider arrangement.
+
+-   Physical gate-out; delivery with empty return outstanding; damaged
+    empty return.
+
+-   Duplicate terminal messages; contradictory carrier/terminal
+    evidence.
+
+45.3 Mode-specific scenarios
+
+Trucking: domestic pallet, reefer container, empty pickup, stuffing,
+export gate-in, import gate-out, destination delivery, empty return,
+multiple vehicles, driver replacement, breakdown, accident, theft,
+border closure, damage, shortage, refusal and POD discrepancy.
+
+Ocean: booking, amendment, cancellation, draft/final B/L, surrender,
+telex release, rollover, blank sailing, offload, port omission, cutoff,
+demurrage, detention, free-time extension, LCL consolidation and bulk
+survey.
+
+Air: booking, acceptance, screening, cancellation, offload, missed
+connection, ground-handler delay, security rejection, customs hold and
+destination release.
+
+Rail: wagon assignment, receiving, interchange, border processing,
+cancellation, delay, detention and destination delivery. RoRo: identity,
+condition, acceptance, loading, discharge, damage, release and recipient
+handover.
+
+Multimodal/warehouse/customs: road-ocean, ocean-rail, rail-road
+handover, separate providers, failed custody transfer, liability
+discrepancy, put-away, cross-dock, picking, quarantine, examination,
+sampling, hold, additional documents and authorized release.
+
+46. Technical acceptance gates
+
+  -----------------------------------------------------------------------
+  Area                                Acceptance criteria
+  ----------------------------------- -----------------------------------
+  Data integrity                      Foreign keys, legal-entity
+                                      ownership, no duplicate
+                                      obligations/allocations, no orphan
+                                      trips/orders, valid transitions.
+
+  Financial integrity                 Balanced ledger, correct
+                                      beneficiary, amount/currency,
+                                      allocation, due date, extension
+                                      authority, credit, reversal.
+
+  Security                            Party/tenant isolation, privileged
+                                      controls, signed approvals, audit,
+                                      credential isolation,
+                                      replay/duplicate protection.
+
+  Governance                          Governor, OPA, WasmEdge, required
+                                      human approval, signature, Loom
+                                      evidence and authorized NATS event.
+
+  Reliability                         Idempotency, retry protection,
+                                      concurrency, reconciliation,
+                                      backups, restore and recovery.
+
+  Operations                          Valid custody, actual gate
+                                      evidence, documents, POD,
+                                      empty-return proof and exception
+                                      closure.
+  -----------------------------------------------------------------------
+
+A feature does not pass because its screen or isolated endpoint works.
+The corresponding end-to-end business transaction must pass.
+
+47. Implementation roadmap
+
+  ---------------------------------------------------------------------------------------------
+  Wave                    Scope                                  Exit condition
+  ----------------------- -------------------------------------- ------------------------------
+  Wave 0                  Read-only                              Verified baseline.
+                          repository/database/runtime/document   
+                          inspection                             
+
+  Wave 1                  Party identity, canonical model,       Shared definitions validated.
+                          taxonomy, capabilities                 
+
+  Wave 2                  Quotes, contracts and commercial       Versioned commercial baseline.
+                          changes                                
+
+  Wave 3                  Financial ledger, payment, credit      Financial tests pass.
+
+  Wave 4                  Overdue standing, suspension,          Global standing tests pass.
+                          extensions                             
+
+  Wave 5                  Release authority, custody and         Release rules verified.
+                          evidence                               
+
+  Wave 6                  Transport orders, dispatch and         Request-to-POD-to-return
+                          trucking vertical slice                complete.
+
+  Wave 7                  Ocean lifecycle                        Booking-to-release-to-return
+                                                                 complete.
+
+  Wave 8                  Air, rail and RoRo                     Each mode meets its acceptance
+                                                                 tests.
+
+  Wave 9                  Multimodal, ferry and barge            Inter-leg custody validated.
+
+  Wave 10                 Warehouse and customs                  Operating workflows validated.
+
+  Wave 11                 Trade compliance, claims, insurance    Risk controls validated.
+                          and integrations                       
+
+  Wave 12                 Control tower, SLA and recovery        Cross-mode operations
+                                                                 reconciled.
+
+  Wave 13                 Independent audits and release         Production authorization
+                          decision                               decision.
+  ---------------------------------------------------------------------------------------------
+
+Do not build every mode simultaneously on an unfinished common model. Do
+not declare a mode ready because its object catalogue or interface
+exists.
+
+MASTER CORRECTIVE BASELINE
+
+PART XII — FINAL COO / CTO DECISIONS
+
+48. Consolidated authoritative decision register
+
+  -----------------------------------------------------------------------
+  Decision                            Final position
+  ----------------------------------- -----------------------------------
+  Commercial payment                  Prepaid, milestone, deferred,
+                                      credit account or hybrid under
+                                      signed agreement.
+
+  Government fees                     Spot, verified; no ordinary
+                                      deferral.
+
+  SGTX fees                           Spot, verified; no ordinary
+                                      deferral.
+
+  Logistics credit                    Allowed only within authorized
+                                      agreement scope.
+
+  Overdue obligations                 Global service hold for relevant
+                                      debtor party.
+
+  Payment extensions                  Only the authorized beneficiary of
+                                      the relevant obligation.
+
+  Partial payment                     Does not automatically clear
+                                      overdue standing.
+
+  Container release                   All applicable financial,
+                                      contractual, government, carrier
+                                      and terminal conditions satisfied.
+
+  Empty depot release                 Equipment owner/carrier/agent
+                                      instruction plus physical depot
+                                      handover.
+
+  Export gate-in                      Booking/carrier/terminal acceptance
+                                      plus physical gate evidence.
+
+  Import gate-out                     Carrier, customs and terminal
+                                      requirements plus physical
+                                      handover.
+
+  Empty return                        Separate instruction, inspection
+                                      and return evidence.
+
+  Party responsibility                Explicit legal entity, provider and
+                                      role.
+
+  Transport taxonomy                  One canonical versioned taxonomy
+                                      separating mode, service and
+                                      movement pattern.
+
+  Multimodal                          Independent legs, providers,
+                                      documents, liabilities and custody
+                                      transfers.
+
+  Delivery                            Formal POD, not one-click status.
+
+  Exceptions                          Mode-specific playbooks and
+                                      controlled continuity.
+
+  Financial accounting                Immutable, separately reconciled
+                                      ledger.
+
+  Regulation                          Jurisdiction-specific verified
+                                      adapters.
+
+  AI authority                        Advisory, consultation, risk
+                                      identification and escalation only.
+
+  Governance                          Existing Governor, OPA, WasmEdge,
+                                      signature, Loom and NATS preserved.
+
+  Capability completion               Evidence-based maturity, not
+                                      developer claims.
+
+  Production                          Separate authorization following
+                                      independent audits.
+  -----------------------------------------------------------------------
+
+49. Six additional decisions to lock before build
+
+  -----------------------------------------------------------------------
+  Decision area                       Recommendation
+  ----------------------------------- -----------------------------------
+  Currency and exchange rate          Retain contractual currency;
+                                      conversion requires authorized
+                                      timestamped source and explicit
+                                      rules.
+
+  Taxes and fee calculation           Separate taxable basis, tax, fee,
+                                      discount and net amount.
+
+  Group exposure                      Legal-entity isolation by default;
+                                      group exposure only under
+                                      enforceable agreement.
+
+  Disputes and holds                  Dispute does not erase debt or
+                                      suspend due date absent applicable
+                                      law, contract or authorization.
+
+  Integration conflicts               Preserve all source messages,
+                                      evaluate authority, open
+                                      discrepancy case; do not invent a
+                                      winning source.
+
+  Emergency operations                Governed protective actions and
+                                      controlled cargo continuity; no
+                                      unrestricted bypass.
+  -----------------------------------------------------------------------
+
+Every critical financial, operational, regulatory and security rule must
+have an accountable policy owner. Developers must not invent a business
+rule because a screen or API leaves it unspecified.
+
+50. Required execution order for the development team
+
+1.  Freeze the verified baseline, not the codebase: inspect
+    authoritative blueprint, repository, database, workflows and tests
+    read-only.
+
+2.  Build the findings register: identifier, severity, source section,
+    requirement, dependency, owner and verification method.
+
+3.  Resolve canonical party, taxonomy, payment, financial standing,
+    release, custody and evidence models.
+
+4.  Reconcile Sections 6, 11, 12, 16, 17, 20, 25 and 28 with Section 30.
+
+5.  Build and verify common foundation before mode-specific expansion.
+
+6.  Prove the trucking vertical slice from request through quote,
+    contract, financial clearance, dispatch, loading, pickup, gate,
+    transit, delivery, POD, empty return and reconciliation.
+
+7.  Expand ocean, air, rail, RoRo, multimodal, warehouse and customs one
+    complete capability at a time.
+
+8.  Complete independent technical, financial, security, legal, customs,
+    operational and governance verification.
+
+51. Production authorization conditions
+
+  -----------------------------------------------------------------------
+  Stage                               Meaning
+  ----------------------------------- -----------------------------------
+  Architecture and implementation     Specification, data model, rules
+  approval                            and plan reviewed and approved.
+
+  Controlled proof of concept         Selected workflows demonstrated
+                                      with controlled data, evidence,
+                                      test integrations and documented
+                                      limitations.
+
+  Production authorization            Separate decision after independent
+                                      technical, security, financial,
+                                      legal, customs, operational and
+                                      governance verification.
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+  CURRENT STATUS Preparation and controlled proof of concept; not
+  production-authorized.
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+
+52. Final management verdict
+
+Accept this document as the proposed SGTX Master Logistics Architecture
+& Corrective Baseline, subject to controlled document and repository
+verification. No new feature may be accepted if it contradicts the
+canonical commercial, financial, custody, evidence or constitutional
+governance model.
+
+SGTX must reliably determine who owes a payment, who can extend it, who
+can authorize a movement, who controls physical release, whether cargo
+was actually handed over, and whether recorded evidence is trustworthy.
+That is the acceptance standard for every shipment, provider, leg,
+container and financial obligation.
+
+MASTER CORRECTIVE BASELINE
+
+APPENDICES
+
+Appendix A — Original audit findings traceability register
+
+This appendix preserves the complete substance of the audit supplied in
+the conversation. Severity values reflect the supplied audit, not a new
+independent assessment.
+
+  -------------------------------------------------------------------------------------------------------------------------
+  Area              Supplied finding                                       Original severity Required correction
+  ----------------- ------------------------------------------------------ ----------------- ------------------------------
+  Trucking —        No named delivery place/address; DAP, DPU and DDP need High              Mandatory destination and
+  Request           a named destination; Section 6.4.2 only has Incoterm                     Incoterm-place validation.
+                    field.                                                                   
+
+  Trucking —        Section 6.9.2.3 selects Truck only for regional;       Medium            Corridor-aware feasibility
+  Request           Egypt–Jordan–Saudi road corridor cannot be selected.                     selection.
+
+  Trucking —        Weight branch returns Ocean, same as default.          Medium            Correct selection logic and
+  Request                                                                                    regression test.
+
+  Trucking —        Section 6.9.3.3 has five trailer types; container      High              Separate tractor, chassis,
+  Equipment         trucking on chassis not modelled.                                        container and trailer
+                                                                                             taxonomy.
+
+  Trucking —        Pallet and container trucking mixed; 11.4.3 says 22    High              Separate cargo/package and
+  Planning          pallets Beheira–Damietta while Section 25 prices two                     container transport workflow.
+                    reefer containers.                                                       
+
+  Trucking —        Stuffing place is not a field; zero CFS/container-yard High              Model stuffing location and
+  Planning          mentions.                                                                facility.
+
+  Trucking —        Empty-container pickup from carrier depot only one     High              Structured depot
+  Planning          mention.                                                                 release/pickup and EIR.
+
+  Trucking —        Reefer PTI, genset and plug power absent/zero.         High              PTI, genset, plug-power and
+  Planning                                                                                   monitoring.
+
+  Trucking —        Seal application absent.                               High              Seal identity, application and
+  Planning                                                                                   verification.
+
+  Trucking —        Weighing/VGM only two mentions.                        High              Weighing and VGM execution.
+  Planning                                                                                   
+
+  Trucking —        service_quotations has scalar fee and free-text note;  High              Structured versioned quotation
+  Quotation         no                                                                       and full state machine.
+                    units/equipment/terms/release/version/Governor/Loom;                     
+                    no WITHDRAWN or SUPERSEDED.                                              
+
+  Trucking —        Tolls absent; waiting, cancellation, fuel and          Medium            Accessorial charge and
+  Quotation         liability incomplete.                                                    liability fields.
+
+  Trucking —        11.4.3 says payment received before dispatch; Section  High              One agreed
+  Contracting       25 pays at CUSTOMS_SUBMITTED.                                            prepaid/milestone/deferred
+                                                                                             policy.
+
+  Trucking —        Trucker release restriction conflicts with             High              Separate contracting,
+  Contracting       terminals/depots/lines releasing containers; primary                     coordinating, performing and
+                    logistics provider undefined.                                            physical custodian roles.
+
+  Trucking —        11.6.2 Dispatch Planner is three lines; no transport   High              Transport order, legs, trips
+  Dispatch          order/trip linked to accepted quote.                                     and stops.
+
+  Trucking —        16.11 puts Saigon Port in Egyptian route and picks up  Medium            Geographic/sequence/capacity
+  Dispatch          second container before delivering first.                                validation.
+
+  Trucking —        Hours available only; no tachograph/HOS, equipment     Medium            Jurisdiction-specific driver,
+  Dispatch          match or driver authorization.                                           vehicle and equipment
+                                                                                             compliance.
+
+  Trucking —        Driver scans pallets but warehouse worker loads        Medium            Loading responsibility,
+  Loading           container; handover signature and CMR/waybill                            custody and document rules.
+                    undefined.                                                               
+
+  Trucking — Gate   Geofence auto-confirms Arrived at Port after five      High              Geofence is one signal;
+                    minutes, conflicting with multi-source rule.                             independently verified gate
+                                                                                             event.
+
+  Trucking — Gate   12.6.11 Damietta export example describes import       High              Three distinct gate workflows
+                    gate-out; empty release/export gate-in/import gate-out                   and empty return.
+                    not separated.                                                           
+
+  Trucking —        Road tower lists incidents but no breakdown, accident, High              Mode-specific exception
+  Exceptions        cargo shift, deviation or border delay flows.                            workflows.
+
+  Trucking —        Theft and border closure have zero mentions.           High              Theft/security and border
+  Exceptions                                                                                 closure playbooks.
+
+  Trucking —        CUSTOMS_IMPORT transitions to one-click DELIVERED;     High              Formal POD and delivery
+  Delivery          triangulation expects driver scan and POD but no                         evidence.
+                    workflow produces them.                                                  
+
+  Trucking —        Buyer-side destination trucking and destination        High              Destination leg and terminal
+  Delivery          terminal release missing.                                                release.
+
+  Trucking —        Delivery order has one mention; empty-container return High              Structured DO and empty
+  Delivery          none.                                                                    return.
+
+  International     20.43–20.46 and 20.79 are object lists, not            Medium            Corridor workflow and transit
+  road              border-by-border/transit workflow.                                       compliance.
+
+  Ocean             Draft B/L, booking amendment/cancellation absent.      High              Booking and B/L lifecycle.
+
+  Ocean             B/L surrender/telex release absent; issuance only      High              Controlled surrender/telex
+                    tracked.                                                                 release.
+
+  Ocean             Rollover, blank sailing, offload and port omission     High              Vessel disruption engine and
+                    absent; only ETA >24h alert.                                             downstream reassessment.
+
+  Ocean             No ocean cutoff engine; air and RoRo cutoff mentions   High              Mode-specific cutoff clocks.
+                    limited.                                                                 
+
+  Ocean             Demurrage track/48h alert exists but no free time per  Medium            Contractual per-party clocks.
+                    party or empty-return deadline.                                          
+
+  LCL/Bulk          LCL has eight mentions without workflow; bulk pricing  Medium            LCL consolidation and bulk
+                    only; draft survey absent.                                               survey/quantity lifecycle.
+
+  Air               20.47–20.52 objects only; no execution workflow.       Medium            Complete air operations.
+
+  Air               Flight cancellation, offload and missed cutoff absent. Medium            Air disruption playbooks.
+
+  Air               AIR_FREIGHT maps to shipping-line type; no airline or  Medium            Correct provider taxonomy.
+                    ground-handler provider.                                                 
+
+  Rail              20.54 ten-bullet engine; Section 11.2 no rail          High              Complete rail engine and
+                    capability code.                                                         capability.
+
+  RoRo              20.55–20.86 detailed, but Section 25 one sentence,     Medium            Integrate existing RoRo into
+                    mode buttons omit it, no capability code.                                common model.
+
+  Multimodal        Leg handover, per-leg liability and Incoterm mapping   Medium            Explicit per-leg custody and
+                    absent.                                                                  responsibility.
+
+  Ferry             No ferry engine section.                               Medium            Ferry execution workflow.
+
+  Warehouse         Dashboard is inbound/outbound log; receiving,          Medium            Warehouse execution lifecycle.
+                    put-away, cross-dock and release absent.                                 
+
+  Customs           Physical examination and holds mentioned without flow; Medium            Examination/hold workflow and
+                    Egypt only adapter in detail.                                            jurisdiction adapters.
+
+  Cross-cutting     Four sections provide four different mode lists.       High              Canonical taxonomy consumed by
+                                                                           architectural     all sections.
+                                                                           concern           
+
+  Cross-cutting     Section 25 Phase 5 sea-container focused; other modes  High              Mode-neutral plus dedicated
+                    one paragraph.                                         architectural     workflows.
+                                                                           concern           
+
+  Cross-cutting     Generic 12/24/48-hour recovery; no per-mode playbooks. High              Exception engine and
+                                                                           architectural     playbooks.
+                                                                           concern           
+
+  Cross-cutting     Reefer power failure only an example.                  High              Operational alarm and recovery
+                                                                           architectural     flow.
+                                                                           concern           
+
+  Cross-cutting     11.2 has 11 codes; no rail, RoRo, terminal, barge,     High              Capability catalogue
+                    last-mile or parcel.                                   architectural     correction.
+                                                                           concern           
+  -------------------------------------------------------------------------------------------------------------------------
+
+Appendix B — Minimum workflow acceptance checklist
+
+-   Every workflow has explicit preconditions, actors, states, evidence,
+    authority, financial conditions, exception branches and exit
+    criteria.
+
+-   Every financial obligation identifies debtor, beneficiary, legal
+    entity, amount, currency, due date, contract/policy basis and
+    status.
+
+-   Every extension identifies the beneficiary authority, original due
+    date, revised due date and evidence.
+
+-   Every container release point distinguishes authorization,
+    regulatory clearance, physical custody and evidence.
+
+-   Every transport leg identifies provider, service, movement,
+    contract, payment terms and custody responsibility.
+
+-   Every external event retains source provenance, verification status,
+    timestamp and conflict handling.
+
+-   Every material state change passes the applicable
+    Governor/OPA/WasmEdge controls and produces required evidence.
+
+-   Every capability maturity claim is supported by test and operational
+    evidence.
+
+-   Every production-bound capability has independent security,
+    financial, operational and governance acceptance.
+
+Appendix C — Open verification and legal-validation items
+
+-   Inspect the complete authoritative v18 blueprint and confirm exact
+    section numbering and current wording.
+
+-   Inspect current repository, database schema, runtime, test coverage
+    and existing implementations before creating duplicate services,
+    tables or APIs.
+
+-   Confirm which findings are already implemented, partially
+    implemented, documented only or obsolete.
+
+-   Review the legal enforceability of SGTX fee-related container
+    release conditions in each relevant jurisdiction; SGTX must not
+    claim physical detention power absent a valid basis.
+
+-   Validate each jurisdiction’s customs, transit, dangerous goods,
+    road, rail, air, ocean and electronic-document requirements with
+    competent sources and qualified reviewers.
+
+-   Validate provider credit, beneficiary identity and payment channel
+    arrangements contractually and operationally.
+
+-   Set approved accounting policies, currency precision, FX sources,
+    tax treatment, revenue recognition and financial retention
+    requirements.
+
+-   Set RPO/RTO, evidence retention, privacy, data residency and
+    cross-border data-transfer requirements.
+
+-   Confirm integration contracts, test credentials, sandbox/live
+    boundaries and source-of-truth responsibilities.
+
+Final status and limitation
+
+  -----------------------------------------------------------------------
+  STATUS Preparation and controlled proof of concept; not
+  production-authorized.
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+
+This document consolidates the user-supplied audit and decisions from
+the conversation. The underlying v18 document, repository, database and
+integrations have not been independently inspected in producing this
+file. The original audit’s depth distinction is retained: trucking was
+examined in depth; air, rail, RoRo and multimodal were assessed less
+deeply through engine lists and keyword coverage. The proposed controls
+require repository mapping, tests and independent verification.
+Jurisdiction-specific legal, customs, insurance, carrier and terminal
+rules require qualified validation before production.
+
+End of controlled specification.

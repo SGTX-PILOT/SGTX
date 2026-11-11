@@ -536,8 +536,40 @@ export async function recordGateMove(input: {
   truckId?: string;
   driverId?: string;
   source?: string;
+  idempotencyKey?: string;
 }): Promise<any> {
   try {
+    // ── LOG-BASELINE FIX §27 (2026-11-11): duplicate terminal messages must
+    // NOT create repeated physical gate-out events. A repeated terminal
+    // webhook/API message carries the same business identity (same
+    // container, move type, direction, terminal, port, actual move time and
+    // source). Before creating, look for an existing row with that exact
+    // identity — if found, return it as an idempotent duplicate (terminal
+    // retries are legitimate, so this is NOT an error). An explicit
+    // idempotencyKey (if the terminal supplies one) is also honoured.
+    const dup = await db.dcsaGateMove.findFirst({
+      where: {
+        containerId: input.containerId,
+        moveType: input.moveType,
+        direction: input.direction,
+        terminalCode: input.terminalCode,
+        portUnlocode: input.portUnlocode,
+        moveDateTime: input.moveDateTime,
+        source: input.source || "TERMINAL_API",
+        ...(input.idempotencyKey
+          ? { rawPayload: { contains: `"idempotencyKey":"${input.idempotencyKey}"` } }
+          : {}),
+      },
+    });
+    if (dup) {
+      logger.warn("[dcsa/gate] duplicate gate move suppressed (idempotent replay)", {
+        ustn: input.ustn,
+        moveType: input.moveType,
+        containerId: input.containerId,
+        existingId: dup.id,
+      });
+      return { ...dup, duplicate: true, idempotentReplay: true };
+    }
     const move = await db.dcsaGateMove.create({
       data: {
         ustn: input.ustn,
@@ -554,6 +586,9 @@ export async function recordGateMove(input: {
         dcsaVersion: DCSA_VERSIONS.GATE_MOVES,
         isDCSACompliant: true,
         source: input.source || "TERMINAL_API",
+        ...(input.idempotencyKey
+          ? { rawPayload: JSON.stringify({ idempotencyKey: input.idempotencyKey }) }
+          : {}),
       },
     });
     logger.info("[dcsa/gate] move recorded", { ustn: input.ustn, moveType: input.moveType });

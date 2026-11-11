@@ -9,6 +9,7 @@
 import { db } from "@/lib/db";
 import crypto from "crypto";
 import { checkFeeLockActive } from "@/lib/sgtx/payment/fealock";
+import { logger } from "@/lib/sgtx/logger";
 
 // Phase 5 spec (release token): one-time UUID token, valid 72 hours.
 export const RELEASE_TOKEN_VALIDITY_HOURS = 72;
@@ -625,4 +626,189 @@ IDEuMB4XDTI2MDYxODAwMDAwMFoXDTI2MDYyNTAwMDAwMFowgAYGA1UdFASD
 BKAwD6EuMAuCAQAAAAAABgBFUQAuMAuCAQAAAAAABgBGSAAuMAuCAQAAAAAA
 BgBHUaEuMAuCAQAAAAAABgBFSaA=
 -----END X509 CRL-----`;
+}
+
+// ═══ LOG-BASELINE §6 (2026-11-11): 8-STATE CONTAINER CLEARANCE MODEL ═══════
+// Master Logistics Architecture Corrective Baseline §6:
+//   "Separate states: GOVERNMENT_FINANCIAL_CLEARANCE, SGTX_FINANCIAL_CLEARANCE,
+//    PROVIDER_FINANCIAL_CLEARANCE, CARRIER_RELEASE_AUTHORIZATION,
+//    CUSTOMS_RELEASE_CLEARANCE, TERMINAL_RELEASE_ELIGIBILITY,
+//    PHYSICAL_GATE_OUT_CONFIRMED and CUSTODY_TRANSFER_CONFIRMED.
+//    One state does not imply another."
+//
+// The fused AUTHORISED/HOLD state in queryReleaseAuthorisation remains the
+// fast path; this function DECOMPOSES the same evidence into the 8
+// independent states so operators and APIs can see exactly WHICH condition
+// is unmet. Each state carries its own evidence + missing list.
+export const CONTAINER_CLEARANCE_STATES = [
+  "GOVERNMENT_FINANCIAL_CLEARANCE",
+  "SGTX_FINANCIAL_CLEARANCE",
+  "PROVIDER_FINANCIAL_CLEARANCE",
+  "CARRIER_RELEASE_AUTHORIZATION",
+  "CUSTOMS_RELEASE_CLEARANCE",
+  "TERMINAL_RELEASE_ELIGIBILITY",
+  "PHYSICAL_GATE_OUT_CONFIRMED",
+  "CUSTODY_TRANSFER_CONFIRMED",
+] as const;
+export type ContainerClearanceState = (typeof CONTAINER_CLEARANCE_STATES)[number];
+
+export type ClearanceCondition = {
+  state: ContainerClearanceState;
+  satisfied: boolean;
+  evidence: string;
+  missing?: string[];
+};
+
+export async function assessContainerClearanceStates(input: {
+  ustn: string;
+  containerNo: string;
+}): Promise<{
+  ustn: string;
+  containerNo: string;
+  conditions: ClearanceCondition[];
+  allSatisfied: boolean;
+  assessedAt: string;
+} | null> {
+  try {
+    const fused = await queryReleaseAuthorisation({ ustn: input.ustn, containerNo: input.containerNo });
+    if (fused.release_status === "ERROR") return null;
+
+    const conditions: ClearanceCondition[] = [];
+
+    // 1-3. Financial clearances decomposed from the mandatory-invoice evidence.
+    //     The mandatory set spans gov (customs/duty) + SGTX platform fees + provider
+    //     fees; classify each unpaid mandatory invoice into its category.
+    const unpaid = (fused.unpaid_mandatory_invoices || []) as any[];
+    const { classifyFeeType } = await import("@/lib/sgtx/financial-categories");
+    const govMissing: string[] = [];
+    const sgtxMissing: string[] = [];
+    const providerMissing: string[] = [];
+    for (const inv of unpaid) {
+      const cat = classifyFeeType(inv.type || inv.invoiceType || inv.category);
+      const label = `${inv.number || inv.invoiceNumber || inv.id} ($${inv.amountUsd})`;
+      if (cat === "GOVERNMENT") govMissing.push(label);
+      else if (cat === "SGTX") sgtxMissing.push(label);
+      else providerMissing.push(label);
+    }
+    // Deferred-expiry hold hits the gov/SGTX spot obligations hardest.
+    if (fused.deferred_expired) {
+      govMissing.push("deferred payment expired (spot obligation matured unpaid)");
+    }
+    conditions.push({
+      state: "GOVERNMENT_FINANCIAL_CLEARANCE",
+      satisfied: govMissing.length === 0,
+      evidence: govMissing.length === 0 ? "no unpaid government-category obligations (duties/taxes/customs fees)" : `${govMissing.length} unpaid government obligation(s)`,
+      missing: govMissing.length ? govMissing : undefined,
+    });
+    conditions.push({
+      state: "SGTX_FINANCIAL_CLEARANCE",
+      satisfied: sgtxMissing.length === 0,
+      evidence: sgtxMissing.length === 0 ? "no unpaid SGTX-fee obligations" : `${sgtxMissing.length} unpaid SGTX obligation(s)`,
+      missing: sgtxMissing.length ? sgtxMissing : undefined,
+    });
+    conditions.push({
+      state: "PROVIDER_FINANCIAL_CLEARANCE",
+      satisfied: providerMissing.length === 0,
+      evidence: providerMissing.length === 0
+        ? "no provider charges contractually due before release" + (fused.credit_summary ? ` (credit summary: ${JSON.stringify(fused.credit_summary).slice(0, 120)})` : "")
+        : `${providerMissing.length} unpaid provider obligation(s)`,
+      missing: providerMissing.length ? providerMissing : undefined,
+    });
+
+    // 4. Carrier release authorization — an SGTX authorisation is NOT a carrier
+    //    release (§6: one state does not imply another). The carrier's own
+    //    instruction comes from the TransportDocument DELIVERY_ORDER / eBL /
+    //    DcsaElectronicBL evidence; here we check for a carrier-side document.
+    let carrierAuthEvidence = "no carrier release instruction found (SGTX authorisation does not imply carrier release)";
+    let carrierSatisfied = false;
+    try {
+      const doDoc = await db.transportDocument.findFirst({
+        where: { ustn: input.ustn, documentType: { in: ["DELIVERY_ORDER", "E_BL", "BILL_OF_LADING"] }, status: { in: ["ISSUED", "SURRENDERED", "RELEASED"] } },
+      }) as any;
+      if (doDoc) {
+        carrierSatisfied = true;
+        carrierAuthEvidence = `carrier-side document ${doDoc.documentType} ${doDoc.documentNumber || doDoc.id} status=${doDoc.status}`;
+      }
+    } catch { /* keep defaults */ }
+    conditions.push({
+      state: "CARRIER_RELEASE_AUTHORIZATION",
+      satisfied: carrierSatisfied,
+      evidence: carrierAuthEvidence,
+    });
+
+    // 5. Customs release clearance — decomposed from the CUSTOMS_HOLD evidence.
+    const customsSatisfied = !fused.customs_hold;
+    conditions.push({
+      state: "CUSTOMS_RELEASE_CLEARANCE",
+      satisfied: customsSatisfied,
+      evidence: customsSatisfied
+        ? "no customs hold; customs obligations on this USTN are clear"
+        : `customs hold: ${JSON.stringify(fused.customs_hold).slice(0, 160)}`,
+    });
+
+    // 6. Terminal release eligibility — SGTX's own authorisation must be valid
+    //    (AUTHORISED + unexpired + not revoked); the terminal's own acceptance
+    //    is a separate operational act (recorded at gate-in).
+    const terminalSatisfied = fused.release_status === "AUTHORISED";
+    conditions.push({
+      state: "TERMINAL_RELEASE_ELIGIBILITY",
+      satisfied: terminalSatisfied,
+      evidence: terminalSatisfied
+        ? `SGTX release authorisation ${fused.authorisation_id || "issued"} valid until ${fused.valid_until || "expiry on file"}`
+        : `SGTX authorisation not valid: status=${fused.release_status}${fused.hold_reason ? `, hold=${fused.hold_reason}` : ""}${fused.dispute_id ? `, dispute=${fused.dispute_id}` : ""}${fused.sanctions_block ? ", sanctions block" : ""}${fused.qc_hold ? ", QC hold" : ""}${fused.expired_certificates ? ", expired certificates" : ""}`,
+    });
+
+    // 7. Physical gate-out confirmed — from the DCSA gate-move record.
+    let gateOutSatisfied = false;
+    let gateOutEvidence = "no physical gate-out event recorded (terminal/depot systems, EIR, telematics)";
+    try {
+      const gateOut = await db.dcsaGateMove.findFirst({
+        where: { ustn: input.ustn, containerId: input.containerNo, moveType: { in: ["GATE_OUT_FULL", "GATE_OUT_EMPTY"] } },
+        orderBy: { moveDateTime: "desc" },
+      }) as any;
+      if (gateOut) {
+        gateOutSatisfied = true;
+        gateOutEvidence = `physical gate-out ${gateOut.moveType} at ${gateOut.terminalCode}/${gateOut.portUnlocode} at ${gateOut.moveDateTime?.toISOString?.() ?? gateOut.moveDateTime} (source ${gateOut.source})`;
+      }
+    } catch { /* keep defaults */ }
+    conditions.push({
+      state: "PHYSICAL_GATE_OUT_CONFIRMED",
+      satisfied: gateOutSatisfied,
+      evidence: gateOutEvidence,
+    });
+
+    // 8. Custody transfer confirmed — cargo physically handed over to the
+    //    receiving custodian; evidenced by the delivery-acceptance record or
+    //    the post-gate-out custody milestone.
+    let custodySatisfied = false;
+    let custodyEvidence = "no custody transfer record yet (delivery acceptance / handover confirmation pending)";
+    try {
+      const acceptance = await db.deliveryAcceptance?.findFirst({
+        where: { ustn: input.ustn },
+        orderBy: { createdAt: "desc" },
+      }) as any;
+      if (acceptance && (acceptance.status === "ACCEPTED" || acceptance.status === "PARTIAL_ACCEPTANCE")) {
+        custodySatisfied = true;
+        custodyEvidence = `delivery acceptance ${acceptance.status} recorded (receiver confirmation on file)`;
+      } else if (acceptance) {
+        custodyEvidence = `delivery acceptance status ${acceptance.status} — custody not yet transferred`;
+      }
+    } catch { /* keep defaults */ }
+    conditions.push({
+      state: "CUSTODY_TRANSFER_CONFIRMED",
+      satisfied: custodySatisfied,
+      evidence: custodyEvidence,
+    });
+
+    return {
+      ustn: input.ustn,
+      containerNo: input.containerNo,
+      conditions,
+      allSatisfied: conditions.every((c) => c.satisfied),
+      assessedAt: new Date().toISOString(),
+    };
+  } catch (err) {
+    logger.error("[release] assessContainerClearanceStates failed", { error: String(err) });
+    return null;
+  }
 }

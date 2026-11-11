@@ -161,6 +161,25 @@ export async function createDeferredInstruction(
     throw new Error(`TRADE_NOT_FOUND: ${ustn}`);
   }
 
+  // ── LOG-BASELINE FIX (2026-11-11, §2 LOCKED POLICY): government and SGTX
+  // fees are spot-payment obligations. The leg's beneficiaryType is the fee
+  // category — classify it and REJECT non-deferrable categories instead of
+  // silently creating a DeferredFee row for a gov/SGTX obligation.
+  // Thrown as a typed error so the route returns a clean 400/422.
+  const { canDeferFee } = await import("@/lib/sgtx/financial-categories");
+  const categoryDecision = canDeferFee(leg.beneficiaryType);
+  if (!categoryDecision.deferrable) {
+    logger.warn("[createDeferredInstruction] SPOT_PAYMENT_REQUIRED — gov/SGTX leg cannot be deferred", {
+      ustn, legId, beneficiaryType: leg.beneficiaryType, category: categoryDecision.category,
+    });
+    const err = new Error(
+      `SPOT_PAYMENT_REQUIRED [${categoryDecision.category}]: fee ${leg.beneficiaryType} is spot-payment only — ordinary deferral is NOT PERMITTED (Master Logistics Baseline §2). ${categoryDecision.detail}`,
+    ) as Error & { code?: string; statusCode?: number };
+    err.code = "SPOT_PAYMENT_REQUIRED";
+    err.statusCode = 422;
+    throw err;
+  }
+
   const deferredId = generateDeferredId(ustn);
   const guaranteeExpiry = new Date(
     dueDate.getTime() + DEFERRED_DEFAULT_GUARANTEE_DAYS * 86400000,

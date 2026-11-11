@@ -1,4 +1,6 @@
-// 3B.6.7 — Delivery Confirmation (one-click or voice)
+// 3B.6.7 — Delivery Confirmation — FORMAL POD (Master Logistics Baseline §35).
+// The legacy one-click buyer DELIVERED is REPLACED: callers must supply the
+// formal POD record. See src/lib/sgtx/execution/index.ts::confirmDelivery.
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
@@ -6,13 +8,17 @@ import { confirmDelivery } from "@/lib/sgtx/execution";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { safeJsonBody } = await import("@/lib/sgtx/safe-json");
+    const { data: body, error } = await safeJsonBody(req);
+    if (error) return NextResponse.json({ error: `invalid body: ${error}` }, { status: 400 });
     const govResult = await requireGovernor(req, { action: "sgtx.execution.delivery.confirm", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
-    const { shipmentId, buyerGtid, voiceTranscript, biometricVerified } = body;
+    const { shipmentId, buyerGtid, voiceTranscript, biometricVerified, pod } = body || {};
     if (!shipmentId || !buyerGtid) return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
-    const result = await confirmDelivery({ shipmentId, buyerGtid, voiceTranscript, biometricVerified });
+    const result = await confirmDelivery({ shipmentId, buyerGtid, voiceTranscript, biometricVerified, pod });
     if (!result.ok) {
-      return NextResponse.json({ error: result.reason, code: result.code }, { status: 400 });
+      // §35: POD_REQUIRED / POD_INVALID are policy rejections → 422.
+      const status = result.code === "POD_REQUIRED" || result.code === "POD_INVALID" ? 422 : 400;
+      return NextResponse.json({ error: result.reason, code: result.code }, { status });
     }
     return NextResponse.json(result);
   } catch (e: any) {
