@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { createHash } from "crypto";
@@ -17,7 +18,9 @@ import { createHash } from "crypto";
 // audit trail captures the human-in-the-loop decision.
 export async function POST(req: NextRequest) {
   try {
-    const { sarId, action, reviewerGtid, notes } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { sarId, action, reviewerGtid, notes } = _sjd1 as any;
     if (!sarId || !action || !reviewerGtid) {
       return NextResponse.json(
         { error: "sarId, action (approve|reject), reviewerGtid required" },

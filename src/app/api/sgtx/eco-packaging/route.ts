@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { callAI } from "@/lib/sgtx/ai/orchestrator";
 
 export async function POST(req: NextRequest) {
   try {
-    const { currentPackaging, commodity, originCountry, destCountry } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { currentPackaging, commodity, originCountry, destCountry } = _sjd1 as any;
     if (!currentPackaging || !commodity) return NextResponse.json({ error: "currentPackaging and commodity required" }, { status: 400 });
     const aiRes = await callAI({ agentName: "eco_packaging_advisor", authority: "A1", systemPrompt: "Suggest 3 eco-friendly packaging alternatives. Return JSON array.", userPrompt: `Current: ${currentPackaging}, Commodity: ${commodity}, Route: ${originCountry}->${destCountry}`, fallbackKey: "eco_packaging" } as any);
     let alternatives: any[] = [];

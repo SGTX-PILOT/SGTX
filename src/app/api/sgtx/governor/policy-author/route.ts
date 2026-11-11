@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { callAI } from "@/lib/sgtx/ai/orchestrator";
 
 // POST /api/sgtx/governor/policy-author — AI-Assisted Policy Authoring (blueprint 1.2)
@@ -7,7 +8,9 @@ import { callAI } from "@/lib/sgtx/ai/orchestrator";
 // Returns: { rego: string, explanation: string, testCases: string[] }
 export async function POST(req: NextRequest) {
   try {
-    const { prompt } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { prompt } = _sjd1 as any;
     if (!prompt || prompt.trim().length < 10) {
       return NextResponse.json({ error: "Prompt must be at least 10 characters" }, { status: 400 });
     }
@@ -66,7 +69,9 @@ role_has_permission(role, action) {
 // POST /api/sgtx/governor/policy-author/simulate — Impact simulation for policy changes (blueprint 1.2)
 export async function PUT(req: NextRequest) {
   try {
-    const { rego, testInput } = await req.json();
+    const { data: _sjd2, error: _sje2 } = await safeJsonBody(req);
+    if (_sje2) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { rego, testInput } = _sjd2 as any;
     if (!rego) return NextResponse.json({ error: "rego policy required" }, { status: 400 });
 
     // Simulate policy evaluation (in production this would call opa eval)

@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
@@ -9,7 +10,9 @@ import { db } from "@/lib/db";
 // Weekly reset (Sunday 03:00 UTC) or manual trigger
 export async function POST(req: NextRequest) {
   try {
-    const { tenantGtid, confirm } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { tenantGtid, confirm } = _sjd1 as any;
     if (!tenantGtid) return NextResponse.json({ error: "tenantGtid required" }, { status: 400 });
     if (!confirm) return NextResponse.json({ error: "Confirmation required: set confirm=true to reset sandbox" }, { status: 400 });
 

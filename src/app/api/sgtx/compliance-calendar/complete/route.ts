@@ -1,5 +1,6 @@
 // POST /api/sgtx/compliance-calendar/complete — Mark an event as completed
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 //
 // Body:
 //   { eventId: string, completedAt?: string (ISO) }
@@ -15,7 +16,9 @@ import { markEventCompleted } from "@/lib/sgtx/compliance-calendar";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.compliance-calendar.complete", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { eventId, completedAt } = body || {};
 

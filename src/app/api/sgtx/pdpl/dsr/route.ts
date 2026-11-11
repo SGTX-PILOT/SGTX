@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // SGTX Platform — Part 18: Egyptian PDPL Compliance — Data Subject Rights
 // GET  /api/sgtx/pdpl/dsr?tenantGtid=... | ?status=...   → list DSR requests
 // POST /api/sgtx/pdpl/dsr                                → submit a new DSR request
@@ -12,7 +13,9 @@ import { getPlatformGovernanceGtid, isValidDsrType } from "@/lib/sgtx/pdpl";
 // Body: { tenantGtid, requestType, details? }
 export async function POST(req: NextRequest) {
   try {
-    const { tenantGtid, requestType, details } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { tenantGtid, requestType, details } = _sjd1 as any;
 
     if (!tenantGtid || !requestType) {
       return NextResponse.json({ error: "tenantGtid and requestType are required" }, { status: 400 });

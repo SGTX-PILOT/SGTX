@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
@@ -18,7 +19,9 @@ export async function GET(req: NextRequest) {
 // POST /api/sgtx/settlement/instructions — Create a settlement instruction
 export async function POST(req: NextRequest) {
   try {
-    const { ustn, instructionType, payload } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { ustn, instructionType, payload } = _sjd1 as any;
         if (!ustn || !instructionType) return NextResponse.json({ error: "ustn and instructionType required" }, { status: 400 }) as any;
     const instruction = await db.settlementInstruction.create({
       data: { ustn, instructionType, payload: JSON.stringify(payload || {}), status: "PENDING" },

@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // POST /api/sgtx/air/customs
 // Body: { shipmentId, ustn?, country, airport?, operationType, declarationNumber?,
 //         brokerGtid?, mawbNumber?, hawbNumbers?, manifestReference? }
@@ -22,7 +23,9 @@ const VALID_OP_TYPES = new Set([
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.air.customs", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.shipmentId && !body?.ustn) {
       return NextResponse.json(

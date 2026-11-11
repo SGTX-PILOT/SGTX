@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import { revokeGtid, invalidateGtidCache } from "@/lib/sgtx/identity/gtid";
@@ -24,7 +25,9 @@ const REVOCATION_TO_LIFECYCLE: Record<string, "SUSPENDED" | "ARCHIVED"> = {
 };
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.gtid.revoke", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const gtid = (body.gtid || "").trim().toUpperCase();
   const revocationType = (body.revocationType || "").trim().toUpperCase();

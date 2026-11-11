@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
@@ -15,7 +16,9 @@ import { logger } from "@/lib/sgtx/logger";
 // and submits a real quote via POST /api/sgtx/providers/quote (providerType: "SHIP"),
 // which writes the ShipQuote row + a unified ServiceQuotation + notifies the seller.
 export async function POST(req: NextRequest) {
-  const { ustn, sellerGtid, baseServiceType, originPort, destinationPort, containerDetails, addOnServices, targetLines } = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { ustn, sellerGtid, baseServiceType, originPort, destinationPort, containerDetails, addOnServices, targetLines } = _sjd1 as any;
   if (!sellerGtid || !baseServiceType) return NextResponse.json({ error: "sellerGtid + baseServiceType required" }, { status: 400 });
   const req2 = await db.shipQuoteRequest.create({
     data: { ustn: ustn || null, sellerGtid, baseServiceType, originPort: originPort || "", destinationPort: destinationPort || "",

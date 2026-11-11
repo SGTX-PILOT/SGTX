@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 /**
  * POST /api/sgtx/settlement/camt054
  *
@@ -19,7 +20,9 @@ import { ingestCamt054 } from "@/lib/sgtx/direct-bank-settlement";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.settlement.camt054", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { camt054Xml } = body;
     if (!camt054Xml || typeof camt054Xml !== "string") {

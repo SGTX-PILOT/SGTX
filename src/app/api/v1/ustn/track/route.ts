@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { freshDb as db } from "@/lib/db-fresh";
 
 // POST /api/v1/ustn/track — public USTN tracking (trade status only).
@@ -7,7 +8,9 @@ import { freshDb as db } from "@/lib/db-fresh";
 // NO private data (financial details, documents, internal IDs).
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const { ustn } = body;
     if (!ustn) return NextResponse.json({ error: "ustn required" }, { status: 400 });
 

@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // POST /api/sgtx/roro/unit/[id]/inspection — record a pre-load / post-discharge / claim inspection.
 //
 // Body (any subset):
@@ -34,7 +35,9 @@ export async function POST(
     if (!id) {
       return NextResponse.json({ error: "Missing unit id" }, { status: 400 });
     }
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "roro.unit.id.inspection", actorGtid: body.actorGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "Invalid body" }, { status: 400 });

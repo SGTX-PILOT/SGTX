@@ -1,5 +1,6 @@
 // GET  /api/sgtx/trade-request/priority-profile — get profile docs
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // POST /api/sgtx/trade-request/priority-profile — validate + apply preset
 // PUT  /api/sgtx/trade-request/priority-profile — save profile to Trade (requires tradeId)
 //
@@ -35,7 +36,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.trade-request.priority-profile", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { action } = body;
 
@@ -84,7 +87,9 @@ export async function POST(req: NextRequest) {
 // PUT — persist the priority profile to the Trade + BuyerTradePriority table
 export async function PUT(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd2, error: _sje2 } = await safeJsonBody(req);
+    if (_sje2) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd2 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.trade-request.priority-profile", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { tradeId, profile } = body;
 

@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // SGTX v17 §12.5 — Conditional QC: re-inspection route
 //
 // POST /api/sgtx/qc-inspections/[id]/reinspect
@@ -25,7 +26,9 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.qc-inspections.id.reinspect", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { actionPlanId, scheduledAt, requestedByGtid } = body ?? {};
 
@@ -80,7 +83,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id: _id } = await params;
-    const body = await req.json();
+    const { data: _sjd2, error: _sje2 } = await safeJsonBody(req);
+    if (_sje2) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd2 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.qc-inspections.id.reinspect", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { reinspectionId, result, defectCount, notes, newDeficiencies, inspectorGtid } = body ?? {};
     if (!reinspectionId) {

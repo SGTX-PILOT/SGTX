@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import { callAI } from "@/lib/sgtx/ai/orchestrator";
@@ -16,7 +17,9 @@ export async function GET(req: NextRequest) {
 
 // POST /api/sgtx/incidents — Create an incident
 export async function POST(req: NextRequest) {
-  const { severity, title, description, affectedSystems } = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { severity, title, description, affectedSystems } = _sjd1 as any;
   if (!severity || !title) return NextResponse.json({ error: "severity and title required" }, { status: 400 });
   const incident = await db.incident.create({
     data: {
@@ -45,7 +48,9 @@ export async function POST(req: NextRequest) {
 
 // POST /api/sgtx/incidents/resolve — Resolve + AI post-mortem
 export async function POST_resolve(req: NextRequest) {
-  const { incidentId, rootCause, resolution } = await req.json();
+  const { data: _sjd2, error: _sje2 } = await safeJsonBody(req);
+    if (_sje2) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { incidentId, rootCause, resolution } = _sjd2 as any;
   const incident = await db.incident.findUnique({ where: { id: incidentId } });
   if (!incident) return NextResponse.json({ error: "Incident not found" }, { status: 404 });
 

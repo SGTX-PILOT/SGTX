@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // SGTX v17 §14.2 — Dynamic distressed cargo pricing (XGBoost simulated)
 //
 // POST /api/sgtx/distressed/dynamic-price
@@ -21,7 +22,9 @@ const VALID_DEMANDS: MarketDemand[] = ["LOW", "MEDIUM", "HIGH"];
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "distressed.dynamic-price", actorGtid: body.actorGtid || body.declaredByGtid || body.acceptedByGtid || body.assessedByGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const {
       original_value_usd,

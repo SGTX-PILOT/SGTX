@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
@@ -10,7 +11,9 @@ import { db } from "@/lib/db";
 // The caller's identity is derived from the JWT (x-tenant-gtid header) and must
 // match the approverGtid in the body. This prevents self-attestation.
 export async function POST(req: NextRequest) {
-  const { requestId, approverGtid } = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { requestId, approverGtid } = _sjd1 as any;
   if (!requestId || !approverGtid) {
     return NextResponse.json(
       { error: "requestId and approverGtid are required" },

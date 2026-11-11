@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { freshDb as db } from "@/lib/db-fresh";
 export async function POST(req: NextRequest) {
   try {
-    const { ustn, shipmentSeq, driverName, truckNumber, containerNo, loadingDate, warehouseArrivalTime, warehouseDepartureTime, portCheckInTime } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { ustn, shipmentSeq, driverName, truckNumber, containerNo, loadingDate, warehouseArrivalTime, warehouseDepartureTime, portCheckInTime } = _sjd1 as any;
     if (!ustn) return NextResponse.json({ error: "ustn required" }, { status: 400 });
     const shipment = await db.shipment.findFirst({ where: { ustn, sequence: shipmentSeq || 1 } });
     if (!shipment) return NextResponse.json({ error: "Shipment not found" }, { status: 404 });

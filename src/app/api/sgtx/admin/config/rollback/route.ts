@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
@@ -12,7 +13,9 @@ import { db } from "@/lib/db";
 // Also logs the rollback itself as a new ConfigurationHistory entry for audit trail.
 export async function POST(req: NextRequest) {
   try {
-    const { configType, targetVersion, adminGtid, reason } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { configType, targetVersion, adminGtid, reason } = _sjd1 as any;
     if (!configType || targetVersion === undefined || targetVersion === null) {
       return NextResponse.json({ error: "configType and targetVersion required" }, { status: 400 });
     }

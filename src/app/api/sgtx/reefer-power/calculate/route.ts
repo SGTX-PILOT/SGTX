@@ -1,5 +1,6 @@
 // POST /api/sgtx/reefer-power/calculate — Pure calculation endpoint.
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // Runs `calculateReeferPower()` and returns the breakdown WITHOUT persisting.
 // Useful for previewing cost before committing to a tracking record.
 //
@@ -22,7 +23,9 @@ import { calculateReeferPower } from "@/lib/sgtx/reefer-power";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.reefer-power.calculate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const {
       containerNumber,

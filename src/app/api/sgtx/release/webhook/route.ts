@@ -1,12 +1,15 @@
 // 8.3.2 + 8.9 — Release Webhook (push to terminal) + Revocation
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { pushReleaseReadyWebhook, revokeReleaseAuthorisation } from "@/lib/sgtx/release";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.release.webhook", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (body.action === "revoke") {
       const result = await revokeReleaseAuthorisation({ ustn: body.ustn, containerNo: body.containerNo, reason: body.reason });

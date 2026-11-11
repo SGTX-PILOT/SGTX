@@ -1,5 +1,6 @@
 // Part 11.3 — Trigger a self-healing action on a specific pod
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 //
 // POST /api/sgtx/addons/self-healing/heal
 //   Body: { podName: string, healedBy?: string }
@@ -13,7 +14,9 @@ import { triggerHealingAction } from "@/lib/sgtx/addons/self-healing";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.addons.self-healing.heal", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { podName, healedBy } = body as { podName?: string; healedBy?: string };
 

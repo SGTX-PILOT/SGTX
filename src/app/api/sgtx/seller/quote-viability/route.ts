@@ -1,5 +1,6 @@
 // POST /api/sgtx/seller/quote-viability — calculate Quote Viability
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // GET  /api/sgtx/seller/quote-viability — route info
 import { NextRequest, NextResponse } from "next/server";
 import { calculateQuoteViability } from "@/lib/sgtx/seller/quote-viability";
@@ -9,7 +10,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.seller.quote-viability", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const result = calculateQuoteViability(body);
     return NextResponse.json({ ok: true, ...result });

@@ -1,12 +1,15 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
 // POST /api/sgtx/gtid/verify-id — Create/update a verified identifier (Part 2.1.9)
 export async function POST(req: NextRequest) {
   try {
-    const { tenantGtid, idType, idValue, isPublic } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { tenantGtid, idType, idValue, isPublic } = _sjd1 as any;
     if (!tenantGtid || !idType || !idValue) return NextResponse.json({ error: "tenantGtid, idType, idValue required" }, { status: 400 });
     const result = await db.tenantVerifiedId.upsert({
       where: { tenantGtid_idType: { tenantGtid, idType } },

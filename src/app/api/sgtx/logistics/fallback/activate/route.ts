@@ -9,6 +9,7 @@
 // resulting decisionId into the lib call.
 
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { getCaller } from "@/lib/sgtx/auth/caller";
 import { logger } from "@/lib/sgtx/logger";
 import { activateFallback, type FallbackLevel } from "@/lib/sgtx/logistics";
@@ -22,7 +23,9 @@ export async function POST(req: NextRequest) {
     if (!caller.isAuthenticated) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     }
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     if (!body.ustn || !body.serviceType || !body.level || !body.sellerGtid) {
       return NextResponse.json(
         { error: "ustn, serviceType, level, sellerGtid required" },

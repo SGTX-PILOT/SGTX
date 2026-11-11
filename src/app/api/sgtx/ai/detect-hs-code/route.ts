@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { detectHsCode, searchHsCodeLocal, getAllCategories, getHsCodesByCategory } from "@/lib/sgtx/ai/hs-code-detector";
@@ -7,7 +8,9 @@ import { detectHsCode, searchHsCodeLocal, getAllCategories, getHsCodesByCategory
 // Body: { product: string } → returns { hsCode, description, category, confidence, source }
 export async function POST(req: NextRequest) {
   try {
-    const { product } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { product } = _sjd1 as any;
     if (!product || product.trim().length < 2) {
       return NextResponse.json({ error: "Product description required (min 2 chars)" }, { status: 400 });
     }

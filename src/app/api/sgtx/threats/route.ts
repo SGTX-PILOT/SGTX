@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
@@ -19,7 +20,9 @@ export async function GET(req: NextRequest) {
 
 // POST /api/sgtx/threats — Report a threat finding
 export async function POST(req: NextRequest) {
-  const { source, severity, title, description, cveId, mitreTactic, mitreTechnique } = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { source, severity, title, description, cveId, mitreTactic, mitreTechnique } = _sjd1 as any;
   if (!source || !severity || !title) return NextResponse.json({ error: "source, severity, title required" }, { status: 400 });
   const threat = await db.threatFinding.create({
     data: {
@@ -51,7 +54,9 @@ export async function POST(req: NextRequest) {
 
 // POST /api/sgtx/threats/mitigate — Mark threat mitigated
 export async function POST_mitigate(req: NextRequest) {
-  const { threatId, remediationNotes } = await req.json();
+  const { data: _sjd2, error: _sje2 } = await safeJsonBody(req);
+    if (_sje2) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { threatId, remediationNotes } = _sjd2 as any;
   const threat = await db.threatFinding.update({
     where: { id: threatId },
     data: { status: "MITIGATED", remediatedAt: new Date() },

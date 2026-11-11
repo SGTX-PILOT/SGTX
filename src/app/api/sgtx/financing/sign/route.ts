@@ -1,12 +1,15 @@
 // 3B.5.9 — Sign Financing Agreement (Borrower / Financier / Governor)
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import crypto from "crypto";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const { agreementId, signerGtid, role, annexIds } = body;
     // role: BORROWER | FINANCIER | GOVERNOR
     if (!agreementId || !signerGtid || !role) {

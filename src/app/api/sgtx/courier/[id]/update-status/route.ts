@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { freshDb as db } from "@/lib/db-fresh";
 import { featureGateResponse } from "@/lib/sgtx/platform/feature-check";
@@ -11,7 +12,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   try {
     const { id } = await params;
-    const { courierStatus, location, deliveredAt, deliverySignature } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { courierStatus, location, deliveredAt, deliverySignature } = _sjd1 as any;
         const tracking = await db.documentCourierTracking.findUnique({ where: { id }, include: { trade: true } }) as any;
         if (!tracking) return NextResponse.json({ error: "Courier tracking not found" }, { status: 404 }) as any;
     const history = tracking.trackingHistory ? JSON.parse(tracking.trackingHistory) : [];

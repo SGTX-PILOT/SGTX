@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { freshDb as db } from "@/lib/db-fresh";
 import { generateGtid, signOnboardingToken, checkRateLimit } from "@/lib/v1/auth";
 
 export async function POST(req: NextRequest) {
   try {
-    const { entity_type, country, legal_name } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { entity_type, country, legal_name } = _sjd1 as any;
     if (!entity_type || !country || !legal_name) return NextResponse.json({ error: "entity_type, country, legal_name required" }, { status: 400 });
     const ip = req.headers.get("x-forwarded-for") || "unknown";
     if (!checkRateLimit(`onboarding:${ip}`, 5)) return NextResponse.json({ error: "Rate limit" }, { status: 429 });

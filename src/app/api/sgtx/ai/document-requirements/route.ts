@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { resolveDocumentsByPortPair } from "@/lib/sgtx/trade-request/doc-rules-v2";
 
@@ -6,7 +7,9 @@ import { resolveDocumentsByPortPair } from "@/lib/sgtx/trade-request/doc-rules-v
 // Body: { commodity, hs_code?, origin_port, destination_port, incoterm?, transport_mode?, cold_chain?, lc_selected?, financing_requested?, preference_agreement? }
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.ai.document-requirements", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const commodity = (body?.commodity || "").toString().trim();
     const hsCode = body?.hs_code || body?.hsCode;

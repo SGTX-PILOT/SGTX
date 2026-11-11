@@ -6,6 +6,7 @@
 // (shipping line docs rejected).
 
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/v1/auth";
 import { logger } from "@/lib/sgtx/logger";
@@ -51,7 +52,9 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
     }
 
     const { id } = await context.params;
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const rejectedBy = String(body?.rejectedBy || session.tenantGtid || session.sub);
     const rejectionReason = String(body?.rejectionReason || "Not specified");
 

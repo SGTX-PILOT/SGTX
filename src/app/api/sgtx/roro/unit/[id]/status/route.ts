@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // POST /api/sgtx/roro/unit/[id]/status — transition a unit's status per Art 74.
 //
 // Body: { newStatus: string }
@@ -23,7 +24,9 @@ export async function POST(
     if (!id) {
       return NextResponse.json({ error: "Missing unit id" }, { status: 400 });
     }
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "roro.unit.id.status", actorGtid: body.actorGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const newStatus = String(body?.newStatus || "").toUpperCase();
     if (!newStatus) {

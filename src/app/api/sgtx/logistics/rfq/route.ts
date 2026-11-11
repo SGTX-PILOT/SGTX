@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { createRfqHeader, listRfqHeaders, resolveAnonymousRecipients } from "@/lib/sgtx/logistics-rfq";
 import { getCaller } from "@/lib/sgtx/auth/caller";
 
 // POST /api/sgtx/logistics/rfq — create the Mode B RFQ header (Part G Gap A)
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     // Session caller (middleware-injected x-tenant-gtid) defaults the
     // creator identity so the audit trail shows who opened the RFQ.
     const caller = getCaller(req);

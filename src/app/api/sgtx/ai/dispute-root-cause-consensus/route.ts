@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { disputeRootCauseConsensus } from "@/lib/sgtx/ai/orchestrator";
@@ -8,7 +9,9 @@ import { disputeRootCauseConsensus } from "@/lib/sgtx/ai/orchestrator";
 // Multi-model consensus version of dispute root cause (3 models: glm-4-plus + glm-4-air + glm-4-flash).
 // Three models analyze independently; root causes merged; agreement score computed.
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.ai.dispute-root-cause-consensus", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const { disputeId, ustn, disputeType, summary, evidence } = body;
   if (!disputeId || !disputeType) {

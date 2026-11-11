@@ -1,5 +1,6 @@
 // POST /api/sgtx/payment/fallback — body: { ustn, stage, payerCountry, currency, amount, forceFailProviders, healthCheckEnabled }
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // Executes PSP fallback chain (Part 6.5.2). Tries primary → fallback1 → fallback2.
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
@@ -8,7 +9,9 @@ import { PspProvider, PSP_PROVIDERS } from "@/lib/sgtx/payment/psp-split";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.payment.fallback", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, stage, payerCountry, currency, amount, forceFailProviders, healthCheckEnabled } = body;
     if (!ustn || !stage || !payerCountry || !currency || amount === undefined) {

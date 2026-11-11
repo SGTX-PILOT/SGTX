@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import {
@@ -19,7 +20,9 @@ import { getCommodityPackingDefaults, getTreatmentRequirements } from "@/lib/sgt
 
 export async function POST(req: NextRequest) {
   try {
-    const { ustn, tradeId, packingPlanId } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { ustn, tradeId, packingPlanId } = _sjd1 as any;
     if (!ustn) return NextResponse.json({ error: "ustn required" }, { status: 400 });
 
     // 1. Trade + parties + shipments + containers

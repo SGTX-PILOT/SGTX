@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { createClarificationRequest, respondToClarification } from "@/lib/sgtx/providers";
@@ -7,7 +8,9 @@ import { createClarificationRequest, respondToClarification } from "@/lib/sgtx/p
 // POST /api/sgtx/providers/clarify — Create or respond to clarification (Part 9.6)
 export async function POST(req: NextRequest) {
   try {
-    const { action, quotationId, requestedByGtid, questions, requestId, answers, providerGtid } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { action, quotationId, requestedByGtid, questions, requestId, answers, providerGtid } = _sjd1 as any;
     if (action === "create") {
       if (!quotationId || !requestedByGtid || !questions) return NextResponse.json({ error: "quotationId, requestedByGtid, questions required" }, { status: 400 });
       const result = await createClarificationRequest(quotationId, requestedByGtid, questions);

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import { postMediationMessage } from "@/lib/sgtx/dispute";
@@ -55,7 +56,9 @@ export async function GET(req: NextRequest) {
 // POST /api/sgtx/disputes/mediation — Post a mediation message
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.disputes.mediation", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     // API-AUDIT FIX 2026-11-11: an empty/partial body reached
     // crypto.createHash().update(NaN) inside postMediationMessage → opaque 500.

@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // SGTX Platform — Part 18: Egyptian PDPL Compliance — Fulfill a DSR request
 // POST /api/sgtx/pdpl/dsr/fulfill
 // Body: { dsrId, status: "FULFILLED" | "REJECTED" }
@@ -11,7 +12,9 @@ const VALID_FULFILL_STATUSES = new Set(["FULFILLED", "REJECTED"]);
 
 export async function POST(req: NextRequest) {
   try {
-    const { dsrId, status } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { dsrId, status } = _sjd1 as any;
 
     if (!dsrId || !status) {
       return NextResponse.json({ error: "dsrId and status are required" }, { status: 400 });

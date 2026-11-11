@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { freshDb as db } from "@/lib/db-fresh";
 import { signToken, verifyToken, checkRateLimit, verifyTotp } from "@/lib/v1/auth";
 
 export async function POST(req: NextRequest) {
   try {
-    const { session_token, code } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { session_token, code } = _sjd1 as any;
     if (!session_token || !code) return NextResponse.json({ error: "session_token and code required" }, { status: 400 });
     const ip = req.headers.get("x-forwarded-for") || "unknown";
     if (!checkRateLimit(`mfa:${ip}`, 3)) return NextResponse.json({ error: "Rate limit: 3 attempts/min" }, { status: 429 });

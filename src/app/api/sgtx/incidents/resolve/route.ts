@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import { callAI } from "@/lib/sgtx/ai/orchestrator";
@@ -6,7 +7,9 @@ import { callAI } from "@/lib/sgtx/ai/orchestrator";
 // POST /api/sgtx/incidents/resolve — Resolve an incident + AI post-mortem (Part 24.6)
 // Body: { incidentId: string, rootCause: string, resolution: string }
 export async function POST(req: NextRequest) {
-  const { incidentId, rootCause, resolution } = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { incidentId, rootCause, resolution } = _sjd1 as any;
   if (!incidentId || !rootCause || !resolution) {
     return NextResponse.json(
       { error: "incidentId, rootCause, resolution are required" },

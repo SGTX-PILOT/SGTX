@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
@@ -12,7 +13,9 @@ import { db } from "@/lib/db";
 // 2.10.4 and 2.11 (trust_passport_revocations table).
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.trust-passport.revoke", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const { token, reason, revokedBy } = body;
   if (!token) return NextResponse.json({ error: "token required" }, { status: 400 });

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import {
   createPack,
   listPacks,
@@ -43,7 +44,9 @@ export async function GET(req: NextRequest) {
 // Body: { country, version?, modules? }
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const result = await createPack({
       country: body.country,
       version: body.version != null ? Number(body.version) : undefined,

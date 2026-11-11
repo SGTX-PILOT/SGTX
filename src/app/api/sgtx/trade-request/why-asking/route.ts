@@ -1,5 +1,6 @@
 // GET  /api/sgtx/trade-request/why-asking?field=<fieldKey> — get the "Why?" explanation for a field
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // GET  /api/sgtx/trade-request/why-asking?category=<CATEGORY> — get all explanations for a category
 // POST /api/sgtx/trade-request/why-asking — explain a dynamically-required document
 //
@@ -44,7 +45,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.trade-request.why-asking", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     // Explain a dynamically-required document given the trade context
     const explanation = explainDocumentRequirement(body.docType || body.fieldKey, {

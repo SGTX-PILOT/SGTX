@@ -1,5 +1,6 @@
 // POST /api/sgtx/seller/quote — Seller submits a quote in response to a buyer request
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // GET /api/sgtx/seller/quote?tradeId=X — Get seller's quote for a trade
 
 import { NextRequest, NextResponse } from "next/server";
@@ -11,7 +12,9 @@ export const dynamic = "force-dynamic";
 // POST: Seller submits a quote
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.seller.quote", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const {
       tradeRequestId, sellerGtid, quoteVersion, quoteData, quoteStatus, quoteExpiry,

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { extendStuckTradeSla, resolveStuckTrade } from "@/lib/sgtx/stuck-trade";
@@ -12,7 +13,9 @@ import { extendStuckTradeSla, resolveStuckTrade } from "@/lib/sgtx/stuck-trade";
 //   reason: ≥20 chars (mutual-consent audit trail)
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.stuck-trade.extend", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, extension_hours, extended_by_gtid, reason } = body;
     if (!ustn || !extension_hours || !extended_by_gtid || !reason) {
@@ -39,7 +42,9 @@ export async function POST(req: NextRequest) {
 // Body: { ustn, resolution: "COMPLETED" | "FALSE_ALARM", notes? }
 export async function PATCH(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd2, error: _sje2 } = await safeJsonBody(req);
+    if (_sje2) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd2 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.stuck-trade.extend", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, resolution, notes } = body;
     if (!ustn || !resolution) {

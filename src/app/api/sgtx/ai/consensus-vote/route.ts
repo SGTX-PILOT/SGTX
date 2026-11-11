@@ -34,6 +34,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { logger } from "@/lib/sgtx/logger";
 import {
   runConsensusVote,
@@ -104,7 +105,9 @@ export async function POST(req: NextRequest) {
     const gov = await requireGovernor(req, { action: "sgtx.ai.consensus-vote", actorGtid: "anonymous", resourceUstn: undefined, payload: { endpoint: "consensus-vote" } });
     if (gov) return gov;
 
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const prompt = String(body?.prompt || "").trim();
     const strategy = (body?.strategy || "majorityVote") as ConsensusStrategy;
     const samples = Math.min(Math.max(Number(body?.samples) || 5, 1), 10);

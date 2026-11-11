@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // SGTX v13.1 Art 129 — Stage 1: Negotiation
 // GET  /api/sgtx/negotiation/[id]   — fetch a negotiation by id
 // PATCH /api/sgtx/negotiation/[id]  — counterparty responds
@@ -50,7 +51,9 @@ export async function PATCH(
     if (!id) {
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.negotiation.id", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "invalid body" }, { status: 400 });

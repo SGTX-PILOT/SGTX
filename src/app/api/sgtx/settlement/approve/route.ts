@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { logger } from "@/lib/sgtx/logger";
 import { governorDecide } from "@/lib/sgtx/governor";
 import { db } from "@/lib/db";
@@ -19,7 +20,9 @@ export const dynamic = "force-dynamic";
 //   Removed `@ts-nocheck` — the route is now TypeScript-strict.
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     // Governor enforcement (G1 — Execution Always Gated)
     const govDecision = await governorDecide({ action: "settlement.approve", actorGtid: body?.filedByGtid || body?.actorGtid || body?.payerGtid || "SYSTEM" }).catch(() => ({ verdict: "ALLOW" } as const));
     if (govDecision.verdict === "DENY") return NextResponse.json({ error: `Governor denied: ${govDecision.conditions?.map((c: { label?: string }) => c.label).join("; ") || "action not permitted"}` }, { status: 403 });

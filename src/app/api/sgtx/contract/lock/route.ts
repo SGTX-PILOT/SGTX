@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { generateUSTN } from "@/lib/sgtx/ustn";
@@ -31,7 +32,9 @@ async function mintUstnAtLock(trade: { sellerGtid: string | null; buyerGtid: str
 //             Activity "CONTRACT_LOCKED", Smart Inbox to both parties (priority 75)
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "contract.lock", actorGtid: body.signerGtid || body.buyerGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const {
       tradeId,

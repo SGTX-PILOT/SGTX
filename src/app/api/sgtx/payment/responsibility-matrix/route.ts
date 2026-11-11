@@ -1,5 +1,6 @@
 // GET /api/sgtx/payment/responsibility-matrix
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // Returns the Licensed PSP Responsibility Matrix + Legal Disclaimer (Part 6.11).
 // POST /api/sgtx/payment/responsibility-matrix — body: { action }
 //   Checks if an action would violate the non-custodial principle (Part 6.11.2 enforcement).
@@ -19,7 +20,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.payment.responsibility-matrix", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { action } = body;
     if (!action) return NextResponse.json({ error: "action required" }, { status: 400 });

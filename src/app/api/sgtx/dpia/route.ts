@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 export async function GET(req: NextRequest) {
@@ -10,7 +11,9 @@ export async function GET(req: NextRequest) {
 }
 export async function POST(req: NextRequest) {
   try {
-    const { tenantGtid, processingActivity, riskLevel, mitigationMeasures } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { tenantGtid, processingActivity, riskLevel, mitigationMeasures } = _sjd1 as any;
     if (!tenantGtid || !processingActivity) return NextResponse.json({ error: "tenantGtid and processingActivity required" }, { status: 400 });
     const activity = await db.activity.create({ data: { actorGtid: tenantGtid, action: "DPIA_ASSESSMENT", type: "INFO", description: `DPIA: ${processingActivity} (risk: ${riskLevel || "MEDIUM"}, mitigation: ${mitigationMeasures || "—"})` } });
     return NextResponse.json({ ok: true, dpiaId: activity.id, status: "PENDING_REVIEW" });

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { freshDb as db } from "@/lib/db-fresh";
 import { batchMrlCheck } from "@/lib/sgtx/compliance/eu-pesticides-capability";
 import { batchMultiSourceCheck } from "@/lib/sgtx/compliance/multi-source-pesticides";
@@ -279,7 +280,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       normalised = parseXmlBody(raw);
     } else {
       // Default: JSON (legacy path)
-      const body = await req.json();
+      const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
       normalised = {
         result: body.result,
         passFail: body.passFail,

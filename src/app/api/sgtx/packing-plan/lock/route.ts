@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import { createHash } from "crypto";
@@ -6,7 +7,9 @@ import { createHash } from "crypto";
 // POST /api/sgtx/packing-plan/lock — Lock packing plan + generate SSCC-18 pallets (Part 5.11)
 export async function POST(req: NextRequest) {
   try {
-    const { ustn, tradeId, layerPatterns, totalCartons, totalPallets, totalNetKg, totalGrossKg, carbonFootprintKg } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { ustn, tradeId, layerPatterns, totalCartons, totalPallets, totalNetKg, totalGrossKg, carbonFootprintKg } = _sjd1 as any;
     if (!ustn || !tradeId) return NextResponse.json({ error: "ustn and tradeId required" }, { status: 400 });
     const planData = JSON.stringify({ layerPatterns, totalCartons, totalPallets, totalNetKg, totalGrossKg, carbonFootprintKg });
     const loomHash = "sha256:" + createHash("sha256").update(planData + ustn + Date.now()).digest("hex");

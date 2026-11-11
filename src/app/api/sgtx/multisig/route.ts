@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
@@ -15,7 +16,9 @@ export async function GET(req: NextRequest) {
 
 // POST /api/sgtx/multisig — Create a multisig approval request
 export async function POST(req: NextRequest) {
-  const { requestType, requesterGtid, payload, requiredApprovals } = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { requestType, requesterGtid, payload, requiredApprovals } = _sjd1 as any;
   if (!requestType || !requesterGtid) return NextResponse.json({ error: "requestType and requesterGtid required" }, { status: 400 });
   const request = await db.multisigRequest.create({
     data: {
@@ -42,7 +45,9 @@ export async function POST(req: NextRequest) {
 
 // POST /api/sgtx/multisig/approve — Approve a multisig request
 export async function POST_approve(req: NextRequest) {
-  const { requestId, approverGtid } = await req.json();
+  const { data: _sjd2, error: _sje2 } = await safeJsonBody(req);
+    if (_sje2) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { requestId, approverGtid } = _sjd2 as any;
   if (!requestId || !approverGtid) return NextResponse.json({ error: "requestId and approverGtid required" }, { status: 400 });
   const request = await db.multisigRequest.findUnique({ where: { id: requestId } });
   if (!request) return NextResponse.json({ error: "Request not found" }, { status: 404 });

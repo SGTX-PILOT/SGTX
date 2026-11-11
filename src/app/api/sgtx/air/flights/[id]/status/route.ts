@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // POST /api/sgtx/air/flights/{id}/status
 // Body: { status, estimatedDeparture?, estimatedArrival?, actualDeparture?,
 //         actualArrival?, aircraftType?, cargoCapacity? }
@@ -22,7 +23,9 @@ export async function POST(
     if (!id) {
       return NextResponse.json({ error: "flight id required" }, { status: 400 });
     }
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.air.flights.id.status", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.status) {
       return NextResponse.json({ error: "status required" }, { status: 400 });

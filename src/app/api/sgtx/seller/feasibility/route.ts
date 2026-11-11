@@ -1,5 +1,6 @@
 // POST /api/sgtx/seller/feasibility — Seller feasibility check
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // Evaluates whether the seller can fulfill the buyer's request across the
 // 12 feasibility dimensions (Workflow PDF §2.2: product, quantity, timing,
 // quality, packaging, equipment, logistics, documentation, regulatory,
@@ -15,7 +16,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const { tradeRequestId } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { tradeRequestId } = _sjd1 as any;
     if (!tradeRequestId) {
       return NextResponse.json({ error: "tradeRequestId required" }, { status: 400 });
     }

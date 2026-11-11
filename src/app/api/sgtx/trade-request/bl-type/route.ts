@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { freshDb as db } from "@/lib/db-fresh";
 export async function POST(req: NextRequest) {
   try {
-    const { ustn, blType } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { ustn, blType } = _sjd1 as any;
     if (!ustn || !blType) return NextResponse.json({ error: "ustn and blType required" }, { status: 400 });
     if (!["EB_L", "ORIGINAL"].includes(blType)) return NextResponse.json({ error: "blType must be EB_L or ORIGINAL" }, { status: 400 });
     const trade = await db.trade.findUnique({ where: { ustn } });

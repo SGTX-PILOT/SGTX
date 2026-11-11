@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // SGTX Phase 2 §3 — Tariff Quota consumption API
 //   POST /api/sgtx/regulatory/tariff/quota/[id]/consume
 //   Body: { consumedQuantity }
@@ -19,7 +20,9 @@ export async function POST(
     if (!id) {
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.regulatory.tariff.quota.id.consume", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body || typeof body !== "object") {
       return NextResponse.json(

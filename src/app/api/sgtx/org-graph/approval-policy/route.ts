@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import { runAI } from "@/lib/sgtx/ai/orchestrator";
@@ -13,7 +14,9 @@ import { runAI } from "@/lib/sgtx/ai/orchestrator";
 // draft approval policy JSON, which the admin can review, test, and activate.
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.org-graph.approval-policy", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const mode = body.mode || "create";
   const tenantGtid = (body.tenantGtid || "").trim().toUpperCase();

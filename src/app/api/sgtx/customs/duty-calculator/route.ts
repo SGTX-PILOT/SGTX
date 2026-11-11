@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 
 // POST /api/sgtx/customs/duty-calculator
@@ -7,7 +8,9 @@ import { NextRequest, NextResponse } from "next/server";
 // Returns: { cifValue, dutyRate, dutyAmount, vatRate, vatAmount, totalTaxes, otherFees }
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.customs.duty-calculator", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { hsCode, originCountry, destCountry, customsValueUsd, freightUsd = 0, insuranceUsd = 0, incoterm = "CIF" } = body;
 

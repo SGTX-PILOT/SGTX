@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { checkRouteAvailability, getAveragePricing } from "@/lib/sgtx/shipping/shipping-lines-db";
 
@@ -28,7 +29,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const { origin, destination } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { origin, destination } = _sjd1 as any;
     if (!origin || !destination) return NextResponse.json({ error: "origin and destination required" }, { status: 400 });
     const route = checkRouteAvailability(origin.toUpperCase(), destination.toUpperCase());
     const pricing = getAveragePricing(origin.toUpperCase(), destination.toUpperCase());

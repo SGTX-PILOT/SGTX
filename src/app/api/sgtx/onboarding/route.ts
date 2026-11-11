@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
@@ -8,7 +9,9 @@ import { db } from "@/lib/db";
 // Body: { country, type, legalName, createTenant? } → generates provisional GTID with CRC32 checksum
 // If createTenant=true, also creates a Tenant record with lifecycle_state=REGISTERED
 export async function POST(req: NextRequest) {
-  const { country, type, legalName, createTenant } = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { country, type, legalName, createTenant } = _sjd1 as any;
   if (!country || !type) return NextResponse.json({ error: "country + type required" }, { status: 400 });
 
   // Find next sequence for (country, type)
@@ -82,7 +85,9 @@ export async function POST(req: NextRequest) {
 // bankIbanFormat).
 export async function PUT(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd2, error: _sje2 } = await safeJsonBody(req);
+    if (_sje2) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd2 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.onboarding", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const {
       gtid,

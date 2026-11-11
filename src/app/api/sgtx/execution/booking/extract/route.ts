@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // 3B.6.1 — Booking Confirmation AI Extraction
 //
 // FIX (FIX-SHIP-GOV / Gap SHIP-F-2): The route previously passed 9 fields not
@@ -43,7 +44,9 @@ function generateBookingId(): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, {
       action: "sgtx.execution.booking.extract",
       actorGtid:

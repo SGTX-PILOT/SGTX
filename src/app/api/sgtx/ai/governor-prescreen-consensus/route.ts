@@ -1,12 +1,15 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { governorPrescreenConsensus } from "@/lib/sgtx/ai/orchestrator";
 
 // POST /api/sgtx/ai/governor-prescreen-consensus
 // Multi-model consensus version of governor prescreen (2 models: glm-4-plus + glm-4-air).
 // When models disagree on verdict, most conservative wins (DENY > CONDITIONAL > ALLOW).
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
   const { counterpartyGtid, commodity, originCountry, destCountry, hsCode, incoterm, totalValue, transportMode, insuranceRequirement, settlementStructure, tradeCriticality } = body;
   if (!commodity || !originCountry || !destCountry) {
     return NextResponse.json({ error: "commodity, originCountry, destCountry required" }, { status: 400 });

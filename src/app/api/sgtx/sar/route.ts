@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
@@ -17,7 +18,9 @@ export async function GET() {
 // compliance officer (SGTX-EG-GOV-000001-9A0B, the Platform Governance Authority
 // acting as compliance officer in this sandbox).
 export async function POST(req: NextRequest) {
-  const { tradeUstn, detectionRule } = await req.json();
+  const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { tradeUstn, detectionRule } = _sjd1 as any;
   if (!tradeUstn) return NextResponse.json({ error: "tradeUstn required" }, { status: 400 });
 
   const trade = await db.trade.findUnique({

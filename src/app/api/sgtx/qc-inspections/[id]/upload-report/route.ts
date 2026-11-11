@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { freshDb as db } from "@/lib/db-fresh";
 import { freezeFeeLock } from "@/lib/sgtx/payment/fealock";
@@ -30,7 +31,9 @@ import { logger } from "@/lib/sgtx/logger";
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const { result, defectCount, notes, actionPlan, defectsJson } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { result, defectCount, notes, actionPlan, defectsJson } = _sjd1 as any;
     const inspection = await db.qcInspection.findUnique({ where: { id }, include: { trade: true } });
     if (!inspection) return NextResponse.json({ error: "Inspection not found" }, { status: 404 });
 

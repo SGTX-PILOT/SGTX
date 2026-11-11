@@ -1,5 +1,6 @@
 // POST /api/sgtx/contracts/generate
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // Generates a full, court-ready international trade contract with 30 clauses
 // compliant with CISG, Incoterms® 2020, UCP 600, ISM Code, local laws and
 // international arbitration rules.
@@ -12,7 +13,9 @@ import { generateContract, type GenerateContractInput } from "@/lib/sgtx/contrac
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.contracts.generate", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { ustn, governingLaw, arbitrationClause, arbitrationSeat, language } = body;
     if (!ustn || typeof ustn !== "string") {

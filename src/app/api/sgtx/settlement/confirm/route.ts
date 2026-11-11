@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { createHash } from "crypto";
@@ -7,7 +8,9 @@ import { createHash } from "crypto";
 // POST /api/sgtx/settlement/confirm — Bank confirms settlement with MT103 reference (Part 7.5.3)
 export async function POST(req: NextRequest) {
   try {
-    const { instructionId, pspReference, amountConfirmed, currencyConfirmed, fxRateApplied, pspName } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { instructionId, pspReference, amountConfirmed, currencyConfirmed, fxRateApplied, pspName } = _sjd1 as any;
     if (!instructionId || !pspReference) return NextResponse.json({ error: "instructionId and pspReference required" }, { status: 400 });
         const instruction = await db.settlementInstruction.findUnique({ where: { id: instructionId } }) as any;
         if (!instruction) return NextResponse.json({ error: "Instruction not found" }, { status: 404 }) as any;

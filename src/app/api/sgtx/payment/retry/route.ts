@@ -1,5 +1,6 @@
 // POST /api/sgtx/payment/retry — body: { apiName, endpoint, body, ustn?, simulateFailures? }
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // Tests the retry helper (Part 6.13). Wraps an external API call with retry + exponential backoff.
 // Set simulateFailures=N to force N failed attempts before success (for testing).
 import { NextRequest, NextResponse } from "next/server";
@@ -8,7 +9,9 @@ import { withRetry, getRetryPolicy, listRetryPolicies, RETRY_POLICIES } from "@/
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.payment.retry", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { apiName, endpoint, body: payload, ustn, simulateFailures = 0 } = body;
     if (!apiName || !endpoint) {

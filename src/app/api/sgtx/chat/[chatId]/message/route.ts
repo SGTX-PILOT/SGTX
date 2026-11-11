@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { freshDb as db } from "@/lib/db-fresh";
 import { featureGateResponse } from "@/lib/sgtx/platform/feature-check";
@@ -10,7 +11,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cha
 
   try {
     const { chatId } = await params;
-    const { senderGtid, senderName, message, attachments } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { senderGtid, senderName, message, attachments } = _sjd1 as any;
     let chat = await db.gtidChat.findUnique({ where: { chatId } });
     if (!chat) chat = await db.gtidChat.findUnique({ where: { id: chatId } });
     if (!chat) return NextResponse.json({ error: "Chat not found" }, { status: 404 });

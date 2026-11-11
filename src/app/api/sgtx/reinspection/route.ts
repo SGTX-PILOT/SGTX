@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
 // POST /api/sgtx/reinspection — Request re-inspection (Part 9.4)
 export async function POST(req: NextRequest) {
   try {
-    const { ustn, originalInspectionId, requestedByGtid, reason } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { ustn, originalInspectionId, requestedByGtid, reason } = _sjd1 as any;
     if (!ustn || !requestedByGtid || !reason) return NextResponse.json({ error: "ustn, requestedByGtid, reason required" }, { status: 400 });
     const request = await db.reInspectionRequest.create({
       data: { ustn, originalInspectionId: originalInspectionId || "", requestedByGtid, reason, status: "PENDING" },

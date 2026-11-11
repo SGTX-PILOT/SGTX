@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // §1 Transport Leg — assign provider to leg
 // POST /api/sgtx/transport/legs/[legId]/assign-provider  body: { providerGtid, providerType }
 import { NextResponse } from "next/server";
@@ -17,7 +18,9 @@ export async function POST(
     if (!legId) {
       return NextResponse.json({ error: "legId required" }, { status: 400 });
     }
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.transport.legs.legId.assign-provider", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.providerGtid || !body?.providerType) {
       return NextResponse.json(

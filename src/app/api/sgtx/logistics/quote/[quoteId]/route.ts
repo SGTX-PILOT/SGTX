@@ -1,5 +1,6 @@
 // GET  /api/sgtx/logistics/quote/[quoteId]   — fetch quote with all related data
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // PATCH /api/sgtx/logistics/quote/[quoteId]  — update quote (creates a new version,
 //                                              never overwrites; before/after JSON
 //                                              snapshot persisted in version row)
@@ -40,7 +41,9 @@ export async function PATCH(
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     }
     const { quoteId } = await ctx.params;
-    const body = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.logistics.quote.quoteId", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const updates = body.updates || {};
     const actorGtid = body.actorGtid || caller.tenantGtid;

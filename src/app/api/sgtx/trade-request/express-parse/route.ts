@@ -1,5 +1,6 @@
 // POST /api/sgtx/trade-request/express-parse — parse free-text trade request into structured fields
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { safeJsonBody } from "@/lib/sgtx/safe-json";
 //
 // CCL-004: Express Mode formalization.
 // The buyer types a natural-language description; the AI parses it into
@@ -18,7 +19,9 @@ export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
   try {
-    const { text } = await req.json();
+    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
+    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
+    const { text } = _sjd1 as any;
     if (!text || typeof text !== "string" || text.trim().length < 10) {
       return NextResponse.json(
         { ok: false, error: "Please provide a trade description of at least 10 characters." },
