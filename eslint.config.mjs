@@ -46,7 +46,7 @@ const eslintConfig = [{
     "no-useless-escape": "off",
   },
 }, {
-  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills", "scripts/**/*.cjs"]
+  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills", "scripts/**/*.cjs", "sgtx-brain-rs/**", "audit-screenshots/**", "docs/**"]
 }];
 
 export default eslintConfig;

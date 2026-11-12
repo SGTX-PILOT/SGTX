@@ -9556,3 +9556,119 @@ model LogisticsSlaClock {
   @@index([ustn, clockType])
   @@index([status, deadlineAt])
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// §22 — WAREHOUSE EXECUTION ENGINE (Master Logistics Architecture Baseline)
+// ═══════════════════════════════════════════════════════════════════════════
+// Prior to these models, the warehouse lifecycle was entirely absent (Part4
+// findings §22, top P0 blocker #6). The baseline requires the full lifecycle:
+// appointment→arrival→gate-in→receiving→inspection→put-away→inventory→
+// picking→packing→cross-dock→dispatch→release, with ASN, dock scheduling,
+// lot/batch, quarantine, and every movement referencing cargo+custody.
+//
+// Four models capture this:
+//   Warehouse           — the facility (dock doors, operator, timezone)
+//   WarehouseReceipt    — the cargo lifecycle entity (SCHEDULED→...→RELEASED)
+//   WarehouseInventoryItem — queryable lot/batch stock (AVAILABLE/QUARANTINED/
+//                            RESERVED/DISPATCHED) for picking + reservation
+//   WarehouseMovement   — append-only audit log; every movement references
+//                          cargo (ustn) + custody (actorGtid) + location
+//
+// The engine (src/lib/sgtx/warehouse/index.ts) enforces the state machine and
+// appends a movement record on every transition.
+
+model Warehouse {
+  id           String   @id @default(cuid())
+  gtid         String   @unique // SGTX-EG-WHS-...
+  name         String
+  countryCode  String
+  city         String?
+  address      String?
+  operatorGtid String?  // party operating the facility
+  dockDoors    Int      @default(1)
+  timezone     String   @default("Africa/Cairo")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([countryCode])
+}
+
+model WarehouseReceipt {
+  id                     String   @id @default(cuid())
+  warehouseId            String
+  ustn                   String   // cargo reference (the trade/shipment)
+  asnRef                 String?  // Advanced Shipping Notice reference
+  // Dock scheduling
+  appointmentWindowStart DateTime?
+  appointmentWindowEnd   DateTime?
+  dockDoor               String?
+  carrierGtid            String?
+  driverId               String?
+  // Lifecycle state
+  status                 String   @default("SCHEDULED") // SCHEDULED|ARRIVED|RECEIVED|INSPECTED|QUARANTINED|PUT_AWAY|PICKED|PACKED|DISPATCHED|RELEASED
+  arrivedAt              DateTime?
+  receivedAt             DateTime?
+  inspectedAt            DateTime?
+  putAwayAt              DateTime?
+  pickedAt               DateTime?
+  packedAt               DateTime?
+  dispatchedAt           DateTime?
+  releasedAt             DateTime?
+  // Inspection + quarantine
+  inspectorGtid          String?
+  condition              String?  // GOOD | DAMAGED | SHORTAGE | SURPLUS
+  quarantineReason       String?
+  putAwayLocation        String?  // zone/rack/bin
+  // Cargo identity (lot/batch)
+  sku                    String?
+  lotBatch               String?
+  quantity               Float?
+  uom                    String?  // CTN | PALLET | KG | UNIT
+  actorGtid              String?  // last actor (custody)
+  metadata               String?  // JSON string
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@index([warehouseId, status])
+  @@index([ustn])
+  @@index([asnRef])
+}
+
+model WarehouseInventoryItem {
+  id               String   @id @default(cuid())
+  warehouseId      String
+  receiptId        String
+  ustn             String
+  sku              String
+  lotBatch         String?
+  quantity         Float
+  uom              String?
+  locationCode     String?  // zone/rack/bin
+  status           String   @default("AVAILABLE") // AVAILABLE|QUARANTINED|RESERVED|DISPATCHED
+  reservedForUstn  String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([warehouseId, sku, status])
+  @@index([lotBatch])
+  @@index([ustn])
+}
+
+model WarehouseMovement {
+  id               String   @id @default(cuid())
+  warehouseId      String
+  receiptId        String?
+  inventoryItemId  String?
+  ustn             String   // cargo reference
+  movementType     String   // APPOINTMENT|ARRIVAL|GATE_IN|RECEIVING|INSPECTION|PUT_AWAY|PICK|PACK|CROSS_DOCK|DISPATCH|RELEASE|QUARANTINE|LOCATION_CHANGE
+  fromLocation     String?
+  toLocation       String?
+  actorGtid        String   // custody — who performed the movement
+  quantity         Float?
+  metadata         String?  // JSON string
+  timestamp        DateTime @default(now())
+
+  @@index([warehouseId, receiptId])
+  @@index([ustn])
+  @@index([movementType, timestamp])
+}

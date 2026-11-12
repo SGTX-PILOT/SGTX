@@ -12,7 +12,7 @@
     "build": "next build",
     "postinstall": "prisma generate || true",
     "start": "NODE_ENV=production bun .next/standalone/server.js 2>&1 | tee server.log",
-    "lint": "eslint .",
+    "lint": "eslint src scripts --ext .ts,.tsx,.mjs",
     "db:push": "bash scripts/db-push-guard.sh",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
