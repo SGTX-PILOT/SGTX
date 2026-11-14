@@ -2,10 +2,18 @@
 // =============================================================================
 // SGTX v18 §5 — USTN (Universal Shipment Tracking Number) canonical data
 // -----------------------------------------------------------------------------
-// This module is the canonical source of truth for the v18 USTN format,
-// generation algorithm, validation rules, counter model, and namespace
-// semantics. It exposes the v18 §5.1 spec as machine-readable data and
-// provides v18-compliant generator + validator functions.
+// AMENDMENT 4 (Prompt v1.1.1 §0.4) — canonical validation enforced here:
+//   • ISO 3166-1 alpha-2 country whitelist (ZZ/xx-style pseudo-codes rejected)
+//   • Strict year window: ONLY the current or previous calendar year (UTC)
+//     — the old open sliding window (99 → 2099) is a rejected regression
+//   • Positive sequence (SEQ ≥ 1)
+//   • Canonical normalization (trim, uppercase, collapse repeated hyphens)
+//     exposed as normalizeUstn() and applied before every parse
+// =============================================================================
+import { UNLOCODE_COUNTRY_CODES } from "@/lib/sgtx/shipping/unlocode-sync";
+
+// ISO 3166-1 alpha-2 whitelist (249 codes) — the single lean in-repo source.
+const ISO_ALPHA2_SET: Set<string> = new Set(UNLOCODE_COUNTRY_CODES);
 //
 // IMPORTANT: The existing v17 USTN module at src/lib/sgtx/ustn/index.ts
 // uses the legacy v17 format `SGTX-{buyerSuffix}-{sellerSuffix}-{ts14}-{rand8}`
@@ -151,6 +159,16 @@ export async function generateUstnV18(
 
 const USTN_V18_REGEX = /^SGTX-([A-Z]{2})-(\d{2})-([A-Z0-9]{3,4})-(\d{1,6})$/;
 
+/**
+ * Amendment 4 — canonical normalization: trim surrounding whitespace,
+ * uppercase, and collapse accidental repeated hyphens to single hyphens.
+ * Idempotent by construction (all three operations are).
+ */
+export function normalizeUstn(input: string): string {
+  if (!input || typeof input !== "string") return "";
+  return input.trim().toUpperCase().replace(/-+/g, "-");
+}
+
 export interface ParsedUstnV18 {
   prefix: string; // "SGTX"
   country: string; // 2-letter ISO
@@ -162,25 +180,40 @@ export interface ParsedUstnV18 {
 }
 
 /**
- * v18 §5.1.7 — Validate a USTN against the v18 format.
- * Returns the parsed components if valid, null otherwise.
+ * v18 §5.1.7 + Amendment 4 — Validate a USTN against the v18 format.
+ * Applies canonical normalization first, then enforces the ISO alpha-2
+ * country whitelist, the current/previous-year window, and a positive
+ * sequence. Returns the parsed components if valid, null otherwise.
  */
 export function parseUstnV18(ustn: string): ParsedUstnV18 | null {
   if (!ustn || typeof ustn !== "string") return null;
-  const m = ustn.toUpperCase().match(USTN_V18_REGEX);
+  const normalized = normalizeUstn(ustn);
+  const m = normalized.match(USTN_V18_REGEX);
   if (!m) return null;
+  // Amendment 4 — ISO 3166-1 alpha-2 enforcement (ZZ and friends rejected).
+  if (!ISO_ALPHA2_SET.has(m[1])) return null;
+  // Amendment 4 — strict year window: ONLY the current or previous calendar
+  // year (UTC). The pre-Amendment-4 open sliding window (99 → 2099) is
+  // explicitly rejected (regression guard, tests/unit/gov/ustn-amendment4).
+  const nowYear = new Date().getUTCFullYear();
   const year2 = parseInt(m[2], 10);
-  // Per v18 §5.1.2 the year is "last two digits of the year" — we
-  // infer the 4-digit year using a sliding window (26 → 2026, 99 → 2099,
-  // 00 → 2100). The platform's epoch is 2025, so years 26-99 → 20YY,
-  // years 00-25 → 21YY.
-  const yearFull = year2 >= 26 ? 2000 + year2 : 2100 + year2;
+  let yearFull: number;
+  if (year2 === nowYear % 100) {
+    yearFull = nowYear;
+  } else if (year2 === (nowYear - 1) % 100) {
+    yearFull = nowYear - 1;
+  } else {
+    return null;
+  }
+  // Amendment 4 — positive sequence (SEQ ≥ 1).
+  const sequence = parseInt(m[4], 10);
+  if (!Number.isFinite(sequence) || sequence < 1) return null;
   return {
     prefix: "SGTX",
     country: m[1],
     year: m[2],
     traderId: m[3],
-    sequence: parseInt(m[4], 10),
+    sequence,
     yearFull,
     format: "v18",
   };

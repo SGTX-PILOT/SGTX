@@ -9672,3 +9672,360 @@ model WarehouseMovement {
   @@index([ustn])
   @@index([movementType, timestamp])
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// §1 — PARTY IDENTITY & AUTHORITY ENGINE (Master Logistics Architecture
+// Baseline §1 — Part1 findings top P0 gap #4)
+// ═══════════════════════════════════════════════════════════════════════════
+// Prior to these models, party roles were hard-collapsed into buyer/seller +
+// 9 entity types. The baseline requires 18 DISTINCT party roles, role
+// assignment per shipment / leg / invoice / obligation, beneficiary
+// verification per obligation, and delegated authority (POA) scoping.
+//
+// Two models capture this:
+//   PartyRoleAssignment — the 18-role registry scoped per business object
+//   DelegatedAuthority  — scoped POA records (grant/revoke, expiry, limits)
+// ═══════════════════════════════════════════════════════════════════════════
+
+model PartyRoleAssignment {
+  id              String    @id @default(cuid())
+  partyGtid        String   // the legal entity holding the role
+  role             String   // one of 18: BUYER|SELLER|IMPORTER|EXPORTER|SHIPPER|CONSIGNEE|PAYER|BENEFICIARY|FORWARDER|CONTRACTING_CARRIER|PERFORMING_CARRIER|EQUIPMENT_OWNER|DEPOT|TERMINAL_OPERATOR|WAREHOUSE_OPERATOR|CUSTODY_HOLDER|NOTIFY_PARTY|CUSTOMS_BROKER
+  // Scope: which business object this role is held on. One party may be
+  // CONSIGNEE on one shipment and SHIPPER on another — roles never leak.
+  scopeType        String   // SHIPMENT|LEG|INVOICE|OBLIGATION|TRANSPORT_ORDER|GATE_OPERATION
+  scopeId          String   // id/reference of the scoped object
+  ustn            String?  // trade/cargo reference when applicable
+  // Beneficiary verification per obligation (§1.3)
+  verified        Boolean   @default(false) // beneficiary verified before posting obligations
+  verifiedAt      DateTime?
+  verifiedByGtid  String?
+  // Delegated-authority proof (§1.2): POA reference + expiry per role
+  authorityProof  String?  // POA / mandate / appointment reference
+  authorityExpiresAt DateTime?
+  // Lifecycle (never overwrite history — append + revoke)
+  status          String    @default("ACTIVE") // ACTIVE|REVOKED|EXPIRED
+  effectiveFrom   DateTime  @default(now())
+  effectiveUntil  DateTime?
+  revokedAt       DateTime?
+  revokedByGtid   String?
+  revocationReason String?
+  legalNameSnapshot String? // legal name at assignment time
+  metadata        String?   // JSON string
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([partyGtid, role, scopeType, scopeId]) // one role per party per scope
+  @@index([partyGtid, role, status])
+  @@index([ustn])
+  @@index([scopeType, scopeId])
+  @@index([role, status])
+}
+
+model DelegatedAuthority {
+  id              String    @id @default(cuid())
+  principalGtid   String   // the party delegating
+  delegateGtid    String   // the authorised representative
+  authorityType   String   // POA|MANDATE|APPOINTMENT|SUBSTITUTION
+  scopeDescription String  // human-readable scope of delegated authority
+  limitations     String?  // JSON string — e.g. {"cannotExtendReceivable":true}
+  grantedByGtid   String
+  validFrom       DateTime  @default(now())
+  validUntil      DateTime? // null = no expiry (discouraged)
+  status          String    @default("ACTIVE") // ACTIVE|REVOKED|EXPIRED
+  revokedAt       DateTime?
+  revokedByGtid   String?
+  revocationReason String?
+  metadata        String?   // JSON string
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([principalGtid, status])
+  @@index([delegateGtid, status])
+  @@index([validUntil])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// §7 — CUSTODY TRANSFER + TRANSPORT ORDER / TRIP / TRIP STOP
+// (Master Logistics Baseline §7 — Part2 findings top P0 gaps #3 and #4)
+// ═══════════════════════════════════════════════════════════════════════════
+// "One shipment, several consignments/containers/vehicles/providers/trips/legs;
+// cargo custody and equipment custody may transfer separately." Dispatch was
+// advisory-only; accepted executable instructions and actual journeys had no
+// entities — legs remained plans, not executions.
+//
+// Four models capture this:
+//   TransportOrder — an ACCEPTED executable transport instruction (not advice)
+//   Trip           — the actual journey performed against an order
+//   TripStop       — operational stops on the trip (pickup/border/customs/…)
+//   CustodyTransfer — cargo and equipment custody recorded SEPARATELY, each
+//                    with evidence and roles
+// ═══════════════════════════════════════════════════════════════════════════
+
+model TransportOrder {
+  id            String    @id @default(cuid())
+  orderNumber   String    @unique
+  ustn         String    // cargo reference (the trade/shipment)
+  mode         String    // canonical taxonomy mode (§8): SEA|AIR|ROAD|RAIL|RORO|MULTIMODAL
+  status       String    @default("DRAFT") // DRAFT|ISSUED|ACCEPTED|IN_PROGRESS|COMPLETED|REJECTED|CANCELLED
+  // Provider resolution (§1): contracting vs performing carrier are SEPARATE
+  contractingCarrierGtid String?
+  performingCarrierGtid  String?
+  providerType String?    // LSP|CARRIER|FORWARDER|TRUCKER|…
+  providerGtid String?
+  originCode    String
+  originName    String?
+  destinationCode String
+  destinationName String?
+  requestedPickupFrom DateTime?
+  requestedPickupTo   DateTime?
+  cutoffAt     DateTime? // booking/SI/VGM/CY cutoff that bounds dispatch
+  quoteId      String?
+  bookingId    String?
+  legId        String?
+  terms        String?    // JSON — agreed terms snapshot
+  instructions String?
+  issuedByGtid String
+  issuedAt     DateTime   @default(now())
+  acceptedAt   DateTime?
+  acceptedByGtid String?
+  completedAt  DateTime?
+  metadata     String?    // JSON string
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  trips        Trip[]
+
+  @@index([ustn, status])
+  @@index([status])
+  @@index([providerGtid])
+}
+
+model Trip {
+  id              String    @id @default(cuid())
+  transportOrderId String
+  ustn           String
+  status          String    @default("PLANNED") // PLANNED|DISPATCHED|IN_PROGRESS|COMPLETED|CANCELLED|EXCEPTION
+  vehicleRef      String?   // truck / vessel / flight / wagon reference
+  driverGtid      String?
+  driverId        String?
+  carrierGtid     String?
+  plannedStart    DateTime?
+  plannedEnd      DateTime?
+  actualStart     DateTime?
+  actualEnd       DateTime?
+  originCode      String?
+  destinationCode String?
+  distanceKm      Float?
+  exceptionCount  Int       @default(0)
+  metadata        String?   // JSON string
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  transportOrder TransportOrder @relation(fields: [transportOrderId], references: [id], onDelete: Cascade)
+  stops          TripStop[]
+
+  @@index([transportOrderId])
+  @@index([ustn])
+  @@index([status])
+}
+
+model TripStop {
+  id              String    @id @default(cuid())
+  tripId          String
+  sequence        Int       // 1..n operational order
+  stopType        String    // PICKUP|DELIVERY|TERMINAL|BORDER|CUSTOMS|FUEL|REST|BREAKDOWN|OTHER
+  locationCode    String
+  locationName    String?
+  plannedArrival  DateTime?
+  plannedDeparture DateTime?
+  actualArrival   DateTime?
+  actualDeparture DateTime?
+  status          String    @default("PENDING") // PENDING|ARRIVED|DEPARTED|SKIPPED|FAILED
+  custodyTransferId String? // linkage when custody changes at this stop
+  gateEventId     String?
+  evidenceRef     String?
+  notes           String?
+  metadata        String?   // JSON string
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, sequence])
+  @@index([tripId, status])
+  @@index([stopType])
+}
+
+model CustodyTransfer {
+  id            String    @id @default(cuid())
+  ustn          String    // cargo reference
+  custodyType   String    // CARGO|EQUIPMENT — the two custodies transfer SEPARATELY
+  equipmentRef  String?   // container/VIN/trailer when custodyType=EQUIPMENT
+  fromPartyGtid String
+  toPartyGtid   String
+  fromRole      String?   // §1 role of the releasing party
+  toRole        String?   // §1 role of the receiving party
+  transferPoint String?   // location/gate/depot code
+  // Evidence + provenance (§15 evidence sources)
+  evidenceType  String    // EIR|GATE_RECEIPT|TERMINAL_API|TELEMATICS|DRIVER_APP|OPERATOR|CARRIER
+  evidenceRef   String?
+  custodyState  String    @default("PENDING") // PENDING|CONFIRMED|DISPUTED
+  transportOrderId String?
+  tripId        String?
+  legId         String?
+  eirId         String?
+  gateEventId   String?
+  actorGtid     String   // who recorded the transfer
+  confirmedAt   DateTime?
+  disputedAt    DateTime?
+  disputeReason String?
+  metadata      String?  // JSON string
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([ustn, custodyType, custodyState])
+  @@index([fromPartyGtid])
+  @@index([toPartyGtid])
+  @@index([evidenceType])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// §14/§15 — EMPTY PICKUP + EIR + 7 GATE EVENTS (Master Logistics Baseline
+// §14 empty pickup, §15 gate & custody event model — Part3 findings #1/#6)
+// ═══════════════════════════════════════════════════════════════════════════
+// "Introduce an EquipmentInterchangeReceipt (EIR) entity" — the 4 custody
+// handover points each carry an EIR: empty depot out (with empty EIR), export
+// terminal gate-in (interchange), import terminal gate-out (DO+customs+
+// charges+gate-out EIR), empty return (condition report + EIR).
+//
+// The 7 distinct gate events (highest legal exposure):
+//   APPROACHING_GATE, GEOFENCE_ENTERED, ARRIVED_AT_GATE, GATE_CHECK_IN,
+//   GATE_IN_ACCEPTED, GATE_OUT_ACCEPTED, CUSTODY_TRANSFER_CONFIRMED
+// each with evidence source + provenance, plus business-identity idempotency
+// (§27 gate-move dedup root-cause: repeated terminal messages must not create
+// repeated physical gate events).
+// ═══════════════════════════════════════════════════════════════════════════
+
+model EquipmentInterchangeReceipt {
+  id              String    @id @default(cuid())
+  eirNumber       String    @unique
+  handoverPoint   String    // EMPTY_DEPOT_OUT|EXPORT_GATE_IN|IMPORT_GATE_OUT|EMPTY_RETURN_GATE_IN (the 4 custody handover points)
+  ustn            String
+  equipmentRef    String?   // container number / VIN / trailer
+  equipmentType   String?   // CONTAINER_20|CONTAINER_40|FLAT|RORO_UNIT|TRAILER|…
+  issuingPartyGtid String
+  receivingPartyGtid String
+  issuingRole     String?   // §1 role of issuing party (DEPOT|TERMINAL_OPERATOR|…)
+  receivingRole   String?   // §1 role of receiving party (CUSTODY_HOLDER|…)
+  condition       String    @default("GOOD") // GOOD|DAMAGED|DIRTY|UNKNOWN
+  damageNotes     String?
+  cleaningRequired Boolean   @default(false)
+  photos          String?   // JSON array of photo hashes/refs
+  inspectorName   String?
+  inspectionAt    DateTime?
+  gateEventId     String?
+  transportOrderId String?
+  custodyTransferId String?
+  driverId        String?
+  vehicleRef      String?
+  sealNumber      String?
+  sealCondition   String?  // INTACT|BROKEN|MISSING
+  receiptTime     DateTime  @default(now())
+  ownerAcknowledgedAt DateTime?
+  ownerAcknowledgeGtid String?
+  repairCostUsd   Float?
+  cleaningCostUsd Float?
+  status          String    @default("ISSUED") // ISSUED|ACKNOWLEDGED|DISPUTED
+  metadata        String?   // JSON string
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([ustn])
+  @@index([equipmentRef])
+  @@index([handoverPoint, status])
+}
+
+model GateEvent {
+  id            String    @id @default(cuid())
+  ustn          String    // cargo reference
+  gateLocation  String?   // terminal/depot gate code
+  eventType     String    // APPROACHING_GATE|GEOFENCE_ENTERED|ARRIVED_AT_GATE|GATE_CHECK_IN|GATE_IN_ACCEPTED|GATE_OUT_ACCEPTED|CUSTODY_TRANSFER_CONFIRMED
+  // Evidence source + provenance (§15): terminal API / EIR / carrier /
+  // appointment / driver app / telematics / operator; manual fallback carries
+  // explicit provenance & limitations.
+  evidenceSource String    // TERMINAL_API|EIR|CARRIER|APPOINTMENT|DRIVER_APP|TELEMATICS|OPERATOR|MANUAL
+  sourceSystem   String?   // originating system identifier
+  messageRef     String?   // upstream message id for traceability
+  operatorGtid   String?   // authorised operator when source=OPERATOR/MANUAL
+  limitations     String?  // JSON — explicit provenance limitations for manual fallback
+  equipmentRef   String?
+  driverId       String?
+  vehicleRef     String?
+  appointmentRef String?
+  eirId          String?
+  custodyTransferId String?
+  eventTime      DateTime  // business time (when it happened)
+  recordedAt     DateTime  @default(now()) // system time (when recorded)
+  idempotencyKey String    @unique // business identity — §27 dedup root cause
+  status         String    @default("ACCEPTED") // ACCEPTED|REJECTED|DUPLICATE
+  duplicateOfId  String?   // when status=DUPLICATE, the original event
+  metadata       String?   // JSON string
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([ustn, eventType])
+  @@index([eventType, eventTime])
+  @@index([equipmentRef])
+  @@index([evidenceSource])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// §17.2 — VESSEL SCHEDULE DISRUPTION ENGINE (rollover / blank sailing /
+// offload / port omission / substitution + failed transshipment)
+// (Master Logistics Baseline §17.2 — Part4 findings top P0 #3)
+// ═══════════════════════════════════════════════════════════════════════════
+// "Rollover / blank sailing / offload / port omission / substitution: 0 hits."
+// No failed-transshipment handling; no downstream commitment/cost
+// reassessment. Cutoff clocks exist as stored fields but nothing reacts to
+// disruptions. This model records the disruption event and its downstream
+// reassessment.
+// ═══════════════════════════════════════════════════════════════════════════
+
+model VesselScheduleDisruption {
+  id              String    @id @default(cuid())
+  disruptionType  String    // ROLLOVER|BLANK_SAILING|OFFLOAD|PORT_OMISSION|VESSEL_SUBSTITUTION|FAILED_TRANSSHIPMENT
+  vesselImo       String?
+  vesselName      String?
+  voyage          String?
+  scheduleId      String?   // DcsaCommercialSchedule reference
+  portCode        String?   // omitted/disrupted port
+  affectedUstns   String?   // JSON array of impacted cargo references
+  affectedBookingCount Int  @default(0)
+  // Rollover/substitution target
+  newVesselImo    String?
+  newVesselName   String?
+  newVoyage       String?
+  newDepartureAt  DateTime?
+  // Cutoff snapshot at declaration time (which clocks were impacted)
+  bookingCutoffAt DateTime?
+  siCutoffAt      DateTime?
+  vgmCutoffAt     DateTime?
+  cyCutoffAt       DateTime?
+  downstreamReassessment String? // JSON — commitments, cost impact, rebooking plan
+  declaredByGtid  String
+  declaredAt      DateTime   @default(now())
+  status          String    @default("DECLARED") // DECLARED|ACKNOWLEDGED|REPLANNED|CLOSED
+  acknowledgedAt  DateTime?
+  replannedAt     DateTime?
+  replannedByGtid String?
+  closedAt        DateTime?
+  metadata        String?   // JSON string
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([disruptionType, status])
+  @@index([vesselImo])
+  @@index([portCode])
+  @@index([declaredAt])
+}

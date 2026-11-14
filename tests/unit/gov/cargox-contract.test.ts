@@ -4,6 +4,7 @@
 // envelope-creation contract. Uses NO live provider calls.
 // ═══════════════════════════════════════════════════════════════════════════════
 import { describe, it, expect } from "vitest";
+import { createHash } from "node:crypto";
 import {
   parseEgyptAciEnvelopeResponse,
   validateEgyptAciEnvelopeRequest,
@@ -15,9 +16,12 @@ import {
 const VALID_ACID = "1234567890123456789";
 
 function sha256Of(content: Uint8Array): string {
-  // Deterministic filler hash for schema tests (content equality is not under test).
-  const hex = Array.from(content).map((b) => b.toString(16).padStart(2, "0")).join("");
-  return hex.padEnd(64, "0").slice(0, 64);
+  // Deterministic real SHA-256 via node:crypto (native speed). The previous
+  // implementation built a hex string with Array.from().map().join() — O(n)
+  // JS string allocation per byte, which made the 100 MB-envelope test exceed
+  // the 5s vitest timeout (21 documents × 5 MB = ~110M string ops).
+  // Content equality is still not under test; only the 64-hex shape is.
+  return createHash("sha256").update(content).digest("hex");
 }
 
 function validRequest() {

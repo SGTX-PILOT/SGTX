@@ -40,7 +40,7 @@ describe('CERT-32 P0 FIX: Universal "sgtx-demo" backdoor removed', () => {
 
 describe('CERT-32 P0 FIX: Dev-mode middleware auth bypass removed', () => {
   it('middleware no longer allows unauthenticated requests in non-prod', () => {
-    const src = readSource('src/middleware.ts');
+    const src = readSource('src/proxy.ts');
     // The bypass was: `if (isProd) { return 401 } ... return response` for
     // missing tokens. We now always return 401.
     // We check for the actual `response.headers.set("X-Auth-Warning"...)` call —

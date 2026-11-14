@@ -296,7 +296,7 @@ describe("SGTX edge auth — middleware imports the shared verifier (no inline d
     const fs = await import("node:fs/promises");
     const path = await import("node:path");
     const middlewareSrc = await fs.readFile(
-      path.join(process.cwd(), "src/middleware.ts"),
+      path.join(process.cwd(), "src/proxy.ts"),
       "utf-8",
     );
     // The middleware MUST import the shared verifier — not define its own.

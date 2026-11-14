@@ -45,7 +45,7 @@ describe('CERT-24 Golden Flow #8: Cross-tenant attack attempt', () => {
   });
 
   it('middleware verifies the JWT before allowing access to protected routes', () => {
-    const src = readSource('src/middleware.ts');
+    const src = readSource('src/proxy.ts');
     expect(src).toMatch(/verifyTokenEdge/);
     // The JWT verification must happen before any tenant-specific logic.
     expect(src).toMatch(/Invalid or expired token/);

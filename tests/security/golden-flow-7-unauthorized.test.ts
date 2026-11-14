@@ -24,7 +24,7 @@ function readSource(rel: string): string {
 
 describe('CERT-24 Golden Flow #7: Unauthorized mutation attempt', () => {
   it('middleware returns 401 when no token is present (no dev bypass)', () => {
-    const src = readSource('src/middleware.ts');
+    const src = readSource('src/proxy.ts');
     // The new code must always 401 on missing token, regardless of NODE_ENV.
     expect(src).toMatch(/if\s*\(!token\)\s*\{[\s\S]*?Authentication required[\s\S]*?\}/);
     // The old bypass must be removed. We check for the actual `response.headers.set`
@@ -33,7 +33,7 @@ describe('CERT-24 Golden Flow #7: Unauthorized mutation attempt', () => {
   });
 
   it('middleware rejects invalid / expired tokens', () => {
-    const src = readSource('src/middleware.ts');
+    const src = readSource('src/proxy.ts');
     expect(src).toMatch(/verifyTokenEdge/);
     expect(src).toMatch(/Invalid or expired token/);
   });
