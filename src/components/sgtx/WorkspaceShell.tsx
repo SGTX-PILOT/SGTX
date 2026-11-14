@@ -441,9 +441,9 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
                           "w-full flex items-center justify-center px-2 py-2.5 rounded-lg transition-all relative",
                           isActive ? "bg-gold/10 text-gold" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                         )}
-                        style={isActive ? { boxShadow: "inset 2px 0 0 oklch(0.82 0.14 84)" } : undefined}
+                        style={isActive ? { boxShadow: "inset 2px 0 0 #4FC3E8" } : undefined}
                       >
-                        <Icon className="w-4 h-4 flex-shrink-0" style={isActive ? { color: "oklch(0.82 0.14 84)" } : undefined} />
+                        <Icon className="w-4 h-4 flex-shrink-0" style={isActive ? { color: "#4FC3E8" } : undefined} />
                         {count > 0 && (
                           <span className="absolute -top-0.5 -right-0.5 min-w-3.5 h-3.5 px-1 rounded-full bg-muted text-[0.55rem] font-bold flex items-center justify-center text-muted-foreground">
                             {count}
@@ -466,11 +466,11 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
                     "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-all relative group",
                     isActive ? "bg-gold/10 text-gold" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                   )}
-                  style={isActive ? { boxShadow: "inset 2px 0 0 oklch(0.82 0.14 84)" } : undefined}
+                  style={isActive ? { boxShadow: "inset 2px 0 0 #4FC3E8" } : undefined}
                 >
                   <Icon
                     className="w-4 h-4 flex-shrink-0"
-                    style={isActive ? { color: "oklch(0.82 0.14 84)" } : undefined}
+                    style={isActive ? { color: "#4FC3E8" } : undefined}
                   />
                   <span className="truncate flex-1 text-left">{label}</span>
                   {count > 0 && (

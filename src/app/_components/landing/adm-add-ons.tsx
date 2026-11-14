@@ -189,7 +189,7 @@ export function MultisigCeremonyLive() {
               <motion.div key={kh.id}
                 initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: i * 0.08 }}
-                className={`flex items-center gap-2 p-2 rounded-lg border ${kh.status === "signed" ? "border-emerald-500/20 bg-emerald-950/5" : "border-white/[0.05] bg-white/[0.02]"}`}
+                className={`flex items-center gap-2 p-2 rounded-lg border ${kh.status === "signed" ? "border-emerald-500/20 bg-slate-950/5" : "border-white/[0.05] bg-white/[0.02]"}`}
               >
                 {/* Avatar */}
                 <div className="w-8 h-8 rounded-full flex items-center justify-center text-[9px] font-bold flex-shrink-0"

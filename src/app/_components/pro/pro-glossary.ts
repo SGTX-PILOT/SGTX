@@ -158,7 +158,7 @@ export const CAPABILITIES: CapabilityTile[] = [
     tagline: "Vehicle manifest · VGM",
     description:
       "Roll-on/roll-off vessel scheduling, vehicle manifest management, verified gross mass, and port-terminal handoff proofs for wheeled cargo.",
-    accent: "text-emerald-700",
+    accent: "text-blue-700",
   },
   {
     key: "multimodal",
@@ -185,6 +185,6 @@ export const CAPABILITIES: CapabilityTile[] = [
     tagline: "The full blueprint",
     description:
       "The complete canonical reference — every module, every gate, every data flow, every documentary trail. The architectural blueprint behind all 12 portals.",
-    accent: "text-stone-700",
+    accent: "text-slate-700",
   },
 ];

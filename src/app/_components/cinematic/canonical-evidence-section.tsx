@@ -51,7 +51,7 @@ const EVIDENCE_CARDS: EvidenceCard[] = [
     countLabel: "layers",
     icon: Layers,
     accent: "#10b981",
-    accentSoft: "rgba(16,185,129,0.14)",
+    accentSoft: "rgba(46,139,232,0.14)",
   },
   {
     id: "hierarchy",
@@ -128,7 +128,7 @@ export function CanonicalEvidenceSection() {
         aria-hidden
         style={{
           background:
-            "radial-gradient(ellipse 60% 40% at 50% 40%, rgba(16,185,129,0.06) 0%, transparent 70%)",
+            "radial-gradient(ellipse 60% 40% at 50% 40%, rgba(46,139,232,0.06) 0%, transparent 70%)",
         }}
       />
 
@@ -254,8 +254,8 @@ export function CanonicalEvidenceSection() {
             <div
               className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
               style={{
-                background: "rgba(16,185,129,0.14)",
-                border: "1px solid rgba(16,185,129,0.30)",
+                background: "rgba(46,139,232,0.14)",
+                border: "1px solid rgba(46,139,232,0.30)",
               }}
             >
               <Layers className="w-5 h-5" style={{ color: "#34d399" }} />

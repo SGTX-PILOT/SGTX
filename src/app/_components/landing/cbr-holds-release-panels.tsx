@@ -441,7 +441,7 @@ export function CbrFeeSummary() {
     { label: "Document receipt", count: 7, total: 5_280 },
   ];
   return (
-    <div className="p-4 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/15 to-[rgba(2,6,23,0.6)] transition-all hover:shadow-lg hover:shadow-emerald-500/10">
+    <div className="p-4 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-slate-950/15 to-[rgba(2,6,23,0.6)] transition-all hover:shadow-lg hover:shadow-emerald-500/10">
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
           <Landmark className="w-3.5 h-3.5 text-emerald-300" /> Fee Summary — This Month

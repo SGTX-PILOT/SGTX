@@ -64,8 +64,8 @@ import {
 
 // ─── Accent system (NO blue/indigo as primary) ─────────────────────────────
 // Emerald + cyan blend — matches the Canonical Evidence section.
-const ACCENT_EMERALD = "#10b981"; // primary — architectural integrity
-const ACCENT_CYAN = "#06b6d4"; // canonical clarity / hover
+const ACCENT_EMERALD = "#2E8BE8"; // primary — brand azure (architectural integrity)
+const ACCENT_CYAN = "#4FC3E8"; // canonical clarity / hover — brand cyan
 
 // ─── Custom scrollbar (scoped to palette body) ──────────────────────────────
 // Injected once with a stable string so React does not re-render the <style>.
@@ -73,15 +73,15 @@ const PALETTE_SCROLLBAR_CSS = `
 .cp-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
 .cp-scroll::-webkit-scrollbar-track { background: transparent; }
 .cp-scroll::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(16,185,129,0.30), rgba(6,182,212,0.30));
+  background: linear-gradient(180deg, rgba(79,195,232,0.30), rgba(46,139,232,0.30));
   border-radius: 999px;
 }
 .cp-scroll::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, rgba(16,185,129,0.55), rgba(6,182,212,0.55));
+  background: linear-gradient(180deg, rgba(79,195,232,0.55), rgba(46,139,232,0.55));
 }
 .cp-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(16,185,129,0.30) transparent;
+  scrollbar-color: rgba(79,195,232,0.30) transparent;
 }
 `;
 
@@ -323,12 +323,12 @@ export function CommandPalette() {
               onClick={(e) => e.stopPropagation()}
               className="relative w-full h-full sm:h-auto sm:w-[560px] sm:max-h-[80vh] rounded-none sm:rounded-2xl border border-white/[0.08] bg-[#050816] shadow-2xl flex flex-col overflow-hidden"
             >
-              {/* Accent edge — emerald→cyan top hairline */}
+              {/* Accent edge — brand cyan→azure→violet top hairline */}
               <div
                 className="h-px w-full flex-shrink-0"
                 style={{
                   background:
-                    "linear-gradient(90deg, transparent, rgba(16,185,129,0.55), rgba(6,182,212,0.55), transparent)",
+                    "linear-gradient(90deg, transparent, rgba(79,195,232,0.55), rgba(46,139,232,0.55), rgba(122,59,240,0.45), transparent)",
                 }}
               />
 
@@ -386,8 +386,8 @@ export function CommandPalette() {
                             <span
                               className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 border"
                               style={{
-                                background: "rgba(16,185,129,0.10)",
-                                borderColor: "rgba(16,185,129,0.22)",
+                                background: "rgba(46,139,232,0.10)",
+                                borderColor: "rgba(46,139,232,0.22)",
                               }}
                             >
                               <Icon

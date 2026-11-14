@@ -208,7 +208,7 @@ function IdentityPanel() {
         className="absolute inset-[-10%] rounded-full blur-3xl opacity-50 pointer-events-none"
         style={{
           background:
-            "radial-gradient(circle, rgba(16,185,129,0.20) 0%, rgba(6,182,212,0.15) 40%, rgba(139,92,246,0.10) 60%, transparent 75%)",
+            "radial-gradient(circle, rgba(79,195,232,0.20) 0%, rgba(6,182,212,0.15) 40%, rgba(139,92,246,0.10) 60%, transparent 75%)",
         }}
         aria-hidden
       />
@@ -328,7 +328,7 @@ function IdentityPanel() {
       {/* Subtle bottom shadow */}
       <div
         className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-[80%] h-6 blur-xl opacity-40 pointer-events-none"
-        style={{ background: "radial-gradient(ellipse, rgba(16,185,129,0.4) 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(ellipse, rgba(79,195,232,0.4) 0%, transparent 70%)" }}
         aria-hidden
       />
     </div>

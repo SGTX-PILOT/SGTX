@@ -569,7 +569,7 @@ function LspWelcomeBar() {
   const healthColor = health >= 80 ? "#10b981" : health >= 60 ? "#f59e0b" : "#ef4444";
 
   return (
-    <div className="p-4 rounded-xl border border-[rgba(6,182,212,0.15)] bg-gradient-to-r from-cyan-950/30 to-emerald-950/20 flex items-center gap-4 flex-wrap">
+    <div className="p-4 rounded-xl border border-[rgba(6,182,212,0.15)] bg-gradient-to-r from-cyan-950/30 to-slate-950/20 flex items-center gap-4 flex-wrap">
       <div className="flex-1 min-w-0">
         <p className="text-[10px] text-slate-400">Welcome back,</p>
         <h3 className="text-sm font-bold text-white truncate">{LSP_TENANT.name}</h3>

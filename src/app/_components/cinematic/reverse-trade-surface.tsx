@@ -61,7 +61,7 @@ export interface ReverseTradeSurfaceProps {
 
 // ─── Accent system (NO blue/indigo as primary) ───────────────────────────────
 // Rose/red family — distinctive reverse-trade accent.
-const ACCENT_ROSE = "#e11d48"; // primary — reversal / return
+const ACCENT_ROSE = "#7A3BF0"; // primary — brand violet (reversal / return)
 const ACCENT_ROSE_BRIGHT = "#fb7185"; // bright highlight
 const ACCENT_AMBER = "#fbbf24"; // PENDING / warning
 const ACCENT_EMERALD = "#34d399"; // COMPLETED / SETTLED

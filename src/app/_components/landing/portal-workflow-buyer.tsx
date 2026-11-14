@@ -308,7 +308,7 @@ export function BuyerPortalWorkflow() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="p-5 rounded-xl border border-emerald-500/25 bg-emerald-950/10"
+                    className="p-5 rounded-xl border border-emerald-500/25 bg-slate-950/10"
                   >
                     <h3 className="text-sm font-semibold text-emerald-200 mb-3 flex items-center gap-2">
                       <Shield className="w-4 h-4" />
@@ -345,7 +345,7 @@ export function BuyerPortalWorkflow() {
                     className="space-y-4"
                   >
                     {/* Success banner */}
-                    <div className="p-4 rounded-xl border border-emerald-500/25 bg-gradient-to-r from-emerald-950/20 to-[rgba(2,6,23,0.6)] flex items-center gap-3 flex-wrap">
+                    <div className="p-4 rounded-xl border border-emerald-500/25 bg-gradient-to-r from-slate-950/20 to-[rgba(2,6,23,0.6)] flex items-center gap-3 flex-wrap">
                       <div className="w-9 h-9 rounded-full bg-emerald-500/20 flex items-center justify-center">
                         <Check className="w-5 h-5 text-emerald-300" />
                       </div>
@@ -772,7 +772,7 @@ function QuoteReceivedCard() {
   };
 
   return (
-    <div className="p-4 rounded-xl border border-amber-500/25 bg-amber-950/10">
+    <div className="p-4 rounded-xl border border-amber-500/25 bg-slate-950/10">
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <h3 className="text-sm font-semibold text-amber-200 flex items-center gap-2">
           <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-pulse" />
@@ -819,7 +819,7 @@ function QuoteReceivedCard() {
 
       {/* BUYER-F-2 — Counter inline form */}
       {showCounter && (
-        <div className="mb-3 p-3 rounded-lg border border-amber-500/20 bg-amber-950/15 space-y-2">
+        <div className="mb-3 p-3 rounded-lg border border-amber-500/20 bg-slate-950/15 space-y-2">
           <p className="text-[10px] text-amber-300 font-semibold">Counter-Offer Form</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
@@ -952,7 +952,7 @@ function DownstreamPhasesTracker() {
 function FeeBreakdownCard() {
   const f = FEE_BREAKDOWN;
   return (
-    <div className="p-4 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/15 to-[rgba(2,6,23,0.6)]">
+    <div className="p-4 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-slate-950/15 to-[rgba(2,6,23,0.6)]">
       <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
         <Lock className="w-4 h-4 text-emerald-300" />
         Fee & Lock — Dynamic Fee Engine

@@ -1093,7 +1093,7 @@ function LabTurnaroundTimeCard() {
       viewport={{ once: true }}
       whileHover={{ scale: 1.01 }}
       transition={{ type: "spring", stiffness: 300, damping: 18 }}
-      className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.15)] bg-gradient-to-r from-emerald-950/20 to-violet-950/10"
+      className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.15)] bg-gradient-to-r from-slate-950/20 to-violet-950/10"
     >
       <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
         <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">

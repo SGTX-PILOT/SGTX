@@ -73,66 +73,76 @@
    - Cyan accent #38bdf8 / Purple accent #a855f7
    - Text primary: #ffffff / Text secondary: #94a3b8 / Text tertiary: #64748b
    - Premium easing cubic-bezier(0.16, 1, 0.3, 1)
-   Brand gold retained for accents only.
+   Brand 2026: gold token names retained but resolve to the cyan→violet ramp.
    ════════════════════════════════════════════════════════════════════════════ */
 :root {
   --radius: 0.75rem;
 
-  /* ── INSTITUTIONAL LIGHT THEME (pro UI direction — stone/emerald) ──
-     The default experience: white canvas, stone-900 ink, emerald-700
-     sovereign accent. Mirrors the landing-page design system exactly.
-     Dark cinematic remains available via html.dark overrides below. */
-  --background: #ffffff;
-  --foreground: #1c1917;               /* stone-900 */
+  /* ── SGTX BRAND THEME 2026 (navy + cyan→azure→violet ramp) ──
+     Derived from the approved brand sheet: light blue-tinted canvas,
+     dark navy ink, azure primary, cyan→violet gradient ramp accents.
+     Legacy note: gold/silver/sovereign token NAMES are retained (258+
+     call-sites reference them) but now resolve to the brand ramp —
+     --gold → cyan, --silver → slate-navy, --sovereign → light ink,
+     --sovereign-deep → deep navy anchor. Dark mode overrides below. */
+  --background: #f2f6fb;               /* light blue-tinted canvas */
+  --foreground: #0f2a52;               /* deep navy ink */
   --card: #ffffff;
-  --card-foreground: #1c1917;
+  --card-foreground: #0d2b5e;           /* navy heading ink */
   --popover: #ffffff;
-  --popover-foreground: #1c1917;
-  --primary: #047857;                  /* emerald-700 */
+  --popover-foreground: #0f2a52;
+  --primary: #2e8be8;                  /* brand azure */
   --primary-foreground: #ffffff;
-  --secondary: #f5f5f4;                /* stone-100 */
-  --secondary-foreground: #57534e;     /* stone-600 */
-  --muted: #f5f5f4;                    /* stone-100 */
-  --muted-foreground: #78716c;         /* stone-500 */
-  --accent: #ecfdf5;                   /* emerald-50 */
-  --accent-foreground: #047857;        /* emerald-700 */
-  --destructive: #e11d48;              /* rose-600 */
-  --success: #059669;                  /* emerald-600 */
-  --warning: #d97706;                  /* amber-600 */
-  --info: #0891b2;                     /* cyan-600 */
-  --border: #e7e5e4;                   /* stone-200 */
-  --input: #d6d3d1;                    /* stone-300 */
-  --ring: rgba(4, 120, 87, 0.4);       /* emerald-700/40 */
-  --chart-1: #047857;
-  --chart-2: #0891b2;
-  --chart-3: #7c3aed;
-  --chart-4: #d97706;
-  --chart-5: #be123c;
-  --sidebar: #fafaf9;                  /* stone-50 */
-  --sidebar-foreground: #57534e;       /* stone-600 */
-  --sidebar-primary: #047857;
+  --secondary: #e4f0fa;                /* light blue tint */
+  --secondary-foreground: #1e3a5f;     /* navy-700 */
+  --muted: #eaf1fa;                    /* pale blue */
+  --muted-foreground: #4a5d7a;         /* slate-navy */
+  --accent: #e4f6fb;                   /* cyan tint */
+  --accent-foreground: #2e8be8;        /* azure */
+  --destructive: #e11d48;              /* rose-600 (semantic) */
+  --success: #10b981;                  /* emerald-500 (semantic) */
+  --warning: #f59e0b;                  /* amber-500 (semantic) */
+  --info: #0ea5e9;                     /* sky-500 (semantic) */
+  --border: #e2e8f2;                   /* light blue-grey border */
+  --input: #c9d6e8;                    /* light blue-grey input */
+  --ring: rgba(46, 139, 232, 0.4);     /* azure/40 */
+  --chart-1: #2563eb;                  /* blue-600 */
+  --chart-2: #7c3aed;                  /* violet-600 */
+  --chart-3: #10b981;                  /* emerald-500 */
+  --chart-4: #f59e0b;                  /* amber-500 */
+  --chart-5: #0ea5e9;                  /* sky-500 */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #4a5d7a;       /* slate-navy */
+  --sidebar-primary: #2e8be8;          /* azure */
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ecfdf5;           /* emerald-50 */
-  --sidebar-accent-foreground: #047857;
-  --sidebar-border: #e7e5e4;           /* stone-200 */
-  --sidebar-ring: rgba(4, 120, 87, 0.4);
+  --sidebar-accent: #e4f6fb;           /* cyan tint */
+  --sidebar-accent-foreground: #2e8be8;
+  --sidebar-border: #e2e8f2;
+  --sidebar-ring: rgba(46, 139, 232, 0.4);
 
-  /* Layered shadow tokens — institutional light shadows (soft stone) */
-  --shadow-xs: 0 1px 2px 0 rgba(28, 25, 23, 0.04);
-  --shadow-sm: 0 1px 3px 0 rgba(28, 25, 23, 0.06);
-  --shadow-md: 0 4px 12px -2px rgba(28, 25, 23, 0.08);
-  --shadow-lg: 0 12px 24px -4px rgba(28, 25, 23, 0.10);
-  --shadow-xl: 0 25px 50px -12px rgba(28, 25, 23, 0.12);
-  --shadow-gold: 0 4px 12px -2px rgba(4, 120, 87, 0.15), 0 8px 24px -6px rgba(4, 120, 87, 0.10);
+  /* Layered shadow tokens — navy-tinted soft shadows */
+  --shadow-xs: 0 1px 2px 0 rgba(10, 27, 46, 0.04);
+  --shadow-sm: 0 1px 3px 0 rgba(10, 27, 46, 0.06);
+  --shadow-md: 0 4px 12px -2px rgba(10, 27, 46, 0.08);
+  --shadow-lg: 0 12px 24px -4px rgba(10, 27, 46, 0.10);
+  --shadow-xl: 0 25px 50px -12px rgba(10, 27, 46, 0.12);
+  --shadow-gold: 0 4px 12px -2px rgba(46, 139, 232, 0.18), 0 8px 24px -6px rgba(79, 195, 232, 0.12);
 
-  /* Brand tokens — gold retained for legacy accents (kept oklch for stability) */
-  --gold: oklch(0.82 0.135 86);
-  --gold-soft: oklch(0.90 0.10 88);
-  --gold-deep: oklch(0.62 0.13 75);
-  --silver: oklch(0.55 0.012 250);
-  --sovereign: oklch(0.985 0.003 280);
-  --sovereign-soft: oklch(0.96 0.005 280);
-  --sovereign-deep: oklch(0.92 0.006 280);
+  /* Brand ramp — legacy token names re-pointed to the approved gradient */
+  --sgtx-ramp-cyan: #4fc3e8;
+  --sgtx-ramp-azure: #2e8be8;
+  --sgtx-ramp-violet: #7a3bf0;
+  --sgtx-ramp-magenta: #a048d8;
+  --sgtx-navy-deep: #0a1b2e;           /* dark anchor */
+  --sgtx-navy: #0d2137;               /* dark panel */
+  --sgtx-gradient-brand: linear-gradient(135deg, #4fc3e8 0%, #2e8be8 50%, #7a3bf0 100%);
+  --gold: #4fc3e8;                     /* legacy name → brand cyan */
+  --gold-soft: #e4f6fb;                /* legacy → cyan tint */
+  --gold-deep: #2e8be8;                /* legacy → azure */
+  --silver: #4a5d7a;                   /* legacy → slate-navy */
+  --sovereign: #e8f1f8;               /* legacy → light ink */
+  --sovereign-soft: #eef4fb;           /* legacy → pale canvas */
+  --sovereign-deep: #0a1b2e;           /* legacy → deep navy anchor */
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -145,10 +155,10 @@
 /* ── Background layers ────────────────────────────────────────────────────── */
 .bg-space {
   position: fixed; inset: 0; z-index: -2;
-  background-color: #ffffff;
+  background-color: #f2f6fb;
   background-image:
-    radial-gradient(circle at 10% 20%, rgba(4, 120, 87, 0.035) 0%, transparent 40%),
-    radial-gradient(circle at 90% 80%, rgba(4, 120, 87, 0.02) 0%, transparent 40%);
+    radial-gradient(circle at 10% 20%, rgba(46, 139, 232, 0.06) 0%, transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(122, 59, 240, 0.04) 0%, transparent 40%);
   background-attachment: fixed;
 }
 html.dark .bg-space {
@@ -161,8 +171,8 @@ html.dark .bg-space {
 .grid-overlay {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-image:
-    linear-gradient(rgba(28,25,23,0.028) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(28,25,23,0.028) 1px, transparent 1px);
+    linear-gradient(rgba(15, 42, 82, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 42, 82, 0.03) 1px, transparent 1px);
   background-size: 60px 60px;
   mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
   -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
@@ -198,11 +208,11 @@ html.dark .glass-panel {
 }
 .glass-input:focus {
   background: #ffffff !important;
-  border-color: #047857 !important;
-  box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.18) !important;
+  border-color: #2e8be8 !important;
+  box-shadow: 0 0 0 2px rgba(46, 139, 232, 0.18) !important;
   outline: none;
 }
-.glass-input::placeholder { color: #a8a29e !important; }
+.glass-input::placeholder { color: #94a3b8 !important; }
 html.dark .glass-input {
   background: rgba(30, 41, 59, 0.4) !important;
   border: 1px solid rgba(148, 163, 184, 0.2) !important;
@@ -215,9 +225,9 @@ html.dark .glass-input:focus {
 }
 html.dark .glass-input::placeholder { color: #64748b !important; }
 
-/* ── Gradient text utilities — sovereign emerald on light; legacy under dark ── */
+/* ── Gradient text utilities — brand cyan→azure→violet ramp ── */
 .text-gradient-blue {
-  background: linear-gradient(135deg, #059669 0%, #047857 50%, #065f46 100%);
+  background: linear-gradient(135deg, #4fc3e8 0%, #2e8be8 50%, #7a3bf0 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -230,7 +240,7 @@ html.dark .text-gradient-blue {
 }
 
 .text-gradient-purple {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: linear-gradient(135deg, #7a3bf0 0%, #a048d8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -242,17 +252,17 @@ html.dark .text-gradient-purple {
   -webkit-text-fill-color: transparent;
 }
 
-/* ── Gradient primary button — sovereign emerald; legacy under dark ── */
+/* ── Gradient primary button — brand azure→violet ramp ── */
 .btn-gradient {
-  background: linear-gradient(90deg, #047857 0%, #059669 100%);
+  background: linear-gradient(90deg, #2e8be8 0%, #7a3bf0 100%);
   color: #ffffff;
   border: none;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(4, 120, 87, 0.35);
+  box-shadow: 0 4px 15px rgba(46, 139, 232, 0.35);
 }
 .btn-gradient:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(4, 120, 87, 0.5);
+  box-shadow: 0 6px 20px rgba(46, 139, 232, 0.5);
   filter: brightness(1.05);
 }
 html.dark .btn-gradient {
@@ -263,17 +273,17 @@ html.dark .btn-gradient:hover {
   box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
 }
 
-/* ── Tab styles — light ink + emerald underline; dark under html.dark ── */
+/* ── Tab styles — navy ink + azure underline; dark under html.dark ── */
 .tab-active {
-  color: #1c1917;
-  border-bottom: 2px solid #047857;
+  color: #0f2a52;
+  border-bottom: 2px solid #2e8be8;
 }
 .tab-inactive {
-  color: #78716c;
+  color: #4a5d7a;
   border-bottom: 2px solid transparent;
 }
 .tab-inactive:hover {
-  color: #44403c;
+  color: #1e3a5f;
 }
 html.dark .tab-active {
   color: #ffffff;
@@ -286,10 +296,10 @@ html.dark .tab-inactive:hover {
   color: #e2e8f0;
 }
 
-/* ── Icon box — soft stone container; dark glass under html.dark ── */
+/* ── Icon box — soft blue-tint container; dark glass under html.dark ── */
 .icon-box {
-  background: rgba(245, 245, 244, 0.9);
-  border: 1px solid rgba(231, 229, 228, 0.9);
+  background: rgba(234, 241, 250, 0.9);
+  border: 1px solid rgba(226, 232, 242, 0.9);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -298,68 +308,68 @@ html.dark .icon-box {
   border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-/* Light theme — institutional stone/emerald (aliases :root so html.light works) */
+/* Light theme — brand navy/azure/cyan (aliases :root so html.light works) */
 .light {
-  --background: #ffffff;
-  --foreground: #1c1917;
+  --background: #f2f6fb;
+  --foreground: #0f2a52;
   --card: #ffffff;
-  --card-foreground: #1c1917;
+  --card-foreground: #0d2b5e;
   --popover: #ffffff;
-  --popover-foreground: #1c1917;
-  --primary: #047857;
+  --popover-foreground: #0f2a52;
+  --primary: #2e8be8;
   --primary-foreground: #ffffff;
-  --secondary: #f5f5f4;
-  --secondary-foreground: #57534e;
-  --muted: #f5f5f4;
-  --muted-foreground: #78716c;
-  --accent: #ecfdf5;
-  --accent-foreground: #047857;
+  --secondary: #e4f0fa;
+  --secondary-foreground: #1e3a5f;
+  --muted: #eaf1fa;
+  --muted-foreground: #4a5d7a;
+  --accent: #e4f6fb;
+  --accent-foreground: #2e8be8;
   --destructive: #e11d48;
-  --success: #059669;
-  --warning: #d97706;
-  --info: #0891b2;
-  --border: #e7e5e4;
-  --input: #d6d3d1;
-  --ring: rgba(4, 120, 87, 0.4);
-  --chart-1: #047857;
-  --chart-2: #0891b2;
-  --chart-3: #7c3aed;
-  --chart-4: #d97706;
-  --chart-5: #be123c;
-  --sidebar: #fafaf9;
-  --sidebar-foreground: #57534e;
-  --sidebar-primary: #047857;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --info: #0ea5e9;
+  --border: #e2e8f2;
+  --input: #c9d6e8;
+  --ring: rgba(46, 139, 232, 0.4);
+  --chart-1: #2563eb;
+  --chart-2: #7c3aed;
+  --chart-3: #10b981;
+  --chart-4: #f59e0b;
+  --chart-5: #0ea5e9;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #4a5d7a;
+  --sidebar-primary: #2e8be8;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ecfdf5;
-  --sidebar-accent-foreground: #047857;
-  --sidebar-border: #e7e5e4;
-  --sidebar-ring: rgba(4, 120, 87, 0.4);
+  --sidebar-accent: #e4f6fb;
+  --sidebar-accent-foreground: #2e8be8;
+  --sidebar-border: #e2e8f2;
+  --sidebar-ring: rgba(46, 139, 232, 0.4);
 }
 
-/* Dark mode — sovereign dark theme with gold accents */
+/* Dark mode — deep navy brand with cyan/violet accents */
 .dark {
-  --background: #020617;
-  --foreground: #ffffff;
-  --card: rgba(15, 23, 42, 0.7);
-  --card-foreground: #ffffff;
-  --popover: #0f172a;
-  --popover-foreground: #ffffff;
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
-  --secondary: rgba(30, 41, 59, 0.5);
-  --secondary-foreground: #94a3b8;
-  --muted: rgba(30, 41, 59, 0.3);
-  --muted-foreground: #94a3b8;
-  --accent: rgba(59, 130, 246, 0.1);
-  --accent-foreground: #60a5fa;
+  --background: #0a1b2e;                 /* deep navy */
+  --foreground: #e8f1f8;                 /* light ink */
+  --card: rgba(13, 33, 55, 0.75);        /* navy panel */
+  --card-foreground: #e8f1f8;
+  --popover: #0d2137;
+  --popover-foreground: #e8f1f8;
+  --primary: #4fc3e8;                     /* brand cyan */
+  --primary-foreground: #0a1b2e;
+  --secondary: rgba(18, 39, 90, 0.5);
+  --secondary-foreground: #8fa8bd;
+  --muted: rgba(18, 39, 90, 0.3);
+  --muted-foreground: #8fa8bd;
+  --accent: rgba(79, 195, 232, 0.12);
+  --accent-foreground: #7dd3fc;
   --destructive: #ef4444;
   --success: #10b981;
   --warning: #f59e0b;
-  --info: #06b6d4;
-  --border: rgba(56, 189, 248, 0.2);
-  --input: rgba(30, 41, 59, 0.4);
-  --ring: rgba(59, 130, 246, 0.4);
-  --chart-1: #3b82f6;
+  --info: #22d3ee;
+  --border: rgba(79, 195, 232, 0.22);
+  --input: rgba(18, 39, 90, 0.4);
+  --ring: rgba(79, 195, 232, 0.4);
+  --chart-1: #4fc3e8;
   --chart-2: #06b6d4;
   --chart-3: #8b5cf6;
   --chart-4: #10b981;
@@ -463,7 +473,7 @@ html.dark .icon-box {
 
 /* Gradient text for AI labels */
 .ai-label {
-  background: linear-gradient(135deg, oklch(0.62 0.13 75) 0%, oklch(0.55 0.12 180) 100%);
+  background: linear-gradient(135deg, #2e8be8 0%, #4fc3e8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -474,7 +484,7 @@ html.dark .icon-box {
   transition: all 0.2s ease;
 }
 .card-gold-hover:hover {
-  border-color: oklch(0.78 0.14 84 / 40%);
+  border-color: rgba(79, 195, 232, 0.40);
   box-shadow: var(--shadow-md);
 }
 
@@ -514,52 +524,55 @@ html.dark .icon-box {
   letter-spacing: -0.01em;
 }
 
+/* Wordmark gradient — legacy gold class now renders the approved brand ramp
+   (cyan → azure → violet), matching the SGTX logo mark exactly. */
 .text-gold-gradient {
-  background: linear-gradient(135deg, oklch(0.92 0.10 90) 0%, oklch(0.80 0.15 80) 38%, oklch(0.66 0.13 70) 68%, oklch(0.88 0.09 92) 100%);
+  background: linear-gradient(135deg, #4fc3e8 0%, #2e8be8 45%, #7a3bf0 80%, #a048d8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
 }
 
-/* Silver gradient darkened for legibility on light surfaces — preserves
-   metallic feel while remaining readable on warm off-white. */
+/* Silver gradient → deep navy ramp for legibility on light surfaces.
+   (Legacy name kept; renders navy ink like the logo wordmark.) */
 .text-silver-gradient {
-  background: linear-gradient(135deg, oklch(0.55 0.012 250) 0%, oklch(0.38 0.015 250) 50%, oklch(0.62 0.008 250) 100%);
+  background: linear-gradient(135deg, #0f2a52 0%, #0d2137 55%, #1e3a5f 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
 }
 
+/* Legacy gold-surface utilities — re-pointed to the brand azure→violet ramp. */
 .bg-gold-gradient {
-  background: linear-gradient(135deg, oklch(0.90 0.10 90) 0%, oklch(0.78 0.15 82) 45%, oklch(0.62 0.13 70) 100%);
+  background: linear-gradient(135deg, #4fc3e8 0%, #2e8be8 55%, #7a3bf0 100%);
 }
 
 .bg-gold-sheen {
   background: linear-gradient(110deg,
-    oklch(0.60 0.12 70) 0%,
-    oklch(0.82 0.14 85) 25%,
-    oklch(0.94 0.08 92) 45%,
-    oklch(0.82 0.14 85) 65%,
-    oklch(0.60 0.12 70) 100%);
+    #2e8be8 0%,
+    #4fc3e8 25%,
+    #a9e2f8 45%,
+    #4fc3e8 65%,
+    #2e8be8 100%);
   background-size: 200% 100%;
 }
 
 .border-gold {
-  border-color: oklch(0.78 0.14 84 / 45%);
+  border-color: rgba(79, 195, 232, 0.45);
 }
 
 .ring-gold {
-  box-shadow: 0 0 0 1px oklch(0.78 0.14 84 / 35%), 0 0 24px -6px oklch(0.78 0.14 84 / 35%);
+  box-shadow: 0 0 0 1px rgba(79, 195, 232, 0.35), 0 0 24px -6px rgba(46, 139, 232, 0.35);
 }
 
 .glow-gold {
-  box-shadow: 0 0 40px -8px oklch(0.78 0.14 84 / 50%), 0 0 80px -20px oklch(0.78 0.14 84 / 30%);
+  box-shadow: 0 0 40px -8px rgba(79, 195, 232, 0.50), 0 0 80px -20px rgba(122, 59, 240, 0.30);
 }
 
 .glow-gold-sm {
-  box-shadow: 0 0 18px -4px oklch(0.78 0.14 84 / 45%);
+  box-shadow: 0 0 18px -4px rgba(79, 195, 232, 0.45);
 }
 
 /* Glass panel — DARK CINEMATIC: rgba(15,23,42,0.7) frosted surface with
@@ -573,8 +586,9 @@ html.dark .icon-box {
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
 }
 
+/* Legacy gold hairline → cyan brand hairline */
 .gold-hairline {
-  background: linear-gradient(90deg, transparent, oklch(0.78 0.14 84 / 60%), transparent);
+  background: linear-gradient(90deg, transparent, rgba(79, 195, 232, 0.6), transparent);
 }
 
 /* Sovereign grid — very subtle warm-gray hairlines on light canvas. */
@@ -585,12 +599,12 @@ html.dark .icon-box {
   background-size: 48px 48px;
 }
 
-/* Sovereign radial — subtle warm gold wash from top, soft cool tint at
-   bottom; barely visible on light canvas, adds depth without distraction. */
+/* Sovereign radial — subtle cyan wash from top, violet tint at bottom;
+   barely visible on the light-blue canvas, adds depth without distraction. */
 .sovereign-radial {
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, oklch(0.92 0.05 84 / 55%), transparent 60%),
-    radial-gradient(ellipse 60% 50% at 80% 110%, oklch(0.94 0.02 200 / 35%), transparent 55%);
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(79, 195, 232, 0.35), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 110%, rgba(122, 59, 240, 0.12), transparent 55%);
 }
 
 /* Custom scrollbar — refined gold thumb on light track. */
@@ -599,15 +613,15 @@ html.dark .icon-box {
   height: 8px;
 }
 .scroll-gold::-webkit-scrollbar-track {
-  background: oklch(0.96 0.005 60);
+  background: #eef4fb;
   border-radius: 999px;
 }
 .scroll-gold::-webkit-scrollbar-thumb {
-  background: oklch(0.62 0.13 75 / 35%);
+  background: rgba(46, 139, 232, 0.35);
   border-radius: 999px;
 }
 .scroll-gold::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.62 0.13 75 / 55%);
+  background: rgba(46, 139, 232, 0.55);
 }
 
 /* Cinematic animations */
@@ -635,8 +649,8 @@ html.dark .icon-box {
 }
 
 @keyframes sgtx-pulse-gold {
-  0%, 100% { box-shadow: 0 0 0 0 oklch(0.78 0.14 84 / 40%); }
-  50% { box-shadow: 0 0 0 8px oklch(0.78 0.14 84 / 0%); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(79, 195, 232, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(79, 195, 232, 0%); }
 }
 .animate-pulse-gold {
   animation: sgtx-pulse-gold 2.4s ease-in-out infinite;
@@ -746,7 +760,7 @@ html.dark .icon-box {
 /* Serif headings for report-card look */
 .regulator-mode .font-display,
 .regulator-mode .reg-serif {
-  font-family: Georgia, "Times New Roman", "DejaVu Serif", serif;
+  font-family: var(--font-display), var(--font-geist-sans), system-ui, sans-serif;
   letter-spacing: -0.005em;
 }
 
@@ -789,7 +803,7 @@ html.dark .icon-box {
   font-weight: 600;
 }
 .regulator-mode .reg-toc-number {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-display), var(--font-geist-sans), system-ui, sans-serif;
   font-weight: 600;
   color: #7c2d3f;                /* burgundy numerals */
   flex-shrink: 0;
@@ -841,11 +855,11 @@ html.dark .icon-box {
   /* 1.1 — Multi-stop gold gradient system (sovereign metallic)
      Five stops from pale highlight → deep anchor. Powers every gold
      surface so they share a single perceptual identity. */
-  --sgtx-gold-stop-1: oklch(0.94 0.10 92);   /* champagne highlight */
-  --sgtx-gold-stop-2: oklch(0.85 0.14 86);   /* warm mid-gold      */
-  --sgtx-gold-stop-3: oklch(0.74 0.14 78);   /* saturated core     */
-  --sgtx-gold-stop-4: oklch(0.62 0.13 70);   /* deep anchor        */
-  --sgtx-gold-stop-5: oklch(0.50 0.10 65);   /* shadow tone        */
+  --sgtx-gold-stop-1: #a9e2f8;   /* champagne highlight */
+  --sgtx-gold-stop-2: #4fc3e8;   /* warm mid-gold      */
+  --sgtx-gold-stop-3: #2e8be8;   /* saturated core     */
+  --sgtx-gold-stop-4: #7a3bf0;   /* deep anchor        */
+  --sgtx-gold-stop-5: #8b34c9;   /* shadow tone        */
 
   --sgtx-gold-gradient-sovereign:
     linear-gradient(135deg,
@@ -857,17 +871,17 @@ html.dark .icon-box {
 
   --sgtx-gold-gradient-soft:
     linear-gradient(135deg,
-      oklch(0.94 0.10 92) 0%,
-      oklch(0.82 0.14 84) 50%,
-      oklch(0.74 0.13 78) 100%);
+      #a9e2f8 0%,
+      #4fc3e8 50%,
+      #2e8be8 100%);
 
   --sgtx-gold-gradient-metallic:
     linear-gradient(110deg,
-      oklch(0.60 0.12 70) 0%,
-      oklch(0.82 0.14 85) 25%,
+      #7a3bf0 0%,
+      #4fc3e8 25%,
       oklch(0.94 0.08 92) 45%,
-      oklch(0.82 0.14 85) 65%,
-      oklch(0.60 0.12 70) 100%);
+      #4fc3e8 65%,
+      #7a3bf0 100%);
 
   --sgtx-gold-gradient-radial:
     radial-gradient(ellipse 80% 60% at 50% 0%,
@@ -877,13 +891,13 @@ html.dark .icon-box {
 
   /* 1.2 — Sovereign glow (primary actions only — used sparingly) */
   --sgtx-sovereign-glow:
-    0 0 0 1px oklch(0.78 0.14 84 / 0.30),
-    0 8px 24px -8px oklch(0.62 0.13 75 / 0.45),
-    0 16px 48px -16px oklch(0.62 0.13 75 / 0.25);
+    0 0 0 1px rgba(79,195,232,0.30),
+    0 8px 24px -8px rgba(46,139,232,0.45),
+    0 16px 48px -16px rgba(46,139,232,0.25);
   --sgtx-sovereign-glow-intense:
-    0 0 0 1px oklch(0.78 0.14 84 / 0.50),
-    0 12px 36px -8px oklch(0.62 0.13 75 / 0.55),
-    0 24px 64px -16px oklch(0.62 0.13 75 / 0.35);
+    0 0 0 1px rgba(79,195,232,0.50),
+    0 12px 36px -8px rgba(46,139,232,0.55),
+    0 24px 64px -16px rgba(46,139,232,0.35);
 
   /* 1.3 — Layered depth shadows (premium SaaS elevation curve) */
   --sgtx-shadow-subtle:
@@ -893,9 +907,9 @@ html.dark .icon-box {
     0 8px 24px -4px oklch(0.18 0.01 240 / 0.08),
     0 16px 48px -12px oklch(0.18 0.01 240 / 0.06);
   --sgtx-shadow-sovereign:
-    0 4px 8px -2px oklch(0.62 0.13 75 / 0.15),
-    0 12px 32px -6px oklch(0.62 0.13 75 / 0.20),
-    0 32px 64px -16px oklch(0.62 0.13 75 / 0.10);
+    0 4px 8px -2px rgba(46,139,232,0.15),
+    0 12px 32px -6px rgba(46,139,232,0.20),
+    0 32px 64px -16px rgba(46,139,232,0.10);
 
   /* 1.4 — Semantic colors (solid + deep + gradient + soft tint)
      Tuned for WCAG AA on light surfaces and AAA on dark surfaces. */
@@ -913,7 +927,7 @@ html.dark .icon-box {
   --sgtx-warning-amber-soft:     oklch(0.95 0.05 70);
   --sgtx-warning-amber-gradient:
     linear-gradient(135deg,
-      oklch(0.82 0.16 75) 0%,
+      #7ed4f0 0%,
       oklch(0.68 0.16 65) 50%,
       oklch(0.55 0.14 55) 100%);
 
@@ -949,7 +963,7 @@ html.dark .icon-box {
       oklch(1 0 0 / 0.92) 0%,
       oklch(0.985 0.005 60 / 0.82) 100%);
   --sgtx-glass-border:           oklch(0.90 0.006 60 / 0.55);
-  --sgtx-glass-border-strong:    oklch(0.78 0.14 84 / 0.28);
+  --sgtx-glass-border-strong:    rgba(79,195,232,0.28);
   --sgtx-glass-highlight:
     linear-gradient(180deg,
       oklch(1 0 0 / 0.50) 0%,
@@ -986,58 +1000,58 @@ html.dark .icon-box {
   --sgtx-duration-cinematic:  720ms;
 
   /* 1.9 — Selection + scrollbar (subtle gold) */
-  --sgtx-selection-bg:    oklch(0.78 0.14 84 / 0.22);
+  --sgtx-selection-bg:    rgba(79,195,232,0.22);
   --sgtx-selection-fg:   oklch(0.18 0.01 240);
-  --sgtx-scrollbar-thumb:        oklch(0.62 0.13 75 / 0.35);
-  --sgtx-scrollbar-thumb-hover:  oklch(0.62 0.13 75 / 0.55);
-  --sgtx-scrollbar-thumb-active: oklch(0.62 0.13 75 / 0.70);
+  --sgtx-scrollbar-thumb:        rgba(46,139,232,0.35);
+  --sgtx-scrollbar-thumb-hover:  rgba(46,139,232,0.55);
+  --sgtx-scrollbar-thumb-active: rgba(46,139,232,0.70);
   --sgtx-scrollbar-track:         transparent;
   --sgtx-scrollbar-size:          10px;
 
   /* 1.10 — Metric pulse (for important KPI cards) */
   --sgtx-metric-pulse:
-    0 0 0 1px oklch(0.78 0.14 84 / 0.20),
-    0 0 24px -8px oklch(0.78 0.14 84 / 0.35);
+    0 0 0 1px rgba(79,195,232,0.20),
+    0 0 24px -8px rgba(79,195,232,0.35);
 
   /* 1.11 — Focus ring (gold) */
   --sgtx-focus-ring:
     0 0 0 2px oklch(0.99 0.003 60 / 1),
-    0 0 0 4px oklch(0.62 0.13 75 / 0.55);
+    0 0 0 4px rgba(46,139,232,0.55);
 }
 
 /* 1.12 — Dark mode overrides (tuned for WCAG AAA contrast on dark canvas) */
 .dark {
-  --sgtx-gold-stop-1: oklch(0.85 0.12 90);
-  --sgtx-gold-stop-2: oklch(0.78 0.14 84);
-  --sgtx-gold-stop-3: oklch(0.75 0.14 75);
+  --sgtx-gold-stop-1: #7ed4f0;
+  --sgtx-gold-stop-2: #4fc3e8;
+  --sgtx-gold-stop-3: #2e8be8;
   --sgtx-gold-stop-4: oklch(0.65 0.13 65);
   --sgtx-gold-stop-5: oklch(0.55 0.10 60);
 
   --sgtx-gold-gradient-sovereign:
     linear-gradient(135deg,
-      oklch(0.85 0.12 90) 0%,
-      oklch(0.78 0.14 84) 25%,
-      oklch(0.75 0.14 75) 55%,
+      #7ed4f0 0%,
+      #4fc3e8 25%,
+      #2e8be8 55%,
       oklch(0.65 0.13 65) 80%,
       oklch(0.55 0.10 60) 100%);
 
   --sgtx-gold-gradient-soft:
     linear-gradient(135deg,
-      oklch(0.85 0.12 90) 0%,
-      oklch(0.75 0.14 84) 50%,
-      oklch(0.68 0.13 78) 100%);
+      #7ed4f0 0%,
+      #4fc3e8 50%,
+      #2e8be8 100%);
 
   --sgtx-gold-gradient-metallic:
     linear-gradient(110deg,
       oklch(0.55 0.12 70) 0%,
-      oklch(0.75 0.14 85) 25%,
-      oklch(0.88 0.10 92) 45%,
-      oklch(0.75 0.14 85) 65%,
+      #4fc3e8 25%,
+      #a9e2f8 45%,
+      #4fc3e8 65%,
       oklch(0.55 0.12 70) 100%);
 
   --sgtx-gold-gradient-radial:
     radial-gradient(ellipse 80% 60% at 50% 0%,
-      oklch(0.78 0.14 84 / 0.45) 0%,
+      rgba(79,195,232,0.45) 0%,
       oklch(0.68 0.13 78 / 0.20) 45%,
       transparent 75%);
 
@@ -1055,7 +1069,7 @@ html.dark .icon-box {
       oklch(0.22 0.006 240 / 0.88) 0%,
       oklch(0.18 0.006 240 / 0.78) 100%);
   --sgtx-glass-border:           oklch(0.32 0.006 240 / 0.55);
-  --sgtx-glass-border-strong:    oklch(0.75 0.13 75 / 0.32);
+  --sgtx-glass-border-strong:    rgba(46,139,232,0.32);
   --sgtx-glass-highlight:
     linear-gradient(180deg,
       oklch(1 0 0 / 0.06) 0%,
@@ -1074,11 +1088,11 @@ html.dark .icon-box {
     0 32px 64px -16px oklch(0.75 0.14 75 / 0.18);
 
   --sgtx-sovereign-glow:
-    0 0 0 1px oklch(0.75 0.14 84 / 0.35),
+    0 0 0 1px rgba(79,195,232,0.35),
     0 8px 24px -8px oklch(0.75 0.14 75 / 0.50),
     0 16px 48px -16px oklch(0.75 0.14 75 / 0.30);
   --sgtx-sovereign-glow-intense:
-    0 0 0 1px oklch(0.75 0.14 84 / 0.55),
+    0 0 0 1px rgba(79,195,232,0.55),
     0 12px 36px -8px oklch(0.75 0.14 75 / 0.60),
     0 24px 64px -16px oklch(0.75 0.14 75 / 0.42);
 
@@ -1120,19 +1134,19 @@ html.dark .icon-box {
       oklch(0.55 0.13 230) 100%);
 
   /* Dark selection + scrollbar */
-  --sgtx-selection-bg:           oklch(0.75 0.14 84 / 0.30);
+  --sgtx-selection-bg:           rgba(79,195,232,0.30);
   --sgtx-selection-fg:          oklch(0.98 0.005 60);
   --sgtx-scrollbar-thumb:        oklch(0.75 0.14 75 / 0.35);
   --sgtx-scrollbar-thumb-hover:  oklch(0.75 0.14 75 / 0.55);
   --sgtx-scrollbar-thumb-active: oklch(0.75 0.14 75 / 0.75);
 
   --sgtx-metric-pulse:
-    0 0 0 1px oklch(0.75 0.14 84 / 0.30),
-    0 0 28px -8px oklch(0.75 0.14 84 / 0.40);
+    0 0 0 1px rgba(79,195,232,0.30),
+    0 0 28px -8px rgba(79,195,232,0.40);
 
   --sgtx-focus-ring:
     0 0 0 2px oklch(0.14 0.005 240 / 1),
-    0 0 0 4px oklch(0.75 0.13 75 / 0.65);
+    0 0 0 4px rgba(79,195,232,0.65);
 }
 
 /* -------------------------------------------------------------------
@@ -1400,15 +1414,15 @@ html.dark .icon-box {
 @keyframes sgtx-pulse-glow {
   0%, 100% {
     box-shadow:
-      0 0 0 1px oklch(0.78 0.14 84 / 0.30),
-      0 8px 24px -8px oklch(0.62 0.13 75 / 0.40),
-      0 0 0 0 oklch(0.78 0.14 84 / 0.40);
+      0 0 0 1px rgba(79,195,232,0.30),
+      0 8px 24px -8px rgba(46,139,232,0.40),
+      0 0 0 0 rgba(79,195,232,0.40);
   }
   50% {
     box-shadow:
-      0 0 0 1px oklch(0.78 0.14 84 / 0.50),
-      0 12px 32px -8px oklch(0.62 0.13 75 / 0.55),
-      0 0 0 10px oklch(0.78 0.14 84 / 0);
+      0 0 0 1px rgba(79,195,232,0.50),
+      0 12px 32px -8px rgba(46,139,232,0.55),
+      0 0 0 10px rgba(79,195,232,0);
   }
 }
 
@@ -1446,13 +1460,13 @@ html.dark .icon-box {
 @keyframes sgtx-border-glow {
   0%, 100% {
     box-shadow: var(--sgtx-metric-pulse);
-    border-color: oklch(0.78 0.14 84 / 0.20);
+    border-color: rgba(79,195,232,0.20);
   }
   50% {
     box-shadow:
-      0 0 0 1px oklch(0.78 0.14 84 / 0.35),
-      0 0 36px -6px oklch(0.78 0.14 84 / 0.50);
-    border-color: oklch(0.78 0.14 84 / 0.40);
+      0 0 0 1px rgba(79,195,232,0.35),
+      0 0 36px -6px rgba(79,195,232,0.50);
+    border-color: rgba(79,195,232,0.40);
   }
 }
 
@@ -1468,9 +1482,9 @@ html.dark .icon-box {
     background:
       linear-gradient(90deg,
         transparent 0%,
-        oklch(0.78 0.14 84 / 0.18) 45%,
-        oklch(0.94 0.10 92 / 0.40) 50%,
-        oklch(0.78 0.14 84 / 0.18) 55%,
+        rgba(79,195,232,0.18) 45%,
+        rgba(169,226,248,0.40) 50%,
+        rgba(79,195,232,0.18) 55%,
         transparent 100%);
     background-size: 200% 100%;
     animation: sgtx-shimmer-sweep 2.4s var(--sgtx-ease-balanced) infinite;
@@ -1491,7 +1505,7 @@ html.dark .icon-box {
   .sgtx-success-ripple {
     position: absolute;
     border-radius: 9999px;
-    background: oklch(0.78 0.14 84 / 0.40);
+    background: rgba(79,195,232,0.40);
     pointer-events: none;
     animation: sgtx-ripple-expand var(--sgtx-duration-deliberate) var(--sgtx-ease-emphasis) forwards;
   }
@@ -1572,7 +1586,7 @@ html.dark .icon-box {
   .sgtx-input-focus-glow:focus,
   .sgtx-input-focus-glow:focus-visible {
     outline: none;
-    border-color: oklch(0.78 0.14 84 / 0.60);
+    border-color: rgba(79,195,232,0.60);
     box-shadow: var(--sgtx-focus-ring);
   }
 
@@ -1592,15 +1606,15 @@ html.dark .icon-box {
       transform var(--sgtx-duration-normal) var(--sgtx-ease-precise),
       width var(--sgtx-duration-normal) var(--sgtx-ease-precise);
     box-shadow:
-      0 0 8px 0 oklch(0.78 0.14 84 / 0.45),
-      0 -1px 0 0 oklch(0.78 0.14 84 / 0.20);
+      0 0 8px 0 rgba(79,195,232,0.45),
+      0 -1px 0 0 rgba(79,195,232,0.20);
     pointer-events: none;
   }
 
   /* 6.4 — Metric card glow — subtle pulsing border for important KPI cards */
   .sgtx-metric-card-glow {
     position: relative;
-    border: 1px solid oklch(0.78 0.14 84 / 0.20);
+    border: 1px solid rgba(79,195,232,0.20);
     animation: sgtx-border-glow 3.6s var(--sgtx-ease-balanced) infinite;
   }
 
@@ -1610,7 +1624,7 @@ html.dark .icon-box {
     background: var(--sgtx-gold-gradient-sovereign);
     color: oklch(0.14 0.005 240);
     font-weight: 600;
-    border: 1px solid oklch(0.78 0.14 84 / 0.40);
+    border: 1px solid rgba(79,195,232,0.40);
     box-shadow: var(--sgtx-sovereign-glow);
     transition:
       transform var(--sgtx-duration-fast) var(--sgtx-ease-sovereign),
@@ -1653,7 +1667,7 @@ html.dark .icon-box {
     background: linear-gradient(
       90deg,
       transparent,
-      oklch(0.78 0.14 84 / 0.30) 50%,
+      rgba(79,195,232,0.30) 50%,
       transparent
     );
     border: none;
@@ -2016,7 +2030,7 @@ html {
   box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.18);
   outline: none;
 }
-.glass-input::placeholder { color: #a8a29e; }
+.glass-input::placeholder { color: #94a3b8; }
 html.dark .glass-input {
   background: rgba(30, 41, 59, 0.4);
   border: 1px solid rgba(148, 163, 184, 0.2);
@@ -2429,7 +2443,7 @@ html.dark .glass-card-hover:hover {
   color: #1c1917;
   transition: border-color 250ms ease, box-shadow 250ms ease;
 }
-.glass-input::placeholder { color: #a8a29e; }
+.glass-input::placeholder { color: #94a3b8; }
 .glass-input:focus {
   border-color: rgba(4, 120, 87, 0.55);
   box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.15);
@@ -2758,14 +2772,13 @@ body { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSy
   font-feature-settings: "tnum";
 }
 
-/* ── 2. Global focus-visible ring — emerald accent (WCAG 2.2 AA) ───
-   The canonical Evidence section uses emerald #10b981 as its brand
-   accent; reusing it here ties the page's a11y layer to the canonical
-   "architectural integrity" theme. The 2px ring + 2px offset exceeds
+/* ── 2. Global focus-visible ring — brand azure accent (WCAG 2.2 AA) ──
+   Brand 2026: the ring follows the theme --ring token (azure #2E8BE8 in
+   light mode, cyan #4FC3E8 in dark mode). The 2px ring + 2px offset exceeds
    the 3:1 non-text-contrast minimum and the new WCAG 2.2 §2.4.11 / 2.4.7
    focus-appearance rules. */
 :focus-visible {
-  outline: 2px solid #10b981;
+  outline: 2px solid var(--ring, #2E8BE8);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -2779,7 +2792,7 @@ body { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSy
   outline: none;
 }
 
-/* Re-assert the emerald ring on the interactive-element union so
+/* Re-assert the brand ring on the interactive-element union so
    the rule specificity beats any component-level `outline:none`
    cascade (`!important` not required because this selector list
    is broader-specificity and comes later in the cascade). */
@@ -2791,7 +2804,7 @@ button:focus-visible,
 [role="button"]:focus-visible,
 [role="tab"]:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid #10b981;
+  outline: 2px solid var(--ring, #2E8BE8);
   outline-offset: 2px;
 }
 

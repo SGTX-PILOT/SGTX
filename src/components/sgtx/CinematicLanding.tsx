@@ -493,7 +493,7 @@ function PillarCard({ pillar }: { pillar: Pillar }) {
       {/* Corner glow */}
       <div
         className="absolute -top-12 -right-12 w-32 h-32 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-2xl"
-        style={{ background: "radial-gradient(circle, oklch(0.78 0.14 84 / 0.35), transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, rgba(79,195,232,0.35), transparent 70%)" }}
       />
       {/* G# Badge */}
       <div className="absolute top-5 right-5 font-display text-xs tracking-[0.2em] text-primary/80 font-bold">

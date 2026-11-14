@@ -112,7 +112,7 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
             className="flex flex-wrap gap-4 lg:gap-6">
             {[
               { icon: Banknote, title: "Direct Bank Settlement", sub: "ISO 20022 Native", color: "#00d4ff" },
-              { icon: Sliders, title: "Dynamic Fee Engine", sub: "Transparent & Adaptive", color: "#e6b84f" },
+              { icon: Sliders, title: "Dynamic Fee Engine", sub: "Transparent & Adaptive", color: "#4FC3E8" },
               { icon: ShieldCheck, title: "Non-Custodial", sub: "You Maintain Control", color: "#10b981" },
             ].map((f, i) => (
               <div key={i} className="flex items-center gap-2.5">

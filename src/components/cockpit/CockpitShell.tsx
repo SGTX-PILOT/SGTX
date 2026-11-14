@@ -108,13 +108,13 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
       <div className="fixed inset-0 grid-overlay grid-overlay-fade pointer-events-none -z-10" aria-hidden="true" />
       {/* Trader-portal left sidebar — dark glass, 288px (w-72), 64px logo header */}
       <aside className="glass-sidebar sidebar-top-accent hidden md:flex flex-col w-72 border-r border-sidebar-border flex-shrink-0">
-        {/* Logo — hex-shaped gradient mark (EXACT: #3b82f6 → #06b6d4) */}
+        {/* Logo — hex-shaped gradient mark (EXACT: #2E8BE8 → #4FC3E8) */}
         <div className="h-16 flex items-center px-4 border-b border-sidebar-border">
           <Link href="/home" className="flex items-center gap-2.5">
             <span
               className="inline-flex items-center justify-center w-8 h-8 font-bold text-sm text-white"
               style={{
-                background: "linear-gradient(135deg, #3b82f6, #06b6d4)",
+                background: "linear-gradient(135deg, #2E8BE8, #4FC3E8)",
                 clipPath: "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)",
                 boxShadow: "0 0 18px -2px rgba(59, 130, 246, 0.6)",
               }}
@@ -123,7 +123,7 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
             <span className="text-base font-semibold tracking-tight text-white">SGTX</span>
           </Link>
         </div>
-        {/* Nav items — EXACT active state: 3px blue left border + blue tint bg + #60a5fa text */}
+        {/* Nav items — EXACT active state: 3px blue left border + blue tint bg + #7DD3FC text */}
         <nav className="flex-1 py-2 px-2 space-y-1">
           {items.map((item) => {
             const active = pathname === item.href || pathname.startsWith(item.href + "/");
@@ -135,7 +135,7 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
                 className={cn(
                   "glass-card-hover nav-item-premium flex items-center gap-2.5 px-3 h-10 rounded-md text-sm font-medium border border-[rgba(56,189,248,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors",
                   active
-                    ? "border-l-[3px] border-l-[#3b82f6] bg-[rgba(59,130,246,0.1)] text-[#60a5fa]"
+                    ? "border-l-[3px] border-l-[#2E8BE8] bg-[rgba(46,139,232,0.1)] text-[#7DD3FC]"
                     : "text-[#94a3b8] hover:bg-[rgba(30,41,59,0.5)] hover:text-white",
                 )}
               >
@@ -240,7 +240,7 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
             <span
               className="inline-flex items-center justify-center w-8 h-8 font-bold text-sm text-white"
               style={{
-                background: "linear-gradient(135deg, #3b82f6, #06b6d4)",
+                background: "linear-gradient(135deg, #2E8BE8, #4FC3E8)",
                 clipPath: "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)",
                 boxShadow: "0 0 18px -2px rgba(59, 130, 246, 0.6)",
               }}
@@ -291,7 +291,7 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
                   className={cn(
                     "flex items-center gap-2 px-3 h-11 rounded-md text-sm font-medium border border-[rgba(56,189,248,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors",
                     active
-                      ? "bg-[rgba(59,130,246,0.1)] text-[#60a5fa] border-l-[3px] border-l-[#3b82f6]"
+                      ? "bg-[rgba(46,139,232,0.1)] text-[#7DD3FC] border-l-[3px] border-l-[#2E8BE8]"
                       : "text-[#94a3b8] hover:bg-[rgba(30,41,59,0.5)] hover:text-white",
                   )}
                 >

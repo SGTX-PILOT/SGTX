@@ -18,8 +18,8 @@ export function HSCodeClassifier() {
   const data = HS_CLASSIFIER;
 
   return (
-    <div className="rounded-2xl border border-amber-500/15 bg-gradient-to-br from-amber-950/15 to-transparent overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-white/[0.06] flex items-center justify-between bg-amber-950/10">
+    <div className="rounded-2xl border border-amber-500/15 bg-gradient-to-br from-slate-950/15 to-transparent overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-white/[0.06] flex items-center justify-between bg-slate-950/10">
         <h3 className="text-[13px] font-bold text-white flex items-center gap-2">
           <Search className="w-4 h-4 text-amber-400" /> HS Code Classifier + Duty Calculator
         </h3>
@@ -34,7 +34,7 @@ export function HSCodeClassifier() {
         </div>
 
         {/* AI classification result */}
-        <div className="p-2.5 rounded-lg border border-emerald-500/20 bg-emerald-950/10 mb-3">
+        <div className="p-2.5 rounded-lg border border-emerald-500/20 bg-slate-950/10 mb-3">
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-500/10 border border-emerald-500/30">
@@ -87,7 +87,7 @@ export function HSCodeClassifier() {
         </div>
 
         {/* AI summary */}
-        <div className="p-2 rounded-lg border border-amber-500/15 bg-amber-950/10">
+        <div className="p-2 rounded-lg border border-amber-500/15 bg-slate-950/10">
           <div className="flex items-start gap-1.5">
             <Brain className="w-3 h-3 text-amber-400 flex-shrink-0 mt-0.5" />
             <p className="text-[9px] text-amber-200/90 leading-snug">{data.aiSummary}</p>
@@ -178,7 +178,7 @@ export function ClearanceTimeline() {
         </div>
 
         {/* AI ETA */}
-        <div className="p-2 rounded-lg border border-emerald-500/15 bg-emerald-950/10">
+        <div className="p-2 rounded-lg border border-emerald-500/15 bg-slate-950/10">
           <div className="flex items-start gap-1.5">
             <Zap className="w-3 h-3 text-emerald-400 flex-shrink-0 mt-0.5" />
             <p className="text-[9px] text-emerald-200/90 leading-snug">{data.aiETA}</p>

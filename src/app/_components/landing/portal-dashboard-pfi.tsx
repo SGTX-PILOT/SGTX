@@ -284,7 +284,7 @@ function PfiWelcomeBar() {
   const offset = circumference - (health / 100) * circumference;
   const healthColor = health >= 80 ? "#10b981" : "#f59e0b";
   return (
-    <div className="p-4 rounded-xl border border-[rgba(245,158,11,0.15)] bg-gradient-to-r from-amber-950/30 to-rose-950/20 flex items-center gap-4 flex-wrap">
+    <div className="p-4 rounded-xl border border-[rgba(245,158,11,0.15)] bg-gradient-to-r from-slate-950/30 to-rose-950/20 flex items-center gap-4 flex-wrap">
       <div className="flex-1 min-w-0">
         <p className="text-[10px] text-slate-400">Welcome back,</p>
         <h3 className="text-sm font-bold text-white truncate">{PFI_TENANT.name}</h3>
@@ -521,7 +521,7 @@ function YieldLadderCard() {
 // ═══════════════════════════════════════════════════════════════════════════════
 function CsvExportPreview() {
   return (
-    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="p-3.5 rounded-xl border border-emerald-500/20 bg-emerald-950/10 overflow-hidden">
+    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="p-3.5 rounded-xl border border-emerald-500/20 bg-slate-950/10 overflow-hidden">
       <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5"><Download className="w-3.5 h-3.5 text-emerald-400" /> ✦ CSV Export Preview (LP Reporting)<span className="text-[9px] text-slate-500 font-normal ml-1">{PFI_PORTFOLIO.csvPreview.length - 1} loans · auto-generated</span></h3>
       <div className="overflow-x-auto max-h-48 overflow-y-auto rounded-lg border border-[rgba(16,185,129,0.1)]">
         <table className="w-full text-[9px] font-mono">
@@ -765,7 +765,7 @@ function PfiBidComparisonCard() {
       viewport={{ once: true }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
-      className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-gradient-to-br from-amber-950/15 to-transparent"
+      className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-gradient-to-br from-slate-950/15 to-transparent"
     >
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
@@ -895,7 +895,7 @@ function PfiRiskReturnScatterPlaceholder() {
       viewport={{ once: true }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
-      className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-gradient-to-br from-amber-950/15 to-transparent"
+      className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-gradient-to-br from-slate-950/15 to-transparent"
     >
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">

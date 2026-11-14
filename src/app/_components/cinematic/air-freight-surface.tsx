@@ -72,7 +72,7 @@ export interface AirFreightSurfaceProps {
 // ─── Accent system (NO blue/indigo as primary) ──────────────────────────────
 // Teal-cyan primary, amber highlight — both are explicit air-themed and
 // distinct from the page's blue/indigo accents.
-const ACCENT_CYAN = "#06b6d4"; // primary
+const ACCENT_CYAN = "#4FC3E8"; // primary — brand cyan
 const ACCENT_CYAN_BRIGHT = "#22d3ee"; // bright highlight
 const ACCENT_AMBER = "#fbbf24"; // winner / highlight (e.g. chargeable weight)
 

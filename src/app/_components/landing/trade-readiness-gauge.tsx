@@ -86,7 +86,7 @@ export function TradeReadinessGauge() {
               <p className="text-[9px] uppercase tracking-wider text-slate-500 mb-0.5">Next Action</p>
               <p className="text-[12px] text-white font-medium leading-snug">{nextAction}</p>
             </div>
-            <div className="p-2.5 rounded-lg border border-amber-500/15 bg-amber-950/10">
+            <div className="p-2.5 rounded-lg border border-amber-500/15 bg-slate-950/10">
               <div className="flex items-start gap-1.5">
                 <Zap className="w-3 h-3 text-amber-400 flex-shrink-0 mt-0.5" />
                 <p className="text-[10px] text-amber-200/90 leading-snug">{aiSuggestion}</p>

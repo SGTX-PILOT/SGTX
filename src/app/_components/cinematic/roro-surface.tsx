@@ -86,7 +86,7 @@ export interface RoRoSurfaceProps {
 
 // ─── Accent system (NO blue/indigo as primary) ──────────────────────────────
 // Amber primary (ramp / dawn light) + orange bright + slate base.
-const ACCENT_AMBER = "#f59e0b"; // primary — amber
+const ACCENT_AMBER = "#F5821F"; // primary — brand orange (RoRo vehicles)
 const ACCENT_ORANGE = "#fb923c"; // bright highlight
 const ACCENT_STONE = "#a8a29e"; // slate/stone neutral text
 

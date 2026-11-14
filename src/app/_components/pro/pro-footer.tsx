@@ -47,7 +47,7 @@ export function ProFooter({ onNavigate }: ProFooterProps) {
   const [principlesOpen, setPrinciplesOpen] = useState(false);
 
   return (
-    <footer className="mt-auto border-t border-white/[0.06] bg-[#071310] text-white">
+    <footer className="mt-auto border-t border-white/[0.06] bg-[#081726] text-white">
       <div className="mx-auto max-w-6xl px-6 py-14 lg:px-8">
         <div className="grid gap-12 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
           {/* Brand + status */}
@@ -60,12 +60,12 @@ export function ProFooter({ onNavigate }: ProFooterProps) {
               />
             </div>
             {/* Live system-status pill */}
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/[0.05] px-3 py-1.5">
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-sky-400/15 bg-sky-400/[0.05] px-3 py-1.5">
               <span
                 aria-hidden
-                className="pro-status h-1.5 w-1.5 rounded-full bg-emerald-400"
+                className="pro-status h-1.5 w-1.5 rounded-full bg-sky-400"
               />
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-300">
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-sky-300">
                 All systems operational
               </span>
             </div>
@@ -103,7 +103,7 @@ export function ProFooter({ onNavigate }: ProFooterProps) {
               aria-label="Open standards glossary"
             >
               Standards
-              <span aria-hidden className="text-white/30 transition-colors group-hover:text-emerald-300">→</span>
+              <span aria-hidden className="text-white/30 transition-colors group-hover:text-sky-300">→</span>
             </button>
             <ul className="mt-4 space-y-2.5">
               {STANDARDS.map((s) => (
@@ -128,7 +128,7 @@ export function ProFooter({ onNavigate }: ProFooterProps) {
               aria-label="Open principles glossary"
             >
               Principles
-              <span aria-hidden className="text-white/30 transition-colors group-hover:text-emerald-300">→</span>
+              <span aria-hidden className="text-white/30 transition-colors group-hover:text-sky-300">→</span>
             </button>
             <ul className="mt-4 space-y-2.5">
               {PRINCIPLES.map((p) => (

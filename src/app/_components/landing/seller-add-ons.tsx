@@ -258,7 +258,7 @@ export function ContainerPackingVisualizer() {
         </motion.div>
 
         {/* AI suggestion */}
-        <div className="p-2.5 rounded-lg border border-amber-500/15 bg-amber-950/10">
+        <div className="p-2.5 rounded-lg border border-amber-500/15 bg-slate-950/10">
           <div className="flex items-start gap-1.5">
             <Brain className="w-3 h-3 text-amber-400 flex-shrink-0 mt-0.5" />
             <p className="text-[9px] text-amber-200/90 leading-snug">{meta.aiSuggestion}</p>
@@ -278,8 +278,8 @@ export function LogisticsModeComparator() {
   const colors: Record<string, string> = { Sea: "#22d3ee", Air: "#818cf8", Truck: "#fbbf24" };
 
   return (
-    <div className="rounded-2xl border border-amber-500/15 bg-gradient-to-br from-amber-950/15 to-transparent overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-white/[0.06] flex items-center justify-between bg-amber-950/10">
+    <div className="rounded-2xl border border-amber-500/15 bg-gradient-to-br from-slate-950/15 to-transparent overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-white/[0.06] flex items-center justify-between bg-slate-950/10">
         <h3 className="text-[13px] font-bold text-white flex items-center gap-2">
           <Truck className="w-4 h-4 text-amber-400" /> Logistics Mode Comparator
         </h3>
@@ -333,7 +333,7 @@ export function LogisticsModeComparator() {
         </div>
 
         {/* AI recommendation */}
-        <div className="p-2.5 rounded-lg border border-emerald-500/15 bg-emerald-950/10 mb-2">
+        <div className="p-2.5 rounded-lg border border-emerald-500/15 bg-slate-950/10 mb-2">
           <div className="flex items-start gap-1.5">
             <Zap className="w-3 h-3 text-emerald-400 flex-shrink-0 mt-0.5" />
             <div>

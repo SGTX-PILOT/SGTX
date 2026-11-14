@@ -111,7 +111,7 @@ export function FinPortalWorkflow() {
                   </motion.div>
                 )}
                 {wizardState === "validating" && (
-                  <motion.div key="validating" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-5 rounded-xl border border-emerald-500/25 bg-emerald-950/10">
+                  <motion.div key="validating" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-5 rounded-xl border border-emerald-500/25 bg-slate-950/10">
                     <h3 className="text-sm font-semibold text-emerald-200 mb-3 flex items-center gap-2"><Shield className="w-4 h-4" /> Governor G2 — Financing Pre-Clearance Validation</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                       {FIN_VALIDATION_GATES.map((g, i) => (
@@ -191,7 +191,7 @@ function FinWizardStepView({ activeStep, setActiveStep, completedSteps, currentS
 
           {/* AI Suggestion */}
           {currentStep.aiSuggestion && (
-            <div className="p-3 rounded-lg border border-emerald-500/20 bg-emerald-950/15 mb-4 flex items-start gap-2">
+            <div className="p-3 rounded-lg border border-emerald-500/20 bg-slate-950/15 mb-4 flex items-start gap-2">
               <div className="w-6 h-6 rounded-md bg-emerald-500/20 flex items-center justify-center shrink-0"><span className="text-[9px] font-bold text-emerald-300">AI</span></div>
               <div className="flex-1"><p className="text-[9px] text-emerald-300 uppercase tracking-wider font-semibold mb-0.5">A1/A2/A4 Suggestion</p><p className="text-[10px] text-slate-300 leading-relaxed">{currentStep.aiSuggestion}</p></div>
             </div>
@@ -241,7 +241,7 @@ function RiskSimulatorViz({ formValues, setFormValues, activeStep }: any) {
   const offset = circumference - (riskScore / 100) * circumference;
 
   return (
-    <div className="mb-4 p-4 rounded-xl border border-emerald-500/15 bg-emerald-950/10">
+    <div className="mb-4 p-4 rounded-xl border border-emerald-500/15 bg-slate-950/10">
       <div className="flex items-center gap-4 flex-wrap">
         {/* Risk gauge */}
         <div className="relative w-24 h-24 shrink-0">
@@ -295,7 +295,7 @@ function RiskSimulatorViz({ formValues, setFormValues, activeStep }: any) {
 // ═══════════════════════════════════════════════════════════════════════════════
 function GnnRiskGraphViz() {
   return (
-    <div className="mb-4 p-4 rounded-xl border border-emerald-500/15 bg-emerald-950/10">
+    <div className="mb-4 p-4 rounded-xl border border-emerald-500/15 bg-slate-950/10">
       <p className="text-[10px] text-emerald-300 font-semibold mb-2 flex items-center gap-1">✦ GNN Institutional Trade Graph (SVG visualization)</p>
       <div className="relative w-full h-48 bg-[rgba(2,6,23,0.4)] rounded-lg overflow-hidden">
         <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
@@ -344,7 +344,7 @@ function GnnRiskGraphViz() {
 // ═══════════════════════════════════════════════════════════════════════════════
 function PortfolioImpactViz() {
   return (
-    <div className="mb-4 p-4 rounded-xl border border-emerald-500/15 bg-emerald-950/10">
+    <div className="mb-4 p-4 rounded-xl border border-emerald-500/15 bg-slate-950/10">
       <p className="text-[10px] text-emerald-300 font-semibold mb-3 flex items-center gap-1">✦ Portfolio Impact Simulator (Before → After)</p>
       <div className="space-y-3">
         {PORTFOLIO_IMPACT.map((m) => {
@@ -387,7 +387,7 @@ function CompetitiveBidSpectrumViz({ formValues, setFormValues, activeStep }: an
   const winProb = Math.max(5, Math.min(99, Math.round(95 - ((yourRate - 5.5) / range) * 80)));
 
   return (
-    <div className="mb-4 p-4 rounded-xl border border-emerald-500/15 bg-emerald-950/10">
+    <div className="mb-4 p-4 rounded-xl border border-emerald-500/15 bg-slate-950/10">
       <p className="text-[10px] text-emerald-300 font-semibold mb-3 flex items-center gap-1">✦ Competitive Bid Spectrum (Rate Positioning)</p>
       {/* Rate spectrum bar */}
       <div className="relative h-10 bg-slate-800/50 rounded-lg overflow-hidden mb-2">
@@ -395,7 +395,7 @@ function CompetitiveBidSpectrumViz({ formValues, setFormValues, activeStep }: an
         <div className="absolute inset-y-0 flex items-center" style={{ left: `${((yourRate - minRate) / range) * 100}%` }}>
           <div className="w-0.5 h-full bg-emerald-400" />
           <div className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap">
-            <span className="text-[9px] font-bold text-emerald-300 bg-emerald-950 px-1.5 py-0.5 rounded">YOU: {yourRate.toFixed(1)}%</span>
+            <span className="text-[9px] font-bold text-emerald-300 bg-slate-950 px-1.5 py-0.5 rounded">YOU: {yourRate.toFixed(1)}%</span>
           </div>
         </div>
         {/* Competitor positions */}
@@ -440,7 +440,7 @@ function AiOptimizerViz() {
     { label: "Final: 6.5%", detail: "Confidence 89% (A4 within bounds)", color: "#10b981" },
   ];
   return (
-    <div className="mb-4 p-4 rounded-xl border border-emerald-500/15 bg-emerald-950/10">
+    <div className="mb-4 p-4 rounded-xl border border-emerald-500/15 bg-slate-950/10">
       <p className="text-[10px] text-emerald-300 font-semibold mb-3 flex items-center gap-1">✦ AI Bid Optimizer Reasoning Chain</p>
       <div className="space-y-1.5">
         {steps.map((s, i) => (
@@ -474,7 +474,7 @@ function CollateralTrackerViz() {
   const marginThreshold = 96.6; // 8% drop from 105
 
   return (
-    <div className="mb-4 p-4 rounded-xl border border-emerald-500/15 bg-emerald-950/10">
+    <div className="mb-4 p-4 rounded-xl border border-emerald-500/15 bg-slate-950/10">
       <p className="text-[10px] text-emerald-300 font-semibold mb-2 flex items-center gap-1">✦ Collateral Value Tracker (7-day sparkline + margin threshold)</p>
       <div className="relative h-16 bg-[rgba(2,6,23,0.4)] rounded-lg overflow-hidden">
         <svg className="w-full h-full" viewBox="0 0 100 30" preserveAspectRatio="none">
@@ -525,7 +525,7 @@ function FinFormField({ field, value, onChange }: { field: any; value: string; o
 // ═══════════════════════════════════════════════════════════════════════════════
 function BidSubmittedBanner() {
   return (
-    <div className="p-4 rounded-xl border border-emerald-500/25 bg-gradient-to-r from-emerald-950/20 to-[rgba(2,6,23,0.6)] flex items-center gap-3 flex-wrap">
+    <div className="p-4 rounded-xl border border-emerald-500/25 bg-gradient-to-r from-slate-950/20 to-[rgba(2,6,23,0.6)] flex items-center gap-3 flex-wrap">
       <div className="w-9 h-9 rounded-full bg-emerald-500/20 flex items-center justify-center"><Check className="w-5 h-5 text-emerald-300" /></div>
       <div className="flex-1 min-w-0">
         <h3 className="text-sm font-semibold text-white">Bid Submitted — G2 Pre-Clearance Passed</h3>
@@ -588,7 +588,7 @@ function FinSettlementSummaryCard() {
     { label: "Closure Hash", value: s.closureHash },
   ];
   return (
-    <div className="p-4 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/15 to-[rgba(2,6,23,0.6)]">
+    <div className="p-4 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-slate-950/15 to-[rgba(2,6,23,0.6)]">
       <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2"><DollarSign className="w-4 h-4 text-emerald-300" />Settlement Summary — Full Loan Lifecycle<span className="text-[9px] text-slate-500 font-normal ml-1">§13 · ISO 20022</span></h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
         {rows.map(r => <div key={r.label} className="flex items-start justify-between gap-2 p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(16,185,129,0.06)]"><span className="text-slate-400 shrink-0">{r.label}</span><span className="text-slate-200 text-right leading-relaxed font-mono text-[9px]">{r.value}</span></div>)}

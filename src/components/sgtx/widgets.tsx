@@ -79,15 +79,15 @@ export function ExecutiveCards({ cards }: { cards: ExecCard[] }) {
                   : "cursor-default hover:border-gold/40"
               }`}
             >
-              <div className="absolute top-0 right-0 w-20 h-20 rounded-full blur-2xl opacity-10 group-hover:opacity-20 transition-opacity" style={{ background: c.accent || "oklch(0.82 0.14 84)" }} />
+              <div className="absolute top-0 right-0 w-20 h-20 rounded-full blur-2xl opacity-10 group-hover:opacity-20 transition-opacity" style={{ background: c.accent || "#4FC3E8" }} />
               {clickable && (
                 <span className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   <ExternalLink className="w-3 h-3 text-gold/70" />
                 </span>
               )}
               <div className="flex items-start justify-between mb-3">
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: `${c.accent || "oklch(0.82 0.14 84)"}1a` }}>
-                  <Icon className="w-4.5 h-4.5" style={{ color: c.accent || "oklch(0.82 0.14 84)" }} />
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: `${c.accent || "#4FC3E8"}1a` }}>
+                  <Icon className="w-4.5 h-4.5" style={{ color: c.accent || "#4FC3E8" }} />
                 </div>
                 {c.trend && (
                   <span className="text-[0.65rem] flex items-center gap-0.5" style={{ color: trendColor }}>
@@ -724,7 +724,7 @@ export function QuickActions({ actions }: { actions: { label: string; icon: Luci
         const Icon = a.icon;
         return (
           <button key={a.label} onClick={a.onClick} className="glass-panel rounded-xl p-3 text-left hover:ring-gold transition-all group">
-            <Icon className="w-4.5 h-4.5 mb-2" style={{ color: a.accent || "oklch(0.82 0.14 84)" }} />
+            <Icon className="w-4.5 h-4.5 mb-2" style={{ color: a.accent || "#4FC3E8" }} />
             <p className="text-xs font-medium text-foreground group-hover:text-gold transition-colors">{a.label}</p>
           </button>
         );

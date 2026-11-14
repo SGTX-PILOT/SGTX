@@ -396,7 +396,7 @@ function FinWelcomeBar() {
   const healthColor = health >= 80 ? "#10b981" : health >= 60 ? "#f59e0b" : "#ef4444";
 
   return (
-    <div className="p-4 rounded-xl border border-[rgba(16,185,129,0.15)] bg-gradient-to-r from-emerald-950/30 to-green-950/20 flex items-center gap-4 flex-wrap">
+    <div className="p-4 rounded-xl border border-[rgba(16,185,129,0.15)] bg-gradient-to-r from-slate-950/30 to-green-950/20 flex items-center gap-4 flex-wrap">
       <div className="flex-1 min-w-0">
         <p className="text-[10px] text-slate-400">Welcome back,</p>
         <h3 className="text-sm font-bold text-white truncate">{FIN_TENANT.name}</h3>
@@ -915,7 +915,7 @@ function FinFeeLockBadgeCard() {
       viewport={{ once: true }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
-      className="p-3.5 rounded-xl border border-[rgba(16,185,129,0.15)] bg-gradient-to-r from-emerald-950/15 to-transparent"
+      className="p-3.5 rounded-xl border border-[rgba(16,185,129,0.15)] bg-gradient-to-r from-slate-950/15 to-transparent"
     >
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
@@ -1184,7 +1184,7 @@ function FinISO20022PreviewCard() {
       viewport={{ once: true }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
-      className="p-3.5 rounded-xl border border-[rgba(16,185,129,0.15)] bg-gradient-to-br from-emerald-950/15 to-transparent"
+      className="p-3.5 rounded-xl border border-[rgba(16,185,129,0.15)] bg-gradient-to-br from-slate-950/15 to-transparent"
     >
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">

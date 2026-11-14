@@ -270,7 +270,7 @@ export function ClearanceFunnelRevenue() {
 
         {/* Channel rates */}
         <div className="flex items-center gap-2 mb-3">
-          <div className="flex-1 p-1.5 rounded-lg border border-emerald-500/15 bg-emerald-950/10 text-center">
+          <div className="flex-1 p-1.5 rounded-lg border border-emerald-500/15 bg-slate-950/10 text-center">
             <div className="text-[14px] font-bold text-emerald-300">{data.greenChannelRate}%</div>
             <div className="text-[6px] text-slate-500 uppercase">Green (auto)</div>
           </div>

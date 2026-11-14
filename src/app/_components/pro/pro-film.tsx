@@ -75,22 +75,22 @@ export function ProFilm() {
               transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
             >
               <div className="flex items-center gap-3">
-                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-emerald-700">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-blue-700">
                   05
                 </span>
-                <span className="h-px w-8 bg-stone-300" aria-hidden />
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-stone-500">
+                <span className="h-px w-8 bg-slate-300" aria-hidden />
+                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">
                   The Film
                 </span>
               </div>
 
-              <h2 className="mt-5 text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-stone-900 sm:text-4xl lg:text-[44px]">
+              <h2 className="mt-5 text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-slate-900 sm:text-4xl lg:text-[44px]">
                 Two minutes.{" "}
                 <br />
                 The whole platform.
               </h2>
 
-              <p className="mt-4 max-w-md text-[15.5px] leading-relaxed text-stone-600">
+              <p className="mt-4 max-w-md text-[15.5px] leading-relaxed text-slate-600">
                 From fragmented counterparties to governed settlement — the SGTX
                 story, narrated in English and Egyptian Arabic. Rendered at 4K,
                 supersampled to a razor-sharp master.
@@ -107,8 +107,8 @@ export function ProFilm() {
               role="group"
               aria-label="Film narration language"
             >
-              <div className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 p-1">
-                <Languages className="mx-2 h-3.5 w-3.5 text-stone-400" aria-hidden />
+              <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 p-1">
+                <Languages className="mx-2 h-3.5 w-3.5 text-slate-400" aria-hidden />
                 {(Object.keys(FILM_SOURCES) as FilmLang[]).map((k) => (
                   <button
                     key={k}
@@ -117,8 +117,8 @@ export function ProFilm() {
                     aria-pressed={lang === k}
                     className={`rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${
                       lang === k
-                        ? "bg-stone-900 text-white"
-                        : "text-stone-600 hover:text-stone-900"
+                        ? "bg-slate-900 text-white"
+                        : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
                     <span dir={k === "ar" ? "rtl" : "ltr"}>{FILM_SOURCES[k].nativeLabel}</span>
@@ -130,7 +130,7 @@ export function ProFilm() {
                 {["4K master", "24 fps", "2:02", "EN · EG-AR"].map((chip) => (
                   <span
                     key={chip}
-                    className="rounded-full border border-stone-200 px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-stone-500"
+                    className="rounded-full border border-slate-200 px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-slate-500"
                   >
                     {chip}
                   </span>
@@ -140,11 +140,11 @@ export function ProFilm() {
               <a
                 href={src.download}
                 download
-                className="mt-6 inline-flex items-center gap-2 text-[13.5px] font-medium text-emerald-700 transition-colors hover:text-emerald-800"
+                className="mt-6 inline-flex items-center gap-2 text-[13.5px] font-medium text-blue-700 transition-colors hover:text-blue-800"
               >
                 <Download className="h-4 w-4" aria-hidden />
                 Download the 4K master
-                <span dir={lang === "ar" ? "rtl" : "ltr"} className="text-stone-400">
+                <span dir={lang === "ar" ? "rtl" : "ltr"} className="text-slate-400">
                   ({lang === "ar" ? "العربية" : "English"})
                 </span>
               </a>
@@ -158,7 +158,7 @@ export function ProFilm() {
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-stone-950 shadow-[0_24px_60px_-24px_rgba(28,25,23,0.35)]">
+            <div className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-[0_24px_60px_-24px_rgba(15,42,82,0.35)]">
               <video
                 ref={videoRef}
                 key={lang}
@@ -190,12 +190,12 @@ export function ProFilm() {
                       ? "شغّل فيلم إس جي تي إكس"
                       : "Play the SGTX brand film"
                   }
-                  className="absolute inset-0 flex items-center justify-center bg-stone-950/35 transition-colors hover:bg-stone-950/20"
+                  className="absolute inset-0 flex items-center justify-center bg-slate-950/35 transition-colors hover:bg-slate-950/20"
                 >
-                  <span className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-600 text-white shadow-[0_12px_32px_rgba(5,150,105,0.45)] transition-transform duration-300 group-hover:scale-105 sm:h-24 sm:w-24">
+                  <span className="flex h-20 w-20 items-center justify-center rounded-full bg-blue-600 text-white shadow-[0_12px_32px_rgba(5,150,105,0.45)] transition-transform duration-300 group-hover:scale-105 sm:h-24 sm:w-24">
                     <Play className="ml-1 h-8 w-8 sm:h-9 sm:w-9" aria-hidden />
                   </span>
-                  <span className="absolute bottom-5 flex items-center gap-2 rounded-full bg-stone-950/70 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-white/85 backdrop-blur">
+                  <span className="absolute bottom-5 flex items-center gap-2 rounded-full bg-slate-950/70 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-white/85 backdrop-blur">
                     <Film className="h-3.5 w-3.5" aria-hidden />
                     {lang === "ar" ? "شغّل الفيلم · 2:02" : "Play the film · 2:02"}
                   </span>
@@ -210,7 +210,7 @@ export function ProFilm() {
               )}
             </div>
 
-            <p className="mt-4 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-stone-400">
+            <p className="mt-4 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
               {lang === "ar"
                 ? "فيلم إس جي تي إكس · سرد باللهجة المصرية"
                 : "SGTX brand film · English narration"}

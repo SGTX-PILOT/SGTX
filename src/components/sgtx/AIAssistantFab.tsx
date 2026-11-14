@@ -17,14 +17,15 @@ export function AIAssistantFab({ onAskAI }: { onAskAI?: () => void }) {
 
   return (
     <>
-      {/* Floating button — bottom right, always visible */}
+      {/* Floating button — bottom right, always visible.
+          Brand 2026: cyan→azure→violet ramp gradient (was gold→teal). */}
       <button
         onClick={() => setOpen(!open)}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[oklch(0.62_0.13_75)] to-[oklch(0.55_0.12_180)] text-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform group"
+        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#4FC3E8] via-[#2E8BE8] to-[#7A3BF0] text-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform group"
         aria-label="SGTX AI Assistant"
       >
         <Sparkles className="w-6 h-6" />
-        <span className="absolute inset-0 rounded-full animate-ping opacity-20 bg-[oklch(0.62_0.13_75)] group-hover:opacity-0 transition-opacity" />
+        <span className="absolute inset-0 rounded-full animate-ping opacity-20 bg-[#4FC3E8] group-hover:opacity-0 transition-opacity" />
       </button>
 
       {/* Popover panel */}

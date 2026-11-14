@@ -73,7 +73,7 @@ export function PfiPortalWorkflow() {
               <AnimatePresence>
                 {wizardState === "filling" && (<motion.div key="wizard" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><PfiWizardStepView activeStep={activeStep} setActiveStep={setActiveStep} completedSteps={completedSteps} currentStep={currentStep} formValues={formValues} setFormValues={setFormValues} handleNext={handleNext} handlePrev={handlePrev} handleSubmit={handleSubmit} /></motion.div>)}
                 {wizardState === "submitting" && (<motion.div key="submitting" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="p-12 text-center"><Loader2 className="w-10 h-10 text-amber-400 animate-spin mx-auto mb-4" /><h3 className="text-sm font-semibold text-white mb-1">Submitting bid (instant approval)…</h3><p className="text-[10px] text-slate-400">No banking committee — G2 validation + niche evidence package attached…</p></motion.div>)}
-                {wizardState === "validating" && (<motion.div key="validating" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-5 rounded-xl border border-emerald-500/25 bg-emerald-950/10">
+                {wizardState === "validating" && (<motion.div key="validating" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-5 rounded-xl border border-emerald-500/25 bg-slate-950/10">
                   <h3 className="text-sm font-semibold text-emerald-200 mb-3 flex items-center gap-2"><Shield className="w-4 h-4" /> Governor G2 — PFI Pre-Clearance Validation (Instant)</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">{PFI_VALIDATION_GATES.map((g, i) => (<motion.div key={g.gate} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.1 }} className="p-2.5 rounded-lg border bg-emerald-500/5 border-emerald-500/15"><div className="flex items-center gap-1.5 mb-1"><Check className="w-3.5 h-3.5 text-emerald-400" /><span className="text-[10px] font-mono font-bold text-emerald-300">{g.gate}</span></div><p className="text-[10px] text-white font-medium mb-0.5">{g.name}</p><p className="text-[9px] text-slate-400 leading-relaxed">{g.description}</p></motion.div>))}</div>
                   <p className="text-[10px] text-emerald-300 mt-3 font-semibold">✓ All gates passed — INSTANT approval (2.1h, no committee). Bid dispatched. Borrower notified. Win probability: 100% (sole financier).</p>
@@ -118,7 +118,7 @@ function PfiWizardStepView({ activeStep, setActiveStep, completedSteps, currentS
               {currentStep.creativeFeature && <span className="inline-block mt-1 text-[9px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 font-medium">✦ {currentStep.creativeFeature}</span>}
             </div>
           </div>
-          {currentStep.aiSuggestion && (<div className="p-3 rounded-lg border border-amber-500/20 bg-amber-950/15 mb-4 flex items-start gap-2"><div className="w-6 h-6 rounded-md bg-amber-500/20 flex items-center justify-center shrink-0"><span className="text-[9px] font-bold text-amber-300">AI</span></div><div className="flex-1"><p className="text-[9px] text-amber-300 uppercase tracking-wider font-semibold mb-0.5">A1/A2/A4 Suggestion</p><p className="text-[10px] text-slate-300 leading-relaxed">{currentStep.aiSuggestion}</p></div></div>)}
+          {currentStep.aiSuggestion && (<div className="p-3 rounded-lg border border-amber-500/20 bg-slate-950/15 mb-4 flex items-start gap-2"><div className="w-6 h-6 rounded-md bg-amber-500/20 flex items-center justify-center shrink-0"><span className="text-[9px] font-bold text-amber-300">AI</span></div><div className="flex-1"><p className="text-[9px] text-amber-300 uppercase tracking-wider font-semibold mb-0.5">A1/A2/A4 Suggestion</p><p className="text-[10px] text-slate-300 leading-relaxed">{currentStep.aiSuggestion}</p></div></div>)}
           {/* Creative SVG per step */}
           {activeStep === 0 && <NicheMatrixViz formValues={formValues} setFormValues={setFormValues} activeStep={activeStep} />}
           {activeStep === 1 && <RiskAppetiteSliderViz formValues={formValues} setFormValues={setFormValues} activeStep={activeStep} />}
@@ -148,7 +148,7 @@ function NicheMatrixViz({ formValues, setFormValues, activeStep }: any) {
   const riskRange = maxRisk - minRisk, yieldRange = maxYield - minYield;
   const maxAmount = Math.max(...NICHE_MATRIX_OPPS.map(o => o.amount));
   return (
-    <div className="mb-4 p-4 rounded-xl border border-amber-500/15 bg-amber-950/10">
+    <div className="mb-4 p-4 rounded-xl border border-amber-500/15 bg-slate-950/10">
       <p className="text-[10px] text-amber-300 font-semibold mb-3 flex items-center gap-1">✦ Niche Opportunity Matrix (Risk vs Yield — PFI Sweet Spot Highlighted)</p>
       <div className="relative w-full h-52 bg-[rgba(2,6,23,0.4)] rounded-lg overflow-hidden">
         <svg className="w-full h-full" viewBox="0 0 100 60" preserveAspectRatio="xMidYMid meet">
@@ -193,7 +193,7 @@ function RiskAppetiteSliderViz({ formValues, setFormValues, activeStep }: any) {
   const accepted = NICHE_MATRIX_OPPS.filter(o => o.risk <= maxAcceptRisk);
 
   return (
-    <div className="mb-4 p-4 rounded-xl border border-amber-500/15 bg-amber-950/10">
+    <div className="mb-4 p-4 rounded-xl border border-amber-500/15 bg-slate-950/10">
       <p className="text-[10px] text-amber-300 font-semibold mb-3 flex items-center gap-1">✦ Interactive Risk Appetite Slider (Live Accept/Reject Zones)</p>
       {/* Slider */}
       <div className="mb-4">
@@ -233,7 +233,7 @@ function RiskAppetiteSliderViz({ formValues, setFormValues, activeStep }: any) {
 // ═══════════════════════════════════════════════════════════════════════════════
 function BankPfiComparisonViz() {
   return (
-    <div className="mb-4 p-4 rounded-xl border border-amber-500/15 bg-amber-950/10">
+    <div className="mb-4 p-4 rounded-xl border border-amber-500/15 bg-slate-950/10">
       <p className="text-[10px] text-amber-300 font-semibold mb-3 flex items-center gap-1">✦ Bank vs PFI Competitive Comparison Matrix</p>
       <div className="overflow-x-auto rounded-lg border border-[rgba(245,158,11,0.1)]">
         <table className="w-full text-[10px]">
@@ -258,7 +258,7 @@ function LpYieldWaterfallViz() {
     return acc;
   }, []);
   return (
-    <div className="mb-4 p-4 rounded-xl border border-amber-500/15 bg-amber-950/10">
+    <div className="mb-4 p-4 rounded-xl border border-amber-500/15 bg-slate-950/10">
       <p className="text-[10px] text-amber-300 font-semibold mb-3 flex items-center gap-1">✦ LP Yield Waterfall (Gross → Defaults → Expenses → Net LP)</p>
       <div className="relative w-full h-40 bg-[rgba(2,6,23,0.4)] rounded-lg overflow-hidden">
         <svg className="w-full h-full" viewBox="0 0 100 50" preserveAspectRatio="xMidYMid meet">
@@ -296,7 +296,7 @@ function DistressedLifecycleViz() {
   const points = DISTRESSED_TRAJECTORY.map((d, i) => `${(i / (DISTRESSED_TRAJECTORY.length - 1)) * 100},${40 - ((d.value - min) / range) * 30}`).join(" ");
   const threshold = 42;
   return (
-    <div className="mb-4 p-4 rounded-xl border border-amber-500/15 bg-amber-950/10">
+    <div className="mb-4 p-4 rounded-xl border border-amber-500/15 bg-slate-950/10">
       <p className="text-[10px] text-amber-300 font-semibold mb-3 flex items-center gap-1">✦ Distressed Cargo Lifecycle Tracker (Value Trajectory + Margin Threshold)</p>
       <div className="relative w-full h-40 bg-[rgba(2,6,23,0.4)] rounded-lg overflow-hidden">
         <svg className="w-full h-full" viewBox="0 0 100 45" preserveAspectRatio="xMidYMid meet">
@@ -335,7 +335,7 @@ function ResolutionDecisionTreeViz({ formValues, setFormValues, activeStep }: an
     { id: "settle", label: "SETTLE", recovery: "$40K", pct: "80%", time: "7 days", recommended: false, color: "#f59e0b" },
   ];
   return (
-    <div className="mb-4 p-4 rounded-xl border border-amber-500/15 bg-amber-950/10">
+    <div className="mb-4 p-4 rounded-xl border border-amber-500/15 bg-slate-950/10">
       <p className="text-[10px] text-amber-300 font-semibold mb-3 flex items-center gap-1">✦ Distressed Cargo Resolution Decision Tree (AI Recommended: RE-ROUTE)</p>
       <div className="relative w-full h-32 bg-[rgba(2,6,23,0.4)] rounded-lg overflow-hidden">
         <svg className="w-full h-full" viewBox="0 0 100 40" preserveAspectRatio="xMidYMid meet">
@@ -382,7 +382,7 @@ function PfiFormField({ field, value, onChange }: { field: any; value: string; o
 // BID SUBMITTED BANNER + DOWNSTREAM + SETTLEMENT + CLOSURE
 // ═══════════════════════════════════════════════════════════════════════════════
 function BidSubmittedBanner() {
-  return <div className="p-4 rounded-xl border border-emerald-500/25 bg-gradient-to-r from-emerald-950/20 to-[rgba(2,6,23,0.6)] flex items-center gap-3 flex-wrap"><div className="w-9 h-9 rounded-full bg-emerald-500/20 flex items-center justify-center"><Check className="w-5 h-5 text-emerald-300" /></div><div className="flex-1 min-w-0"><h3 className="text-sm font-semibold text-white">Bid Submitted — G2 Pre-Clearance Passed (INSTANT Approval, 2.1h)</h3><p className="text-[10px] text-slate-400 mt-0.5">$50K at 12% for 3 months. Niche: distressed cargo bridge. Non-custodial (FeeLock instruction). No banking committee. Win prob: 100% (sole financier — bank declined).</p></div><div className="text-right"><p className="text-[10px] text-slate-500 uppercase tracking-wider">USTN</p><p className="text-[11px] font-mono text-amber-300">{PFI_SETTLEMENT_SUMMARY.ustn}</p></div></div>;
+  return <div className="p-4 rounded-xl border border-emerald-500/25 bg-gradient-to-r from-slate-950/20 to-[rgba(2,6,23,0.6)] flex items-center gap-3 flex-wrap"><div className="w-9 h-9 rounded-full bg-emerald-500/20 flex items-center justify-center"><Check className="w-5 h-5 text-emerald-300" /></div><div className="flex-1 min-w-0"><h3 className="text-sm font-semibold text-white">Bid Submitted — G2 Pre-Clearance Passed (INSTANT Approval, 2.1h)</h3><p className="text-[10px] text-slate-400 mt-0.5">$50K at 12% for 3 months. Niche: distressed cargo bridge. Non-custodial (FeeLock instruction). No banking committee. Win prob: 100% (sole financier — bank declined).</p></div><div className="text-right"><p className="text-[10px] text-slate-500 uppercase tracking-wider">USTN</p><p className="text-[11px] font-mono text-amber-300">{PFI_SETTLEMENT_SUMMARY.ustn}</p></div></div>;
 }
 function PfiDownstreamTracker() {
   return <div className="p-4 rounded-xl border border-[rgba(245,158,11,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">Downstream Phase Progression<span className="text-[9px] text-slate-500 font-normal">§16.8.6.9 → §10 → §13 → §14</span></h3><div className="space-y-2">{PFI_DOWNSTREAM_PHASES.map((p, i) => { const Icon = p.icon; const sc = p.status === "complete" ? "text-emerald-300 bg-emerald-500/10 border-emerald-500/20" : p.status === "active" ? "text-amber-300 bg-amber-500/10 border-amber-500/30" : "text-slate-400 bg-slate-500/5 border-slate-500/15"; return <div key={p.phase} className="flex items-stretch gap-2"><div className="flex flex-col items-center"><div className={`w-8 h-8 rounded-lg flex items-center justify-center border ${sc}`}><Icon className="w-4 h-4" /></div>{i < PFI_DOWNSTREAM_PHASES.length - 1 && <div className={`w-px flex-1 my-0.5 ${p.status === "complete" ? "bg-emerald-500/30" : "bg-slate-700/50"}`} />}</div><div className="flex-1 p-2.5 rounded-lg border border-[rgba(245,158,11,0.08)] bg-[rgba(2,6,23,0.4)] mb-2"><div className="flex items-center gap-2 mb-1 flex-wrap"><span className="text-[10px] font-mono font-bold text-slate-300">{p.phase}</span><span className="text-[11px] font-semibold text-white">{p.name}</span><span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold capitalize ${sc} border`}>{p.status}</span><span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 font-mono ml-auto">{p.governorGate}</span></div><p className="text-[10px] text-slate-400 leading-relaxed">{p.description}</p></div></div>; })}</div></div>;
@@ -391,7 +391,7 @@ function PfiSettlementSummaryCard() {
   const s = PFI_SETTLEMENT_SUMMARY; const rows = [
     { label: "USTN", value: s.ustn }, { label: "Borrower", value: s.borrower }, { label: "Facility", value: s.facility }, { label: "Loan Amount", value: s.loanAmount }, { label: "Interest Rate", value: s.interestRate }, { label: "Term", value: s.term }, { label: "Risk Score", value: s.riskScore }, { label: "Collateral", value: s.collateral }, { label: "Niche Type", value: s.nicheType }, { label: "Bank Comparison", value: s.bankComparison }, { label: "LP Yield", value: s.lpYield }, { label: "Distressed Resolution", value: s.distressedResolution }, { label: "Interest Received", value: s.interestReceived }, { label: "Principal Recovered", value: s.principalRecovered }, { label: "Total Received", value: s.totalReceived }, { label: "LP CSV Report", value: s.lpCsvReport }, { label: "Settlement Method", value: s.settlementMethod }, { label: "Closure Hash", value: s.closureHash },
   ];
-  return <div className="p-4 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/15 to-[rgba(2,6,23,0.6)]"><h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2"><DollarSign className="w-4 h-4 text-emerald-300" />Settlement Summary — Niche Distressed Cargo Bridge<span className="text-[9px] text-slate-500 font-normal ml-1">§13 · ISO 20022</span></h3><div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">{rows.map(r => <div key={r.label} className="flex items-start justify-between gap-2 p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(245,158,11,0.06)]"><span className="text-slate-400 shrink-0">{r.label}</span><span className="text-slate-200 text-right leading-relaxed font-mono text-[9px]">{r.value}</span></div>)}</div></div>;
+  return <div className="p-4 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-slate-950/15 to-[rgba(2,6,23,0.6)]"><h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2"><DollarSign className="w-4 h-4 text-emerald-300" />Settlement Summary — Niche Distressed Cargo Bridge<span className="text-[9px] text-slate-500 font-normal ml-1">§13 · ISO 20022</span></h3><div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">{rows.map(r => <div key={r.label} className="flex items-start justify-between gap-2 p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(245,158,11,0.06)]"><span className="text-slate-400 shrink-0">{r.label}</span><span className="text-slate-200 text-right leading-relaxed font-mono text-[9px]">{r.value}</span></div>)}</div></div>;
 }
 function PfiClosureCard() {
   return <div className="p-4 rounded-xl border border-[rgba(245,158,11,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">Closure Conditions (Earned Closure)<span className="text-[9px] text-slate-500 font-normal ml-1">§5.10 · G7 — all 7 must be true</span></h3><div className="space-y-1.5">{PFI_CLOSURE_CONDITIONS.map((c, i) => <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(245,158,11,0.06)]"><div className="w-4 h-4 rounded-full border-2 border-slate-600 flex items-center justify-center shrink-0" /><span className="text-[10px] text-slate-300 flex-1">{c.name}</span><span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/50 text-slate-400 font-mono">PENDING</span></div>)}</div><p className="text-[9px] text-slate-500 italic mt-2 pt-2 border-t border-[rgba(245,158,11,0.06)]">Closure is earned — never forced. Distressed cargo must be resolved (re-route/liquidate/settle). LP CSV report must be generated. All 7 conditions must evaluate true.</p></div>;

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
+import { Geist, Geist_Mono, Poppins } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
@@ -19,7 +19,11 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const playfair = Playfair_Display({
+// ── BRAND 2026: geometric sans display (per approved logo typography) ──
+// The brand sheet specifies a bold geometric sans (Montserrat/Poppins family)
+// for the wordmark and headlines. Playfair (serif) is retired — the brand
+// system is "no serifs anywhere".
+const displaySans = Poppins({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["500", "600", "700", "800", "900"],
@@ -31,7 +35,7 @@ export const metadata: Metadata = {
     "SGTX is a non-custodial, AI-governed, sovereign trade execution engine — the operating system for global trade. One click to ship, one click to import, one click to pay, one universal number to rule the entire transaction.",
   keywords: ["SGTX", "Sovereign Trade", "USTN", "GTID", "Trade Execution", "Cross-border", "Egypt Trade", "Nafeza"],
   authors: [{ name: "SGTX Platform" }],
-  icons: { icon: "/brand/sgtx-icon-dark.png", apple: "/brand/sgtx-icon-dark.png" },
+  icons: { icon: "/brand/icon-192.png", apple: "/brand/icon-192.png" },
 };
 
 export default function RootLayout({
@@ -42,7 +46,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} antialiased bg-background text-foreground`}
+        className={`${geistSans.variable} ${geistMono.variable} ${displaySans.variable} antialiased bg-background text-foreground`}
       >
         <ThemeProvider>
           <QueryProvider>

@@ -1194,7 +1194,7 @@ function RecentDecisionsPanel() {
 function CFRStatusCard() {
   const c = CFR_STATUS;
   return (
-    <div className="p-4 rounded-xl border border-emerald-500/20 bg-gradient-to-r from-emerald-950/15 to-[rgba(2,6,23,0.6)]">
+    <div className="p-4 rounded-xl border border-emerald-500/20 bg-gradient-to-r from-slate-950/15 to-[rgba(2,6,23,0.6)]">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-[11px] font-semibold text-slate-200">
           Financing Pre-Clearance (CFR)

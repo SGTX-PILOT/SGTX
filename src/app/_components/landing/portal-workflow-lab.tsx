@@ -162,7 +162,7 @@ export function LabPortalWorkflow() {
                 )}
 
                 {wizardState === "validating" && (
-                  <motion.div key="validating" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-5 rounded-xl border border-emerald-500/25 bg-emerald-950/10">
+                  <motion.div key="validating" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-5 rounded-xl border border-emerald-500/25 bg-slate-950/10">
                     <h3 className="text-sm font-semibold text-emerald-200 mb-3 flex items-center gap-2">
                       <Shield className="w-4 h-4" />
                       Governor G5 — Lab Result Validation
@@ -380,7 +380,7 @@ function LabFormField({ field, value, onChange }: { field: any; value: string; o
 // ═══════════════════════════════════════════════════════════════════════════════
 function ResultsSubmittedBanner() {
   return (
-    <div className="p-4 rounded-xl border border-amber-500/25 bg-gradient-to-r from-amber-950/20 to-[rgba(2,6,23,0.6)] flex items-center gap-3 flex-wrap">
+    <div className="p-4 rounded-xl border border-amber-500/25 bg-gradient-to-r from-slate-950/20 to-[rgba(2,6,23,0.6)] flex items-center gap-3 flex-wrap">
       <div className="w-9 h-9 rounded-full bg-amber-500/20 flex items-center justify-center">
         <Shield className="w-5 h-5 text-amber-300" />
       </div>
@@ -465,7 +465,7 @@ function LabSettlementSummaryCard() {
     { label: "Closure Hash", value: s.closureHash },
   ];
   return (
-    <div className="p-4 rounded-xl border border-amber-500/20 bg-gradient-to-br from-amber-950/10 to-[rgba(2,6,23,0.6)]">
+    <div className="p-4 rounded-xl border border-amber-500/20 bg-gradient-to-br from-slate-950/10 to-[rgba(2,6,23,0.6)]">
       <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
         <DollarSign className="w-4 h-4 text-amber-300" />
         Settlement Summary — Testing Fee

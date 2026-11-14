@@ -411,7 +411,7 @@ function SellerUstnTrackerBadge() {
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-emerald-500/20 bg-gradient-to-r from-emerald-950/20 to-cyan-950/10"
+      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-emerald-500/20 bg-gradient-to-r from-slate-950/20 to-cyan-950/10"
     >
       <div className="flex items-center gap-2 min-w-0">
         <motion.div
@@ -498,9 +498,9 @@ function SellerQuickStatsStrip() {
   const exwLocked = EXW_MARKET_DATA.yourPrice;
   const trust = SELLER_TENANT.trustScore;
   const stats = [
-    { label: "Pending Requests", value: pendingCount, icon: FileText, color: "text-amber-300", bg: "from-amber-950/30", spec: "§8.1", animate: false },
+    { label: "Pending Requests", value: pendingCount, icon: FileText, color: "text-amber-300", bg: "from-slate-950/30", spec: "§8.1", animate: false },
     { label: "Active Quotes", value: activeQuotes, icon: Package, color: "text-purple-300", bg: "from-purple-950/30", spec: "§8.2", animate: true },
-    { label: "EXW Locked", value: exwLocked, icon: Lock, color: "text-emerald-300", bg: "from-emerald-950/30", spec: "§8.3", animate: false },
+    { label: "EXW Locked", value: exwLocked, icon: Lock, color: "text-emerald-300", bg: "from-slate-950/30", spec: "§8.3", animate: false },
     { label: "Trust Score", value: trust, icon: ShieldCheck, color: "text-cyan-300", bg: "from-cyan-950/30", spec: "§16.13.8", animate: false },
   ];
   return (
@@ -705,7 +705,7 @@ function ExwPriceLockCard() {
   const points = m.history.map((h, i) => `${(i / (m.history.length - 1)) * 100},${30 - ((h.price - min) / range) * 25}`).join(" ");
 
   return (
-    <div className="p-3.5 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/15 to-[rgba(2,6,23,0.6)]">
+    <div className="p-3.5 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-slate-950/15 to-[rgba(2,6,23,0.6)]">
       <h3 className="text-[11px] font-semibold text-slate-200 mb-2 flex items-center gap-1.5">
         <DollarSign className="w-3.5 h-3.5 text-emerald-400" /> EXW Price Lock
         <span className="text-[9px] text-slate-500 font-normal ml-1">(§8.3 · live market + fair price A2)</span>

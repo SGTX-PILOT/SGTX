@@ -76,7 +76,7 @@ export function MoatLayersSection() {
         />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
           {/* Cannot copy */}
-          <div className="p-5 rounded-2xl border border-emerald-500/20 bg-emerald-950/10 backdrop-blur-sm">
+          <div className="p-5 rounded-2xl border border-emerald-500/20 bg-slate-950/10 backdrop-blur-sm">
             <div className="flex items-center gap-2 mb-4">
               <div className="w-9 h-9 rounded-lg bg-emerald-500/15 flex items-center justify-center">
                 <ShieldCheck className="w-5 h-5 text-emerald-300" />
@@ -166,7 +166,7 @@ export function EconomicMoatSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
-            className="lg:col-span-1 p-6 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/30 to-[rgba(2,6,23,0.6)] backdrop-blur-sm text-center"
+            className="lg:col-span-1 p-6 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-slate-950/30 to-[rgba(2,6,23,0.6)] backdrop-blur-sm text-center"
           >
             <DollarSign className="w-8 h-8 text-emerald-400 mx-auto mb-3" />
             <div className="text-3xl lg:text-4xl font-black text-emerald-300 mb-1">

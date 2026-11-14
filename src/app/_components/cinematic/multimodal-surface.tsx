@@ -63,7 +63,7 @@ export interface MultiModalSurfaceProps {
 
 // ─── Accent system (NO blue/indigo as primary) ───────────────────────────────
 // Grape/violet/fuchsia family — distinctive synthesis accent.
-const ACCENT_VIOLET = "#a855f7"; // primary — synthesis of modes
+const ACCENT_VIOLET = "#7A3BF0"; // primary — brand violet (synthesis of modes)
 const ACCENT_FUCHSIA = "#c026d3"; // bright highlight
 const ACCENT_AMBER = "#fbbf24"; // cost / warning highlight
 const ACCENT_EMERALD = "#34d399"; // COMPLETED legs

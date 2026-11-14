@@ -581,7 +581,7 @@ function InspectionReportsCard() {
 
 function ConditionalPassCard() {
   return (
-    <div className="p-3.5 rounded-xl border border-amber-500/20 bg-amber-950/10">
+    <div className="p-3.5 rounded-xl border border-amber-500/20 bg-slate-950/10">
       <h3 className="text-[11px] font-semibold text-slate-200 mb-3 flex items-center gap-1.5">
         <ShieldAlert className="w-3.5 h-3.5 text-amber-400" /> Conditional Pass Workflow
         <span className="text-[9px] text-slate-500 font-normal ml-1">(action plan + hold flag)</span>

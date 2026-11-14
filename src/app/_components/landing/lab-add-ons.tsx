@@ -94,7 +94,7 @@ export function MRLComplianceMatrix() {
         </div>
 
         {/* AI summary */}
-        <div className={`p-2 rounded-lg border ${data.failCount > 0 ? "border-rose-500/15 bg-rose-950/10" : "border-emerald-500/15 bg-emerald-950/10"}`}>
+        <div className={`p-2 rounded-lg border ${data.failCount > 0 ? "border-rose-500/15 bg-rose-950/10" : "border-emerald-500/15 bg-slate-950/10"}`}>
           <div className="flex items-start gap-1.5">
             <Brain className="w-3 h-3 flex-shrink-0 mt-0.5" style={{ color: overallColor }} />
             <p className="text-[9px] leading-snug" style={{ color: `${overallColor}dd` }}>{data.aiSummary}</p>
