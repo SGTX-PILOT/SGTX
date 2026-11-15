@@ -55,6 +55,9 @@ model Tenant {
   customsDecls    CustomsDeclaration[]
   quotations      ServiceQuotation[]
   shipmentsCarrier Shipment[] @relation("CarrierShipments")
+  contactEmail                 String?
+  serviceCapabilities          String? // JSON array of service capabilities
+
 }
 
 model Employee {
@@ -249,6 +252,7 @@ model Trade {
   regulatorySnapshots RegulatorySnapshot[]
 
   // CERT-FIX: Critical indexes for query performance
+  buyerFinancingRequired       Boolean  @default(false)
   @@index([buyerGtid])
   @@index([sellerGtid])
   @@index([status])
@@ -424,6 +428,8 @@ model TradeContainer {
   containerSize String?  // 40ft | 20ft (set in Commercial Terms when orderBy=container)
   commodities   String   // JSON array of {product, hs, packaging, pallets, netWeight, grossWeight, notes}
   createdAt     DateTime @default(now())
+  limitedQuantities            String?
+
 }
 
 // ===== Trade Request Drafts (Phase 1 autosave, 14-day expiry) =====
@@ -2538,6 +2544,15 @@ model RoRoCargoManifest {
 
   // Task 10-A: tcn/roro-manifest includes `items` — previously phantom.
   items              RoRoCargoItem[] @relation("ManifestItems")
+  corridorCode                 String?
+  bookingRef                   String?
+  shipperGtid                  String?
+  totalItems                   Int      @default(0)
+  totalWeightKg                Float    @default(0)
+  rollOnAt                     DateTime?
+  rollOffAt                    DateTime?
+  rollOnConfirmedBy            String?
+  rollOffConfirmedBy           String?
 
   @@index([ustn])
   @@index([manifestId])
@@ -8098,6 +8113,7 @@ model RegulatorySnapshot {
   // orphan snapshots pointing at deleted trades). onDelete: Cascade so a
   // trade deletion cleans up its regulatory history.
   trade                    Trade     @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  snapshotDate                 DateTime?
 
   @@index([ustn])
   @@index([hsCode])
@@ -10690,6 +10706,8 @@ model WorkflowStep {
   createdAt                        DateTime   @default(now())
   updatedAt                        DateTime   @default(now())
   // Relations: add @relation fields when both sides are in the schema
+  order                        Int      @default(0)
+
 }
 
 model CustomsOperationV2 {
