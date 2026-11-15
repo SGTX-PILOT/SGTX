@@ -1,10 +1,10 @@
 "use client";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// SGTX — PROFESSIONAL LANDING PAGE (v4 — institutional light redesign)
+// SGTX — PROFESSIONAL LANDING PAGE (v5 — sovereign navy brand)
 // ═══════════════════════════════════════════════════════════════════════════════
 // Simple, professional, billion-dollar-grade: typographic hero with a
-// settlement-terminal data card, clean stone/emerald design system, zero
+// settlement-terminal data card, clean sovereign navy design system, zero
 // WebGL/aurora/carousel graphics. Data IS the design.
 //
 // Sections:
@@ -95,7 +95,7 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-white font-sans text-stone-900">
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#04060F] font-sans text-slate-100">
       {/* Sticky professional nav — wordmark, section links, ⌘K, primary CTA */}
       <ProNav onExplorePortals={openLauncher} onNavigate={navigate} />
 

@@ -55,12 +55,12 @@ export default function RootLayout({
           </QueryProvider>
         </ThemeProvider>
         <Toaster />
-        {/* The landing page now runs a light institutional theme — render
-            Sonner toasts in the light theme so they match the white/stone
-            page. `ToastFeedbackListener` mounts the global custom-event hook
+        {/* The landing page runs the sovereign navy brand theme — render
+            Sonner toasts in the dark theme so they match the navy page.
+            `ToastFeedbackListener` mounts the global custom-event hook
             that fires toasts on portal open / surface open / palette open. */}
         <SonnerToaster
-          theme="light"
+          theme="dark"
           position="bottom-right"
           richColors
           closeButton

@@ -1,7 +1,7 @@
 "use client";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// SGTX — PRO SECTIONS (institutional light theme · polished)
+// SGTX — PRO SECTIONS (sovereign navy theme · polished)
 // ═══════════════════════════════════════════════════════════════════════════════
 // Four content sections:
 //   1. WHY     — pain → advantage, with a connecting arrow and gradient-border cards
@@ -70,15 +70,15 @@ function SectionHeading({
       <div className="flex items-center gap-3">
         <span
           className={`font-mono text-[11px] font-medium uppercase tracking-[0.2em] ${
-            dark ? "text-sky-300" : "text-blue-700"
+            dark ? "text-[#5FCBFF]" : "text-[#5FCBFF]"
           }`}
         >
           {index}
         </span>
-        <span className={`h-px w-8 ${dark ? "bg-white/20" : "bg-slate-300"}`} aria-hidden />
+        <span className={`h-px w-8 ${dark ? "bg-white/20" : "bg-white/20"}`} aria-hidden />
         <span
           className={`font-mono text-[11px] uppercase tracking-[0.2em] ${
-            dark ? "text-white/50" : "text-slate-500"
+            dark ? "text-white/50" : "text-[#7A8CA6]"
           }`}
         >
           {eyebrow}
@@ -86,7 +86,7 @@ function SectionHeading({
       </div>
       <h2
         className={`mt-5 text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] sm:text-4xl lg:text-[44px] ${
-          dark ? "text-white" : "text-slate-900"
+          dark ? "text-white" : "text-white"
         }`}
       >
         {title}
@@ -94,7 +94,7 @@ function SectionHeading({
       {description && (
         <p
           className={`mt-4 text-[15.5px] leading-relaxed ${
-            dark ? "text-white/60" : "text-slate-600"
+            dark ? "text-white/60" : "text-[#9FB0C0]"
           }`}
         >
           {description}
@@ -197,11 +197,11 @@ const HOW_STATS = [
 type PortalCategory = "trade" | "logistics" | "verification" | "finance" | "governance";
 
 const PORTAL_CATEGORIES: Record<PortalCategory, { label: string; accent: string; dot: string; ring: string }> = {
-  trade:        { label: "Trade",        accent: "text-blue-700",  dot: "bg-sky-500",  ring: "group-hover:border-sky-300" },
-  logistics:    { label: "Logistics",    accent: "text-sky-700",      dot: "bg-sky-500",      ring: "group-hover:border-sky-300" },
-  verification: { label: "Verification", accent: "text-violet-700",   dot: "bg-violet-500",   ring: "group-hover:border-violet-300" },
-  finance:      { label: "Finance",      accent: "text-amber-700",    dot: "bg-amber-500",    ring: "group-hover:border-amber-300" },
-  governance:   { label: "Governance",   accent: "text-slate-700",    dot: "bg-slate-700",    ring: "group-hover:border-slate-400" },
+  trade:        { label: "Trade",        accent: "text-[#5FCBFF]",   dot: "bg-[#5FCBFF]",   ring: "group-hover:border-[#5FCBFF]/40" },
+  logistics:    { label: "Logistics",    accent: "text-[#3FA9FF]",   dot: "bg-[#3FA9FF]",   ring: "group-hover:border-[#3FA9FF]/40" },
+  verification: { label: "Verification", accent: "text-[#8B5CF6]",   dot: "bg-[#8B5CF6]",   ring: "group-hover:border-[#8B5CF6]/40" },
+  finance:      { label: "Finance",      accent: "text-[#C060E8]",   dot: "bg-[#C060E8]",   ring: "group-hover:border-[#C060E8]/40" },
+  governance:   { label: "Governance",   accent: "text-[#9FB0C0]",   dot: "bg-[#9FB0C0]",   ring: "group-hover:border-[#9FB0C0]/40" },
 };
 
 const PORTALS = [
@@ -220,10 +220,10 @@ const PORTALS = [
 ] as const;
 
 const FINAL_STATS = [
-  { value: "$24B", label: "Trade value routed" },
-  { value: "212", label: "Countries covered" },
-  { value: "12", label: "Purpose-built portals" },
-  { value: "0", label: "Funds in custody", accent: true },
+  { value: "5", label: "Freight mode surfaces" },
+  { value: "38", label: "Constitutional points" },
+  { value: "G1–G7", label: "Governor gates" },
+  { value: "T+0", label: "Settlement finality", accent: true },
 ] as const;
 
 const TRUST_SIGNALS = [
@@ -239,7 +239,7 @@ const TRUST_SIGNALS = [
 
 export function ProWhy() {
   return (
-    <section id="why" className="relative bg-slate-50 py-20 lg:py-28" aria-label="Why SGTX exists">
+    <section id="why" className="relative bg-[#050B1A] py-20 lg:py-28" aria-label="Why SGTX exists">
       <div className="mx-auto max-w-6xl px-6 lg:px-8">
         <Reveal>
           <SectionHeading
@@ -260,10 +260,10 @@ export function ProWhy() {
           {/* Left — the pain (flat, quiet rows with hover reveal) */}
           <div>
             <div className="flex items-center justify-between">
-              <div className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-slate-500">
+              <div className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#7A8CA6]">
                 The pain
               </div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-rose-700/70">
+              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-rose-400/70">
                 Today
               </div>
             </div>
@@ -272,13 +272,13 @@ export function ProWhy() {
                 const Icon = p.icon;
                 return (
                   <Reveal key={p.title} delay={i * 0.06}>
-                    <div className="group flex items-start gap-4 border-t border-slate-200 py-5 transition-colors hover:bg-white/60 last:border-b">
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-100 bg-rose-50/60 transition-colors">
-                        <Icon className="h-[16px] w-[16px] text-rose-700/80" aria-hidden="true" />
+                    <div className="group flex items-start gap-4 border-t border-white/[0.06] py-5 transition-colors hover:bg-white/[0.03] last:border-b">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-400/20 bg-rose-400/10 transition-colors">
+                        <Icon className="h-[16px] w-[16px] text-rose-400/80" aria-hidden="true" />
                       </span>
                       <div>
-                        <h3 className="text-[14.5px] font-semibold text-slate-900">{p.title}</h3>
-                        <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{p.desc}</p>
+                        <h3 className="text-[14.5px] font-semibold text-white">{p.title}</h3>
+                        <p className="mt-1 text-[13px] leading-relaxed text-[#9FB0C0]">{p.desc}</p>
                       </div>
                     </div>
                   </Reveal>
@@ -290,10 +290,10 @@ export function ProWhy() {
           {/* Right — the SGTX advantage (2×2 stat cards with gradient border on hover) */}
           <div>
             <div className="flex items-center justify-between">
-              <div className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-slate-500">
+              <div className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#7A8CA6]">
                 The SGTX advantage
               </div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-blue-700">
+              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#5FCBFF]">
                 With SGTX
               </div>
             </div>
@@ -302,24 +302,24 @@ export function ProWhy() {
                 const Icon = a.icon;
                 return (
                   <Reveal key={a.title} delay={i * 0.06} className="h-full">
-                    <div className="pro-card-lift pro-focus group relative flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 hover:border-sky-300 hover:shadow-[0_12px_32px_-12px_rgba(46,110,210,0.18)]">
+                    <div className="pro-card-lift pro-focus group relative flex h-full flex-col overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm hover:border-[#5FCBFF]/40 hover:shadow-[0_12px_32px_-12px_rgba(63,169,255,0.18)]">
                       {/* Top accent line — appears on hover */}
                       <span
                         aria-hidden
-                        className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-gradient-to-r from-sky-500 to-sky-400 transition-transform duration-500 group-hover:scale-x-100"
+                        className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-gradient-to-r from-[#1E5BD6] to-[#5FCBFF] transition-transform duration-500 group-hover:scale-x-100"
                       />
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-sky-100 bg-sky-50 transition-transform duration-300 group-hover:scale-[1.06]">
-                        <Icon className="h-[18px] w-[18px] text-blue-700" aria-hidden="true" />
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#5FCBFF]/20 bg-[#1E5BD6]/10 transition-transform duration-300 group-hover:scale-[1.06]">
+                        <Icon className="h-[18px] w-[18px] text-[#5FCBFF]" aria-hidden="true" />
                       </div>
-                      <h3 className="mt-4 text-[14.5px] font-semibold text-slate-900">{a.title}</h3>
-                      <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-slate-600">
+                      <h3 className="mt-4 text-[14.5px] font-semibold text-white">{a.title}</h3>
+                      <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-[#9FB0C0]">
                         {a.desc}
                       </p>
-                      <div className="mt-5 flex items-baseline gap-2 border-t border-slate-100 pt-4">
-                        <span className="pro-stat-num text-[22px] font-semibold text-slate-900">
+                      <div className="mt-5 flex items-baseline gap-2 border-t border-white/[0.06] pt-4">
+                        <span className="pro-stat-num text-[22px] font-semibold text-white">
                           {a.stat}
                         </span>
-                        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A8CA6]">
                           {a.statLabel}
                         </span>
                       </div>
@@ -341,7 +341,7 @@ export function ProWhy() {
 
 export function ProHow({ onOpenLauncher }: { onOpenLauncher: () => void }) {
   return (
-    <section id="how" className="relative bg-white py-20 lg:py-28" aria-label="How it works">
+    <section id="how" className="relative bg-[#04060F] py-20 lg:py-28" aria-label="How it works">
       <div className="mx-auto max-w-6xl px-6 lg:px-8">
         <Reveal>
           <SectionHeading
@@ -363,33 +363,33 @@ export function ProHow({ onOpenLauncher }: { onOpenLauncher: () => void }) {
           {/* Connecting horizontal line — desktop only */}
           <div
             aria-hidden
-            className="absolute left-0 right-0 top-[68px] hidden h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent lg:block"
+            className="absolute left-0 right-0 top-[68px] hidden h-px bg-gradient-to-r from-transparent via-white/10 to-transparent lg:block"
           />
           <div className="grid gap-4 md:grid-cols-3 lg:gap-5">
             {STEPS.map((step, i) => (
               <Reveal key={step.num} delay={i * 0.1} className="h-full">
-                <div className="pro-card-lift pro-focus group relative flex h-full flex-col rounded-xl border border-slate-200 bg-white p-6 hover:border-sky-300 hover:shadow-[0_12px_32px_-12px_rgba(46,110,210,0.16)] lg:p-7">
+                <div className="pro-card-lift pro-focus group relative flex h-full flex-col rounded-xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm hover:border-[#5FCBFF]/40 hover:shadow-[0_12px_32px_-12px_rgba(63,169,255,0.16)] lg:p-6">
                   {/* Gate node sitting on the connecting line — desktop */}
                   <div className="absolute left-1/2 top-[68px] hidden -translate-x-1/2 -translate-y-1/2 lg:block">
-                    <span className="flex h-4 w-4 items-center justify-center rounded-full border-2 border-sky-500 bg-white">
-                      <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                    <span className="flex h-4 w-4 items-center justify-center rounded-full border-2 border-[#5FCBFF] bg-[#04060F]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#5FCBFF]" />
                     </span>
                   </div>
 
                   <div className="flex items-baseline justify-between">
-                    <span className="pro-stat-num font-mono text-[40px] font-medium leading-none text-slate-200 transition-colors duration-300 group-hover:text-sky-100">
+                    <span className="pro-stat-num font-mono text-[40px] font-medium leading-none text-white/10 transition-colors duration-300 group-hover:text-[#5FCBFF]/40">
                       {step.num}
                     </span>
-                    <span className="rounded-md border border-sky-100 bg-sky-50 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-700">
+                    <span className="rounded-md border border-[#5FCBFF]/30 bg-[#1E5BD6]/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5FCBFF]">
                       {step.gate}
                     </span>
                   </div>
-                  <h3 className="mt-6 text-[17px] font-semibold text-slate-900">{step.title}</h3>
-                  <p className="mt-2 flex-1 text-[13.5px] leading-relaxed text-slate-600">
+                  <h3 className="mt-6 text-[17px] font-semibold text-white">{step.title}</h3>
+                  <p className="mt-2 flex-1 text-[13.5px] leading-relaxed text-[#9FB0C0]">
                     {step.desc}
                   </p>
-                  <div className="mt-6 inline-flex w-fit items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] text-slate-600 transition-colors group-hover:border-slate-300">
-                    <span className="h-1 w-1 rounded-full bg-sky-500" aria-hidden />
+                  <div className="mt-6 inline-flex w-fit items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 font-mono text-[11px] text-[#9FB0C0] transition-colors group-hover:border-[#5FCBFF]/30">
+                    <span className="h-1 w-1 rounded-full bg-[#5FCBFF]" aria-hidden />
                     {step.detail}
                   </div>
                 </div>
@@ -400,20 +400,20 @@ export function ProHow({ onOpenLauncher }: { onOpenLauncher: () => void }) {
 
         {/* Compact platform stat strip — clickable: each scrolls to its section */}
         <Reveal delay={0.15}>
-          <div className="mt-10 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-            <div className="grid grid-cols-3 divide-x divide-slate-200 md:grid-cols-6 md:divide-y-0">
+          <div className="mt-10 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+            <div className="grid grid-cols-3 divide-x divide-white/[0.06] md:grid-cols-6 md:divide-y-0">
               {HOW_STATS.map((s) => (
                 <button
                   key={s.label}
                   type="button"
                   onClick={() => document.getElementById(s.scroll)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className="pro-focus group px-2 py-6 text-center transition-colors hover:bg-white"
+                  className="pro-focus group px-2 py-6 text-center transition-colors hover:bg-white/[0.06]"
                   aria-label={`Jump to ${s.label} section`}
                 >
-                  <div className="pro-stat-num text-[19px] font-semibold text-slate-900 transition-colors group-hover:text-blue-700">
+                  <div className="pro-stat-num text-[19px] font-semibold text-white transition-colors group-hover:text-[#5FCBFF]">
                     {s.value}
                   </div>
-                  <div className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.12em] text-slate-500">
+                  <div className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#7A8CA6]">
                     {s.label}
                   </div>
                 </button>
@@ -426,7 +426,7 @@ export function ProHow({ onOpenLauncher }: { onOpenLauncher: () => void }) {
           <div className="mt-8 flex justify-center">
             <button
               onClick={onOpenLauncher}
-              className="pro-focus group inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-[13.5px] font-semibold text-slate-900 transition-all hover:border-slate-500 hover:bg-slate-50 hover:shadow-[0_4px_12px_-4px_rgba(15,42,82,0.12)]"
+              className="pro-focus group inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.03] px-5 py-2.5 text-[13.5px] font-semibold text-slate-100 transition-all hover:border-[#5FCBFF]/40 hover:bg-white/[0.06]"
             >
               Explore all 12 portals
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -450,7 +450,7 @@ export function ProPortals({
   onOpenLauncher: () => void;
 }) {
   return (
-    <section id="portals" className="relative bg-slate-50 py-20 lg:py-28" aria-label="The platform">
+    <section id="portals" className="relative bg-[#050B1A] py-20 lg:py-28" aria-label="The platform">
       <div className="mx-auto max-w-6xl px-6 lg:px-8">
         <Reveal>
           <SectionHeading
@@ -473,7 +473,7 @@ export function ProPortals({
             {Object.entries(PORTAL_CATEGORIES).map(([key, cat]) => (
               <div key={key} className="flex items-center gap-2">
                 <span className={`h-1.5 w-1.5 rounded-full ${cat.dot}`} aria-hidden />
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7A8CA6]">
                   {cat.label}
                 </span>
               </div>
@@ -488,7 +488,7 @@ export function ProPortals({
               <Reveal key={p.n} delay={Math.min(i * 0.04, 0.3)} className="h-full">
                 <button
                   onClick={() => onOpenPortal(p.n)}
-                  className={`pro-card-lift pro-focus group flex h-full w-full flex-col rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:bg-white hover:shadow-[0_12px_28px_-12px_rgba(15,42,82,0.16)] ${cat.ring} lg:p-5`}
+                  className={`pro-card-lift pro-focus group flex h-full w-full flex-col rounded-xl border border-white/10 bg-white/[0.04] p-4 text-left backdrop-blur-sm transition-colors hover:bg-white/[0.06] hover:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.5)] ${cat.ring} lg:p-5`}
                   aria-label={`Open ${p.name} portal`}
                 >
                   <div className="flex items-center justify-between">
@@ -496,14 +496,14 @@ export function ProPortals({
                       <span className={`h-1.5 w-1.5 rounded-full ${cat.dot}`} aria-hidden />
                       {p.code}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-300">
+                    <span className="font-mono text-[10px] text-[#47566E]">
                       {String(p.n).padStart(2, "0")}
                     </span>
                   </div>
-                  <h3 className="mt-3 text-[15px] font-semibold text-slate-900">{p.name}</h3>
-                  <p className="mb-4 mt-0.5 text-[12px] leading-snug text-slate-500">{p.role}</p>
-                  <p className="mt-auto flex items-center gap-1.5 border-t border-slate-100 pt-3 font-mono text-[10.5px] leading-snug text-slate-500">
-                    <ArrowRight className="h-3 w-3 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-blue-600" aria-hidden />
+                  <h3 className="mt-3 text-[15px] font-semibold text-white">{p.name}</h3>
+                  <p className="mb-4 mt-0.5 text-[12px] leading-snug text-[#7A8CA6]">{p.role}</p>
+                  <p className="mt-auto flex items-center gap-1.5 border-t border-white/[0.06] pt-3 font-mono text-[10.5px] leading-snug text-[#7A8CA6]">
+                    <ArrowRight className="h-3 w-3 text-[#47566E] transition-all group-hover:translate-x-0.5 group-hover:text-[#5FCBFF]" aria-hidden />
                     {p.tagline}
                   </p>
                 </button>
@@ -516,7 +516,7 @@ export function ProPortals({
           <div className="mt-10 flex justify-center">
             <button
               onClick={onOpenLauncher}
-              className="pro-focus group inline-flex items-center gap-2 rounded-lg bg-slate-900 px-6 py-3 text-[14px] font-semibold text-white shadow-[0_1px_2px_rgba(15,42,82,0.3),0_8px_20px_-6px_rgba(15,42,82,0.25)] transition-all hover:bg-slate-800 hover:shadow-[0_1px_2px_rgba(15,42,82,0.35),0_12px_28px_-8px_rgba(15,42,82,0.35)]"
+              className="pro-focus group inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#1E5BD6] to-[#3FA9FF] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_0_24px_rgba(63,169,255,0.35)] transition-all hover:to-[#5FCBFF] hover:shadow-[0_0_28px_rgba(63,169,255,0.4)]"
             >
               Open the Portal Launcher
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -546,16 +546,16 @@ export function ProCTA({
   return (
     <section
       id="access"
-      className="relative overflow-hidden bg-[#0A1B2E] py-20 text-white lg:py-28"
+      className="relative overflow-hidden bg-[#071733] py-20 text-white lg:py-28"
       aria-label="Request access"
     >
-      {/* Layered, restrained emerald radials — the only decoration */}
+      {/* Layered, restrained blue radials — the only decoration */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 60% 50% at 50% 0%, rgba(16,185,129,0.10) 0%, transparent 60%), radial-gradient(ellipse 40% 40% at 50% 100%, rgba(16,185,129,0.06) 0%, transparent 60%)",
+            "radial-gradient(ellipse 60% 50% at 50% 0%, rgba(30,91,214,0.10) 0%, transparent 60%), radial-gradient(ellipse 40% 40% at 50% 100%, rgba(63,169,255,0.07) 0%, transparent 60%)",
         }}
       />
       {/* Subtle dot grid on dark — even quieter */}
@@ -573,13 +573,13 @@ export function ProCTA({
 
       <div className="relative mx-auto max-w-3xl px-6 text-center lg:px-8">
         <Reveal>
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-sky-400/20 bg-sky-400/[0.06] px-3.5 py-1.5">
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-[#5FCBFF]/20 bg-[#5FCBFF]/[0.06] px-3.5 py-1.5">
             <span
               aria-hidden
-              className="pro-status h-1.5 w-1.5 rounded-full bg-sky-400"
+              className="pro-status h-1.5 w-1.5 rounded-full bg-[#5FCBFF]"
             />
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-sky-300">
-              05 · Request access · Non-custodial · Constitution-bound
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#5FCBFF]">
+              Request access · Non-custodial · Constitution-bound
             </span>
           </div>
         </Reveal>
@@ -595,7 +595,7 @@ export function ProCTA({
           The constitutional operating system{" "}
           <br />
           for global trade is{" "}
-          <span className="text-sky-300">open for access.</span>
+          <span className="text-[#5FCBFF]">open for access.</span>
         </motion.h2>
 
         <Reveal delay={0.16}>
@@ -610,14 +610,14 @@ export function ProCTA({
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={() => onNavigate("/join")}
-              className="pro-focus group inline-flex items-center gap-2 rounded-lg bg-sky-500 px-7 py-3 text-[14.5px] font-semibold text-[#0D2137] shadow-[0_1px_2px_rgba(16,185,129,0.4),0_8px_24px_-6px_rgba(16,185,129,0.4)] transition-all hover:bg-sky-400 hover:shadow-[0_1px_2px_rgba(16,185,129,0.5),0_12px_32px_-8px_rgba(16,185,129,0.5)]"
+              className="pro-focus group inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#1E5BD6] to-[#3FA9FF] px-7 py-3 text-[14.5px] font-semibold text-white shadow-[0_0_24px_rgba(63,169,255,0.35)] transition-all hover:to-[#5FCBFF] hover:shadow-[0_0_28px_rgba(63,169,255,0.4)]"
             >
               Request Access
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </button>
             <button
               onClick={onOpenLauncher}
-              className="pro-focus inline-flex items-center gap-2 rounded-lg border border-white/15 px-7 py-3 text-[14.5px] font-semibold text-white transition-all hover:border-white/30 hover:bg-white/[0.06]"
+              className="pro-focus inline-flex items-center gap-2 rounded-lg border border-white/15 px-7 py-3 text-[14.5px] font-semibold text-white transition-all hover:border-[#5FCBFF]/40 hover:bg-white/[0.06]"
             >
               Explore the 12 Portals
             </button>
@@ -634,11 +634,11 @@ export function ProCTA({
           >
             <div className="grid grid-cols-2 divide-x divide-y divide-white/10 border-y border-white/10 transition-colors hover:divide-white/20 hover:border-white/20 md:grid-cols-4 md:divide-y-0">
               {FINAL_STATS.map((m) => (
-                <div key={m.label} className="group/metric bg-[#0A1B2E] px-4 py-7 transition-colors hover:bg-sky-400/[0.04]">
+                <div key={m.label} className="group/metric bg-[#071733] px-4 py-7 transition-colors hover:bg-[#5FCBFF]/[0.04]">
                   <div
                     className={`pro-stat-num text-[26px] font-semibold transition-colors ${
-                      m.accent ? "text-sky-300" : "text-white"
-                    } group-hover/metric:text-sky-200`}
+                      m.accent ? "text-[#5FCBFF]" : "text-white"
+                    } group-hover/metric:text-[#5FCBFF]`}
                   >
                     {m.value}
                   </div>
@@ -665,9 +665,9 @@ export function ProCTA({
             {TRUST_SIGNALS.map((signal) => (
               <span
                 key={signal}
-                className="group/trust inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/50 transition-colors hover:border-sky-400/30 hover:bg-sky-400/[0.06] hover:text-sky-200"
+                className="group/trust inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/50 transition-colors hover:border-[#5FCBFF]/30 hover:bg-[#5FCBFF]/[0.06] hover:text-[#5FCBFF]"
               >
-                <CheckCircle2 className="h-3 w-3 text-sky-400/70 transition-colors group-hover/trust:text-sky-300" aria-hidden="true" />
+                <CheckCircle2 className="h-3 w-3 text-[#5FCBFF]/70 transition-colors group-hover/trust:text-[#5FCBFF]" aria-hidden="true" />
                 {signal}
               </span>
             ))}
@@ -689,10 +689,10 @@ export function ProCTA({
         eyebrow="Platform metrics"
         title="What the numbers mean"
         items={[
-          { name: "$24B trade value routed", description: "Cumulative trade value routed through SGTX settlement instructions. Routed direct bank-to-bank — never held in custody.", detail: "Routed" },
-          { name: "212 countries covered", description: "Country-specific jurisdiction adapters covering 212 customs regimes. The strictest applicable rule always wins.", detail: "Jurisdictions" },
-          { name: "12 purpose-built portals", description: "One portal per actor in the trade — buyer, seller, carrier, lab, customs, bank. Each engineered for that role's exact workflow.", detail: "Portals" },
-          { name: "0 funds in custody", description: "The structural guarantee. SGTX routes instructions and proofs only — your money settles direct to the counterparty's bank.", detail: "Non-custodial" },
+          { name: "5 freight mode surfaces", description: "Air, RoRo, multi-modal and reverse-trade — plus the canonical architecture surface. Each mode is a full, walkable orchestration of documents, gates and telemetry.", detail: "Surfaces" },
+          { name: "38 constitutional points", description: "The binding platform constitution. Thirty-eight immutable points enforced at compile time via OPA + WasmEdge; no admin can amend them at runtime.", detail: "Constitution" },
+          { name: "G1–G7 governor gates", description: "Seven sequential execution gates — contract lock, USTN mint, cargo verify, logistics, customs, finance, settlement. Every trade passes all seven, verified in order.", detail: "Gates" },
+          { name: "T+0 settlement finality", description: "Same-day settlement finality on ISO 20022 rails, non-custodial. Funds move direct bank-to-bank — SGTX never holds them, so there is nothing to unwind.", detail: "Finality" },
         ]}
       />
       {/* Trust / principles glossary dialog */}

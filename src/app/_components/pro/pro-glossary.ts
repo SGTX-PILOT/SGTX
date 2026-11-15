@@ -149,7 +149,7 @@ export const CAPABILITIES: CapabilityTile[] = [
     tagline: "IATA One Record · eAWB",
     description:
       "End-to-end air cargo orchestration on the IATA One Record standard — eAWB issuance, ACI/ENS filing, Reefer + DG telemetry, and HS-classified customs valuation.",
-    accent: "text-sky-700",
+    accent: "text-[#3FA9FF]",
   },
   {
     key: "roro",
@@ -158,7 +158,7 @@ export const CAPABILITIES: CapabilityTile[] = [
     tagline: "Vehicle manifest · VGM",
     description:
       "Roll-on/roll-off vessel scheduling, vehicle manifest management, verified gross mass, and port-terminal handoff proofs for wheeled cargo.",
-    accent: "text-blue-700",
+    accent: "text-[#5FCBFF]",
   },
   {
     key: "multimodal",
@@ -167,7 +167,7 @@ export const CAPABILITIES: CapabilityTile[] = [
     tagline: "Sea · rail · road · air",
     description:
       "Combined-transport orchestration across sea, rail, road and air — single USTN across every leg, with dwell-time and demurrage tracking at each modal handoff.",
-    accent: "text-amber-700",
+    accent: "text-[#C060E8]",
   },
   {
     key: "reverse-trade",
@@ -176,7 +176,7 @@ export const CAPABILITIES: CapabilityTile[] = [
     tagline: "Returns · distressed · reclaim",
     description:
       "The逆向 path: returns processing, distressed-cargo dynamic pricing, post-closure reclaim, and broker-liability allocation for reversed shipments.",
-    accent: "text-violet-700",
+    accent: "text-[#8B5CF6]",
   },
   {
     key: "canonical",
@@ -185,6 +185,6 @@ export const CAPABILITIES: CapabilityTile[] = [
     tagline: "The full blueprint",
     description:
       "The complete canonical reference — every module, every gate, every data flow, every documentary trail. The architectural blueprint behind all 12 portals.",
-    accent: "text-slate-700",
+    accent: "text-[#5FCBFF]",
   },
 ];

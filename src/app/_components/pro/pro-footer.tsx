@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 // SGTX — PRO FOOTER (dark sovereign band · polished)
 // ═══════════════════════════════════════════════════════════════════════════════
-// Institutional footer on the deepest green-black:
+// Institutional footer on the deepest navy:
 //   • Official PNG brand logo + a live system-status pill
 //   • Platform routes, Standards (clickable → glossary), Principles (clickable → glossary)
 //   • Refined fine print + back-to-top action
@@ -45,27 +45,28 @@ const PRINCIPLES = [
 export function ProFooter({ onNavigate }: ProFooterProps) {
   const [standardsOpen, setStandardsOpen] = useState(false);
   const [principlesOpen, setPrinciplesOpen] = useState(false);
+  const [legalOpen, setLegalOpen] = useState(false);
 
   return (
-    <footer className="mt-auto border-t border-white/[0.06] bg-[#081726] text-white">
+    <footer className="mt-auto border-t border-white/[0.06] bg-[#050B1A] text-white">
       <div className="mx-auto max-w-6xl px-6 py-14 lg:px-8">
         <div className="grid gap-12 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
           {/* Brand + status */}
           <div>
             <div className="flex items-center gap-3">
               <img
-                src="/sgtx-the-logo.png"
+                src="/sgtx-logos/sgtx-logo-light.png"
                 alt="SGTX — Sovereign Governed Trade Execution"
-                className="h-10 w-auto"
+                className="h-12 w-auto"
               />
             </div>
             {/* Live system-status pill */}
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-sky-400/15 bg-sky-400/[0.05] px-3 py-1.5">
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#5FCBFF]/15 bg-[#5FCBFF]/[0.05] px-3 py-1.5">
               <span
                 aria-hidden
-                className="pro-status h-1.5 w-1.5 rounded-full bg-sky-400"
+                className="pro-status h-1.5 w-1.5 rounded-full bg-[#5FCBFF]"
               />
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-sky-300">
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#5FCBFF]">
                 All systems operational
               </span>
             </div>
@@ -103,7 +104,7 @@ export function ProFooter({ onNavigate }: ProFooterProps) {
               aria-label="Open standards glossary"
             >
               Standards
-              <span aria-hidden className="text-white/30 transition-colors group-hover:text-sky-300">→</span>
+              <span aria-hidden className="text-white/30 transition-colors group-hover:text-[#5FCBFF]">→</span>
             </button>
             <ul className="mt-4 space-y-2.5">
               {STANDARDS.map((s) => (
@@ -128,7 +129,7 @@ export function ProFooter({ onNavigate }: ProFooterProps) {
               aria-label="Open principles glossary"
             >
               Principles
-              <span aria-hidden className="text-white/30 transition-colors group-hover:text-sky-300">→</span>
+              <span aria-hidden className="text-white/30 transition-colors group-hover:text-[#5FCBFF]">→</span>
             </button>
             <ul className="mt-4 space-y-2.5">
               {PRINCIPLES.map((p) => (
@@ -151,9 +152,29 @@ export function ProFooter({ onNavigate }: ProFooterProps) {
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-6 py-5 text-[11.5px] text-white/40 sm:flex-row sm:items-center lg:px-8">
           <span>© 2025 SGTX · Sovereign Governed Trade Execution</span>
           <div className="flex items-center gap-4">
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em]">
-              Zero custody · Zero marketplace · Governor-governed
-            </span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setLegalOpen(true)}
+                className="pro-link pro-focus rounded-sm font-mono text-[10px] uppercase tracking-[0.18em] text-white/40 transition-colors hover:text-[#5FCBFF]"
+              >
+                Privacy
+              </button>
+              <button
+                type="button"
+                onClick={() => setLegalOpen(true)}
+                className="pro-link pro-focus rounded-sm font-mono text-[10px] uppercase tracking-[0.18em] text-white/40 transition-colors hover:text-[#5FCBFF]"
+              >
+                Terms
+              </button>
+              <button
+                type="button"
+                onClick={() => setLegalOpen(true)}
+                className="pro-link pro-focus rounded-sm font-mono text-[10px] uppercase tracking-[0.18em] text-white/40 transition-colors hover:text-[#5FCBFF]"
+              >
+                Compliance
+              </button>
+            </div>
             <button
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
               className="pro-focus group inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 transition-colors hover:border-white/25 hover:text-white"
@@ -181,6 +202,18 @@ export function ProFooter({ onNavigate }: ProFooterProps) {
         eyebrow="Constitutional principles"
         title="The four structural guarantees"
         items={PRINCIPLES_GLOSSARY}
+      />
+      {/* Legal & compliance glossary dialog */}
+      <ProInfoDialog
+        open={legalOpen}
+        onOpenChange={setLegalOpen}
+        eyebrow="Legal"
+        title="Legal & compliance posture"
+        items={[
+          { name: "Privacy", detail: "Zero-knowledge", description: "SGTX stores trade instructions and proofs, never funds. Counterparty data is shared gate-by-gate on strict need-to-know; nothing is sold or brokered." },
+          { name: "Terms", detail: "Governed execution", description: "Execution is bound by the 38-point platform constitution and Governor gates G1–G7. Disputes resolve through the embedded arbitration workflow, not ad-hoc negotiation." },
+          { name: "Compliance", detail: "AML · KYC · sanctions", description: "Every actor is KYC-verified before onboarding; every shipment passes sanctions and dual-use screening at customs gate G5." },
+        ]}
       />
     </footer>
   );

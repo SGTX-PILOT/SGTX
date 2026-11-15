@@ -47,27 +47,27 @@ export function ProCapabilities({
   return (
     <section
       id="capabilities"
-      className="relative bg-white py-20 lg:py-28"
+      className="relative bg-[#04060F] py-20 lg:py-28"
       aria-label="Platform capabilities"
     >
       <div className="mx-auto max-w-6xl px-6 lg:px-8">
         <Reveal>
           <div className="max-w-2xl">
             <div className="flex items-center gap-3">
-              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-blue-700">
+              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#5FCBFF]">
                 04
               </span>
-              <span className="h-px w-8 bg-slate-300" aria-hidden />
-              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">
+              <span className="h-px w-8 bg-white/20" aria-hidden />
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7A8CA6]">
                 Freight modes &amp; architecture
               </span>
             </div>
-            <h2 className="mt-5 text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-slate-900 sm:text-4xl lg:text-[44px]">
+            <h2 className="mt-5 text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-white sm:text-4xl lg:text-[44px]">
               Five surfaces.{" "}
               <br />
               One canonical reference.
             </h2>
-            <p className="mt-4 text-[15.5px] leading-relaxed text-slate-600">
+            <p className="mt-4 text-[15.5px] leading-relaxed text-[#9FB0C0]">
               Every freight mode — and the architectural blueprint behind all
               twelve portals — is inspectable in depth. Open any surface to walk
               the full orchestration: documents, gates, telemetry, and the
@@ -81,25 +81,25 @@ export function ProCapabilities({
             <Reveal key={cap.key} delay={Math.min(i * 0.06, 0.3)} className="h-full">
               <button
                 onClick={() => onOpenSurface(cap.key)}
-                className="pro-card-lift pro-focus group flex h-full w-full flex-col rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-slate-400 hover:shadow-[0_12px_28px_-12px_rgba(15,42,82,0.16)] lg:p-6"
+                className="pro-card-lift pro-focus group flex h-full w-full flex-col rounded-xl border border-white/10 bg-white/[0.04] p-5 text-left backdrop-blur-sm transition-colors hover:border-[#5FCBFF]/40 hover:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.5)] lg:p-6"
                 aria-label={`Open ${cap.title} surface`}
               >
                 <div className="flex items-baseline justify-between">
                   <span className={`font-mono text-[10px] font-medium uppercase tracking-[0.14em] ${cap.accent}`}>
                     {cap.tagline}
                   </span>
-                  <span className="font-mono text-[10px] text-slate-300">
+                  <span className="font-mono text-[10px] text-[#47566E]">
                     {cap.index}
                   </span>
                 </div>
-                <h3 className="mt-3 text-[16px] font-semibold text-slate-900">
+                <h3 className="mt-3 text-[16px] font-semibold text-white">
                   {cap.title}
                 </h3>
-                <p className="mt-2 flex-1 text-[13px] leading-relaxed text-slate-600">
+                <p className="mt-2 flex-1 text-[13px] leading-relaxed text-[#9FB0C0]">
                   {cap.description}
                 </p>
-                <div className="mt-5 flex items-center gap-1.5 border-t border-slate-100 pt-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-slate-500 transition-colors group-hover:text-slate-900">
-                  <ArrowUpRight className="h-3 w-3 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-blue-600" aria-hidden />
+                <div className="mt-5 flex items-center gap-1.5 border-t border-white/[0.06] pt-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#7A8CA6] transition-colors group-hover:text-white">
+                  <ArrowUpRight className="h-3 w-3 text-[#47566E] transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#5FCBFF]" aria-hidden />
                   Open surface
                 </div>
               </button>
@@ -114,24 +114,24 @@ export function ProCapabilities({
                   window.dispatchEvent(new CustomEvent("sgtx:open-command-palette"));
                 }
               }}
-              className="pro-card-lift pro-focus group flex h-full w-full flex-col rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-5 text-left transition-colors hover:border-slate-500 hover:bg-slate-50 lg:p-6"
+              className="pro-card-lift pro-focus group flex h-full w-full flex-col rounded-xl border border-dashed border-white/[0.14] bg-white/[0.02] p-5 text-left transition-colors hover:border-white/30 hover:bg-white/[0.04] lg:p-6"
               aria-label="Open the command palette"
             >
               <div className="flex items-baseline justify-between">
-                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">
+                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#7A8CA6]">
                   ⌘K · Everything
                 </span>
-                <span className="font-mono text-[10px] text-slate-300">06</span>
+                <span className="font-mono text-[10px] text-[#47566E]">06</span>
               </div>
-              <h3 className="mt-3 text-[16px] font-semibold text-slate-900">
+              <h3 className="mt-3 text-[16px] font-semibold text-white">
                 Command Palette
               </h3>
-              <p className="mt-2 flex-1 text-[13px] leading-relaxed text-slate-600">
+              <p className="mt-2 flex-1 text-[13px] leading-relaxed text-[#9FB0C0]">
                 The master switchboard — every portal, every surface, every
                 quick action. Press ⌘K (or Ctrl+K) anywhere to summon it.
               </p>
-              <div className="mt-5 flex items-center gap-1.5 border-t border-slate-200/80 pt-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-slate-500 transition-colors group-hover:text-slate-900">
-                <ArrowUpRight className="h-3 w-3 text-slate-400 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-900" aria-hidden />
+              <div className="mt-5 flex items-center gap-1.5 border-t border-white/[0.06] pt-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#7A8CA6] transition-colors group-hover:text-white">
+                <ArrowUpRight className="h-3 w-3 text-[#5A6B85] transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" aria-hidden />
                 Open ⌘K
               </div>
             </button>
