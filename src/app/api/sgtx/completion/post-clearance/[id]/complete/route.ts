@@ -24,11 +24,19 @@ export async function POST(
     const action = await completeAction(id, body?.notes);
     return NextResponse.json({ action });
   } catch (err: any) {
+    const msg = String(err?.message || "");
     logger.error("[api/completion/post-clearance/[id]/complete] POST failed", {
-      error: err?.message,
+      error: msg,
     });
+    // 404 for not-found cases; 400 for invalid-state; 500 only for genuine internal errors
+    if (/not found|notfound|no row/i.test(msg)) {
+      return NextResponse.json({ error: msg }, { status: 404 });
+    }
+    if (/invalid state|already completed|invalid transition|cannot complete/i.test(msg)) {
+      return NextResponse.json({ error: msg }, { status: 400 });
+    }
     return NextResponse.json(
-      { error: err?.message || "internal error" },
+      { error: msg || "internal error" },
       { status: 500 },
     );
   }

@@ -5,6 +5,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextResponse } from "next/server";
 import { acceptLc } from "@/lib/sgtx/lc-engine";
 import { logger } from "@/lib/sgtx/logger";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +24,7 @@ export async function POST(
     logger.error("[api/finance/lc-lifecycles/[id]/accept] POST failed", {
       error: err?.message,
     });
-    return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
-    );
+    const { status, message } = mapDomainError(err);
+    return NextResponse.json({ error: message }, { status });
   }
 }
