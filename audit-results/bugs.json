@@ -1,0 +1,1054 @@
+[
+ {
+  "urlPath": "/api/sgtx/customs-gateway/runbooks",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/runbooks/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 1788,
+  "snippet": "socket hang up"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-gateway/singapore",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/singapore/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 2,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-gateway/singapore",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/singapore/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 2,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-gateway/south-korea",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/south-korea/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-gateway/south-korea",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/south-korea/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-gateway/status/normalize",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/status/normalize/route.ts",
+  "probeVerb": "POST",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-gateway/status/normalize",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/status/normalize/route.ts",
+  "probeVerb": "POST",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": "{}",
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-gateway/us-ace",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/us-ace/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-gateway/us-ace",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/us-ace/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-gateway/versions/:declarationId",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/versions/[declarationId]/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-gateway/versions/:declarationId",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/versions/[declarationId]/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-gateway/webhook/:adapterId",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/webhook/[adapterId]/route.ts",
+  "probeVerb": "POST",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-gateway/webhook/:adapterId",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/customs-gateway/webhook/[adapterId]/route.ts",
+  "probeVerb": "POST",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": "{}",
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-procedures",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/customs-procedures/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/customs-procedures",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/customs-procedures/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dashboard",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/dashboard/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dashboard",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/dashboard/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dashboard/health-composite",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/dashboard/health-composite/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dashboard/health-composite",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/dashboard/health-composite/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/data-localization",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/data-localization/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/data-localization",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/data-localization/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/data-localization/check",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/data-localization/check/route.ts",
+  "probeVerb": "POST",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/data-localization/check",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/data-localization/check/route.ts",
+  "probeVerb": "POST",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": "{}",
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/data-residency-engine",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/data-residency-engine/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/data-residency-engine",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/data-residency-engine/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/compliance",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/dcsa/compliance/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/compliance",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/dcsa/compliance/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/ebl",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/ebl/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/ebl",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/ebl/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/gate",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/gate/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/gate",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/gate/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/iot",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/iot/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/iot",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/iot/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/jit",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/jit/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/jit",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/jit/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/loadlist",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/loadlist/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/loadlist",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/loadlist/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/schedules",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/schedules/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/schedules",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/schedules/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/tracking",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/tracking/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/dcsa/tracking",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/dcsa/tracking/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/debug-env",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/debug-env/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/debug-env",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/debug-env/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/deferred-payments",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/deferred-payments/route.ts",
+  "probeVerb": "POST",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/deferred-payments",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/deferred-payments/route.ts",
+  "probeVerb": "POST",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": "{}",
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/deferred-payments/:id/escalate",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/deferred-payments/[id]/escalate/route.ts",
+  "probeVerb": "POST",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/deferred-payments/:id/escalate",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/deferred-payments/[id]/escalate/route.ts",
+  "probeVerb": "POST",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": "{}",
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/deferred-payments/:id/expiry",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/deferred-payments/[id]/expiry/route.ts",
+  "probeVerb": "POST",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/deferred-payments/:id/expiry",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/deferred-payments/[id]/expiry/route.ts",
+  "probeVerb": "POST",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": "{}",
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/deferred-payments/:id/release",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/deferred-payments/[id]/release/route.ts",
+  "probeVerb": "POST",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/deferred-payments/:id/release",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/deferred-payments/[id]/release/route.ts",
+  "probeVerb": "POST",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": "{}",
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/demurrage/:ustn",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/demurrage/[ustn]/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/demurrage/:ustn",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/demurrage/[ustn]/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/demurrage/alerts",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/demurrage/alerts/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 0,
+  "ms": 1,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/demurrage/alerts",
+  "verbs": [
+   "GET"
+  ],
+  "file": "src/app/api/sgtx/demurrage/alerts/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 0,
+  "ms": 0,
+  "snippet": "connect ECONNREFUSED 127.0.0.1:3000"
+ },
+ {
+  "urlPath": "/api/sgtx/demurrage/calculate",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/demurrage/calculate/route.ts",
+  "probeVerb": "POST",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": "{}",
+  "status": 0,
+  "ms": 15001,
+  "snippet": "TIMEOUT"
+ },
+ {
+  "urlPath": "/api/sgtx/corridor/seed",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/corridor/seed/route.ts",
+  "probeVerb": "POST",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 500,
+  "ms": 199,
+  "snippet": "\nInvalid `__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$db$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$2"
+ },
+ {
+  "urlPath": "/api/sgtx/corridor/seed",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/corridor/seed/route.ts",
+  "probeVerb": "POST",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": "{}",
+  "status": 500,
+  "ms": 213,
+  "snippet": "\nInvalid `__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$db$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$2"
+ },
+ {
+  "urlPath": "/api/sgtx/finance/erp-adapters/:id/connect",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/finance/erp-adapters/[id]/connect/route.ts",
+  "probeVerb": "POST",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 500,
+  "ms": 827,
+  "snippet": "connectErp: adapter not found: AUDIT-PROBE"
+ },
+ {
+  "urlPath": "/api/sgtx/finance/erp-adapters/:id/connect",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/finance/erp-adapters/[id]/connect/route.ts",
+  "probeVerb": "POST",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": "{}",
+  "status": 500,
+  "ms": 827,
+  "snippet": "connectErp: adapter not found: AUDIT-PROBE"
+ },
+ {
+  "urlPath": "/api/sgtx/brain/cron",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/brain/cron/route.ts",
+  "probeVerb": "POST",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 503,
+  "ms": 4,
+  "snippet": "Cron secret not configured"
+ },
+ {
+  "urlPath": "/api/sgtx/brain/cron",
+  "verbs": [
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/brain/cron/route.ts",
+  "probeVerb": "POST",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": "{}",
+  "status": 503,
+  "ms": 7,
+  "snippet": "Cron secret not configured"
+ },
+ {
+  "urlPath": "/api/sgtx/documents/expiry-check",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/documents/expiry-check/route.ts",
+  "probeVerb": "GET",
+  "mode": "ANON",
+  "headers": {},
+  "body": null,
+  "status": 503,
+  "ms": 5,
+  "snippet": "Cron secret not configured"
+ },
+ {
+  "urlPath": "/api/sgtx/documents/expiry-check",
+  "verbs": [
+   "GET",
+   "POST"
+  ],
+  "file": "src/app/api/sgtx/documents/expiry-check/route.ts",
+  "probeVerb": "GET",
+  "mode": "AUTHED",
+  "headers": {
+   "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbXRwMmxwOHUwMDAwMDRsNGpqc3o1ZTF6IiwiZW1haWwiOiJkZW1vLnNlbGxlckBzZ3R4LmRlbW8iLCJ0ZW5hbnRHdGlkIjoiU0dUWC1FRy1UUkQtMDAyMTM5LTdGM0EiLCJyb2xlIjoiVFJBREVSX1NFTExFUiIsIm1mYVZlcmlmaWVkIjp0cnVlLCJjc3JmIjoiN2NwY1VOdUhKNTB5MV95a19XZjhvTUlvcTNFT2xncEZWVVBwaUEyNk9KbyIsInNjb3BlIjpbImRlbW8iXSwiaWF0IjoxNzk0NzYwODQwLCJleHAiOjE3OTQ3NjQ0NDAsImp0aSI6IjUxZWJjYWI1ZWFjMzY2Mjc4ZjRhOTM4YmUwZmRkODU1IiwidHlwZSI6ImFjY2VzcyJ9.31SgIROoHEchdW5NXMNxXLIDPEocFfrQjV_Qb4zeJMk",
+   "x-csrf-token": "7cpcUNuHJ50y1_yk_Wf8oMIoq3EOlgpFVUPpiA26OJo",
+   "content-type": "application/json"
+  },
+  "body": null,
+  "status": 503,
+  "ms": 6,
+  "snippet": "Cron secret not configured"
+ }
+]

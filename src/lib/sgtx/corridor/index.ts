@@ -289,6 +289,17 @@ export function computeCorridorLoomHash(payload: any): string {
   return "sha256:" + createHash("sha256").update(canonical).digest("hex");
 }
 
+// Parse a "YYYY-QN" string (e.g. "2026-Q1") to the quarter's start Date.
+// Used to coerce SEED_ANALYTICS.measurementPeriod from string → DateTime for Prisma.
+export function parseQuarterToDate(q: string): Date {
+  const m = /^(\d{4})-Q([1-4])$/.exec(q);
+  if (!m) return new Date(q);  // fallback: let Date parse it
+  const year = Number(m[1]);
+  const quarter = Number(m[2]);
+  const month = (quarter - 1) * 3;  // Q1→0 (Jan), Q2→3 (Apr), Q3→6 (Jul), Q4→9 (Oct)
+  return new Date(Date.UTC(year, month, 1));
+}
+
 // ============ 30.2 Corridor Registry — seed data ============
 export const SEED_CORRIDORS = [
   {
@@ -296,9 +307,12 @@ export const SEED_CORRIDORS = [
     corridorName: "Egypt–Italy RoRo (Mediterranean)",
     corridorType: "RORO",
     originCountry: "EG",
+    destinationCountry: "IT",
+    originPorts: "EGDAM",
+    destinationPorts: "ITTRS",
     originPort: "EGDAM",
-    destCountry: "IT",
     destPort: "ITTRS",
+    destCountry: "IT",
     status: "STRATEGIC",
     verificationStatus: "GOVERNMENT_VERIFIED",
     operationalStatus: "OPERATIONAL",
@@ -309,9 +323,12 @@ export const SEED_CORRIDORS = [
     corridorName: "Egypt–Saudi Arabia RoRo (Red Sea)",
     corridorType: "RORO",
     originCountry: "EG",
+    destinationCountry: "SA",
+    originPorts: "EGSAF",
+    destinationPorts: "SAJED",
     originPort: "EGSAF",
-    destCountry: "SA",
     destPort: "SAJED",
+    destCountry: "SA",
     status: "STRATEGIC",
     verificationStatus: "GOVERNMENT_VERIFIED",
     operationalStatus: "OPERATIONAL",
@@ -322,9 +339,12 @@ export const SEED_CORRIDORS = [
     corridorName: "Egypt–UAE RoRo (Red Sea / Gulf)",
     corridorType: "RORO",
     originCountry: "EG",
+    destinationCountry: "AE",
+    originPorts: "EGDAM",
+    destinationPorts: "AEJEA",
     originPort: "EGDAM",
-    destCountry: "AE",
     destPort: "AEJEA",
+    destCountry: "AE",
     status: "CERTIFIED",
     verificationStatus: "GOVERNMENT_VERIFIED",
     operationalStatus: "OPERATIONAL",
@@ -448,6 +468,13 @@ export async function seedCorridorNetwork(): Promise<{
   for (const [code, p] of Object.entries(SEED_PASSPORTS)) {
         const loomHash = computeCorridorLoomHash({ code, ...p }) as any;
         const existing = await db.tradeLanePassport.findFirst({ where: { corridorCode: code } }) as any;
+    // Coerce seed types to match Prisma schema:
+    //   financeEligibility: boolean → String ("HIGH"|"LOW")
+    //   insuranceAvailability: boolean → Float (95.0|0.0)
+    //   cargoCapabilities → cargoTypeCapabilities (field rename)
+    const financeEligibilityStr = p.financeEligibility ? "HIGH" : "LOW";
+    const insuranceAvailabilityNum = p.insuranceAvailability ? 95.0 : 0.0;
+    const cargoCapabilitiesJson = JSON.stringify(p.cargoCapabilities);
     if (existing) {
       await db.tradeLanePassport.update({
         where: { id: existing.id },
@@ -455,9 +482,9 @@ export async function seedCorridorNetwork(): Promise<{
           commonIncoterms: JSON.stringify(p.commonIncoterms),
           typicalCargoTypes: JSON.stringify(p.typicalCargoTypes),
           averageTransitDays: p.averageTransitDays,
-          cargoCapabilities: JSON.stringify(p.cargoCapabilities),
-          financeEligibility: p.financeEligibility,
-          insuranceAvailability: p.insuranceAvailability,
+          cargoTypeCapabilities: cargoCapabilitiesJson,
+          financeEligibility: financeEligibilityStr,
+          insuranceAvailability: insuranceAvailabilityNum,
           requiredCertificates: JSON.stringify(p.requiredCertificates),
           passportConfidence: p.passportConfidence,
           loomHash,
@@ -470,9 +497,9 @@ export async function seedCorridorNetwork(): Promise<{
           commonIncoterms: JSON.stringify(p.commonIncoterms),
           typicalCargoTypes: JSON.stringify(p.typicalCargoTypes),
           averageTransitDays: p.averageTransitDays,
-          cargoCapabilities: JSON.stringify(p.cargoCapabilities),
-          financeEligibility: p.financeEligibility,
-          insuranceAvailability: p.insuranceAvailability,
+          cargoTypeCapabilities: cargoCapabilitiesJson,
+          financeEligibility: financeEligibilityStr,
+          insuranceAvailability: insuranceAvailabilityNum,
           requiredCertificates: JSON.stringify(p.requiredCertificates),
           passportConfidence: p.passportConfidence,
           loomHash,
@@ -486,9 +513,10 @@ export async function seedCorridorNetwork(): Promise<{
   for (const p of SEED_PORTS) {
         const existing = await db.portDigitalTwin.findUnique({ where: { portUnlocode: p.portUnlocode } }) as any;
     const loomHash = computeCorridorLoomHash(p);
+    // Schema field is `countryCode` (not `country`) — coerce.
     const data = {
       portName: p.portName,
-      country: p.country,
+      countryCode: p.country,
       portCapacity: JSON.stringify(p.portCapacity),
       portCongestionLevel: p.portCongestionLevel,
       portOperatingHours: p.portOperatingHours,
@@ -532,11 +560,14 @@ export async function seedCorridorNetwork(): Promise<{
 
   let analyticCount = 0;
   for (const a of SEED_ANALYTICS) {
+    // Schema requires measurementPeriod: DateTime — coerce "2026-Q1" → quarter start Date.
+    const periodDate = parseQuarterToDate(a.measurementPeriod);
     const existing = await db.corridorAnalytics.findFirst({
-      where: { corridorCode: a.corridorCode, measurementPeriod: a.measurementPeriod },
+      where: { corridorCode: a.corridorCode, measurementPeriod: periodDate },
         }) as any;
     if (!existing) {
-            await db.corridorAnalytics.create({ data: a }) as any;
+      const { measurementPeriod: _drop, ...rest } = a;
+      await db.corridorAnalytics.create({ data: { ...rest, measurementPeriod: periodDate } }) as any;
       analyticCount++;
     }
   }

@@ -10,7 +10,7 @@ const http = require("node:http");
 
 const ROOT = path.resolve(__dirname, "..");
 const API_DIR = path.join(ROOT, "src", "app", "api");
-const OUT_DIR = "/tmp/sgtx-audit";
+const OUT_DIR = process.env.SGTX_AUDIT_DIR || "/tmp/sgtx-audit";
 const OUT = path.join(OUT_DIR, "results.jsonl");
 const SUMMARY = path.join(OUT_DIR, "summary.json");
 const STATE = path.join(OUT_DIR, "state.json");

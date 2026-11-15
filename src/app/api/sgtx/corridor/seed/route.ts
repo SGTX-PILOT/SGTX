@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { seedCorridorNetwork } from "@/lib/sgtx/corridor";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 // POST /api/sgtx/corridor/seed
 // Seeds 3 RoRo corridors (EGY-ITA, EGY-KSA, EGY-UAE) with full
@@ -22,6 +23,7 @@ export async function POST(_req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[corridor/seed]", e);
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    const { status, message } = mapDomainError(e);
+    return NextResponse.json({ error: message }, { status });
   }
 }
