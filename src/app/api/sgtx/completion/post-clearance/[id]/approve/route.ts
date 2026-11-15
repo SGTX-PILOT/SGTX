@@ -1,8 +1,9 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
-// §4 Post-Clearance — approve (IN_REVIEW → COMPLETED for non-payment types
-// or PENDING_PAYMENT for REFUND/DRAWBACK). Body: { resolution, notes }
+// §4 Post-Clearance — approve (IN_REVIEW → APPROVED for ALL action types;
+// payment types then continue via markPaid → PAID → completeAction).
+// Body: { resolution, notes }
 // POST /api/sgtx/completion/post-clearance/[id]/approve
 import { NextResponse } from "next/server";
 import { approveAction } from "@/lib/sgtx/post-clearance";

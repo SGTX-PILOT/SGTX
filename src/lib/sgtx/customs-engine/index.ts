@@ -81,6 +81,14 @@ export const CUSTOMS_OPERATION_TYPES = [
 /**
  * The 6 government-authoritative statuses that govern a customs operation
  * (§4). Mirrors `CustomsOperationV2.status`.
+ *
+ * BUG-8 note (vocabulary): these GOVERNMENT_* values are the vocabulary this
+ * engine actually WRITES to `CustomsOperation.status` (the schema comment on
+ * that column now documents this vocabulary). The prisma schema comment's
+ * older DRAFT | ACCEPTED | HOLD | RELEASED | REJECTED | AMENDED values only
+ * exist in pre-migration data. DO NOT rename these constants — existing DB
+ * rows and TRI filters (`ALLOWED_TRANSITIONS`, `transitionOperationStatus`,
+ * operation listing endpoints) all key off these exact strings.
  */
 export const GOV_STATUSES = [
   "SGTX_READY",

@@ -25,17 +25,20 @@
  * Lifecycle (status state machine):
  *
  *   OPEN ──reviewAction──▶ IN_REVIEW
- *        IN_REVIEW ──approveAction──▶ { COMPLETED | PENDING_PAYMENT }
+ *        IN_REVIEW ──approveAction──▶ APPROVED
  *                   ──rejectAction──▶ REJECTED
  *
- * For REFUND / DRAWBACK actions, `approveAction` transitions to
- * PENDING_PAYMENT (not COMPLETED) — the action stays open until the
- * refund / drawback is paid by the customs authority. `markPaid` then
- * transitions PENDING_PAYMENT → PAID. `completeAction` finally sets
- * PAID → COMPLETED with `resolvedAt`.
+ *   APPROVED ──completeAction──▶ COMPLETED
+ *   APPROVED ──markPaid──▶ PAID ──completeAction──▶ COMPLETED
+ *   (legacy) PENDING_PAYMENT ──markPaid──▶ PAID ──completeAction──▶ COMPLETED
  *
- * For all other action types, `approveAction` transitions directly to
- * COMPLETED.
+ * `approveAction` transitions IN_REVIEW → APPROVED for ALL action types and
+ * stores the approval metadata (`resolution` / `resolutionNotes`). For REFUND /
+ * DRAWBACK actions the APPROVED action then awaits the customs/treasury
+ * payment — `markPaid` transitions APPROVED → PAID (rows created by the
+ * pre-APPROVED flow may still sit in PENDING_PAYMENT; `markPaid` also accepts
+ * that legacy source status). `completeAction` finally sets PAID or APPROVED →
+ * COMPLETED with `resolvedAt`.
  *
  * `fileAppeal(id, reason)` creates a NEW PostClearanceAction with
  * actionType=APPEAL linked back to the original action via the
@@ -47,13 +50,13 @@
  *   - `linkReconciliation(id, reconciliationId)` — link to a §9 ReconciliationRecord
  *
  * `hasOpenPostClearanceActions(ustn)` checks for OPEN | IN_REVIEW |
- * PENDING_PAYMENT actions (the "active" set used by the §6 TradeClosureState
- * gate — a trade with outstanding post-clearance obligations cannot be
- * closed).
+ * APPROVED | PENDING_PAYMENT actions (the "active" set used by the §6
+ * TradeClosureState gate — a trade with outstanding post-clearance
+ * obligations cannot be closed).
  *
  * `getPendingPayments(ustn)` returns all REFUND/DRAWBACK actions in
- * PENDING_PAYMENT state for the trade — used by the §5 Final Evidence
- * Package compiler and the §6 closure gate.
+ * APPROVED or legacy PENDING_PAYMENT state for the trade — used by the §5
+ * Final Evidence Package compiler and the §6 closure gate.
  *
  * All DB calls are try/catch-wrapped with safe defaults — the engine
  * never throws synchronously into API routes. Pure helpers
@@ -89,20 +92,24 @@ export const POST_CLEARANCE_STATUSES = [
 
 /**
  * Statuses considered "open" / active — used by `hasOpenPostClearanceActions`
- * and by the §6 TradeClosureState gate. APPROVED / REJECTED / COMPLETED / PAID
- * are NOT in this set (they are terminal / closed-out — PAID REFUND/DRAWBACK
- * actions no longer block closure once `completeAction` sets them to
- * COMPLETED).
+ * and by the §6 TradeClosureState gate. APPROVED is IN this set (since the
+ * BUG-4 fix, `approveAction` lands every action in APPROVED, which still
+ * awaits `markPaid` / `completeAction`, so it still blocks trade closure).
+ * REJECTED / COMPLETED / PAID are NOT in this set (they are terminal /
+ * closed-out — PAID REFUND/DRAWBACK actions no longer block closure once
+ * `completeAction` sets them to COMPLETED).
  */
 export const OPEN_POST_CLEARANCE_STATUSES = [
   "OPEN",
   "IN_REVIEW",
+  "APPROVED",
   "PENDING_PAYMENT",
 ] as const;
 
 /**
- * Action types that route through the PENDING_PAYMENT / PAID sub-lifecycle
- * (rather than transitioning directly to COMPLETED on `approveAction`).
+ * Action types that route through the markPaid / PAID sub-lifecycle
+ * (approveAction → APPROVED, then markPaid → PAID, then completeAction →
+ * COMPLETED — rather than completeAction straight out of APPROVED).
  */
 export const PAYMENT_REQUIRED_ACTION_TYPES = ["REFUND", "DRAWBACK"] as const;
 
@@ -370,6 +377,10 @@ export async function getActionsByUstn(
 /**
  * Transition an action OPEN → IN_REVIEW. Sets `reviewedAt`. Throws on
  * invalid state transition or DB error so the API layer can return a 4xx.
+ *
+ * BUG-6 fix: the read-validate-update sequence runs inside a single
+ * `db.$transaction` so two concurrent reviews cannot both pass the OPEN
+ * status check.
  */
 export async function reviewAction(
   id: string,
@@ -377,27 +388,27 @@ export async function reviewAction(
 ): Promise<PostClearanceAction> {
   if (!id) throw new Error("id is required");
   try {
-    const existing = await db.postClearanceAction.findUnique({
-      where: { id },
-    });
-    if (!existing) {
-      throw new Error(`PostClearanceAction ${id} not found`);
-    }
-    if ((existing as any).status !== "OPEN") {
-      throw new Error(
-        `Cannot review action in status ${(existing as any).status} (expected OPEN)`,
-      );
-    }
-    const notes = reviewer
-      ? `Reviewed by ${reviewer}`
-      : undefined;
-    const row = await db.postClearanceAction.update({
-      where: { id },
-      data: {
-        status: "IN_REVIEW",
-        reviewedAt: new Date(),
-        ...(notes ? { notes } : {}),
-      },
+    const row = await db.$transaction(async (tx) => {
+      const existing = await tx.postClearanceAction.findUnique({
+        where: { id },
+      });
+      if (!existing) {
+        throw new Error(`PostClearanceAction ${id} not found`);
+      }
+      if ((existing as any).status !== "OPEN") {
+        throw new Error(
+          `Cannot review action in status ${(existing as any).status} (expected OPEN)`,
+        );
+      }
+      const notes = reviewer ? `Reviewed by ${reviewer}` : undefined;
+      return tx.postClearanceAction.update({
+        where: { id },
+        data: {
+          status: "IN_REVIEW",
+          reviewedAt: new Date(),
+          ...(notes ? { notes } : {}),
+        },
+      });
     });
     logger.info("[post-clearance] action reviewed (IN_REVIEW)", {
       id,
@@ -418,12 +429,21 @@ export async function reviewAction(
 // ============ §4.7 approveAction ============
 
 /**
- * Transition an action IN_REVIEW → APPROVED. For REFUND / DRAWBACK actions
- * the action then transitions to PENDING_PAYMENT (awaiting customs payment);
- * for all other types the action transitions directly to COMPLETED with
- * `resolvedAt` set. Stores `resolution` and `resolutionNotes` on the row.
+ * Transition an action IN_REVIEW → APPROVED (for ALL action types — BUG-4
+ * fix: APPROVED was previously unreachable because this function jumped
+ * straight to COMPLETED / PENDING_PAYMENT). Stores the approval metadata
+ * (`resolution` + `resolutionNotes`); `resolvedAt` stays null until the
+ * action is closed out.
+ *
+ * New flow from here:
+ *   APPROVED ──completeAction──▶ COMPLETED                     (all types)
+ *   APPROVED ──markPaid──▶ PAID ──completeAction──▶ COMPLETED   (REFUND/DRAWBACK)
+ * Legacy rows in PENDING_PAYMENT (created by the old flow) still complete
+ * via markPaid → PAID → completeAction.
  *
  * Throws on invalid state transition or DB error.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function approveAction(
   id: string,
@@ -432,35 +452,36 @@ export async function approveAction(
 ): Promise<PostClearanceAction> {
   if (!id) throw new Error("id is required");
   try {
-    const existing = await db.postClearanceAction.findUnique({
-      where: { id },
-    });
-    if (!existing) {
-      throw new Error(`PostClearanceAction ${id} not found`);
-    }
-    const status = (existing as any).status;
-    if (status !== "IN_REVIEW") {
-      throw new Error(
-        `Cannot approve action in status ${status} (expected IN_REVIEW)`,
-      );
-    }
-    const actionType = (existing as any).actionType;
-    const now = new Date();
-    const isPaymentAction = isPaymentActionType(actionType);
-    const updated = await db.postClearanceAction.update({
-      where: { id },
-      data: {
-        status: isPaymentAction ? "PENDING_PAYMENT" : "COMPLETED",
-        resolution: resolution || null,
-        resolutionNotes: notes || null,
-        resolvedAt: isPaymentAction ? null : now,
-      },
-    });
-    logger.info("[post-clearance] action approved", {
-      id,
-      actionId: (updated as any).actionId,
-      actionType,
-      newStatus: (updated as any).status,
+    const updated = await db.$transaction(async (tx) => {
+      const existing = await tx.postClearanceAction.findUnique({
+        where: { id },
+      });
+      if (!existing) {
+        throw new Error(`PostClearanceAction ${id} not found`);
+      }
+      const status = (existing as any).status;
+      if (status !== "IN_REVIEW") {
+        throw new Error(
+          `Cannot approve action in status ${status} (expected IN_REVIEW)`,
+        );
+      }
+      const actionType = (existing as any).actionType;
+      const row = await tx.postClearanceAction.update({
+        where: { id },
+        data: {
+          status: "APPROVED",
+          resolution: resolution || null,
+          resolutionNotes: notes || null,
+          resolvedAt: null,
+        },
+      });
+      logger.info("[post-clearance] action approved", {
+        id,
+        actionId: (row as any).actionId,
+        actionType,
+        newStatus: (row as any).status,
+      });
+      return row;
     });
     return updated as PostClearanceAction;
   } catch (err) {
@@ -477,6 +498,8 @@ export async function approveAction(
 /**
  * Transition an action IN_REVIEW → REJECTED. Stores the rejection reason
  * in `resolutionNotes`. Throws on invalid state transition or DB error.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function rejectAction(
   id: string,
@@ -484,26 +507,28 @@ export async function rejectAction(
 ): Promise<PostClearanceAction> {
   if (!id) throw new Error("id is required");
   try {
-    const existing = await db.postClearanceAction.findUnique({
-      where: { id },
-    });
-    if (!existing) {
-      throw new Error(`PostClearanceAction ${id} not found`);
-    }
-    const status = (existing as any).status;
-    if (status !== "IN_REVIEW") {
-      throw new Error(
-        `Cannot reject action in status ${status} (expected IN_REVIEW)`,
-      );
-    }
-    const row = await db.postClearanceAction.update({
-      where: { id },
-      data: {
-        status: "REJECTED",
-        resolution: "REJECTED",
-        resolutionNotes: reason || null,
-        resolvedAt: new Date(),
-      },
+    const row = await db.$transaction(async (tx) => {
+      const existing = await tx.postClearanceAction.findUnique({
+        where: { id },
+      });
+      if (!existing) {
+        throw new Error(`PostClearanceAction ${id} not found`);
+      }
+      const status = (existing as any).status;
+      if (status !== "IN_REVIEW") {
+        throw new Error(
+          `Cannot reject action in status ${status} (expected IN_REVIEW)`,
+        );
+      }
+      return tx.postClearanceAction.update({
+        where: { id },
+        data: {
+          status: "REJECTED",
+          resolution: "REJECTED",
+          resolutionNotes: reason || null,
+          resolvedAt: new Date(),
+        },
+      });
     });
     logger.info("[post-clearance] action rejected", {
       id,
@@ -523,11 +548,14 @@ export async function rejectAction(
 
 /**
  * Mark an action as COMPLETED. Sets `resolvedAt`. Used for:
+ *   - APPROVED → COMPLETED (the canonical close-out after `approveAction` —
+ *     since the BUG-4 fix `approveAction` lands in APPROVED and this
+ *     function performs the final completion)
  *   - PAID → COMPLETED (after `markPaid` for REFUND/DRAWBACK actions)
- *   - APPROVED → COMPLETED (manual completion if the action was approved
- *     but not auto-completed)
  *
  * Throws if the action is in a terminal status (REJECTED) or DB error.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function completeAction(
   id: string,
@@ -535,34 +563,36 @@ export async function completeAction(
 ): Promise<PostClearanceAction> {
   if (!id) throw new Error("id is required");
   try {
-    const existing = await db.postClearanceAction.findUnique({
-      where: { id },
-    });
-    if (!existing) {
-      throw new Error(`PostClearanceAction ${id} not found`);
-    }
-    const status = (existing as any).status;
-    if (status === "COMPLETED") {
-      // Idempotent — already completed
-      return existing as PostClearanceAction;
-    }
-    if (status === "REJECTED") {
-      throw new Error(
-        `Cannot complete action in status REJECTED (must be PAID or APPROVED)`,
-      );
-    }
-    if (status !== "PAID" && status !== "APPROVED") {
-      throw new Error(
-        `Cannot complete action in status ${status} (expected PAID or APPROVED)`,
-      );
-    }
-    const row = await db.postClearanceAction.update({
-      where: { id },
-      data: {
-        status: "COMPLETED",
-        resolvedAt: new Date(),
-        ...(notes ? { resolutionNotes: notes } : {}),
-      },
+    const row = await db.$transaction(async (tx) => {
+      const existing = await tx.postClearanceAction.findUnique({
+        where: { id },
+      });
+      if (!existing) {
+        throw new Error(`PostClearanceAction ${id} not found`);
+      }
+      const status = (existing as any).status;
+      if (status === "COMPLETED") {
+        // Idempotent — already completed
+        return existing;
+      }
+      if (status === "REJECTED") {
+        throw new Error(
+          `Cannot complete action in status REJECTED (must be PAID or APPROVED)`,
+        );
+      }
+      if (status !== "PAID" && status !== "APPROVED") {
+        throw new Error(
+          `Cannot complete action in status ${status} (expected PAID or APPROVED)`,
+        );
+      }
+      return tx.postClearanceAction.update({
+        where: { id },
+        data: {
+          status: "COMPLETED",
+          resolvedAt: new Date(),
+          ...(notes ? { resolutionNotes: notes } : {}),
+        },
+      });
     });
     logger.info("[post-clearance] action completed", {
       id,
@@ -581,14 +611,22 @@ export async function completeAction(
 // ============ §4.10 markPaid ============
 
 /**
- * Transition a REFUND/DRAWBACK action PENDING_PAYMENT → PAID. Records the
- * customs / treasury payment reference in `resolutionNotes`. The action
- * is NOT yet COMPLETED — `completeAction` must be called separately to
- * set the resolvedAt timestamp + COMPLETED status (allows the treasury
- * settlement to be reconciled first).
+ * Transition a REFUND/DRAWBACK action to PAID. Records the customs /
+ * treasury payment reference in `resolutionNotes`. The action is NOT yet
+ * COMPLETED — `completeAction` must be called separately to set the
+ * resolvedAt timestamp + COMPLETED status (allows the treasury settlement
+ * to be reconciled first).
  *
- * Throws if the action is not in PENDING_PAYMENT or not a payment-type
- * action.
+ * Accepted source statuses (BUG-4 fix):
+ *   - APPROVED — the new flow: `approveAction` lands in APPROVED and the
+ *     payment action waits there for the treasury payment.
+ *   - PENDING_PAYMENT — legacy rows created by the pre-fix flow where
+ *     `approveAction` jumped straight to PENDING_PAYMENT.
+ *
+ * Throws if the action is not in APPROVED / PENDING_PAYMENT or is not a
+ * payment-type action.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function markPaid(
   id: string,
@@ -597,30 +635,32 @@ export async function markPaid(
   if (!id) throw new Error("id is required");
   if (!paymentReference) throw new Error("paymentReference is required");
   try {
-    const existing = await db.postClearanceAction.findUnique({
-      where: { id },
-    });
-    if (!existing) {
-      throw new Error(`PostClearanceAction ${id} not found`);
-    }
-    const status = (existing as any).status;
-    const actionType = (existing as any).actionType;
-    if (status !== "PENDING_PAYMENT") {
-      throw new Error(
-        `Cannot markPaid action in status ${status} (expected PENDING_PAYMENT)`,
-      );
-    }
-    if (!isPaymentActionType(actionType)) {
-      throw new Error(
-        `Cannot markPaid action of type ${actionType} (only REFUND/DRAWBACK route through PENDING_PAYMENT)`,
-      );
-    }
-    const row = await db.postClearanceAction.update({
-      where: { id },
-      data: {
-        status: "PAID",
-        resolutionNotes: `Paid — reference: ${paymentReference}`,
-      },
+    const row = await db.$transaction(async (tx) => {
+      const existing = await tx.postClearanceAction.findUnique({
+        where: { id },
+      });
+      if (!existing) {
+        throw new Error(`PostClearanceAction ${id} not found`);
+      }
+      const status = (existing as any).status;
+      const actionType = (existing as any).actionType;
+      if (status !== "PENDING_PAYMENT" && status !== "APPROVED") {
+        throw new Error(
+          `Cannot markPaid action in status ${status} (expected PENDING_PAYMENT or APPROVED)`,
+        );
+      }
+      if (!isPaymentActionType(actionType)) {
+        throw new Error(
+          `Cannot markPaid action of type ${actionType} (only REFUND/DRAWBACK route through the payment sub-lifecycle)`,
+        );
+      }
+      return tx.postClearanceAction.update({
+        where: { id },
+        data: {
+          status: "PAID",
+          resolutionNotes: `Paid — reference: ${paymentReference}`,
+        },
+      });
     });
     logger.info("[post-clearance] action marked PAID", {
       id,
@@ -812,8 +852,9 @@ export async function hasOpenPostClearanceActions(
 // ============ §4.15 getPendingPayments ============
 
 /**
- * Returns all REFUND / DRAWBACK actions for a trade USTN that are in the
- * PENDING_PAYMENT state (approved, awaiting customs/treasury payment).
+ * Returns all REFUND / DRAWBACK actions for a trade USTN that are awaiting
+ * the customs/treasury payment — i.e. in APPROVED state (new flow: approved,
+ * awaiting payment) or legacy PENDING_PAYMENT state.
  *
  * Returns an empty array on error or if no pending payments exist.
  */
@@ -825,7 +866,7 @@ export async function getPendingPayments(
     const rows = await db.postClearanceAction.findMany({
       where: {
         ustn,
-        status: "PENDING_PAYMENT",
+        status: { in: ["PENDING_PAYMENT", "APPROVED"] },
         actionType: { in: [...PAYMENT_REQUIRED_ACTION_TYPES] },
       },
       orderBy: { filedAt: "asc" },

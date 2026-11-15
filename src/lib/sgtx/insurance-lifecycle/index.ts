@@ -312,6 +312,8 @@ export async function createInsuranceLifecycle(
  *
  * `advanceInsuranceStep` is the generic driver for the remaining canonical
  * transitions.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function advanceInsuranceStep(
   lifecycleId: string,
@@ -321,63 +323,56 @@ export async function advanceInsuranceStep(
     throw new Error("lifecycleId is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.insuranceLifecycle.findUnique({
-      where: { id: lifecycleId },
-    });
-  } catch (err) {
-    logger.error("[insurance-lifecycle] advanceInsuranceStep lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.insuranceLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
+      }
 
-  const currentStep = row.currentStep;
-  const targetStep =
-    stepData?.forceStep || nextStepAfter(currentStep) || "";
-  const v = validateAdvance(currentStep, targetStep);
-  if (!v.ok) {
-    throw new Error(v.error || "Invalid step transition");
-  }
+      const currentStep = row.currentStep;
+      const targetStep =
+        stepData?.forceStep || nextStepAfter(currentStep) || "";
+      const v = validateAdvance(currentStep, targetStep);
+      if (!v.ok) {
+        throw new Error(v.error || "Invalid step transition");
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const updatedHistory = appendHistoryEntry(history, {
-    step: targetStep,
-    status: row.status,
-    at: new Date().toISOString(),
-    actor: stepData?.actor,
-    notes: stepData?.notes,
-  });
+      const history = parseHistory(row.stepHistory);
+      const updatedHistory = appendHistoryEntry(history, {
+        step: targetStep,
+        status: row.status,
+        at: new Date().toISOString(),
+        actor: stepData?.actor,
+        notes: stepData?.notes,
+      });
 
-  const updateData: any = {
-    currentStep: targetStep,
-    stepHistory: JSON.stringify(updatedHistory),
-  };
-  if (targetStep === "CLOSE") {
-    updateData.status = "CLOSED";
-  }
+      const updateData: any = {
+        currentStep: targetStep,
+        stepHistory: JSON.stringify(updatedHistory),
+      };
+      if (targetStep === "CLOSE") {
+        updateData.status = "CLOSED";
+      }
 
-  try {
-    const updated = await db.insuranceLifecycle.update({
-      where: { id: lifecycleId },
-      data: updateData,
-    });
-    logger.info("[insurance-lifecycle] step advanced", {
-      id: lifecycleId,
-      from: currentStep,
-      to: targetStep,
+      const u = await tx.insuranceLifecycle.update({
+        where: { id: lifecycleId },
+        data: updateData,
+      });
+      logger.info("[insurance-lifecycle] step advanced", {
+        id: lifecycleId,
+        from: currentStep,
+        to: targetStep,
+      });
+      return u;
     });
     return updated as InsuranceLifecycleRecord;
   } catch (err) {
-    logger.error("[insurance-lifecycle] advanceInsuranceStep DB error", {
+    logger.error("[insurance-lifecycle] advanceInsuranceStep failed", {
       error: String(err),
       id: lifecycleId,
-      targetStep,
     });
     throw err;
   }
@@ -442,6 +437,8 @@ export async function listInsuranceLifecycles(
  * QUOTE → BIND. Sets `policyNumber` + `status=ACTIVE`. The lifecycle is
  * now bound — the policy is in force (subject to its own validity window
  * on the underlying InsurancePolicy row).
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function bindPolicy(
   lifecycleId: string,
@@ -454,44 +451,37 @@ export async function bindPolicy(
     throw new Error("policyNumber is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.insuranceLifecycle.findUnique({
-      where: { id: lifecycleId },
-    });
-  } catch (err) {
-    logger.error("[insurance-lifecycle] bindPolicy lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
-  }
-  if (row.currentStep !== "QUOTE") {
-    throw new Error(
-      `bindPolicy requires currentStep=QUOTE (current: ${row.currentStep})`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.insuranceLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
+      }
+      if (row.currentStep !== "QUOTE") {
+        throw new Error(
+          `bindPolicy requires currentStep=QUOTE (current: ${row.currentStep})`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "BIND",
-    status: "ACTIVE",
-    at: new Date().toISOString(),
-    notes: `Policy bound — policyNumber ${policyNumber}`,
-  });
-
-  try {
-    const updated = await db.insuranceLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "BIND",
+      const history = parseHistory(row.stepHistory);
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "BIND",
         status: "ACTIVE",
-        policyNumber,
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+        at: new Date().toISOString(),
+        notes: `Policy bound — policyNumber ${policyNumber}`,
+      });
+
+      return tx.insuranceLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          currentStep: "BIND",
+          status: "ACTIVE",
+          policyNumber,
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[insurance-lifecycle] policy bound", {
       id: lifecycleId,
@@ -499,7 +489,7 @@ export async function bindPolicy(
     });
     return updated as InsuranceLifecycleRecord;
   } catch (err) {
-    logger.error("[insurance-lifecycle] bindPolicy DB error", {
+    logger.error("[insurance-lifecycle] bindPolicy failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -509,7 +499,11 @@ export async function bindPolicy(
 
 // ============ §6.6 issueCertificate ============
 
-/** BIND → CERTIFICATE. Sets `certificateNumber`. */
+/**
+ * BIND → CERTIFICATE. Sets `certificateNumber`.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
+ */
 export async function issueCertificate(
   lifecycleId: string,
   certificateNumber: string,
@@ -521,43 +515,36 @@ export async function issueCertificate(
     throw new Error("certificateNumber is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.insuranceLifecycle.findUnique({
-      where: { id: lifecycleId },
-    });
-  } catch (err) {
-    logger.error("[insurance-lifecycle] issueCertificate lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
-  }
-  if (row.currentStep !== "BIND") {
-    throw new Error(
-      `issueCertificate requires currentStep=BIND (current: ${row.currentStep})`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.insuranceLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
+      }
+      if (row.currentStep !== "BIND") {
+        throw new Error(
+          `issueCertificate requires currentStep=BIND (current: ${row.currentStep})`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "CERTIFICATE",
-    status: row.status,
-    at: new Date().toISOString(),
-    notes: `Certificate issued — ${certificateNumber}`,
-  });
+      const history = parseHistory(row.stepHistory);
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "CERTIFICATE",
+        status: row.status,
+        at: new Date().toISOString(),
+        notes: `Certificate issued — ${certificateNumber}`,
+      });
 
-  try {
-    const updated = await db.insuranceLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "CERTIFICATE",
-        certificateNumber,
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+      return tx.insuranceLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          currentStep: "CERTIFICATE",
+          certificateNumber,
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[insurance-lifecycle] certificate issued", {
       id: lifecycleId,
@@ -565,7 +552,7 @@ export async function issueCertificate(
     });
     return updated as InsuranceLifecycleRecord;
   } catch (err) {
-    logger.error("[insurance-lifecycle] issueCertificate DB error", {
+    logger.error("[insurance-lifecycle] issueCertificate failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -580,6 +567,8 @@ export async function issueCertificate(
  * the full endorsement object preserved for audit). This step is repeatable
  * — multiple endorsements can be added by re-invoking this function from
  * ENDORSEMENT.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function addEndorsement(
   lifecycleId: string,
@@ -592,60 +581,52 @@ export async function addEndorsement(
     throw new Error("endorsement is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.insuranceLifecycle.findUnique({
-      where: { id: lifecycleId },
-    });
-  } catch (err) {
-    logger.error("[insurance-lifecycle] addEndorsement lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
-  }
-  if (
-    row.currentStep !== "CERTIFICATE" &&
-    row.currentStep !== "ENDORSEMENT"
-  ) {
-    throw new Error(
-      `addEndorsement requires currentStep=CERTIFICATE or ENDORSEMENT (current: ${row.currentStep})`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.insuranceLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
+      }
+      if (
+        row.currentStep !== "CERTIFICATE" &&
+        row.currentStep !== "ENDORSEMENT"
+      ) {
+        throw new Error(
+          `addEndorsement requires currentStep=CERTIFICATE or ENDORSEMENT (current: ${row.currentStep})`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const nowIso = new Date().toISOString();
-  const endorsementId =
-    endorsement.id || `END-${nowIso}-${Math.floor(Math.random() * 100000)}`;
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "ENDORSEMENT",
-    status: row.status,
-    at: nowIso,
-    notes:
-      endorsement.description ||
-      endorsement.type ||
-      "Endorsement added",
-    extra: { endorsementId, endorsement },
-  });
+      const history = parseHistory(row.stepHistory);
+      const nowIso = new Date().toISOString();
+      const endorsementId =
+        endorsement.id || `END-${nowIso}-${Math.floor(Math.random() * 100000)}`;
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "ENDORSEMENT",
+        status: row.status,
+        at: nowIso,
+        notes:
+          endorsement.description ||
+          endorsement.type ||
+          "Endorsement added",
+        extra: { endorsementId, endorsement },
+      });
 
-  try {
-    const updated = await db.insuranceLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "ENDORSEMENT",
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+      return tx.insuranceLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          currentStep: "ENDORSEMENT",
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[insurance-lifecycle] endorsement added", {
       id: lifecycleId,
-      endorsementId,
     });
     return updated as InsuranceLifecycleRecord;
   } catch (err) {
-    logger.error("[insurance-lifecycle] addEndorsement DB error", {
+    logger.error("[insurance-lifecycle] addEndorsement failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -659,6 +640,8 @@ export async function addEndorsement(
  * ENDORSEMENT → INCIDENT. Sets `incidentDate` + `incidentDescription` +
  * `status=INCIDENT`. The lifecycle is now in incident mode — the next step
  * is `fileClaim`.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function reportIncident(
   lifecycleId: string,
@@ -675,45 +658,38 @@ export async function reportIncident(
     throw new Error("description is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.insuranceLifecycle.findUnique({
-      where: { id: lifecycleId },
-    });
-  } catch (err) {
-    logger.error("[insurance-lifecycle] reportIncident lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
-  }
-  if (row.currentStep !== "CERTIFICATE" && row.currentStep !== "ENDORSEMENT") {
-    throw new Error(
-      `reportIncident requires currentStep=CERTIFICATE or ENDORSEMENT (current: ${row.currentStep})`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.insuranceLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
+      }
+      if (row.currentStep !== "CERTIFICATE" && row.currentStep !== "ENDORSEMENT") {
+        throw new Error(
+          `reportIncident requires currentStep=CERTIFICATE or ENDORSEMENT (current: ${row.currentStep})`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "INCIDENT",
-    status: "INCIDENT",
-    at: new Date().toISOString(),
-    notes: `Incident reported: ${description}`,
-  });
-
-  try {
-    const updated = await db.insuranceLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "INCIDENT",
+      const history = parseHistory(row.stepHistory);
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "INCIDENT",
         status: "INCIDENT",
-        incidentDate,
-        incidentDescription: description,
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+        at: new Date().toISOString(),
+        notes: `Incident reported: ${description}`,
+      });
+
+      return tx.insuranceLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          currentStep: "INCIDENT",
+          status: "INCIDENT",
+          incidentDate,
+          incidentDescription: description,
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[insurance-lifecycle] incident reported", {
       id: lifecycleId,
@@ -721,7 +697,7 @@ export async function reportIncident(
     });
     return updated as InsuranceLifecycleRecord;
   } catch (err) {
-    logger.error("[insurance-lifecycle] reportIncident DB error", {
+    logger.error("[insurance-lifecycle] reportIncident failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -733,6 +709,8 @@ export async function reportIncident(
 
 /**
  * INCIDENT → CLAIM. Sets `claimAmountUsd` + `claimDate` + `status=CLAIMED`.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function fileClaim(
   lifecycleId: string,
@@ -746,51 +724,44 @@ export async function fileClaim(
     throw new Error("claimAmountUsd must be > 0");
   }
 
-  let row: any = null;
   try {
-    row = await db.insuranceLifecycle.findUnique({
-      where: { id: lifecycleId },
-    });
-  } catch (err) {
-    logger.error("[insurance-lifecycle] fileClaim lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
-  }
-  if (row.currentStep !== "INCIDENT") {
-    throw new Error(
-      `fileClaim requires currentStep=INCIDENT (current: ${row.currentStep})`,
-    );
-  }
-  if (amt > row.coverageAmountUsd + 0.01) {
-    throw new Error(
-      `claimAmountUsd ${amt} exceeds coverage ${row.coverageAmountUsd}`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.insuranceLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
+      }
+      if (row.currentStep !== "INCIDENT") {
+        throw new Error(
+          `fileClaim requires currentStep=INCIDENT (current: ${row.currentStep})`,
+        );
+      }
+      if (amt > row.coverageAmountUsd + 0.01) {
+        throw new Error(
+          `claimAmountUsd ${amt} exceeds coverage ${row.coverageAmountUsd}`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const now = new Date();
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "CLAIM",
-    status: "CLAIMED",
-    at: now.toISOString(),
-    notes: `Claim filed — $${amt.toFixed(2)}`,
-  });
-
-  try {
-    const updated = await db.insuranceLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "CLAIM",
+      const history = parseHistory(row.stepHistory);
+      const now = new Date();
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "CLAIM",
         status: "CLAIMED",
-        claimAmountUsd: +amt.toFixed(2),
-        claimDate: now,
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+        at: now.toISOString(),
+        notes: `Claim filed — $${amt.toFixed(2)}`,
+      });
+
+      return tx.insuranceLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          currentStep: "CLAIM",
+          status: "CLAIMED",
+          claimAmountUsd: +amt.toFixed(2),
+          claimDate: now,
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[insurance-lifecycle] claim filed", {
       id: lifecycleId,
@@ -798,7 +769,7 @@ export async function fileClaim(
     });
     return updated as InsuranceLifecycleRecord;
   } catch (err) {
-    logger.error("[insurance-lifecycle] fileClaim DB error", {
+    logger.error("[insurance-lifecycle] fileClaim failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -811,6 +782,8 @@ export async function fileClaim(
 /**
  * CLAIM → SURVEY. Sets `surveyorGtid` + `surveyDate`. The actual survey
  * result is recorded separately via `recordSurveyResult`.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function scheduleSurvey(
   lifecycleId: string,
@@ -827,44 +800,37 @@ export async function scheduleSurvey(
     throw new Error("surveyDate is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.insuranceLifecycle.findUnique({
-      where: { id: lifecycleId },
-    });
-  } catch (err) {
-    logger.error("[insurance-lifecycle] scheduleSurvey lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
-  }
-  if (row.currentStep !== "CLAIM") {
-    throw new Error(
-      `scheduleSurvey requires currentStep=CLAIM (current: ${row.currentStep})`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.insuranceLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
+      }
+      if (row.currentStep !== "CLAIM") {
+        throw new Error(
+          `scheduleSurvey requires currentStep=CLAIM (current: ${row.currentStep})`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "SURVEY",
-    status: row.status,
-    at: new Date().toISOString(),
-    notes: `Survey scheduled — surveyor ${surveyorGtid}, date ${new Date(surveyDate).toISOString().slice(0, 10)}`,
-  });
+      const history = parseHistory(row.stepHistory);
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "SURVEY",
+        status: row.status,
+        at: new Date().toISOString(),
+        notes: `Survey scheduled — surveyor ${surveyorGtid}, date ${new Date(surveyDate).toISOString().slice(0, 10)}`,
+      });
 
-  try {
-    const updated = await db.insuranceLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "SURVEY",
-        surveyorGtid,
-        surveyDate,
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+      return tx.insuranceLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          currentStep: "SURVEY",
+          surveyorGtid,
+          surveyDate,
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[insurance-lifecycle] survey scheduled", {
       id: lifecycleId,
@@ -872,7 +838,7 @@ export async function scheduleSurvey(
     });
     return updated as InsuranceLifecycleRecord;
   } catch (err) {
-    logger.error("[insurance-lifecycle] scheduleSurvey DB error", {
+    logger.error("[insurance-lifecycle] scheduleSurvey failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -886,6 +852,8 @@ export async function scheduleSurvey(
  * Record the surveyor's result. Does NOT advance the step — the lifecycle
  * stays at SURVEY until `settleClaim` is invoked. Sets `surveyResult` +
  * appends a step-history entry recording the survey outcome.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function recordSurveyResult(
   lifecycleId: string,
@@ -898,49 +866,42 @@ export async function recordSurveyResult(
     throw new Error("result is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.insuranceLifecycle.findUnique({
-      where: { id: lifecycleId },
-    });
-  } catch (err) {
-    logger.error("[insurance-lifecycle] recordSurveyResult lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
-  }
-  if (row.currentStep !== "SURVEY") {
-    throw new Error(
-      `recordSurveyResult requires currentStep=SURVEY (current: ${row.currentStep})`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.insuranceLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
+      }
+      if (row.currentStep !== "SURVEY") {
+        throw new Error(
+          `recordSurveyResult requires currentStep=SURVEY (current: ${row.currentStep})`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "SURVEY",
-    status: row.status,
-    at: new Date().toISOString(),
-    notes: `Survey result recorded: ${result}`,
-  });
+      const history = parseHistory(row.stepHistory);
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "SURVEY",
+        status: row.status,
+        at: new Date().toISOString(),
+        notes: `Survey result recorded: ${result}`,
+      });
 
-  try {
-    const updated = await db.insuranceLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        surveyResult: result,
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+      return tx.insuranceLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          surveyResult: result,
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[insurance-lifecycle] survey result recorded", {
       id: lifecycleId,
     });
     return updated as InsuranceLifecycleRecord;
   } catch (err) {
-    logger.error("[insurance-lifecycle] recordSurveyResult DB error", {
+    logger.error("[insurance-lifecycle] recordSurveyResult failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -953,6 +914,8 @@ export async function recordSurveyResult(
 /**
  * SURVEY → SETTLEMENT. Sets `settlementAmountUsd` + `settlementDate` +
  * `status=SETTLED`.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function settleClaim(
   lifecycleId: string,
@@ -966,46 +929,39 @@ export async function settleClaim(
     throw new Error("settlementAmountUsd must be > 0");
   }
 
-  let row: any = null;
   try {
-    row = await db.insuranceLifecycle.findUnique({
-      where: { id: lifecycleId },
-    });
-  } catch (err) {
-    logger.error("[insurance-lifecycle] settleClaim lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
-  }
-  if (row.currentStep !== "SURVEY") {
-    throw new Error(
-      `settleClaim requires currentStep=SURVEY (current: ${row.currentStep})`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.insuranceLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
+      }
+      if (row.currentStep !== "SURVEY") {
+        throw new Error(
+          `settleClaim requires currentStep=SURVEY (current: ${row.currentStep})`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const now = new Date();
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "SETTLEMENT",
-    status: "SETTLED",
-    at: now.toISOString(),
-    notes: `Claim settled — $${amt.toFixed(2)}`,
-  });
-
-  try {
-    const updated = await db.insuranceLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "SETTLEMENT",
+      const history = parseHistory(row.stepHistory);
+      const now = new Date();
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "SETTLEMENT",
         status: "SETTLED",
-        settlementAmountUsd: +amt.toFixed(2),
-        settlementDate: now,
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+        at: now.toISOString(),
+        notes: `Claim settled — $${amt.toFixed(2)}`,
+      });
+
+      return tx.insuranceLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          currentStep: "SETTLEMENT",
+          status: "SETTLED",
+          settlementAmountUsd: +amt.toFixed(2),
+          settlementDate: now,
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[insurance-lifecycle] claim settled", {
       id: lifecycleId,
@@ -1013,7 +969,7 @@ export async function settleClaim(
     });
     return updated as InsuranceLifecycleRecord;
   } catch (err) {
-    logger.error("[insurance-lifecycle] settleClaim DB error", {
+    logger.error("[insurance-lifecycle] settleClaim failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -1026,6 +982,8 @@ export async function settleClaim(
 /**
  * SETTLEMENT → RECOVERY. Sets `recoveryAmountUsd` + `recoveryDate` +
  * `status=RECOVERED` (subrogation against a third party).
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function recordRecovery(
   lifecycleId: string,
@@ -1039,49 +997,42 @@ export async function recordRecovery(
     throw new Error("recoveryAmountUsd must be >= 0");
   }
 
-  let row: any = null;
   try {
-    row = await db.insuranceLifecycle.findUnique({
-      where: { id: lifecycleId },
-    });
-  } catch (err) {
-    logger.error("[insurance-lifecycle] recordRecovery lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
-  }
-  if (row.currentStep !== "SETTLEMENT") {
-    throw new Error(
-      `recordRecovery requires currentStep=SETTLEMENT (current: ${row.currentStep})`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.insuranceLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
+      }
+      if (row.currentStep !== "SETTLEMENT") {
+        throw new Error(
+          `recordRecovery requires currentStep=SETTLEMENT (current: ${row.currentStep})`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const now = new Date();
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "RECOVERY",
-    status: "RECOVERED",
-    at: now.toISOString(),
-    notes:
-      amt > 0
-        ? `Recovery of $${amt.toFixed(2)} recorded (subrogation)`
-        : "No recovery recorded (subrogation attempt closed with $0)",
-  });
-
-  try {
-    const updated = await db.insuranceLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "RECOVERY",
+      const history = parseHistory(row.stepHistory);
+      const now = new Date();
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "RECOVERY",
         status: "RECOVERED",
-        recoveryAmountUsd: +amt.toFixed(2),
-        recoveryDate: now,
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+        at: now.toISOString(),
+        notes:
+          amt > 0
+            ? `Recovery of $${amt.toFixed(2)} recorded (subrogation)`
+            : "No recovery recorded (subrogation attempt closed with $0)",
+      });
+
+      return tx.insuranceLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          currentStep: "RECOVERY",
+          status: "RECOVERED",
+          recoveryAmountUsd: +amt.toFixed(2),
+          recoveryDate: now,
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[insurance-lifecycle] recovery recorded", {
       id: lifecycleId,
@@ -1089,7 +1040,7 @@ export async function recordRecovery(
     });
     return updated as InsuranceLifecycleRecord;
   } catch (err) {
-    logger.error("[insurance-lifecycle] recordRecovery DB error", {
+    logger.error("[insurance-lifecycle] recordRecovery failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -1099,7 +1050,11 @@ export async function recordRecovery(
 
 // ============ §6.14 closeLifecycle ============
 
-/** RECOVERY → CLOSE. Status=CLOSED. Terminal — no further transitions. */
+/**
+ * RECOVERY → CLOSE. Status=CLOSED. Terminal — no further transitions.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
+ */
 export async function closeLifecycle(
   lifecycleId: string,
 ): Promise<InsuranceLifecycleRecord> {
@@ -1107,50 +1062,43 @@ export async function closeLifecycle(
     throw new Error("lifecycleId is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.insuranceLifecycle.findUnique({
-      where: { id: lifecycleId },
-    });
-  } catch (err) {
-    logger.error("[insurance-lifecycle] closeLifecycle lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
-  }
-  if (row.currentStep !== "RECOVERY") {
-    throw new Error(
-      `closeLifecycle requires currentStep=RECOVERY (current: ${row.currentStep})`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.insuranceLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
+      }
+      if (row.currentStep !== "RECOVERY") {
+        throw new Error(
+          `closeLifecycle requires currentStep=RECOVERY (current: ${row.currentStep})`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "CLOSE",
-    status: "CLOSED",
-    at: new Date().toISOString(),
-    notes: "Lifecycle closed",
-  });
-
-  try {
-    const updated = await db.insuranceLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "CLOSE",
+      const history = parseHistory(row.stepHistory);
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "CLOSE",
         status: "CLOSED",
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+        at: new Date().toISOString(),
+        notes: "Lifecycle closed",
+      });
+
+      return tx.insuranceLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          currentStep: "CLOSE",
+          status: "CLOSED",
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[insurance-lifecycle] lifecycle CLOSED", {
       id: lifecycleId,
     });
     return updated as InsuranceLifecycleRecord;
   } catch (err) {
-    logger.error("[insurance-lifecycle] closeLifecycle DB error", {
+    logger.error("[insurance-lifecycle] closeLifecycle failed", {
       error: String(err),
       id: lifecycleId,
     });

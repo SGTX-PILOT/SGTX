@@ -456,6 +456,15 @@ export async function getFinancingCase(id: string): Promise<any | null> {
  *
  * If `notes` is provided, it is appended (timestamped) to the existing
  * notes field without overwriting prior history.
+ *
+ * BUG-6 fix: the read-validate-update sequence runs inside a single
+ * `db.$transaction` so concurrent callers cannot both pass the
+ * lifecycle-transition check.
+ *
+ * NOTE: `disburse` / `repay` / `triggerMarginCall` / `settleCase` are NOT
+ * additionally wrapped — they build on this function (which is itself
+ * transactional) and perform secondary writes (`updateExposure` in the
+ * financier-relationship layer) that cannot share the transaction client.
  */
 export async function transitionCaseStatus(
   caseId: string,
@@ -467,43 +476,39 @@ export async function transitionCaseStatus(
     throw new Error(`Invalid newStatus: ${newStatus}`);
   }
 
-  let existing: any = null;
   try {
-    existing = await db.tradeFinanceCase.findUnique({ where: { id: caseId } });
-  } catch (err) {
-    logger.error("[trade-finance] transitionCaseStatus lookup failed", {
-      error: String(err),
-      caseId,
-    });
-    throw err;
-  }
-  if (!existing) {
-    throw new Error(`case not found: ${caseId}`);
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const existing = await tx.tradeFinanceCase.findUnique({
+        where: { id: caseId },
+      });
+      if (!existing) {
+        throw new Error(`case not found: ${caseId}`);
+      }
 
-  const allowed = LIFECYCLE_TRANSITIONS[existing.status] || [];
-  if (!allowed.includes(newStatus)) {
-    throw new Error(
-      `illegal transition: ${existing.status} → ${newStatus} (allowed: ${allowed.join(", ") || "—"})`,
-    );
-  }
+      const allowed = LIFECYCLE_TRANSITIONS[existing.status] || [];
+      if (!allowed.includes(newStatus)) {
+        throw new Error(
+          `illegal transition: ${existing.status} → ${newStatus} (allowed: ${allowed.join(", ") || "—"})`,
+        );
+      }
 
-  const updateData: any = { status: newStatus };
-  if (notes) updateData.notes = appendNote(existing.notes, notes);
+      const updateData: any = { status: newStatus };
+      if (notes) updateData.notes = appendNote(existing.notes, notes);
 
-  try {
-    const updated = await db.tradeFinanceCase.update({
-      where: { id: caseId },
-      data: updateData,
-    });
-    logger.info("[trade-finance] case transitioned", {
-      caseId,
-      from: existing.status,
-      to: newStatus,
+      const row = await tx.tradeFinanceCase.update({
+        where: { id: caseId },
+        data: updateData,
+      });
+      logger.info("[trade-finance] case transitioned", {
+        caseId,
+        from: existing.status,
+        to: newStatus,
+      });
+      return row;
     });
     return updated;
   } catch (err) {
-    logger.error("[trade-finance] transitionCaseStatus DB error", {
+    logger.error("[trade-finance] transitionCaseStatus failed", {
       error: String(err),
       caseId,
       newStatus,

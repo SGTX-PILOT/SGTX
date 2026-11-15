@@ -203,6 +203,27 @@ model Trade {
   contracts     TradeContract[]
   buyerSubmissions BuyerSubmission[]
 
+  // ─── Task 10-A: phantom-include relations (lib include clauses) ───────────
+  // Lib code (next-actions, document-friction-reducer, document-consistency,
+  // truth-triangulation, dwell-time, post-closure-reclaim) includes these
+  // relation names on db.trade.findUnique — previously phantom (silent failure).
+  customsOperations          CustomsOperation[]         @relation("TradeCustomsOperations")     // child FK: ustn → Trade.ustn
+  transportDocuments         TransportDocument[]        @relation("TradeTransportDocuments")    // child FK: ustn → Trade.ustn
+  packingLists               PackingList[]              @relation("TradePackingLists")          // child FK: ustn → Trade.ustn
+  certificatesOfOrigin       CertificateOfOrigin[]      @relation("TradeCertificateOfOrigin")   // child FK: tradeId → Trade.id
+  exportLicenses             ExportLicense[]            @relation("TradeExportLicenses")        // child FK: tradeId → Trade.id (new column)
+  governmentReferences        GovernmentReference[]       @relation("TradeGovernmentReferences")  // child FK: ustn → Trade.ustn
+  globalPayments             GlobalPayment[]            @relation("TradeGlobalPayments")        // child FK: tradeId → Trade.id
+  deliveryAcceptances         DeliveryAcceptance[]       @relation("TradeDeliveryAcceptances")   // child FK: tradeId → Trade.id
+  events                      Activity[]                 @relation("TradeActivities")            // alias of `activities` (same tradeId FK)
+  lots                        Lot[]                      @relation("TradeLots")                  // child FK: tradeId → Trade.id
+  bankSettlementInstructions  BankSettlementInstruction[] @relation("TradeBankSettlementInstructions") // child FK: tradeId → Trade.id
+  cargoInsurancePolicies     InsurancePolicy[]          @relation("TradeCargoInsurancePolicies") // child FK: ustn → Trade.ustn
+  ptiCertificates             PtiCertificate[]           @relation("TradePtiCertificates")       // child FK: tradeId → Trade.id (new column)
+  certificates                Certificate[]              @relation("TradeCertificates")           // child FK: tradeId → Trade.id (new column)
+  evidencePackages            EvidencePackage[]          @relation("TradeEvidencePackages")      // child FK: ustn → Trade.ustn
+  // ─── end Task 10-A Trade relations ────────────────────────────────────────
+
   // Mode B/C logistics provider GTID assignment — JSON of
   // { serviceName: { gtids: string[], mode: "B"|"C", status: "PENDING_RFQ"|"RESPONDED"|"LOCKED", rfqAll: boolean, rfqId? } }
   logisticsModeGtids String?
@@ -462,6 +483,9 @@ model Activity {
   id            String   @id @default(cuid())
   tradeId       String?
   trade         Trade?   @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  // Task 10-A: alias relation backing Trade.events (same tradeId FK as `trade`
+  // above — the FK constraint name is identical, so no DDL change is needed).
+  tradeEvents   Trade?   @relation("TradeActivities", fields: [tradeId], references: [id], onDelete: Cascade)
   actorGtid     String?
   actor         Tenant?  @relation(fields: [actorGtid], references: [gtid])
   action        String   // APPROVED_INVOICE | SUBMITTED_DECLARATION | SIGNED_CONTRACT | UPLOADED_DOC | PAID_FEE | CONFIRMED_MILESTONE | FILED_DISPUTE ...
@@ -1044,6 +1068,7 @@ model SessionRiskEvent {
 model EvidencePackage {
   id              String   @id @default(cuid())
   ustn            String
+  trade            Trade?  @relation("TradeEvidencePackages", fields: [ustn], references: [ustn]) // Task 10-A: FK on ustn → Trade.ustn
   packageType     String   // PDF | ZIP | COURT_BUNDLE | ARBITRATION_BUNDLE
   jurisdiction    String   // UK | EGYPT | ICC | DIFC_LCIA | CRCICA | LCIA
   status          String   @default("GENERATED") // GENERATED | PENDING | FAILED
@@ -1051,6 +1076,7 @@ model EvidencePackage {
   fileSizeKb      Int?
   loomHash        String?  // anchored to Loom chain
   generatedBy     String?
+  sealedAt        DateTime? // Task 10-A: seal timestamp (post-closure-reclaim orders evidencePackages by sealedAt)
   createdAt       DateTime @default(now())
 }
 
@@ -1365,6 +1391,7 @@ model BankSettlementInstruction {
   instructionId   String   @unique
   ustn            String
   tradeId         String?
+  trade            Trade?  @relation("TradeBankSettlementInstructions", fields: [tradeId], references: [id])
   fromIban        String
   toIban          String
   fromBic         String?
@@ -2509,6 +2536,9 @@ model RoRoCargoManifest {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
+  // Task 10-A: tcn/roro-manifest includes `items` — previously phantom.
+  items              RoRoCargoItem[] @relation("ManifestItems")
+
   @@index([ustn])
   @@index([manifestId])
 }
@@ -2516,6 +2546,7 @@ model RoRoCargoManifest {
 model RoRoCargoItem {
   id                String   @id @default(cuid())
   manifestId        String
+  manifest          RoRoCargoManifest? @relation("ManifestItems", fields: [manifestId], references: [id]) // Task 10-A: FK manifestId → RoRoCargoManifest.id
   itemType          String   // TRUCK | TRAILER | VEHICLE | REEFER_TRAILER | MACHINERY
   licensePlate      String?
   driverName        String?
@@ -2541,6 +2572,8 @@ model RoRoCargoItem {
 model Certificate {
   id                String   @id @default(cuid())
   tenantGtid        String?
+  tradeId           String? // Task 10-A: additive column — Trade relation for Trade.certificates
+  trade              Trade?   @relation("TradeCertificates", fields: [tradeId], references: [id])
   certificateType   String
   issuer            String?
   subjectCn         String?
@@ -2553,6 +2586,7 @@ model Certificate {
   uploadedByGtid    String?
   uploadedAt        DateTime @default(now())
   @@index([tenantGtid, certificateType, status])
+  @@index([tradeId])
 }
 
 model PspHealthLog {
@@ -2792,6 +2826,7 @@ model PackingList {
   id              String   @id @default(cuid())
   packingPlanId   String?  @unique // CERT-FIX: unique for findUnique
   ustn            String
+  trade            Trade?  @relation("TradePackingLists", fields: [ustn], references: [ustn]) // Task 10-A: FK on ustn → Trade.ustn
   contentJson     String
   contents        String?  // CERT-FIX: raw contents text
   listId          String?  @unique // CERT-FIX: external list ID
@@ -4410,7 +4445,8 @@ model CarrierDemurrageTariff {
 model CertificateOfOrigin {
   id                  String    @id @default(cuid())
   ustn                String
-  tradeId             String
+  tradeId             String? // Task 10-A: relaxed to optional for the Trade relation (additive, no data loss)
+  trade               Trade?    @relation("TradeCertificateOfOrigin", fields: [tradeId], references: [id])
   certificateNumber   String    @unique // e.g. "EUR1-2026-FRZ358KP"
   certificateType     String // EUR.1 | EUR-MED | A.TR | GSP | COO_GENERAL | AR.1 | COMESA | AFCFTA | FORM_E | FORM_D | REX
   originCountry       String
@@ -4790,7 +4826,7 @@ model CustomsOperation {
   declarationNumber   String?
   governmentReference String?
   brokerGtid          String?
-  status              String    @default("DRAFT") // DRAFT | SUBMITTED | ACCEPTED | HOLD | INSPECTION | RELEASED | REJECTED | AMENDED
+  status              String    @default("DRAFT") // SGTX_READY | SUBMITTED | GOVERNMENT_ACCEPTED | GOVERNMENT_REJECTED | GOVERNMENT_HOLD | GOVERNMENT_RELEASED (+ legacy DRAFT/ACCEPTED/HOLD/RELEASED/REJECTED/AMENDED values from pre-migration data)
   submissionTime      DateTime?
   acceptanceTime      DateTime?
   inspectionTime      DateTime?
@@ -4802,6 +4838,8 @@ model CustomsOperation {
   updatedAt           DateTime  @default(now()) @updatedAt
 
   corridor RoadCorridor? @relation(fields: [corridorId], references: [id], onDelete: SetNull)
+  // Task 10-A: Trade relation (Trade.ustn is @unique — FK on ustn, additive).
+  trade    Trade?         @relation("TradeCustomsOperations", fields: [ustn], references: [ustn])
 
   @@index([ustn])
   @@index([country, operationType])
@@ -5142,6 +5180,7 @@ model DeliveryAcceptance {
   id                   String    @id @default(cuid())
   ustn                 String? // linked trade
   tradeId              String?
+  trade                 Trade?  @relation("TradeDeliveryAcceptances", fields: [tradeId], references: [id])
   shipmentId           String?
   // Receiver
   receiverGtid         String?
@@ -5316,6 +5355,7 @@ model DocumentaryMatch {
 model DriverJurisdictionPermission {
   id              String    @id @default(cuid())
   driverId        String
+  driver          InternationalDriverProfile? @relation("DriverJurisdictionPermissions", fields: [driverId], references: [driverId]) // Task 10-A: FK driverId → InternationalDriverProfile.driverId (unique)
   country         String
   permissionType  String // VISA | ENTRY | WORK | TRANSIT
   referenceNumber String?
@@ -5488,6 +5528,8 @@ model ExceptionEvent {
 model ExportLicense {
   id                String    @id @default(cuid())
   tenantGtid        String
+  tradeId           String? // Task 10-A: additive column — Trade relation for Trade.exportLicenses
+  trade              Trade?    @relation("TradeExportLicenses", fields: [tradeId], references: [id])
   hsCode            String
   licenseNumber     String
   issuingAuthority  String
@@ -5499,6 +5541,7 @@ model ExportLicense {
   createdAt         DateTime  @default(now())
 
   @@index([tenantGtid, hsCode])
+  @@index([tradeId])
 }
 
 model ExternalIdentifier {
@@ -5846,6 +5889,7 @@ model GlobalPayment {
   paymentId               String    @unique // GP-YYYYMMDD-NNNNN
   ustn                    String?
   tradeId                 String?
+  trade                    Trade?  @relation("TradeGlobalPayments", fields: [tradeId], references: [id])
   // Payer + payee
   payerGtid               String
   payeeGtid               String
@@ -5910,7 +5954,37 @@ model GovernmentApiSandbox {
   isSynced           Boolean   @default(false)
   createdAt          DateTime  @default(now())
 
+  // Task 10-A: gates-government (G-G5) + multi-agency include `steps` on
+  // db.governmentApiSandbox — previously phantom.
+  steps              GovernmentApiSandboxStep[] @relation("GovernmentApiSandboxSteps")
+
   @@index([countryCode])
+}
+
+// Task 10-A: workflow steps for GovernmentApiSandbox (FK sandboxId, cascade).
+// Field shape derived from gates-government.ts (G-G5) + multi-agency step
+// semantics: order/agency/executionMode/parallelGroup/condition/riskTrigger/
+// optional/status. Steps are ordered by `order` in every lib include site.
+model GovernmentApiSandboxStep {
+  id             String   @id @default(cuid())
+  sandboxId      String
+  sandbox        GovernmentApiSandbox @relation("GovernmentApiSandboxSteps", fields: [sandboxId], references: [id], onDelete: Cascade)
+  order          Int      @default(0) // sequence number (lower runs first)
+  agency         String   // CUSTOMS | AGRICULTURE | HEALTH | STANDARDS | SECURITY | PORT | BANK | TAX | CENTRAL_BANK
+  authority      String?
+  systemName     String?
+  connectorId    String?
+  executionMode  String   @default("SEQUENTIAL") // SEQUENTIAL | PARALLEL | CONDITIONAL | RISK_TRIGGERED | OPTIONAL
+  parallelGroup  String?  // steps sharing a non-null group execute in parallel
+  condition      String?  // JSON expression for CONDITIONAL steps
+  riskTrigger    String?  // JSON risk rule for RISK_TRIGGERED steps
+  optional       Boolean  @default(false)
+  status         String   @default("PENDING") // PENDING | SUBMITTED | GOVERNMENT_ACCEPTED | GOVERNMENT_REJECTED | GOVERNMENT_HOLD | GOVERNMENT_RELEASED | SKIPPED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  @@index([sandboxId])
+  @@index([sandboxId, order])
 }
 
 model GovernmentApiTestResult {
@@ -5949,6 +6023,7 @@ model GovernmentReconciliationEvent {
 model GovernmentReference {
   id                String    @id @default(cuid())
   ustn              String
+  trade              Trade?    @relation("TradeGovernmentReferences", fields: [ustn], references: [ustn]) // Task 10-A: FK on ustn → Trade.ustn
   country           String
   authority         String
   referenceType     String // UCR | EXPORT_DECLARATION | TRANSIT_DECLARATION | INSPECTION | CERTIFICATE | RELEASE | TIR
@@ -6146,6 +6221,7 @@ model InsuranceLifecycle {
 model InsurancePolicy {
   id             String    @id @default(cuid())
   ustn           String?
+  trade           Trade?    @relation("TradeCargoInsurancePolicies", fields: [ustn], references: [ustn]) // Task 10-A: FK on ustn → Trade.ustn (Trade.cargoInsurancePolicies)
   providerId     String?
   policyNumber   String
   coverageType   String
@@ -6325,6 +6401,10 @@ model InternationalDriverProfile {
   createdAt                  DateTime  @default(now())
   updatedAt                  DateTime  @default(now()) @updatedAt
 
+  // Task 10-A: road-corridor/jurisdiction-adapter includes `permissions` on
+  // db.internationalDriverProfile — previously phantom.
+  permissions                DriverJurisdictionPermission[] @relation("DriverJurisdictionPermissions")
+
   @@index([driverId])
   @@index([gtid])
 }
@@ -6354,6 +6434,10 @@ model InternationalVehicle {
   status                    String    @default("ACTIVE")
   createdAt                 DateTime  @default(now())
   updatedAt                 DateTime  @default(now()) @updatedAt
+
+  // Task 10-A: road-corridor/jurisdiction-adapter includes `permissions` on
+  // db.internationalVehicle — previously phantom.
+  permissions               VehicleJurisdictionPermission[] @relation("VehicleJurisdictionPermissions")
 
   @@index([tenantGtid])
   @@index([tractorPlate])
@@ -7027,7 +7111,7 @@ model Lot {
   id               String    @id @default(cuid())
   lotNumber        String // unique lot identifier (e.g. "LOT-2026-001-EG-FROZEN-001")
   ustn             String
-  tradeId          String
+  tradeId          String? // Task 10-A: relaxed to optional for the Trade relation (additive, no data loss)
   shipmentId       String? // optional: assigned to a specific shipment
   containerId      String? // optional: assigned to a specific container
   commodity        String
@@ -7056,6 +7140,7 @@ model Lot {
   updatedAt        DateTime  @default(now()) @updatedAt
 
   // Relations
+  trade     Trade?         @relation("TradeLots", fields: [tradeId], references: [id])
   shipment  Shipment?       @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
   container TradeContainer? @relation(fields: [containerId], references: [id], onDelete: SetNull)
   pallets   PalletDetail[]
@@ -7542,6 +7627,8 @@ model ProviderValidation {
 model PtiCertificate {
   id                  String   @id @default(cuid())
   containerNumber     String
+  tradeId             String? // Task 10-A: additive column — Trade relation for Trade.ptiCertificates
+  trade                Trade?  @relation("TradePtiCertificates", fields: [tradeId], references: [id])
   carrierGtid         String?
   inspectionDate      DateTime
   validUntil          DateTime
@@ -7555,6 +7642,7 @@ model PtiCertificate {
   createdAt           DateTime @default(now())
 
   @@index([containerNumber])
+  @@index([tradeId])
 }
 
 model PurchaseOrder {
@@ -8999,6 +9087,9 @@ model TransportDocument {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @default(now()) @updatedAt
 
+  // Task 10-A: Trade relation (Trade.ustn is @unique — FK on ustn, additive).
+  trade            Trade?     @relation("TradeTransportDocuments", fields: [ustn], references: [ustn])
+
   @@index([ustn])
   @@index([graphId])
   @@index([legId])
@@ -9026,6 +9117,10 @@ model TransportGraph {
   updatedAt             DateTime @default(now()) @updatedAt
 
   legs TransportLeg[]
+
+  // Task 10-A: list side of the TransportLeg.transportGraph alias relation
+  // (same graphId FK as `legs` — same rows, alternate Prisma field name).
+  transportLegs TransportLeg[] @relation("TransportLegGraph")
 
   @@index([ustn])
   @@index([tradeId])
@@ -9069,6 +9164,10 @@ model TransportLeg {
   updatedAt           DateTime  @default(now()) @updatedAt
 
   graph TransportGraph @relation(fields: [graphId], references: [id], onDelete: Cascade)
+  // Task 10-A: alias relation backing TransportLeg.transportGraph (smart-timeline
+  // filters + includes it). Same graphId FK as `graph` above — the FK constraint
+  // name is identical, so no DDL change is needed.
+  transportGraph TransportGraph @relation("TransportLegGraph", fields: [graphId], references: [id], onDelete: Cascade)
 
   @@index([graphId])
   @@index([mode])
@@ -9162,6 +9261,7 @@ model ValuationDispute {
 model VehicleJurisdictionPermission {
   id              String    @id @default(cuid())
   vehicleId       String
+  vehicle          InternationalVehicle? @relation("VehicleJurisdictionPermissions", fields: [vehicleId], references: [id]) // Task 10-A: FK vehicleId → InternationalVehicle.id
   country         String
   permissionType  String // ENTRY | TRANSIT | OPERATION
   referenceNumber String?

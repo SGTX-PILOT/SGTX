@@ -1,7 +1,8 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
-// §4 Post-Clearance — mark paid (PENDING_PAYMENT → PAID). Body: { paymentReference }
+// §4 Post-Clearance — mark paid (APPROVED or legacy PENDING_PAYMENT → PAID).
+// Body: { paymentReference }
 // POST /api/sgtx/completion/post-clearance/[id]/mark-paid
 import { NextResponse } from "next/server";
 import { markPaid } from "@/lib/sgtx/post-clearance";

@@ -468,6 +468,9 @@ export async function getReturnsByChildUstn(
  *
  * `transportMode` should be one of: ROAD | AIR | OCEAN | RAIL | FERRY
  * (validated against `RETURN_TRANSPORT_MODES`). Unknown modes are rejected.
+ *
+ * BUG-6 fix: the read-validate-update sequence runs inside a single
+ * `db.$transaction` so concurrent callers cannot both pass the OPEN check.
  */
 export async function shipReturn(
   id: string,
@@ -482,42 +485,34 @@ export async function shipReturn(
     );
   }
 
-  let row: any = null;
   try {
-    row = await db.returnRecord.findUnique({ where: { id } });
-  } catch (err) {
-    logger.error("[returns] shipReturn lookup failed", {
-      error: String(err),
-      id,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`ReturnRecord not found: ${id}`);
-  }
-  if (row.status !== "OPEN") {
-    throw new Error(
-      `Cannot ship return in status ${row.status} — must be OPEN`,
-    );
-  }
-
-  try {
-    const updated = await db.returnRecord.update({
-      where: { id },
-      data: {
-        status: "IN_TRANSIT",
-        transportMode,
-        shippedAt: new Date(),
-      },
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.returnRecord.findUnique({ where: { id } });
+      if (!row) {
+        throw new Error(`ReturnRecord not found: ${id}`);
+      }
+      if (row.status !== "OPEN") {
+        throw new Error(
+          `Cannot ship return in status ${row.status} — must be OPEN`,
+        );
+      }
+      return tx.returnRecord.update({
+        where: { id },
+        data: {
+          status: "IN_TRANSIT",
+          transportMode,
+          shippedAt: new Date(),
+        },
+      });
     });
     logger.info("[returns] return shipped", {
       id,
-      returnId: row.returnId,
+      returnId: (updated as any).returnId,
       transportMode,
     });
     return updated as ReturnRecord;
   } catch (err) {
-    logger.error("[returns] shipReturn DB error", {
+    logger.error("[returns] shipReturn failed", {
       error: String(err),
       id,
     });
@@ -534,46 +529,40 @@ export async function shipReturn(
  * For DESTRUCTION / ABANDONMENT returns, this transition marks "goods
  * received at the disposal facility" — the subsequent `processReturn`
  * records the destruction / abandonment certificate.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function receiveReturn(id: string): Promise<ReturnRecord> {
   if (!id) {
     throw new Error("id is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.returnRecord.findUnique({ where: { id } });
-  } catch (err) {
-    logger.error("[returns] receiveReturn lookup failed", {
-      error: String(err),
-      id,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`ReturnRecord not found: ${id}`);
-  }
-  if (row.status !== "IN_TRANSIT") {
-    throw new Error(
-      `Cannot receive return in status ${row.status} — must be IN_TRANSIT`,
-    );
-  }
-
-  try {
-    const updated = await db.returnRecord.update({
-      where: { id },
-      data: {
-        status: "RECEIVED",
-        receivedAt: new Date(),
-      },
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.returnRecord.findUnique({ where: { id } });
+      if (!row) {
+        throw new Error(`ReturnRecord not found: ${id}`);
+      }
+      if (row.status !== "IN_TRANSIT") {
+        throw new Error(
+          `Cannot receive return in status ${row.status} — must be IN_TRANSIT`,
+        );
+      }
+      return tx.returnRecord.update({
+        where: { id },
+        data: {
+          status: "RECEIVED",
+          receivedAt: new Date(),
+        },
+      });
     });
     logger.info("[returns] return received", {
       id,
-      returnId: row.returnId,
+      returnId: (updated as any).returnId,
     });
     return updated as ReturnRecord;
   } catch (err) {
-    logger.error("[returns] receiveReturn DB error", {
+    logger.error("[returns] receiveReturn failed", {
       error: String(err),
       id,
     });
@@ -595,6 +584,8 @@ export async function receiveReturn(id: string): Promise<ReturnRecord> {
  *   - REJECTION / RETURN / WARRANTY → "return is being processed"
  *
  * Validates that the return is in RECEIVED status.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function processReturn(
   id: string,
@@ -607,62 +598,55 @@ export async function processReturn(
     throw new Error("notes are required to process a return");
   }
 
-  let row: any = null;
   try {
-    row = await db.returnRecord.findUnique({ where: { id } });
-  } catch (err) {
-    logger.error("[returns] processReturn lookup failed", {
-      error: String(err),
-      id,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`ReturnRecord not found: ${id}`);
-  }
-  if (row.status !== "RECEIVED") {
-    throw new Error(
-      `Cannot process return in status ${row.status} — must be RECEIVED`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.returnRecord.findUnique({ where: { id } });
+      if (!row) {
+        throw new Error(`ReturnRecord not found: ${id}`);
+      }
+      if (row.status !== "RECEIVED") {
+        throw new Error(
+          `Cannot process return in status ${row.status} — must be RECEIVED`,
+        );
+      }
 
-  const typeSpecificNote = (() => {
-    switch (row.returnType) {
-      case "REPAIR":
-      case "REPLACEMENT":
-        return "Goods are being processed (refurb / replace workflow).";
-      case "RE_EXPORT":
-        return "Re-export customs declarations are being processed.";
-      case "RE_IMPORT":
-        return "Re-import customs declarations are being processed.";
-      case "DESTRUCTION":
-        return "Destruction / disposal paperwork is being processed.";
-      case "ABANDONMENT":
-        return "Abandonment paperwork is being processed.";
-      case "REJECTION":
-      case "RETURN":
-      case "WARRANTY":
-      default:
-        return "Return is being processed.";
-    }
-  })();
+      const typeSpecificNote = (() => {
+        switch (row.returnType) {
+          case "REPAIR":
+          case "REPLACEMENT":
+            return "Goods are being processed (refurb / replace workflow).";
+          case "RE_EXPORT":
+            return "Re-export customs declarations are being processed.";
+          case "RE_IMPORT":
+            return "Re-import customs declarations are being processed.";
+          case "DESTRUCTION":
+            return "Destruction / disposal paperwork is being processed.";
+          case "ABANDONMENT":
+            return "Abandonment paperwork is being processed.";
+          case "REJECTION":
+          case "RETURN":
+          case "WARRANTY":
+          default:
+            return "Return is being processed.";
+        }
+      })();
 
-  try {
-    const updated = await db.returnRecord.update({
-      where: { id },
-      data: {
-        status: "PROCESSED",
-        notes: `${typeSpecificNote}\n${notes}`,
-      },
+      return tx.returnRecord.update({
+        where: { id },
+        data: {
+          status: "PROCESSED",
+          notes: `${typeSpecificNote}\n${notes}`,
+        },
+      });
     });
     logger.info("[returns] return processed", {
       id,
-      returnId: row.returnId,
-      returnType: row.returnType,
+      returnId: (updated as any).returnId,
+      returnType: (updated as any).returnType,
     });
     return updated as ReturnRecord;
   } catch (err) {
-    logger.error("[returns] processReturn DB error", {
+    logger.error("[returns] processReturn failed", {
       error: String(err),
       id,
     });
@@ -680,51 +664,45 @@ export async function processReturn(
  * attached before completion (via `setReExportDeclaration` /
  * `setReImportDeclaration`), but this is not enforced — completion is
  * the clerical close-out.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function completeReturn(id: string): Promise<ReturnRecord> {
   if (!id) {
     throw new Error("id is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.returnRecord.findUnique({ where: { id } });
-  } catch (err) {
-    logger.error("[returns] completeReturn lookup failed", {
-      error: String(err),
-      id,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`ReturnRecord not found: ${id}`);
-  }
-  if (row.status !== "PROCESSED") {
-    throw new Error(
-      `Cannot complete return in status ${row.status} — must be PROCESSED`,
-    );
-  }
-  if (row.completedAt) {
-    // idempotent — already completed
-    return row as ReturnRecord;
-  }
-
-  try {
-    const updated = await db.returnRecord.update({
-      where: { id },
-      data: {
-        status: "COMPLETED",
-        completedAt: new Date(),
-      },
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.returnRecord.findUnique({ where: { id } });
+      if (!row) {
+        throw new Error(`ReturnRecord not found: ${id}`);
+      }
+      if (row.status !== "PROCESSED") {
+        throw new Error(
+          `Cannot complete return in status ${row.status} — must be PROCESSED`,
+        );
+      }
+      if (row.completedAt) {
+        // idempotent — already completed
+        return row;
+      }
+      return tx.returnRecord.update({
+        where: { id },
+        data: {
+          status: "COMPLETED",
+          completedAt: new Date(),
+        },
+      });
     });
     logger.info("[returns] return completed", {
       id,
-      returnId: row.returnId,
-      returnType: row.returnType,
+      returnId: (updated as any).returnId,
+      returnType: (updated as any).returnType,
     });
     return updated as ReturnRecord;
   } catch (err) {
-    logger.error("[returns] completeReturn DB error", {
+    logger.error("[returns] completeReturn failed", {
       error: String(err),
       id,
     });
@@ -739,6 +717,8 @@ export async function completeReturn(id: string): Promise<ReturnRecord> {
  * CANCELLED. Sets `notes` to the cancellation reason.
  *
  * COMPLETED / CANCELLED are terminal — cannot be cancelled again.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function cancelReturn(
   id: string,
@@ -751,43 +731,35 @@ export async function cancelReturn(
     throw new Error("reason is required to cancel a return");
   }
 
-  let row: any = null;
   try {
-    row = await db.returnRecord.findUnique({ where: { id } });
-  } catch (err) {
-    logger.error("[returns] cancelReturn lookup failed", {
-      error: String(err),
-      id,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`ReturnRecord not found: ${id}`);
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.returnRecord.findUnique({ where: { id } });
+      if (!row) {
+        throw new Error(`ReturnRecord not found: ${id}`);
+      }
 
-  if (row.status === "COMPLETED" || row.status === "CANCELLED") {
-    throw new Error(
-      `Cannot cancel return in terminal status ${row.status}`,
-    );
-  }
+      if (row.status === "COMPLETED" || row.status === "CANCELLED") {
+        throw new Error(
+          `Cannot cancel return in terminal status ${row.status}`,
+        );
+      }
 
-  try {
-    const updated = await db.returnRecord.update({
-      where: { id },
-      data: {
-        status: "CANCELLED",
-        notes: `${row.notes ? row.notes + "\n" : ""}CANCELLED: ${reason}`,
-      },
+      return tx.returnRecord.update({
+        where: { id },
+        data: {
+          status: "CANCELLED",
+          notes: `${row.notes ? row.notes + "\n" : ""}CANCELLED: ${reason}`,
+        },
+      });
     });
     logger.info("[returns] return cancelled", {
       id,
-      returnId: row.returnId,
-      fromStatus: row.status,
+      returnId: (updated as any).returnId,
       reason,
     });
     return updated as ReturnRecord;
   } catch (err) {
-    logger.error("[returns] cancelReturn DB error", {
+    logger.error("[returns] cancelReturn failed", {
       error: String(err),
       id,
     });

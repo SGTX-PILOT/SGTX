@@ -340,6 +340,8 @@ export async function createLcLifecycle(
  * (APPLICATION→ISSUANCE, ISSUANCE→ADVISING, ADVISING→CONFIRMATION,
  * CONFIRMATION/AMENDMENT→PRESENTATION, PRESENTATION→DISCREPANCY,
  * DISCREPANCY→ACCEPTANCE, ACCEPTANCE→PAYMENT, PAYMENT→REIMBURSEMENT).
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function advanceLcStep(
   lifecycleId: string,
@@ -349,73 +351,68 @@ export async function advanceLcStep(
     throw new Error("lifecycleId is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.lcLifecycle.findUnique({ where: { id: lifecycleId } });
-  } catch (err) {
-    logger.error("[lc-engine] advanceLcStep lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`LcLifecycle not found: ${lifecycleId}`);
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.lcLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`LcLifecycle not found: ${lifecycleId}`);
+      }
 
-  const currentStep = row.currentStep;
-  const targetStep =
-    stepData?.forceStep || nextStepAfter(currentStep) || "";
-  const v = validateAdvance(currentStep, targetStep);
-  if (!v.ok) {
-    throw new Error(v.error || "Invalid step transition");
-  }
+      const currentStep = row.currentStep;
+      const targetStep =
+        stepData?.forceStep || nextStepAfter(currentStep) || "";
+      const v = validateAdvance(currentStep, targetStep);
+      if (!v.ok) {
+        throw new Error(v.error || "Invalid step transition");
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const updatedHistory = appendHistoryEntry(history, {
-    step: targetStep,
-    status: row.status,
-    at: new Date().toISOString(),
-    actor: stepData?.actor,
-    notes: stepData?.notes,
-  });
+      const history = parseHistory(row.stepHistory);
+      const updatedHistory = appendHistoryEntry(history, {
+        step: targetStep,
+        status: row.status,
+        at: new Date().toISOString(),
+        actor: stepData?.actor,
+        notes: stepData?.notes,
+      });
 
-  const updateData: any = {
-    currentStep: targetStep,
-    stepHistory: JSON.stringify(updatedHistory),
-    status: "IN_PROGRESS",
-  };
-  if (targetStep === "PRESENTATION") {
-    if (stepData?.presentationDate) {
-      updateData.presentationDate = stepData.presentationDate;
-    } else {
-      updateData.presentationDate = new Date();
-    }
-    if (stepData?.presentationBankGtid) {
-      updateData.presentationBankGtid = stepData.presentationBankGtid;
-    }
-  }
-  if (targetStep === "REIMBURSEMENT") {
-    // Reaching REIMBURSEMENT means the lifecycle is COMPLETED (per spec).
-    updateData.status = "COMPLETED";
-  }
+      const updateData: any = {
+        currentStep: targetStep,
+        stepHistory: JSON.stringify(updatedHistory),
+        status: "IN_PROGRESS",
+      };
+      if (targetStep === "PRESENTATION") {
+        if (stepData?.presentationDate) {
+          updateData.presentationDate = stepData.presentationDate;
+        } else {
+          updateData.presentationDate = new Date();
+        }
+        if (stepData?.presentationBankGtid) {
+          updateData.presentationBankGtid = stepData.presentationBankGtid;
+        }
+      }
+      if (targetStep === "REIMBURSEMENT") {
+        // Reaching REIMBURSEMENT means the lifecycle is COMPLETED (per spec).
+        updateData.status = "COMPLETED";
+      }
 
-  try {
-    const updated = await db.lcLifecycle.update({
-      where: { id: lifecycleId },
-      data: updateData,
-    });
-    logger.info("[lc-engine] step advanced", {
-      id: lifecycleId,
-      from: currentStep,
-      to: targetStep,
+      const u = await tx.lcLifecycle.update({
+        where: { id: lifecycleId },
+        data: updateData,
+      });
+      logger.info("[lc-engine] step advanced", {
+        id: lifecycleId,
+        from: currentStep,
+        to: targetStep,
+      });
+      return u;
     });
     return updated as LcLifecycleRecord;
   } catch (err) {
-    logger.error("[lc-engine] advanceLcStep DB error", {
+    logger.error("[lc-engine] advanceLcStep failed", {
       error: String(err),
       id: lifecycleId,
-      targetStep,
     });
     throw err;
   }
@@ -501,6 +498,8 @@ export async function listLcLifecycles(
  * the DISCREPANCY step. If any discrepancies are present, currentStep stays
  * at DISCREPANCY and status becomes DISCREPANT. If no discrepancies are
  * present, the lifecycle advances to ACCEPTANCE (clean presentation).
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function recordDiscrepancies(
   lifecycleId: string,
@@ -511,92 +510,80 @@ export async function recordDiscrepancies(
   }
   const discs = Array.isArray(discrepancies) ? discrepancies : [];
 
-  let row: any = null;
   try {
-    row = await db.lcLifecycle.findUnique({ where: { id: lifecycleId } });
-  } catch (err) {
-    logger.error("[lc-engine] recordDiscrepancies lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`LcLifecycle not found: ${lifecycleId}`);
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.lcLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`LcLifecycle not found: ${lifecycleId}`);
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const nowIso = new Date().toISOString();
+      const history = parseHistory(row.stepHistory);
+      const nowIso = new Date().toISOString();
 
-  // No discrepancies → clean presentation → advance to ACCEPTANCE.
-  if (discs.length === 0) {
-    const updatedHistory = appendHistoryEntry(history, {
-      step: "ACCEPTANCE",
-      status: "IN_PROGRESS",
-      at: nowIso,
-      notes: "Clean presentation — no discrepancies found",
-    });
-    try {
-      const updated = await db.lcLifecycle.update({
+      // No discrepancies → clean presentation → advance to ACCEPTANCE.
+      if (discs.length === 0) {
+        const cleanHistory = appendHistoryEntry(history, {
+          step: "ACCEPTANCE",
+          status: "IN_PROGRESS",
+          at: nowIso,
+          notes: "Clean presentation — no discrepancies found",
+        });
+        const u = await tx.lcLifecycle.update({
+          where: { id: lifecycleId },
+          data: {
+            currentStep: "ACCEPTANCE",
+            status: "IN_PROGRESS",
+            discrepancies: JSON.stringify([]),
+            discrepancyCount: 0,
+            stepHistory: JSON.stringify(cleanHistory),
+          },
+        });
+        logger.info("[lc-engine] clean presentation → ACCEPTANCE", {
+          id: lifecycleId,
+        });
+        return u;
+      }
+
+      // Discrepancies present → move to DISCREPANCY step, status DISCREPANT.
+      const stampedDiscs = discs.map((d, i) => ({
+        index: i,
+        type: d?.type || "UNKNOWN",
+        description: d?.description || "",
+        severity: d?.severity || "MAJOR",
+        status: "OPEN",
+        raisedAt: nowIso,
+        valueA: d?.valueA ?? null,
+        valueB: d?.valueB ?? null,
+      }));
+
+      const discHistory = appendHistoryEntry(history, {
+        step: "DISCREPANCY",
+        status: "DISCREPANT",
+        at: nowIso,
+        notes: `${stampedDiscs.length} discrepancy(ies) recorded during presentation`,
+      });
+
+      const u2 = await tx.lcLifecycle.update({
         where: { id: lifecycleId },
         data: {
-          currentStep: "ACCEPTANCE",
-          status: "IN_PROGRESS",
-          discrepancies: JSON.stringify([]),
-          discrepancyCount: 0,
-          stepHistory: JSON.stringify(updatedHistory),
+          currentStep: "DISCREPANCY",
+          status: "DISCREPANT",
+          discrepancies: JSON.stringify(stampedDiscs),
+          discrepancyCount: stampedDiscs.length,
+          stepHistory: JSON.stringify(discHistory),
         },
       });
-      logger.info("[lc-engine] clean presentation → ACCEPTANCE", {
+      logger.info("[lc-engine] discrepancies recorded", {
         id: lifecycleId,
+        count: stampedDiscs.length,
       });
-      return updated as LcLifecycleRecord;
-    } catch (err) {
-      logger.error("[lc-engine] recordDiscrepancies (clean) DB error", {
-        error: String(err),
-        id: lifecycleId,
-      });
-      throw err;
-    }
-  }
-
-  // Discrepancies present → move to DISCREPANCY step, status DISCREPANT.
-  const stampedDiscs = discs.map((d, i) => ({
-    index: i,
-    type: d?.type || "UNKNOWN",
-    description: d?.description || "",
-    severity: d?.severity || "MAJOR",
-    status: "OPEN",
-    raisedAt: nowIso,
-    valueA: d?.valueA ?? null,
-    valueB: d?.valueB ?? null,
-  }));
-
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "DISCREPANCY",
-    status: "DISCREPANT",
-    at: nowIso,
-    notes: `${stampedDiscs.length} discrepancy(ies) recorded during presentation`,
-  });
-
-  try {
-    const updated = await db.lcLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "DISCREPANCY",
-        status: "DISCREPANT",
-        discrepancies: JSON.stringify(stampedDiscs),
-        discrepancyCount: stampedDiscs.length,
-        stepHistory: JSON.stringify(updatedHistory),
-      },
-    });
-    logger.info("[lc-engine] discrepancies recorded", {
-      id: lifecycleId,
-      count: stampedDiscs.length,
+      return u2;
     });
     return updated as LcLifecycleRecord;
   } catch (err) {
-    logger.error("[lc-engine] recordDiscrepancies DB error", {
+    logger.error("[lc-engine] recordDiscrepancies failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -611,6 +598,8 @@ export async function recordDiscrepancies(
  * discrepancy at the given index is marked `status: WAIVED` with `waivedBy`.
  * The currentStep stays at DISCREPANCY until the caller explicitly invokes
  * `acceptLc`.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function waiveDiscrepancy(
   lifecycleId: string,
@@ -627,51 +616,46 @@ export async function waiveDiscrepancy(
     throw new Error("waivedBy is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.lcLifecycle.findUnique({ where: { id: lifecycleId } });
-  } catch (err) {
-    logger.error("[lc-engine] waiveDiscrepancy lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`LcLifecycle not found: ${lifecycleId}`);
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.lcLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`LcLifecycle not found: ${lifecycleId}`);
+      }
 
-  const discs = parseDiscrepancies(row.discrepancies);
-  if (discrepancyIndex < 0 || discrepancyIndex >= discs.length) {
-    throw new Error(
-      `discrepancyIndex ${discrepancyIndex} out of range (0..${discs.length - 1})`,
-    );
-  }
+      const discs = parseDiscrepancies(row.discrepancies);
+      if (discrepancyIndex < 0 || discrepancyIndex >= discs.length) {
+        throw new Error(
+          `discrepancyIndex ${discrepancyIndex} out of range (0..${discs.length - 1})`,
+        );
+      }
 
-  const nowIso = new Date().toISOString();
-  discs[discrepancyIndex] = {
-    ...discs[discrepancyIndex],
-    status: "WAIVED",
-    waivedBy,
-    waivedAt: nowIso,
-  };
+      const nowIso = new Date().toISOString();
+      discs[discrepancyIndex] = {
+        ...discs[discrepancyIndex],
+        status: "WAIVED",
+        waivedBy,
+        waivedAt: nowIso,
+      };
 
-  const history = parseHistory(row.stepHistory);
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "DISCREPANCY",
-    status: "DISCREPANT",
-    at: nowIso,
-    actor: waivedBy,
-    notes: `Discrepancy #${discrepancyIndex} waived`,
-  });
+      const history = parseHistory(row.stepHistory);
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "DISCREPANCY",
+        status: "DISCREPANT",
+        at: nowIso,
+        actor: waivedBy,
+        notes: `Discrepancy #${discrepancyIndex} waived`,
+      });
 
-  try {
-    const updated = await db.lcLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        discrepancies: JSON.stringify(discs),
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+      return tx.lcLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          discrepancies: JSON.stringify(discs),
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[lc-engine] discrepancy waived", {
       id: lifecycleId,
@@ -680,7 +664,7 @@ export async function waiveDiscrepancy(
     });
     return updated as LcLifecycleRecord;
   } catch (err) {
-    logger.error("[lc-engine] waiveDiscrepancy DB error", {
+    logger.error("[lc-engine] waiveDiscrepancy failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -694,6 +678,8 @@ export async function waiveDiscrepancy(
  * Move from DISCREPANCY → ACCEPTANCE. All discrepancies must be resolved
  * (status `WAIVED` or `RESOLVED`); any remaining `OPEN` discrepancies
  * block acceptance.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function acceptLc(
   lifecycleId: string,
@@ -702,56 +688,51 @@ export async function acceptLc(
     throw new Error("lifecycleId is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.lcLifecycle.findUnique({ where: { id: lifecycleId } });
-  } catch (err) {
-    logger.error("[lc-engine] acceptLc lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`LcLifecycle not found: ${lifecycleId}`);
-  }
-  if (row.currentStep !== "DISCREPANCY") {
-    throw new Error(
-      `acceptLc requires currentStep=DISCREPANCY (current: ${row.currentStep})`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.lcLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`LcLifecycle not found: ${lifecycleId}`);
+      }
+      if (row.currentStep !== "DISCREPANCY") {
+        throw new Error(
+          `acceptLc requires currentStep=DISCREPANCY (current: ${row.currentStep})`,
+        );
+      }
 
-  const discs = parseDiscrepancies(row.discrepancies);
-  const openDiscs = discs.filter(
-    (d) => !d?.status || d.status === "OPEN",
-  );
-  if (openDiscs.length > 0) {
-    throw new Error(
-      `Cannot accept LC: ${openDiscs.length} open discrepancy(ies) remain. Waive or resolve them first.`,
-    );
-  }
+      const discs = parseDiscrepancies(row.discrepancies);
+      const openDiscs = discs.filter(
+        (d) => !d?.status || d.status === "OPEN",
+      );
+      if (openDiscs.length > 0) {
+        throw new Error(
+          `Cannot accept LC: ${openDiscs.length} open discrepancy(ies) remain. Waive or resolve them first.`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "ACCEPTANCE",
-    status: "IN_PROGRESS",
-    at: new Date().toISOString(),
-    notes: "All discrepancies resolved/waived — documents accepted",
-  });
-
-  try {
-    const updated = await db.lcLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "ACCEPTANCE",
+      const history = parseHistory(row.stepHistory);
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "ACCEPTANCE",
         status: "IN_PROGRESS",
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+        at: new Date().toISOString(),
+        notes: "All discrepancies resolved/waived — documents accepted",
+      });
+
+      return tx.lcLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          currentStep: "ACCEPTANCE",
+          status: "IN_PROGRESS",
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[lc-engine] LC accepted", { id: lifecycleId });
     return updated as LcLifecycleRecord;
   } catch (err) {
-    logger.error("[lc-engine] acceptLc DB error", {
+    logger.error("[lc-engine] acceptLc failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -765,6 +746,8 @@ export async function acceptLc(
  * Move from ACCEPTANCE → PAYMENT. Sets `paymentAmountUsd` + `paymentDate`.
  * The lifecycle status becomes `IN_PROGRESS` (final COMPLETED is reached at
  * REIMBURSEMENT).
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function payLc(
   lifecycleId: string,
@@ -778,49 +761,44 @@ export async function payLc(
     throw new Error("amountUsd must be > 0");
   }
 
-  let row: any = null;
   try {
-    row = await db.lcLifecycle.findUnique({ where: { id: lifecycleId } });
-  } catch (err) {
-    logger.error("[lc-engine] payLc lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`LcLifecycle not found: ${lifecycleId}`);
-  }
-  if (row.currentStep !== "ACCEPTANCE") {
-    throw new Error(
-      `payLc requires currentStep=ACCEPTANCE (current: ${row.currentStep})`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.lcLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`LcLifecycle not found: ${lifecycleId}`);
+      }
+      if (row.currentStep !== "ACCEPTANCE") {
+        throw new Error(
+          `payLc requires currentStep=ACCEPTANCE (current: ${row.currentStep})`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const now = new Date();
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "PAYMENT",
-    status: "IN_PROGRESS",
-    at: now.toISOString(),
-    notes: `Payment of $${amt.toFixed(2)} released by issuing bank`,
-  });
-
-  try {
-    const updated = await db.lcLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "PAYMENT",
+      const history = parseHistory(row.stepHistory);
+      const now = new Date();
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "PAYMENT",
         status: "IN_PROGRESS",
-        paymentAmountUsd: +amt.toFixed(2),
-        paymentDate: now,
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+        at: now.toISOString(),
+        notes: `Payment of $${amt.toFixed(2)} released by issuing bank`,
+      });
+
+      return tx.lcLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          currentStep: "PAYMENT",
+          status: "IN_PROGRESS",
+          paymentAmountUsd: +amt.toFixed(2),
+          paymentDate: now,
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[lc-engine] LC paid", { id: lifecycleId, amountUsd: amt });
     return updated as LcLifecycleRecord;
   } catch (err) {
-    logger.error("[lc-engine] payLc DB error", {
+    logger.error("[lc-engine] payLc failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -833,6 +811,8 @@ export async function payLc(
 /**
  * Move from PAYMENT → REIMBURSEMENT. Sets `reimbursementAmountUsd` +
  * `reimbursementDate`. The lifecycle status becomes `COMPLETED`.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function reimburseLc(
   lifecycleId: string,
@@ -846,44 +826,39 @@ export async function reimburseLc(
     throw new Error("amountUsd must be > 0");
   }
 
-  let row: any = null;
   try {
-    row = await db.lcLifecycle.findUnique({ where: { id: lifecycleId } });
-  } catch (err) {
-    logger.error("[lc-engine] reimburseLc lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`LcLifecycle not found: ${lifecycleId}`);
-  }
-  if (row.currentStep !== "PAYMENT") {
-    throw new Error(
-      `reimburseLc requires currentStep=PAYMENT (current: ${row.currentStep})`,
-    );
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.lcLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`LcLifecycle not found: ${lifecycleId}`);
+      }
+      if (row.currentStep !== "PAYMENT") {
+        throw new Error(
+          `reimburseLc requires currentStep=PAYMENT (current: ${row.currentStep})`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const now = new Date();
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "REIMBURSEMENT",
-    status: "COMPLETED",
-    at: now.toISOString(),
-    notes: `Reimbursement of $${amt.toFixed(2)} received from applicant`,
-  });
-
-  try {
-    const updated = await db.lcLifecycle.update({
-      where: { id: lifecycleId },
-      data: {
-        currentStep: "REIMBURSEMENT",
+      const history = parseHistory(row.stepHistory);
+      const now = new Date();
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "REIMBURSEMENT",
         status: "COMPLETED",
-        reimbursementAmountUsd: +amt.toFixed(2),
-        reimbursementDate: now,
-        stepHistory: JSON.stringify(updatedHistory),
-      },
+        at: now.toISOString(),
+        notes: `Reimbursement of $${amt.toFixed(2)} received from applicant`,
+      });
+
+      return tx.lcLifecycle.update({
+        where: { id: lifecycleId },
+        data: {
+          currentStep: "REIMBURSEMENT",
+          status: "COMPLETED",
+          reimbursementAmountUsd: +amt.toFixed(2),
+          reimbursementDate: now,
+          stepHistory: JSON.stringify(updatedHistory),
+        },
+      });
     });
     logger.info("[lc-engine] LC reimbursed — lifecycle COMPLETED", {
       id: lifecycleId,
@@ -891,7 +866,7 @@ export async function reimburseLc(
     });
     return updated as LcLifecycleRecord;
   } catch (err) {
-    logger.error("[lc-engine] reimburseLc DB error", {
+    logger.error("[lc-engine] reimburseLc failed", {
       error: String(err),
       id: lifecycleId,
     });
@@ -911,6 +886,8 @@ export async function reimburseLc(
  * The amendments object is stored verbatim in the history entry for audit
  * purposes (the underlying `LetterOfCredit` row is NOT modified — that is
  * the responsibility of the existing LC admin workflow).
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function amendLc(
   lifecycleId: string,
@@ -920,58 +897,54 @@ export async function amendLc(
     throw new Error("lifecycleId is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.lcLifecycle.findUnique({ where: { id: lifecycleId } });
-  } catch (err) {
-    logger.error("[lc-engine] amendLc lookup failed", {
-      error: String(err),
-      lifecycleId,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`LcLifecycle not found: ${lifecycleId}`);
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.lcLifecycle.findUnique({
+        where: { id: lifecycleId },
+      });
+      if (!row) {
+        throw new Error(`LcLifecycle not found: ${lifecycleId}`);
+      }
 
-  if (!AMENDMENT_ENTRY_STEPS.has(row.currentStep)) {
-    throw new Error(
-      `amendLc can only be triggered from ISSUANCE / ADVISING / CONFIRMATION (current: ${row.currentStep})`,
-    );
-  }
+      if (!AMENDMENT_ENTRY_STEPS.has(row.currentStep)) {
+        throw new Error(
+          `amendLc can only be triggered from ISSUANCE / ADVISING / CONFIRMATION (current: ${row.currentStep})`,
+        );
+      }
 
-  const history = parseHistory(row.stepHistory);
-  const nowIso = new Date().toISOString();
-  const amendmentSummary = amendments?.summary || `Amendment recorded at ${nowIso}`;
-  const updatedHistory = appendHistoryEntry(history, {
-    step: "AMENDMENT",
-    status: "IN_PROGRESS",
-    at: nowIso,
-    notes: amendmentSummary,
-    amendments: amendments || null,
-  });
+      const history = parseHistory(row.stepHistory);
+      const nowIso = new Date().toISOString();
+      const amendmentSummary =
+        amendments?.summary || `Amendment recorded at ${nowIso}`;
+      const updatedHistory = appendHistoryEntry(history, {
+        step: "AMENDMENT",
+        status: "IN_PROGRESS",
+        at: nowIso,
+        notes: amendmentSummary,
+        amendments: amendments || null,
+      });
 
-  const updateData: any = {
-    currentStep: "AMENDMENT",
-    status: "IN_PROGRESS",
-    stepHistory: JSON.stringify(updatedHistory),
-  };
-  if (amendments?.notes) {
-    updateData.notes = amendments.notes;
-  }
+      const updateData: any = {
+        currentStep: "AMENDMENT",
+        status: "IN_PROGRESS",
+        stepHistory: JSON.stringify(updatedHistory),
+      };
+      if (amendments?.notes) {
+        updateData.notes = amendments.notes;
+      }
 
-  try {
-    const updated = await db.lcLifecycle.update({
-      where: { id: lifecycleId },
-      data: updateData,
+      return tx.lcLifecycle.update({
+        where: { id: lifecycleId },
+        data: updateData,
+      });
     });
     logger.info("[lc-engine] LC amended", {
       id: lifecycleId,
-      from: row.currentStep,
+      to: "AMENDMENT",
     });
     return updated as LcLifecycleRecord;
   } catch (err) {
-    logger.error("[lc-engine] amendLc DB error", {
+    logger.error("[lc-engine] amendLc failed", {
       error: String(err),
       id: lifecycleId,
     });

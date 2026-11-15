@@ -435,6 +435,8 @@ export async function getClaimsByUstn(ustn: string): Promise<TradeClaim[]> {
  * OPEN → UNDER_REVIEW. Sets `reviewedAt`. Validates that the claim is in
  * OPEN status — claims already under review cannot be re-reviewed (use
  * `escalateClaim` to advance past UNDER_REVIEW).
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function reviewClaim(
   id: string,
@@ -447,41 +449,33 @@ export async function reviewClaim(
     throw new Error("reviewer is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.tradeClaim.findUnique({ where: { id } });
-  } catch (err) {
-    logger.error("[claim] reviewClaim lookup failed", {
-      error: String(err),
-      id,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`TradeClaim not found: ${id}`);
-  }
-  if (row.status !== "OPEN") {
-    throw new Error(
-      `Cannot review claim in status ${row.status} — must be OPEN`,
-    );
-  }
-
-  try {
-    const updated = await db.tradeClaim.update({
-      where: { id },
-      data: {
-        status: "UNDER_REVIEW",
-        reviewedAt: new Date(),
-      },
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.tradeClaim.findUnique({ where: { id } });
+      if (!row) {
+        throw new Error(`TradeClaim not found: ${id}`);
+      }
+      if (row.status !== "OPEN") {
+        throw new Error(
+          `Cannot review claim in status ${row.status} — must be OPEN`,
+        );
+      }
+      return tx.tradeClaim.update({
+        where: { id },
+        data: {
+          status: "UNDER_REVIEW",
+          reviewedAt: new Date(),
+        },
+      });
     });
     logger.info("[claim] claim under review", {
       id,
       reviewer,
-      claimId: row.claimId,
+      claimId: (updated as any).claimId,
     });
     return updated as TradeClaim;
   } catch (err) {
-    logger.error("[claim] reviewClaim DB error", {
+    logger.error("[claim] reviewClaim failed", {
       error: String(err),
       id,
     });
@@ -497,6 +491,8 @@ export async function reviewClaim(
  *
  * `resolutionAmountUsd` may differ from `claimedAmountUsd` — the reviewer
  * can accept a partial amount.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function acceptClaim(
   id: string,
@@ -518,42 +514,34 @@ export async function acceptClaim(
     throw new Error("notes are required to accept a claim");
   }
 
-  let row: any = null;
   try {
-    row = await db.tradeClaim.findUnique({ where: { id } });
-  } catch (err) {
-    logger.error("[claim] acceptClaim lookup failed", {
-      error: String(err),
-      id,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`TradeClaim not found: ${id}`);
-  }
-  if (row.status !== "UNDER_REVIEW") {
-    throw new Error(
-      `Cannot accept claim in status ${row.status} — must be UNDER_REVIEW`,
-    );
-  }
-
-  try {
-    const updated = await db.tradeClaim.update({
-      where: { id },
-      data: {
-        status: "ACCEPTED",
-        resolutionAmountUsd: Number(resolutionAmountUsd),
-        resolutionNotes: notes,
-      },
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.tradeClaim.findUnique({ where: { id } });
+      if (!row) {
+        throw new Error(`TradeClaim not found: ${id}`);
+      }
+      if (row.status !== "UNDER_REVIEW") {
+        throw new Error(
+          `Cannot accept claim in status ${row.status} — must be UNDER_REVIEW`,
+        );
+      }
+      return tx.tradeClaim.update({
+        where: { id },
+        data: {
+          status: "ACCEPTED",
+          resolutionAmountUsd: Number(resolutionAmountUsd),
+          resolutionNotes: notes,
+        },
+      });
     });
     logger.info("[claim] claim accepted", {
       id,
-      claimId: row.claimId,
+      claimId: (updated as any).claimId,
       resolutionAmountUsd,
     });
     return updated as TradeClaim;
   } catch (err) {
-    logger.error("[claim] acceptClaim DB error", {
+    logger.error("[claim] acceptClaim failed", {
       error: String(err),
       id,
     });
@@ -566,6 +554,8 @@ export async function acceptClaim(
 /**
  * UNDER_REVIEW → REJECTED. Sets `resolutionNotes` to the rejection reason.
  * Validates that the claim is in UNDER_REVIEW status.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function rejectClaim(
   id: string,
@@ -578,42 +568,34 @@ export async function rejectClaim(
     throw new Error("reason is required to reject a claim");
   }
 
-  let row: any = null;
   try {
-    row = await db.tradeClaim.findUnique({ where: { id } });
-  } catch (err) {
-    logger.error("[claim] rejectClaim lookup failed", {
-      error: String(err),
-      id,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`TradeClaim not found: ${id}`);
-  }
-  if (row.status !== "UNDER_REVIEW") {
-    throw new Error(
-      `Cannot reject claim in status ${row.status} — must be UNDER_REVIEW`,
-    );
-  }
-
-  try {
-    const updated = await db.tradeClaim.update({
-      where: { id },
-      data: {
-        status: "REJECTED",
-        resolutionNotes: reason,
-        resolutionAmountUsd: 0,
-      },
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.tradeClaim.findUnique({ where: { id } });
+      if (!row) {
+        throw new Error(`TradeClaim not found: ${id}`);
+      }
+      if (row.status !== "UNDER_REVIEW") {
+        throw new Error(
+          `Cannot reject claim in status ${row.status} — must be UNDER_REVIEW`,
+        );
+      }
+      return tx.tradeClaim.update({
+        where: { id },
+        data: {
+          status: "REJECTED",
+          resolutionNotes: reason,
+          resolutionAmountUsd: 0,
+        },
+      });
     });
     logger.info("[claim] claim rejected", {
       id,
-      claimId: row.claimId,
+      claimId: (updated as any).claimId,
       reason,
     });
     return updated as TradeClaim;
   } catch (err) {
-    logger.error("[claim] rejectClaim DB error", {
+    logger.error("[claim] rejectClaim failed", {
       error: String(err),
       id,
     });
@@ -629,6 +611,8 @@ export async function rejectClaim(
  *
  * RESOLVED is the canonical "money has changed hands / obligation fulfilled"
  * state — downstream `closeClaim` is then a clerical close-out.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function resolveClaim(
   id: string,
@@ -650,43 +634,35 @@ export async function resolveClaim(
     throw new Error("notes are required to resolve a claim");
   }
 
-  let row: any = null;
   try {
-    row = await db.tradeClaim.findUnique({ where: { id } });
-  } catch (err) {
-    logger.error("[claim] resolveClaim lookup failed", {
-      error: String(err),
-      id,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`TradeClaim not found: ${id}`);
-  }
-  if (row.status !== "ACCEPTED") {
-    throw new Error(
-      `Cannot resolve claim in status ${row.status} — must be ACCEPTED`,
-    );
-  }
-
-  try {
-    const updated = await db.tradeClaim.update({
-      where: { id },
-      data: {
-        status: "RESOLVED",
-        resolutionAmountUsd: Number(resolutionAmountUsd),
-        resolutionNotes: notes,
-        resolvedAt: new Date(),
-      },
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.tradeClaim.findUnique({ where: { id } });
+      if (!row) {
+        throw new Error(`TradeClaim not found: ${id}`);
+      }
+      if (row.status !== "ACCEPTED") {
+        throw new Error(
+          `Cannot resolve claim in status ${row.status} — must be ACCEPTED`,
+        );
+      }
+      return tx.tradeClaim.update({
+        where: { id },
+        data: {
+          status: "RESOLVED",
+          resolutionAmountUsd: Number(resolutionAmountUsd),
+          resolutionNotes: notes,
+          resolvedAt: new Date(),
+        },
+      });
     });
     logger.info("[claim] claim resolved", {
       id,
-      claimId: row.claimId,
+      claimId: (updated as any).claimId,
       resolutionAmountUsd,
     });
     return updated as TradeClaim;
   } catch (err) {
-    logger.error("[claim] resolveClaim DB error", {
+    logger.error("[claim] resolveClaim failed", {
       error: String(err),
       id,
     });
@@ -703,6 +679,8 @@ export async function resolveClaim(
  *
  * Allowed source statuses: OPEN, UNDER_REVIEW (and ESCALATED itself is a
  * no-op idempotent re-escalation that updates the notes).
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function escalateClaim(
   id: string,
@@ -715,48 +693,38 @@ export async function escalateClaim(
     throw new Error("reason is required to escalate a claim");
   }
 
-  let row: any = null;
   try {
-    row = await db.tradeClaim.findUnique({ where: { id } });
-  } catch (err) {
-    logger.error("[claim] escalateClaim lookup failed", {
-      error: String(err),
-      id,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`TradeClaim not found: ${id}`);
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.tradeClaim.findUnique({ where: { id } });
+      if (!row) {
+        throw new Error(`TradeClaim not found: ${id}`);
+      }
 
-  const terminal = (TERMINAL_CLAIM_STATUSES as readonly string[]).includes(
-    row.status,
-  );
-  if (terminal) {
-    throw new Error(
-      `Cannot escalate claim in terminal status ${row.status}`,
-    );
-  }
+      const terminal = (TERMINAL_CLAIM_STATUSES as readonly string[]).includes(
+        row.status,
+      );
+      if (terminal) {
+        throw new Error(
+          `Cannot escalate claim in terminal status ${row.status}`,
+        );
+      }
 
-  const updateData: any = {
-    status: "ESCALATED",
-    resolutionNotes: reason,
-  };
-
-  try {
-    const updated = await db.tradeClaim.update({
-      where: { id },
-      data: updateData,
+      return tx.tradeClaim.update({
+        where: { id },
+        data: {
+          status: "ESCALATED",
+          resolutionNotes: reason,
+        },
+      });
     });
     logger.info("[claim] claim escalated", {
       id,
-      claimId: row.claimId,
-      fromStatus: row.status,
+      claimId: (updated as any).claimId,
       reason,
     });
     return updated as TradeClaim;
   } catch (err) {
-    logger.error("[claim] escalateClaim DB error", {
+    logger.error("[claim] escalateClaim failed", {
       error: String(err),
       id,
     });
@@ -770,6 +738,8 @@ export async function escalateClaim(
  * Any non-terminal status → WITHDRAWN. Sets `resolutionNotes` to the
  * withdrawal reason. The claimant withdraws the claim — no resolution
  * amount, no further action.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function withdrawClaim(
   id: string,
@@ -782,47 +752,39 @@ export async function withdrawClaim(
     throw new Error("reason is required to withdraw a claim");
   }
 
-  let row: any = null;
   try {
-    row = await db.tradeClaim.findUnique({ where: { id } });
-  } catch (err) {
-    logger.error("[claim] withdrawClaim lookup failed", {
-      error: String(err),
-      id,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`TradeClaim not found: ${id}`);
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.tradeClaim.findUnique({ where: { id } });
+      if (!row) {
+        throw new Error(`TradeClaim not found: ${id}`);
+      }
 
-  const terminal = (TERMINAL_CLAIM_STATUSES as readonly string[]).includes(
-    row.status,
-  );
-  if (terminal) {
-    throw new Error(
-      `Cannot withdraw claim in terminal status ${row.status}`,
-    );
-  }
+      const terminal = (TERMINAL_CLAIM_STATUSES as readonly string[]).includes(
+        row.status,
+      );
+      if (terminal) {
+        throw new Error(
+          `Cannot withdraw claim in terminal status ${row.status}`,
+        );
+      }
 
-  try {
-    const updated = await db.tradeClaim.update({
-      where: { id },
-      data: {
-        status: "WITHDRAWN",
-        resolutionNotes: reason,
-        resolvedAt: new Date(),
-      },
+      return tx.tradeClaim.update({
+        where: { id },
+        data: {
+          status: "WITHDRAWN",
+          resolutionNotes: reason,
+          resolvedAt: new Date(),
+        },
+      });
     });
     logger.info("[claim] claim withdrawn", {
       id,
-      claimId: row.claimId,
-      fromStatus: row.status,
+      claimId: (updated as any).claimId,
       reason,
     });
     return updated as TradeClaim;
   } catch (err) {
-    logger.error("[claim] withdrawClaim DB error", {
+    logger.error("[claim] withdrawClaim failed", {
       error: String(err),
       id,
     });
@@ -838,52 +800,46 @@ export async function withdrawClaim(
  * state but is now marked as administratively closed.
  *
  * Validates that the claim is in a terminal status.
+ *
+ * BUG-6 fix: read-validate-update runs inside a single `db.$transaction`.
  */
 export async function closeClaim(id: string): Promise<TradeClaim> {
   if (!id) {
     throw new Error("id is required");
   }
 
-  let row: any = null;
   try {
-    row = await db.tradeClaim.findUnique({ where: { id } });
-  } catch (err) {
-    logger.error("[claim] closeClaim lookup failed", {
-      error: String(err),
-      id,
-    });
-    throw err;
-  }
-  if (!row) {
-    throw new Error(`TradeClaim not found: ${id}`);
-  }
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.tradeClaim.findUnique({ where: { id } });
+      if (!row) {
+        throw new Error(`TradeClaim not found: ${id}`);
+      }
 
-  const terminal = (TERMINAL_CLAIM_STATUSES as readonly string[]).includes(
-    row.status,
-  );
-  if (!terminal) {
-    throw new Error(
-      `Cannot close claim in non-terminal status ${row.status} — resolve/reject/withdraw first`,
-    );
-  }
-  if (row.closedAt) {
-    // idempotent — already closed
-    return row as TradeClaim;
-  }
+      const terminal = (TERMINAL_CLAIM_STATUSES as readonly string[]).includes(
+        row.status,
+      );
+      if (!terminal) {
+        throw new Error(
+          `Cannot close claim in non-terminal status ${row.status} — resolve/reject/withdraw first`,
+        );
+      }
+      if (row.closedAt) {
+        // idempotent — already closed
+        return row;
+      }
 
-  try {
-    const updated = await db.tradeClaim.update({
-      where: { id },
-      data: { closedAt: new Date() },
+      return tx.tradeClaim.update({
+        where: { id },
+        data: { closedAt: new Date() },
+      });
     });
     logger.info("[claim] claim closed", {
       id,
-      claimId: row.claimId,
-      fromStatus: row.status,
+      claimId: (updated as any).claimId,
     });
     return updated as TradeClaim;
   } catch (err) {
-    logger.error("[claim] closeClaim DB error", {
+    logger.error("[claim] closeClaim failed", {
       error: String(err),
       id,
     });

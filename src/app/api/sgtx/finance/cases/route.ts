@@ -10,6 +10,7 @@ import {
   createFinancingCase,
 } from "@/lib/sgtx/trade-finance";
 import { logger } from "@/lib/sgtx/logger";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 export const dynamic = "force-dynamic";
 
@@ -75,9 +76,7 @@ export async function POST(req: Request) {
     logger.error("[api/finance/cases] POST failed", {
       error: err?.message,
     });
-    return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
-    );
+    const { status, message } = mapDomainError(err);
+    return NextResponse.json({ error: message }, { status });
   }
 }

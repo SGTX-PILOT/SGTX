@@ -119,6 +119,12 @@ export function deriveSellerLifecycleStage(trade: {
       break;
     case "BUYER_AMENDED":
     case "COUNTER_OFFERED":
+    // NEGOTIATING is a documented Trade.status (prisma Trade.status comment:
+    // INITIATED | QUOTED | NEGOTIATING | CONTRACT_SIGNED | IN_EXECUTION |
+    // DELIVERED | SETTLED | DISPUTED | DISTRESSED) — same seller posture as
+    // BUYER_AMENDED / COUNTER_OFFERED: quote is on the table, parties are
+    // actively negotiating (BUG-12 fix — previously fell to default).
+    case "NEGOTIATING":
       stage = "NEGOTIATION";
       break;
     case "QUOTE_ACCEPTED":
@@ -142,6 +148,15 @@ export function deriveSellerLifecycleStage(trade: {
       stage = "CANCELLED";
       break;
     case "DISPUTED":
+      stage = "DISPUTED";
+      break;
+    // DISTRESSED is a documented Trade.status (set by /api/v1/distressed/
+    // declare — cargo declared distressed). The SellerLifecycleStage union
+    // has no "DISTRESSED" stage, so it maps to the closest existing stage:
+    // DISPUTED — both are adverse, seller-must-respond exception states
+    // (distressed cargo needs triage/outreach, like a dispute needs a
+    // response). BUG-12 fix — previously fell to default QUOTE_BUILDING.
+    case "DISTRESSED":
       stage = "DISPUTED";
       break;
     default:

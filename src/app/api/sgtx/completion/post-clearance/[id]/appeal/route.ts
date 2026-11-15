@@ -7,6 +7,7 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextResponse } from "next/server";
 import { fileAppeal } from "@/lib/sgtx/post-clearance";
 import { logger } from "@/lib/sgtx/logger";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 export const dynamic = "force-dynamic";
 
@@ -35,9 +36,7 @@ export async function POST(
     logger.error("[api/completion/post-clearance/[id]/appeal] POST failed", {
       error: err?.message,
     });
-    return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
-    );
+    const { status, message } = mapDomainError(err);
+    return NextResponse.json({ error: message }, { status });
   }
 }
