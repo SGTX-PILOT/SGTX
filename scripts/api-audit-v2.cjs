@@ -149,6 +149,7 @@ async function main() {
 
   let idx = state.idx;
   while (idx < probes.length && Date.now() < deadline) {
+    if (idx % 250 === 0) console.log(`[api-audit-v2] resume-point check: ${idx}/${probes.length}`);
     const batch = probes.slice(idx, idx + concurrency);
     const results = await Promise.all(
       batch.map(async (p) => {
@@ -164,10 +165,12 @@ async function main() {
     state.idx = idx;
     fs.writeFileSync(STATE, JSON.stringify(state));
     // brief pacing to avoid 429 (200/min authed + 50/min anon budgets)
-    await sleep(180);
+    await sleep(Number(process.env.SGTX_AUDIT_PACE_MS || 180));
   }
 
-  state.phase = "DONE";
+  if (idx >= probes.length) {
+    state.phase = "DONE";
+  }
   fs.writeFileSync(STATE, JSON.stringify(state));
 
   // Build summary

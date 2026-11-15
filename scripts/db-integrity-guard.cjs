@@ -146,6 +146,20 @@ function main() {
     console.log(`[integrity-guard] ✗✗ DATA LOSS DETECTED — ${missingTables.length} table(s) missing, ${shrunkTables.length} table(s) shrunk below high-water.`);
     console.log(`[integrity-guard]   loss report : ${reportPath}`);
     console.log(`[integrity-guard]   forensic db : ${archivePath}`);
+    // ── RETENTION (root-cause fix for disk-flood): keep only the newest 5
+    // reports + forensic archives. The recurring sandbox recycle previously
+    // generated 100s of forensic-*.db copies (~12-19MB each → 3.9G+) on every
+    // dev-server restart, repeatedly filling the 9.9G disk and killing
+    // node_modules (MODULE_NOT_FOUND) mid-session. ──────────────────────────
+    try {
+      const all = fs.readdirSync(LOSS_DIR).filter((f) => f.startsWith("LOSS-") || f.startsWith("forensic-"));
+      const stamps = [...new Set(all.map((f) => f.replace(/^(LOSS-|forensic-)/, "").replace(/\.json$|\.db$/, "")))].sort().reverse();
+      const keep = new Set(stamps.slice(0, 5));
+      for (const f of all) {
+        const s = f.replace(/^(LOSS-|forensic-)/, "").replace(/\.json$|\.db$/, "");
+        if (!keep.has(s)) { try { fs.unlinkSync(path.join(LOSS_DIR, f)); } catch {} }
+      }
+    } catch {}
     if (shrunkTables.length) {
       console.log(`[integrity-guard]   shrunk: ${shrunkTables.slice(0, 8).map((t) => `${t} ${highWater[t]}→${live.tables[t]}`).join(", ")}${shrunkTables.length > 8 ? " …" : ""}`);
     }

@@ -6,6 +6,7 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextResponse } from "next/server";
 import { cancelGuarantee } from "@/lib/sgtx/guarantee-engine";
 import { logger } from "@/lib/sgtx/logger";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 export const dynamic = "force-dynamic";
 
@@ -28,12 +29,8 @@ export async function POST(
     const guarantee = await cancelGuarantee(id, body.reason);
     return NextResponse.json({ guarantee });
   } catch (err: any) {
-    logger.error("[api/finance/guarantees/[id]/cancel] POST failed", {
-      error: err?.message,
-    });
-    return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
-    );
+    logger.error($1{ error: err?.message });
+    const { status, message } = mapDomainError(err);
+    return NextResponse.json({ error: message }, { status });
   }
 }

@@ -5,6 +5,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextResponse } from "next/server";
 import { releaseGuarantee } from "@/lib/sgtx/guarantee-engine";
 import { logger } from "@/lib/sgtx/logger";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 export const dynamic = "force-dynamic";
 
@@ -20,12 +21,8 @@ export async function POST(
     const guarantee = await releaseGuarantee(id);
     return NextResponse.json({ guarantee });
   } catch (err: any) {
-    logger.error("[api/finance/guarantees/[id]/release] POST failed", {
-      error: err?.message,
-    });
-    return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
-    );
+    logger.error($1{ error: err?.message });
+    const { status, message } = mapDomainError(err);
+    return NextResponse.json({ error: message }, { status });
   }
 }
