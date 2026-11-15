@@ -123,6 +123,7 @@ const LIFECYCLE_TRANSITIONS: Record<string, string[]> = {
     "REJECTED",
   ],
   REPAYMENT: [
+    "REPAYMENT",
     "SETTLEMENT",
     "MARGIN_CALL",
     "GUARANTEE",
@@ -136,6 +137,8 @@ const LIFECYCLE_TRANSITIONS: Record<string, string[]> = {
   ],
   GUARANTEE: [
     "FINANCING_REQUEST",
+    "CONNECTED_BANK_FINANCING",
+    "TRADER_ADDED_FINANCIER",
     "OFFER",
     "ACCEPTANCE",
     "DISBURSEMENT",
@@ -145,6 +148,8 @@ const LIFECYCLE_TRANSITIONS: Record<string, string[]> = {
   ],
   COLLATERAL: [
     "FINANCING_REQUEST",
+    "CONNECTED_BANK_FINANCING",
+    "TRADER_ADDED_FINANCIER",
     "OFFER",
     "ACCEPTANCE",
     "DISBURSEMENT",

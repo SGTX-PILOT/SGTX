@@ -13,11 +13,21 @@
 // { docId, status: "VERIFIED" | "REJECTED", rejectionReason? } to
 // approve/reject individual shipping line documents. All docs must be
 // VERIFIED for the registration to be APPROVED.
+//
+// P0 SECURITY FIX (Task 6-D): IDOR defense-in-depth — the route already
+// had an admin-role check via extractSession (lines 52-61). We add a
+// BELT-AND-BRACES check via getCaller (middleware-injected x-tenant-gtid +
+// x-role headers, which are tamper-proof in production — the middleware
+// verifies the JWT before injecting them). We also now IGNORE the body-
+// supplied `approvedBy` field and always derive it from the verified
+// session — previously a malicious admin could pass another admin's GTID
+// to misattribute the approval in the audit trail.
 
 import { NextRequest, NextResponse } from "next/server";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/v1/auth";
+import { getCaller } from "@/lib/sgtx/auth/caller";
 import { logger } from "@/lib/sgtx/logger";
 
 export const dynamic = "force-dynamic";
@@ -60,11 +70,36 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       );
     }
 
+    // P0 SECURITY FIX (Task 6-D): belt-and-braces — re-derive the admin
+    // identity from the middleware-injected headers. The middleware verifies
+    // the JWT and injects x-tenant-gtid / x-role; getCaller reads those
+    // (synchronous, edge-compatible). If the caller's tenantGtid is missing
+    // or the role disagrees with the session-derived one, fail closed.
+    const caller = getCaller(req);
+    if (!caller.isAuthenticated || !caller.tenantGtid) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+    if (
+      caller.role !== "ADMIN" &&
+      caller.role !== "SGTX_ADMIN" &&
+      caller.role !== "PLATFORM_ADMIN" &&
+      caller.role !== "OWNER"
+    ) {
+      return NextResponse.json(
+        { error: "Only SGTX admins can approve portal registrations", code: "FORBIDDEN" },
+        { status: 403 },
+      );
+    }
+
     const { id } = await context.params;
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd1 as any;
-    const approvedBy = String(body?.approvedBy || session.tenantGtid || session.sub);
+    // P0 SECURITY FIX (Task 6-D): ignore body.approvedBy — always derive the
+    // approver identity from the verified session so the audit trail can't
+    // be misattributed. (Body-supplied approvedBy was an IDOR-adjacent smell:
+    // a malicious admin could frame another admin.)
+    const approvedBy = String(caller.tenantGtid || session.tenantGtid || session.sub);
     const verificationNotes = body?.verificationNotes || "";
     const verifiedDocs = body?.verifiedDocs; // optional — for SHIP
 

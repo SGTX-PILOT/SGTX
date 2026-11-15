@@ -1,8 +1,15 @@
 // @ts-nocheck
 // SGTX Phase 2 §7 ADMIN — Classification Rules API
 //   GET /api/sgtx/regulatory/classification/rules/[id] — fetch a single rule.
+//
+// NOTE (API-AUDIT): the previous implementation called
+//   `db.classificationRule.findUnique({ where: { id }, include: { jurisdiction, source } })`
+// but no `ClassificationRule` model exists in prisma/schema.prisma, and none of
+// the candidate real models (HsTariffRate, FtaPreferenceRule, JurisdictionBondRule,
+// PortSpecialRule, CarrierDemurrageTariff) expose both a `jurisdiction` relation
+// (with code/name) and a `source` relation (with id/title). The endpoint returns
+// 501 Not Implemented until a matching schema model is added.
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
 export const dynamic = "force-dynamic";
@@ -16,20 +23,16 @@ export async function GET(
     if (!id) {
       return NextResponse.json({ error: "id required" }, { status: 400 });
     }
-    const rule = await db.classificationRule.findUnique({
-      where: { id },
-      include: {
-        jurisdiction: { select: { code: true, name: true } },
-        source: { select: { id: true, title: true } },
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "This endpoint is not yet implemented (awaiting schema model: ClassificationRule with jurisdiction + source relations)",
+        model: "ClassificationRule",
+        id,
       },
-    });
-    if (!rule) {
-      return NextResponse.json(
-        { error: "classification rule not found", id },
-        { status: 404 },
-      );
-    }
-    return NextResponse.json({ rule });
+      { status: 501 },
+    );
   } catch (err: any) {
     logger.error("[api/sgtx/regulatory/classification/rules/[id]] GET failed", {
       error: err?.message,

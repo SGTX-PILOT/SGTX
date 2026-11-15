@@ -548,7 +548,12 @@ export async function completeAction(
     }
     if (status === "REJECTED") {
       throw new Error(
-        `Cannot complete action in status REJECTED (rejected actions are terminal)`,
+        `Cannot complete action in status REJECTED (must be PAID or APPROVED)`,
+      );
+    }
+    if (status !== "PAID" && status !== "APPROVED") {
+      throw new Error(
+        `Cannot complete action in status ${status} (expected PAID or APPROVED)`,
       );
     }
     const row = await db.postClearanceAction.update({

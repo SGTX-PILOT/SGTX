@@ -837,19 +837,21 @@ export async function transitionLicenseState(
   const isValid = isSelf || allowed.includes(newState);
 
   if (!isValid) {
-    logger.warn("[license/transitionLicenseState] invalid transition applied", {
+    logger.warn("[license/transitionLicenseState] invalid transition REJECTED", {
       id,
       oldState,
       newState,
       allowed,
     });
-  } else {
-    logger.debug("[license/transitionLicenseState] transition", {
-      id,
-      oldState,
-      newState,
-    });
+    throw new Error(
+      `invalid transition: ${oldState} → ${newState} (allowed: ${allowed.join(", ") || "—"})`,
+    );
   }
+  logger.debug("[license/transitionLicenseState] valid transition", {
+    id,
+    oldState,
+    newState,
+  });
 
   // Stamp timestamps based on the new state.
   const now = new Date();

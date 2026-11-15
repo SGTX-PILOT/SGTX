@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { getCaller } from "@/lib/sgtx/auth/caller";
 // SGTX v18 §16.8.9 — CBR Audit Representation
 //
 // GET  /api/sgtx/audit/invitations?brokerGtid=<gtid>
@@ -83,6 +84,19 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    // P0 SECURITY FIX (Task 6-D): IDOR — previously the route compared the
+    // ticket's tenantGtid against the BODY-SUPPLIED brokerGtid (line ~123).
+    // An attacker who knew a victim's brokerGtid + auditId could act on the
+    // victim's audit invitation (accept / decline / complete) — the body-
+    // supplied brokerGtid was treated as the caller's identity. Now we
+    // resolve the caller's tenantGtid from the JWT (via getCaller) and
+    // compare the ticket's tenantGtid to the caller's tenantGtid. The body-
+    // supplied brokerGtid is kept only for the audit-log description (it
+    // must still match the caller's tenantGtid, otherwise we 404).
+    const caller = getCaller(req);
+    if (!caller.isAuthenticated || !caller.tenantGtid) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return NextResponse.json({ ok: false, error: "invalid JSON body" }, { status: 400 });
@@ -95,6 +109,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { ok: false, error: "auditId, brokerGtid, action required" },
         { status: 400 },
+      );
+    }
+    // Body-supplied brokerGtid must match the caller's tenantGtid — otherwise
+    // a caller could pass a victim's brokerGtid to misattribute the action.
+    if (brokerGtid !== caller.tenantGtid) {
+      return NextResponse.json(
+        { ok: false, error: "brokerGtid does not match caller identity" },
+        { status: 403 },
       );
     }
     const newStatusMap: Record<string, string> = {
@@ -120,7 +142,8 @@ export async function POST(req: NextRequest) {
     if (!ticket) {
       return NextResponse.json({ ok: false, error: "audit invitation not found" }, { status: 404 });
     }
-    if (ticket.tenantGtid !== brokerGtid) {
+    // Compare to the JWT-resolved caller.tenantGtid (not body-supplied).
+    if (ticket.tenantGtid !== caller.tenantGtid) {
       return NextResponse.json({ ok: false, error: "audit invitation does not belong to this broker" }, { status: 403 });
     }
 

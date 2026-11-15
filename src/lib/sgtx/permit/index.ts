@@ -909,19 +909,21 @@ export async function transitionPermitState(
   const isValid = isSelf || allowed.includes(newState);
 
   if (!isValid) {
-    logger.warn("[permit/transitionPermitState] invalid transition applied", {
+    logger.warn("[permit/transitionPermitState] invalid transition REJECTED", {
       id,
       oldState,
       newState,
       allowed,
     });
-  } else {
-    logger.debug("[permit/transitionPermitState] transition", {
-      id,
-      oldState,
-      newState,
-    });
+    throw new Error(
+      `invalid transition: ${oldState} → ${newState} (allowed: ${allowed.join(", ") || "—"})`,
+    );
   }
+  logger.debug("[permit/transitionPermitState] valid transition", {
+    id,
+    oldState,
+    newState,
+  });
 
   // Stamp timestamps based on the new state.
   const now = new Date();

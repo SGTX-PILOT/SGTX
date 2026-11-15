@@ -915,19 +915,21 @@ export async function transitionCertificateState(
   const isValid = isSelf || allowed.includes(newState);
 
   if (!isValid) {
-    logger.warn("[certificate/transitionCertificateState] invalid transition applied", {
+    logger.warn("[certificate/transitionCertificateState] invalid transition REJECTED", {
       id,
       oldState,
       newState,
       allowed,
     });
-  } else {
-    logger.debug("[certificate/transitionCertificateState] transition", {
-      id,
-      oldState,
-      newState,
-    });
+    throw new Error(
+      `invalid transition: ${oldState} → ${newState} (allowed: ${allowed.join(", ") || "—"})`,
+    );
   }
+  logger.debug("[certificate/transitionCertificateState] valid transition", {
+    id,
+    oldState,
+    newState,
+  });
 
   // Stamp timestamps based on the new state.
   const now = new Date();

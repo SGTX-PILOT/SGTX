@@ -23,9 +23,17 @@ export async function GET(req: NextRequest) {
     const rawLimit = Number.parseInt(sp.get("limit") || "50", 10);
     const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(500, rawLimit)) : 50;
 
-    if (!ustn && !tenantGtid && !category) {
+    // P0 SECURITY FIX (Task 6-D, Part C): partial tenant leak — the previous
+    // `if (!ustn && !tenantGtid && !category)` check allowed `category` alone
+    // as a filter, which means a caller could pass `?category=CUSTOMS_HOLD`
+    // and receive ALL tenants' trade memory events for that category (events
+    // include ustn, tenantGtid, eventMetadata — potentially sensitive trade
+    // flow data). Tightened: require `ustn OR tenantGtid` (category alone is
+    // not enough). USTNs are globally unique per the SGTX design, so a ustn
+    // filter implicitly scopes to one tenant's events.
+    if (!ustn && !tenantGtid) {
       return NextResponse.json(
-        { error: "Provide at least one filter: ustn, tenantGtid, or category" },
+        { error: "Provide at least one filter: ustn or tenantGtid (category alone is not sufficient)" },
         { status: 400 },
       );
     }

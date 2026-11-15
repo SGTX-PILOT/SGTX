@@ -4,6 +4,7 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { triggerAdvisoryDispute } from "@/lib/sgtx/dispute";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 // POST /api/sgtx/disputes/trigger — System-triggered ADVISORY dispute (Part 10.1.2 / 10.2.2).
 // Body: { ustn, triggerSource, triggerRefId?, severity?, suggestedCategory?,
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
   } catch (e: any) {
     logger.error("[disputes/trigger]", e);
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    const { status, message } = mapDomainError(e);
+    return NextResponse.json({ error: message }, { status });
   }
 }

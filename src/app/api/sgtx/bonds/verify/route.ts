@@ -1,5 +1,6 @@
 // POST /api/sgtx/bonds/verify — Verify a bond with its issuer
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { getCaller } from "@/lib/sgtx/auth/caller";
 //
 // Marks the bond as verified and transitions it to ACTIVE (or stays in
 // PARTIALLY_UTILISED / FULLY_UTILISED if those are already set due to live
@@ -21,6 +22,15 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    // P0 SECURITY FIX (Task 6-D): IDOR — previously the route fetched the
+    // bond by body-supplied bondId alone, so an authenticated tenant could
+    // mark another tenant's bond as verified (transitioning it to ACTIVE,
+    // bypassing the issuer check). Now scoped to the caller's tenantGtid
+    // via post-fetch ownership check.
+    const caller = getCaller(req);
+    if (!caller.isAuthenticated || !caller.tenantGtid) {
+      return NextResponse.json({ ok: false, error: "Authentication required" }, { status: 401 });
+    }
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return NextResponse.json({ ok: false, error: "Invalid JSON body" }, { status: 400 });
@@ -37,7 +47,7 @@ export async function POST(req: NextRequest) {
     }
 
     const bond = await db.customsBond.findUnique({ where: { id: bondId } });
-    if (!bond) {
+    if (!bond || bond.tenantGtid !== caller.tenantGtid) {
       return NextResponse.json({ ok: false, error: `Bond ${bondId} not found` }, { status: 404 });
     }
 

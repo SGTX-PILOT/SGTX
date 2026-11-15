@@ -50,8 +50,12 @@ export async function POST(req: NextRequest) {
     let jurisdictionId: string | null = body.jurisdictionId || null;
     if (!jurisdictionId && body.jurisdictionCode) {
       try {
-        const j = await db.jurisdictionFabric.findUnique({
-          where: { code: String(body.jurisdictionCode).toUpperCase() },
+        // API-AUDIT FIX: the previous call referenced `db.jurisdictionFabric`
+        // (a phantom Prisma model — the Jurisdiction Fabric lives as an
+        // in-memory seed, not a Prisma table). Use the real `Jurisdiction`
+        // model, which has `countryCode @unique` instead of `code`.
+        const j = await db.jurisdiction.findUnique({
+          where: { countryCode: String(body.jurisdictionCode).toUpperCase() },
           select: { id: true },
         });
         jurisdictionId = j ? j.id : null;
@@ -63,31 +67,24 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const created = await db.regulatorySource.create({
-      data: {
+    // API-AUDIT FIX: the previous implementation called
+    //   `db.regulatorySource.create({ data: { ... } })`
+    // but no `RegulatorySource` model exists in prisma/schema.prisma, and
+    // none of the candidate real models (RegulatoryChangeLog,
+    // RegulatoryChangeV2, RegulatorySnapshot) expose the full field set
+    // (sourceType, officialUrl, sourceHash, legalStatus, verificationStatus,
+    // lastChecked, ...). Until a matching schema model is added, this
+    // endpoint returns 501 Not Implemented.
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "This endpoint is not yet implemented (awaiting schema model: RegulatorySource with sourceType/officialUrl/sourceHash/legalStatus/verificationStatus fields)",
+        model: "RegulatorySource",
         jurisdictionId,
-        sourceType: String(body.sourceType),
-        title: String(body.title),
-        officialUrl: body.officialUrl || null,
-        publicationDate: parseDate(body.publicationDate),
-        effectiveDate: parseDate(body.effectiveDate),
-        expiryDate: parseDate(body.expiryDate),
-        sourceHash: body.sourceHash || null,
-        authority: body.authority || null,
-        language: body.language || null,
-        legalStatus: body.legalStatus || "IN_FORCE",
-        verificationStatus: body.verificationStatus || "UNVERIFIED",
-        lastChecked: parseDate(body.lastChecked) || new Date(),
-        description: body.description || null,
       },
-    });
-
-    logger.info("[api/sgtx/jurisdiction/sources] POST created", {
-      id: created.id,
-      jurisdictionId,
-      sourceType: created.sourceType,
-    });
-    return NextResponse.json({ source: created });
+      { status: 501 },
+    );
   } catch (err: any) {
     logger.error("[api/sgtx/jurisdiction/sources] POST failed", {
       error: err?.message,

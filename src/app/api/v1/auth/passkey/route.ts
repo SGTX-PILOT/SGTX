@@ -203,15 +203,16 @@ export async function POST(req: NextRequest) {
     // and never executed — this is the real lookup path.
     let employee: any = null;
     try {
+      // DeviceTrust has NO `employee` relation in the Prisma schema (only a
+      // `tenantGtid` scalar). Previously this call included
+      // `include: { employee: { include: { tenant: true } } } as any`, which
+      // caused Prisma to throw a validation error before reaching the
+      // tenantGtid → employee fallback below. The include is now removed so
+      // the fallback runs correctly.
       const device = await db.deviceTrust.findFirst({
         where: { deviceFingerprint: credential_id },
-        include: { employee: { include: { tenant: true } } } as any,
       } as any);
-      // DeviceTrust has no direct employee relation in the schema; fall back
-      // to a tenantGtid → employee lookup if the relation isn't present.
-      if (device && (device as any).employee) {
-        employee = (device as any).employee;
-      } else if (device && device.tenantGtid) {
+      if (device && device.tenantGtid) {
         employee = await db.employee.findFirst({
           where: { tenantGtid: device.tenantGtid },
           include: { tenant: true },

@@ -155,7 +155,7 @@ export async function prepareArbitrationCase(input: { disputeId: string; arbitra
   const caseFormData = { arbitration_body: input.arbitrationBody, claimant: dispute.trade.buyer?.legalName, respondent: dispute.trade.seller?.legalName, ustn: dispute.trade.ustn, dispute_type: dispute.type, claim_amount: dispute.claimAmountUsd };
   const claimNarrative = `Claimant ${caseFormData.claimant} files claim against Respondent ${caseFormData.respondent} regarding trade ${dispute.trade.ustn}. Dispute: ${dispute.type}. Claim: $${dispute.claimAmountUsd}. ${dispute.description}`;
     await db.arbitrationCase.create({ data: { caseId, disputeId: input.disputeId, arbitrationBody: input.arbitrationBody, claimLanguage: input.claimLanguage || "en", caseFormData: JSON.stringify(caseFormData), claimNarrative, status: "PREPARED" } }) as any;
-    await db.dispute.update({ where: { id: input.disputeId }, data: { status: "ARBITRATION_PENDING" } }) as any;
+    await db.dispute.update({ where: { id: input.disputeId }, data: { status: "ARBITRATION" } }) as any;
   return { ok: true, caseId, caseFormData, claimNarrative };
 }
 

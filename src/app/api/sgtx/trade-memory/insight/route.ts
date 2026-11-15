@@ -127,9 +127,17 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
-    if (!tenantGtid && !ustn) {
+    // P0 SECURITY FIX (Task 6-D, Part C): partial tenant leak — the previous
+    // `if (!tenantGtid && !ustn)` check allowed `ustn` alone as a filter,
+    // which (per the events route) is fine ONLY if USTNs are globally unique.
+    // The Task 6-D requirement is stricter: tenantGtid is REQUIRED. We keep
+    // ustn as an additional scoping filter but no longer accept it as the
+    // SOLE filter (otherwise the predictive insight + the persisted row's
+    // tenantGtid would be unset, and the inbox notification could be skipped
+    // — see `inboxTenantGtid = tenantGtid || null` at line ~213).
+    if (!tenantGtid) {
       return NextResponse.json(
-        { error: "Either tenantGtid or ustn must be provided" },
+        { error: "tenantGtid required" },
         { status: 400 },
       );
     }

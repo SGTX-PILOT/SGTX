@@ -1,5 +1,6 @@
 // POST /api/sgtx/bonds/allocate — Allocate bond amount to a USTN
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { getCaller } from "@/lib/sgtx/auth/caller";
 //
 // Body:
 //   bondId          (required)
@@ -28,6 +29,16 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    // P0 SECURITY FIX (Task 6-D): IDOR — previously the route fetched the
+    // bond by body-supplied bondId alone, so an authenticated tenant could
+    // allocate against another tenant's bond (creating a BondAllocation row
+    // tied to the victim's bondId + the attacker's ustn, draining their
+    // headroom). Now scoped to the caller's tenantGtid via post-fetch
+    // ownership check.
+    const caller = getCaller(req);
+    if (!caller.isAuthenticated || !caller.tenantGtid) {
+      return NextResponse.json({ ok: false, error: "Authentication required" }, { status: 401 });
+    }
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return NextResponse.json({ ok: false, error: "Invalid JSON body" }, { status: 400 });
@@ -67,7 +78,7 @@ export async function POST(req: NextRequest) {
         },
       },
     });
-    if (!bond) {
+    if (!bond || bond.tenantGtid !== caller.tenantGtid) {
       return NextResponse.json({ ok: false, error: `Bond ${bondId} not found` }, { status: 404 });
     }
     if (!bond.verified) {

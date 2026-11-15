@@ -11,19 +11,29 @@ import { upsertProductProfile } from "@/lib/sgtx/classification";
 
 export const dynamic = "force-dynamic";
 
-// GET — list all ProductRegulatoryProfile rows. Optional filters: hs6, status.
+// GET — list all regulatory profiles. Optional filters: hs6, status.
+//
+// NOTE (API-AUDIT): the previous implementation called
+//   `db.productRegulatoryProfile.findMany({ where, orderBy })`
+// but no `ProductRegulatoryProfile` model exists in prisma/schema.prisma.
+// The closest real model is `CountryRegulatoryProfile` (per-country rules,
+// keyed by countryCode). Renamed to that model. The `hs6` and `status` query
+// filters do not exist as columns on CountryRegulatoryProfile, so they are
+// ignored (logged) rather than crashing Prisma. If full per-HS-code product
+// profile semantics are needed, a dedicated schema model must be added.
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
-    const hs6 = url.searchParams.get("hs6") || undefined;
-    const status = url.searchParams.get("status") || undefined;
+    const hs6 = url.searchParams.get("hs6")?.trim() || undefined;
+    const status = url.searchParams.get("status")?.trim() || undefined;
+    if (hs6 || status) {
+      logger.warn(
+        "[api/sgtx/regulatory/products] GET received unsupported filters (hs6/status) — CountryRegulatoryProfile has no such columns; filters ignored",
+        { hs6, status },
+      );
+    }
 
-    const where: any = {};
-    if (hs6) where.hs6 = hs6;
-    if (status) where.status = status;
-
-    const profiles = await db.productRegulatoryProfile.findMany({
-      where,
+    const profiles = await db.countryRegulatoryProfile.findMany({
       orderBy: [{ updatedAt: "desc" }],
     });
     return NextResponse.json({ profiles, count: profiles.length });

@@ -3,6 +3,8 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import { postMediationMessage } from "@/lib/sgtx/dispute";
+import { logger } from "@/lib/sgtx/logger";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 // GET /api/sgtx/disputes/mediation?disputeId=...
 // Returns the mediation log for a dispute (blueprint 10.5)
@@ -49,7 +51,9 @@ export async function GET(req: NextRequest) {
       count: messages.length,
     });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "Failed to fetch mediation log" }, { status: 500 });
+    logger.error("[api/sgtx/disputes/mediation] GET failed", { error: e?.message });
+    const { status, message } = mapDomainError(e);
+    return NextResponse.json({ error: message }, { status });
   }
 }
 
@@ -71,5 +75,9 @@ export async function POST(req: NextRequest) {
     const result = await postMediationMessage(body);
     if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 400 });
     return NextResponse.json(result);
-  } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+  } catch (e: any) {
+    logger.error("[api/sgtx/disputes/mediation] POST failed", { error: e?.message });
+    const { status, message } = mapDomainError(e);
+    return NextResponse.json({ error: message }, { status });
+  }
 }

@@ -21,15 +21,21 @@ export async function GET(req: NextRequest) {
     const rawLimit = Number.parseInt(sp.get("limit") || "50", 10);
     const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(500, rawLimit)) : 50;
 
-    if (!tenantGtid && !ustn) {
+    // P0 SECURITY FIX (Task 6-D, Part C): partial tenant leak — the previous
+    // `if (!tenantGtid && !ustn)` check allowed `ustn` alone, which is fine
+    // only if USTNs are globally unique. The Task 6-D requirement is stricter:
+    // tenantGtid is REQUIRED. ustn is still accepted as an additional scoping
+    // filter (e.g. "show me all insights for this USTN within my tenant") but
+    // no longer as the sole filter.
+    if (!tenantGtid) {
       return NextResponse.json(
-        { error: "Provide at least one filter: tenantGtid or ustn" },
+        { error: "tenantGtid required" },
         { status: 400 },
       );
     }
 
     const where: Record<string, unknown> = {};
-    if (tenantGtid) where.tenantGtid = tenantGtid;
+    where.tenantGtid = tenantGtid;
     if (ustn) where.ustn = ustn;
 
     const insights = await db.predictiveInsight.findMany({

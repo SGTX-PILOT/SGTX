@@ -1,5 +1,6 @@
 // GET /api/sgtx/bonds/[id] — Get bond details by id
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { getCaller } from "@/lib/sgtx/auth/caller";
 //   Returns the bond record with active allocations and utilisation summary.
 //
 // PATCH /api/sgtx/bonds/[id] — Update mutable fields on a bond
@@ -45,10 +46,21 @@ function toIsoDate(v: unknown): Date | undefined {
 }
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    // P0 SECURITY FIX (Task 6-D): IDOR — previously the route fetched the
+    // bond by id alone, so an authenticated tenant could pass another
+    // tenant's bond id and read its allocations, utilizations, face amount,
+    // jurisdiction, and AEO status. Now scoped to the caller's tenantGtid
+    // (post-fetch ownership check — CustomsBond has no compound unique on
+    // (id, tenantGtid)). Mirrors the pattern in src/lib/sgtx/auth/caller.ts
+    // (getCaller + isAuthenticated + tenantGtid compare).
+    const caller = getCaller(req);
+    if (!caller.isAuthenticated || !caller.tenantGtid) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
     const { id } = await params;
     if (!id) {
       return NextResponse.json({ error: "id is required" }, { status: 400 });
@@ -66,7 +78,8 @@ export async function GET(
         },
       },
     });
-    if (!bond) {
+    if (!bond || bond.tenantGtid !== caller.tenantGtid) {
+      // 404 (not 403) so an attacker can't probe for existence across tenants.
       return NextResponse.json({ error: `Bond ${id} not found` }, { status: 404 });
     }
     // Computed summary

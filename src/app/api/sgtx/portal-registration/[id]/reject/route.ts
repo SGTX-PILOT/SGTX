@@ -4,11 +4,20 @@
 // Reject a pending portal registration. Only SGTX admins can reject.
 // Used for GOV registrations (compliance issues) and SHIP registrations
 // (shipping line docs rejected).
+//
+// P0 SECURITY FIX (Task 6-D): IDOR defense-in-depth — the route already
+// had an admin-role check via extractSession (lines 43-52). We add a BELT-
+// AND-BRACES check via getCaller (middleware-injected x-tenant-gtid +
+// x-role headers). We also now IGNORE the body-supplied `rejectedBy`
+// field and always derive it from the verified session — previously a
+// malicious admin could pass another admin's GTID to misattribute the
+// rejection in the audit trail.
 
 import { NextRequest, NextResponse } from "next/server";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/v1/auth";
+import { getCaller } from "@/lib/sgtx/auth/caller";
 import { logger } from "@/lib/sgtx/logger";
 
 export const dynamic = "force-dynamic";
@@ -51,11 +60,32 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       );
     }
 
+    // P0 SECURITY FIX (Task 6-D): belt-and-braces — re-derive the admin
+    // identity from the middleware-injected headers (tamper-proof in prod).
+    const caller = getCaller(req);
+    if (!caller.isAuthenticated || !caller.tenantGtid) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+    if (
+      caller.role !== "ADMIN" &&
+      caller.role !== "SGTX_ADMIN" &&
+      caller.role !== "PLATFORM_ADMIN" &&
+      caller.role !== "OWNER"
+    ) {
+      return NextResponse.json(
+        { error: "Only SGTX admins can reject portal registrations", code: "FORBIDDEN" },
+        { status: 403 },
+      );
+    }
+
     const { id } = await context.params;
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd1 as any;
-    const rejectedBy = String(body?.rejectedBy || session.tenantGtid || session.sub);
+    // P0 SECURITY FIX (Task 6-D): ignore body.rejectedBy — always derive the
+    // rejecter identity from the verified session so the audit trail can't
+    // be misattributed.
+    const rejectedBy = String(caller.tenantGtid || session.tenantGtid || session.sub);
     const rejectionReason = String(body?.rejectionReason || "Not specified");
 
     const registration = await db.portalRegistration.findUnique({ where: { id } });

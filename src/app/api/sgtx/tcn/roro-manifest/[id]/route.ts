@@ -25,8 +25,17 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           const { freshDb } = await import("@/lib/db-fresh");
           const m = await freshDb.roRoCargoManifest.findUnique({
             where: { id },
-            include: { items: { orderBy: { createdAt: "asc" } } },
                     }) as any;
+          // RoRoCargoManifest has NO `items` relation in the Prisma schema
+          // (items live on RoRoCargoItem with a `manifestId` scalar FK).
+          // Fetch items separately and merge so the response shape is preserved.
+          if (m) {
+            const items = await freshDb.roRoCargoItem.findMany({
+              where: { manifestId: id },
+              orderBy: { createdAt: "asc" },
+            });
+            (m as any).items = items;
+          }
           return m;
         })();
         if (!manifest) return NextResponse.json({ error: "Manifest not found" }, { status: 404 }) as any;
@@ -66,7 +75,17 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       ? await getManifest(id)
       : await (async () => {
           const { freshDb } = await import("@/lib/db-fresh");
-                    return freshDb.roRoCargoManifest.findUnique({ where: { id }, include: { items: true } }) as any;
+          // RoRoCargoManifest has NO `items` relation in the Prisma schema —
+          // drop the include so Prisma doesn't throw a validation error.
+          const m = await freshDb.roRoCargoManifest.findUnique({ where: { id } }) as any;
+          if (m) {
+            const items = await freshDb.roRoCargoItem.findMany({
+              where: { manifestId: id },
+              orderBy: { createdAt: "asc" },
+            });
+            (m as any).items = items;
+          }
+          return m;
         })();
         if (!manifest) return NextResponse.json({ error: "Manifest not found" }, { status: 404 }) as any;
 

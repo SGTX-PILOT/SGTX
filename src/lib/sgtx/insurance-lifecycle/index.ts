@@ -690,9 +690,9 @@ export async function reportIncident(
   if (!row) {
     throw new Error(`InsuranceLifecycle not found: ${lifecycleId}`);
   }
-  if (row.currentStep !== "ENDORSEMENT") {
+  if (row.currentStep !== "CERTIFICATE" && row.currentStep !== "ENDORSEMENT") {
     throw new Error(
-      `reportIncident requires currentStep=ENDORSEMENT (current: ${row.currentStep})`,
+      `reportIncident requires currentStep=CERTIFICATE or ENDORSEMENT (current: ${row.currentStep})`,
     );
   }
 

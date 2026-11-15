@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { runDisputeTriage } from "@/lib/sgtx/dispute";
+import { logger } from "@/lib/sgtx/logger";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,5 +15,9 @@ export async function POST(req: NextRequest) {
     const result = await runDisputeTriage(disputeId);
     if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 400 });
     return NextResponse.json(result);
-  } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+  } catch (e: any) {
+    logger.error("[api/sgtx/disputes/triage] POST failed", { error: e?.message });
+    const { status, message } = mapDomainError(e);
+    return NextResponse.json({ error: message }, { status });
+  }
 }

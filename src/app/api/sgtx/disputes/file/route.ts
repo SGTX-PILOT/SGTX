@@ -4,6 +4,7 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { logger } from "@/lib/sgtx/logger";
 import { governorDecide } from "@/lib/sgtx/governor";
 import { fileDispute } from "@/lib/sgtx/dispute";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,5 +19,9 @@ export async function POST(req: NextRequest) {
     const result = await fileDispute(body);
     if (!result.ok) return NextResponse.json({ error: result.reason, code: result.code }, { status: 400 });
     return NextResponse.json(result);
-  } catch (e: any) { logger.error("[disputes/file]", e); return NextResponse.json({ error: e.message }, { status: 500 }); }
+  } catch (e: any) {
+    logger.error("[disputes/file]", e);
+    const { status, message } = mapDomainError(e);
+    return NextResponse.json({ error: message }, { status });
+  }
 }

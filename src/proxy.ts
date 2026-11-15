@@ -58,15 +58,19 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/tcn/corridor/[code]",
   "/api/sgtx/ai/hs-code",
   // Part 32 — Add-On 9: Demurrage & Detention Management (CCL-006)
-  // Public read endpoints + calculation engine. POST routes (track, calculate,
-  // dispute) are also public for demo-portal compatibility — they remain
-  // rate-limited by the anonymous API bucket (50 req/min) above.
+  // Public read endpoints only. POST mutation routes (track, calculate,
+  // dispute) were REMOVED from PUBLIC_ROUTES by Task 6-D (P0 SECURITY FIX):
+  // they are tenant-scoped mutations (write demurrage tracking rows, compute
+  // fee outcomes that may persist, file disputes) and must NOT be callable
+  // unauthenticated. They are now JWT + CSRF-gated by the standard protected
+  // path below. The dynamic [ustn] GET route is still matched by isPublicPattern
+  // — but that regex now excludes the three literal mutation sub-route names.
   "/api/sgtx/demurrage",
   "/api/sgtx/demurrage/forecast",
-  "/api/sgtx/demurrage/track",
-  "/api/sgtx/demurrage/calculate",
+  // "/api/sgtx/demurrage/track",      // removed — POST mutation (Task 6-D)
+  // "/api/sgtx/demurrage/calculate",  // removed — POST mutation (Task 6-D)
   "/api/sgtx/demurrage/alerts",
-  "/api/sgtx/demurrage/dispute",
+  // "/api/sgtx/demurrage/dispute",    // removed — POST mutation (Task 6-D)
   "/api/sgtx/demurrage/port-free-time",
   // Add-Ons 14–18 (CCL-008) — tenant-scoped by query param / body. Same
   // pattern as demurrage: demo portal has no session cookie, so these must
@@ -115,7 +119,7 @@ const PUBLIC_ROUTES = new Set([
   // Part 32 — Add-On 11: Customs Valuation Intelligence
   "/api/sgtx/valuation/calculate",
   "/api/sgtx/valuation/market-price",
-  "/api/sgtx/valuation/dispute",
+  // "/api/sgtx/valuation/dispute",    // removed — POST mutation (Task 6-D)
   "/api/sgtx/valuation/disputes",
   // Part 32 — Add-On 12: Cold Chain Quality Management
   "/api/sgtx/cold-chain/pti",
@@ -252,7 +256,15 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/lab-tests/price-range",
   "/api/sgtx/qc-inspections/providers",
   "/api/sgtx/qc-inspections/price-range",
-  // ============ v17 §15 — Governor Gates registry (public read for transparency) ============
+  // ============ v17 §15 — Governor Gates registry ============
+  // NOTE (Task 6-D, P0 SECURITY FIX): the route file exposes BOTH a GET
+  // (registry list — public read for transparency) AND a POST (validate
+  // gates against a trade/quote/contract context — a mutation that runs
+  // the gate engine + records results). The path stays in PUBLIC_ROUTES so
+  // the GET handler remains public, BUT the middleware's public-route
+  // fast-path is skipped for non-GET methods via METHOD_AWARE_PUBLIC_ROUTES
+  // (defined below) — POST/PUT/PATCH/DELETE on this path now require a
+  // verified JWT + CSRF token.
   "/api/sgtx/governor/gates",
   // ============ v17 §26 — Incoterm Engine (public read for buyer wizard + seller workflow) ============
   // All 11 incoterms × 3 modes (A/B/C) × fee calc × document requirements ×
@@ -811,11 +823,16 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/regulatory/activation/activated-countries",
   // §2 Regulatory Changes (9 endpoints — list + detect + by-id + by-change-id +
   // verify + assign-governor + assign-multisig + pending + deployed).
+  // NOTE (Task 6-D, P0 SECURITY FIX): the /assign-governor template entry was
+  // REMOVED — it's a POST mutation that assigns a governor to a regulatory
+  // change. The runtime form (/api/sgtx/regulatory/changes/<id>/assign-governor)
+  // is also explicitly excluded from the public-route prefix match in
+  // isPublicPattern() below. Now JWT + CSRF-gated.
   "/api/sgtx/regulatory/changes",
   "/api/sgtx/regulatory/changes/[id]",
   "/api/sgtx/regulatory/changes/by-change-id/[changeId]",
   "/api/sgtx/regulatory/changes/[id]/verify",
-  "/api/sgtx/regulatory/changes/[id]/assign-governor",
+  // "/api/sgtx/regulatory/changes/[id]/assign-governor",  // removed — POST mutation (Task 6-D)
   "/api/sgtx/regulatory/changes/[id]/assign-multisig",
   "/api/sgtx/regulatory/changes/pending",
   "/api/sgtx/regulatory/changes/deployed",
@@ -862,13 +879,13 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/readiness/data-reconciliation",
   "/api/sgtx/readiness/gap-center",
   "/api/sgtx/readiness/security-audit",
-  "/api/sgtx/readiness/governor-coverage",
+  // "/api/sgtx/readiness/governor-coverage",  // removed — POST mutation runs verifyGovernorCoverage (Task 6-D)
   "/api/sgtx/readiness/loom-traceability",
   "/api/sgtx/readiness/report",
   "/api/sgtx/readiness/report/latest",
   "/api/sgtx/readiness/report/[id]",
   "/api/sgtx/readiness/ustn-closure-test",
-  "/api/sgtx/readiness/run-all-tests",
+  // "/api/sgtx/readiness/run-all-tests",  // removed — POST sweep runs every verification (Task 6-D)
 
   // ===== Constitutional Amendment Engines (Task amendment-gates-api) =====
   // Public so the demo portal + Government Portal admin shell can call
@@ -1006,11 +1023,13 @@ const PUBLIC_ROUTES = new Set([
   // 5 routes — estimate (advisory, public for transparency) / calculate
   // (full 7-layer) / decision (retrieve stored) / trace (calculation trace,
   // public for transparency) / validate (Fee Sanity Gate, 16 checks).
-  // All public so the demo portal + admin/gov shells can call without a
-  // session cookie. Tenant scoping is by body / URL path (ustn).
+  // NOTE (Task 6-D, P0 SECURITY FIX): /api/sgtx/fees/calculate stays in
+  // PUBLIC_ROUTES so its GET handler (docs) is public, BUT its POST handler
+  // (full 7-layer fee calculation — a mutation that persists the decision
+  // row) is now JWT + CSRF-gated via METHOD_AWARE_PUBLIC_ROUTES below.
   // Rate-limited by the anonymous API bucket (50 req/min).
   "/api/sgtx/fees/estimate",
-  "/api/sgtx/fees/calculate",
+  "/api/sgtx/fees/calculate",   // method-aware — POST auth-gated (Task 6-D)
   "/api/sgtx/fees/[ustn]/decision",
   "/api/sgtx/fees/[ustn]/trace",
   "/api/sgtx/fees/[ustn]/anomaly",
@@ -1026,7 +1045,7 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/milestone-payments/[ustn]/mappings",
   "/api/sgtx/milestone-payments/[ustn]/verify",
   // Direct Bank Settlement (§13.4)
-  "/api/sgtx/settlement/dispatch",
+  // "/api/sgtx/settlement/dispatch",  // removed — POST mutation triggers bank settlement dispatch (Task 6-D)
   "/api/sgtx/settlement/pain001",
   "/api/sgtx/settlement/camt054",
   "/api/sgtx/settlement/swift-gpi",
@@ -1091,11 +1110,14 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/bank-mandate/agreement/[id]/sign",
   // ============ v18 §8.7-§8.9 — Provider Quotations + Payment Manifest (Task V18-B) ============
   // 10 routes — provider quotations (5) + payment manifest (5).
-  // All public so the demo portal + admin/gov shells can call without
-  // a session cookie. Tenant scoping is by body / URL path (ustn /
-  // quotationId). Rate-limited by the anonymous API bucket (50 req/min).
+  // NOTE (Task 6-D, P0 SECURITY FIX): /api/sgtx/quotations stays in
+  // PUBLIC_ROUTES so its GET handler (list quotations by ustn) is public,
+  // BUT its POST handler (createQuotation — a mutation that persists a
+  // quotation row + loom hash + governor decision) is now JWT + CSRF-gated
+  // via METHOD_AWARE_PUBLIC_ROUTES below.
+  // Rate-limited by the anonymous API bucket (50 req/min).
   // Provider Quotations (§8.7 + §8.8)
-  "/api/sgtx/quotations",
+  "/api/sgtx/quotations",              // method-aware — POST auth-gated (Task 6-D)
   "/api/sgtx/quotations/compare",
   "/api/sgtx/quotations/[id]",
   "/api/sgtx/quotations/[id]/accept",
@@ -1106,6 +1128,22 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/payment-manifest/[ustn]/version",
   "/api/sgtx/payment-manifest/[ustn]/amend",
   "/api/sgtx/payment-manifest/[ustn]/validate",
+]);
+
+// ============ Method-aware public routes (Task 6-D, P0 SECURITY FIX) ============
+// These routes expose BOTH a public GET handler (docs/listing/registry read)
+// AND a POST/PUT/PATCH/DELETE mutation handler on the SAME path. Keeping the
+// path in PUBLIC_ROUTES would make the mutation handler unauthenticated
+// (the middleware's PUBLIC_ROUTES check is method-agnostic). We keep the
+// path in PUBLIC_ROUTES so the GET handler stays public, BUT the public-
+// route fast-path is skipped for non-GET methods on these paths — they fall
+// through to the standard JWT verification + CSRF check below. The pattern
+// mirrors the existing /api/sgtx/tradetrust/verify special-case (which is
+// handled separately above and is NOT in PUBLIC_ROUTES; it predates this set).
+const METHOD_AWARE_PUBLIC_ROUTES = new Set([
+  "/api/sgtx/quotations",      // GET list public; POST createQuotation auth-gated
+  "/api/sgtx/fees/calculate",  // GET docs public; POST 7-layer fee calc auth-gated
+  "/api/sgtx/governor/gates",  // GET registry public; POST validate auth-gated
 ]);
 
 // ============ Cockpit rebuild (Phase 0) — public page routes ============
@@ -1334,7 +1372,16 @@ export async function proxy(req: NextRequest) {
     // POST/PUT/DELETE/etc. on this path — fall through to the
     // auth-required path below. Do NOT return the public-route
     // response.
-  } else if (PUBLIC_ROUTES.has(path) || isPublicPattern(path)) {
+  } else if (
+    // P0 SECURITY FIX (Task 6-D): method-aware public routes have a public
+    // GET handler but their POST/PUT/PATCH/DELETE mutations must be auth-
+    // gated. The path stays in PUBLIC_ROUTES so GET remains public, BUT
+    // the public-route fast-path is skipped for non-GET methods on these
+    // paths — they fall through to the standard JWT verification + CSRF
+    // check below. Mirrors the tradetrust/verify pattern above.
+    !(METHOD_AWARE_PUBLIC_ROUTES.has(path) && req.method !== "GET" && req.method !== "HEAD") &&
+    (PUBLIC_ROUTES.has(path) || isPublicPattern(path))
+  ) {
     // FIX-12-FINAL / Fix 3 — even public /api/sgtx/* routes get the anonymous
     // API rate-limit budget so an unauthenticated client cannot DDoS them.
     if (path.startsWith("/api/sgtx/")) {
@@ -1755,7 +1802,14 @@ function isPublicPattern(path: string): boolean {
   if (/^\/api\/v1\/finance\/request$/.test(path)) return true;
   // Part 32 — Demurrage: dynamic [ustn] GET route. Pattern:
   //   /api/sgtx/demurrage/<ustn>  (single segment after demurrage/)
-  if (/^\/api\/sgtx\/demurrage\/[^/]+$/.test(path)) return true;
+  // P0 SECURITY FIX (Task 6-D): the negative lookahead excludes the literal
+  // mutation sub-route names (calculate, dispute, track) — they're POST
+  // mutations that were previously matched by this regex (since they're
+  // single-segment paths after /demurrage/) and thus unintentionally public.
+  // Now they fall through to the standard JWT + CSRF-gated path below.
+  // The legitimate GET sub-routes (forecast, alerts, port-free-time) are
+  // still in PUBLIC_ROUTES as exact strings, so they remain public.
+  if (/^\/api\/sgtx\/demurrage\/(?!calculate$|dispute$|track$)[^/]+$/.test(path)) return true;
   // Part 31 — Bond Management: dynamic [id] GET/PATCH route. Pattern:
   //   /api/sgtx/bonds/<bondId>  (single segment after bonds/, excluding
   //   the literal sub-route names create|list|verify|allocate|release|
@@ -1833,9 +1887,16 @@ function isPublicPattern(path: string): boolean {
   // already covers the template form; the regex covers the runtime form.
   // Routes that need auth should be added as explicit exclusions inside this branch.
   if (path.startsWith("/api/sgtx/regulatory/")) {
-    // Allow every /api/sgtx/regulatory/* path. All Phase 9 routes are public
-    // for the Government portal admin shell (Regulatory Change Center) +
-    // trader portals. Tenant scoping is via body / query params.
+    // P0 SECURITY FIX (Task 6-D): /changes/<id>/assign-governor is a POST
+    // mutation that assigns a governor to a regulatory change. The runtime
+    // form was previously public via this blanket prefix match — now auth-
+    // gated. (Other regulatory mutations — assign-multisig, suspend, resume,
+    // cancel, complete-step, advance, reject, rollback, activate, archive —
+    // remain out-of-scope for this fix; only assign-governor was flagged.)
+    if (path.endsWith("/assign-governor")) return false;
+    // Allow every other /api/sgtx/regulatory/* path. All Phase 9 routes are
+    // public for the Government portal admin shell (Regulatory Change Center)
+    // + trader portals. Tenant scoping is via body / query params.
     return true;
   }
   // Phase 10 — Production Readiness Center (Task 10-api-admin).
@@ -1847,10 +1908,16 @@ function isPublicPattern(path: string): boolean {
   // inside this branch. The /api/sgtx/readiness/cron route is NOT covered
   // here — it requires CRON_SECRET (in CRON_ROUTES above).
   if (path.startsWith("/api/sgtx/readiness/")) {
-    // Allow every /api/sgtx/readiness/* path EXCEPT /cron which is in
-    // CRON_ROUTES (handled separately below). All Phase 10 verification +
-    // report routes are public for the Government portal admin shell
-    // (Production Readiness Center) + trader portals.
+    // Allow every /api/sgtx/readiness/* path EXCEPT /cron (in CRON_ROUTES
+    // above) AND the two POST mutation routes flagged by Task 6-D:
+    //   - /run-all-tests  (POST sweep that runs every verification)
+    //   - /governor-coverage  (POST runs verifyGovernorCoverage)
+    // Both were previously public via this blanket prefix match — now JWT +
+    // CSRF-gated. The other readiness routes (GET + the e2e/country-tests/
+    // multimodal-tests/etc. POST verifications) remain public for the
+    // Government portal admin shell + trader portals.
+    if (path === "/api/sgtx/readiness/run-all-tests") return false;
+    if (path === "/api/sgtx/readiness/governor-coverage") return false;
     return true;
   }
   // Constitutional Amendment Engines (Task amendment-gates-api).
@@ -1982,10 +2049,13 @@ function isPublicPattern(path: string): boolean {
   // are also listed in PUBLIC_ROUTES. Belt-and-braces — covers the runtime
   // [ustn] / [id] forms (e.g. /api/sgtx/feelock/USTN-EG-EXP-.../verify).
   // Rate-limited by the anonymous API bucket.
+  // P0 SECURITY FIX (Task 6-D): /api/sgtx/settlement/dispatch removed from
+  // this list — it's a POST mutation that triggers bank settlement dispatch
+  // and was previously public via this branch. Now JWT + CSRF-gated.
   if (
     path === "/api/sgtx/milestone-payments/trigger" ||
     path.startsWith("/api/sgtx/milestone-payments/") ||
-    path === "/api/sgtx/settlement/dispatch" ||
+    // path === "/api/sgtx/settlement/dispatch" ||  // removed — POST mutation (Task 6-D)
     path === "/api/sgtx/settlement/pain001" ||
     path === "/api/sgtx/settlement/camt054" ||
     path === "/api/sgtx/settlement/swift-gpi" ||

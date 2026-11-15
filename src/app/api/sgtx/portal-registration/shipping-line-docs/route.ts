@@ -31,6 +31,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/v1/auth";
+import { getCaller } from "@/lib/sgtx/auth/caller";
 import { logger } from "@/lib/sgtx/logger";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +60,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     }
 
+    // P0 SECURITY FIX (Task 6-D): IDOR — the route previously trusted the
+    // body-supplied `tenantGtid` as the caller's identity and only checked
+    // it against `registration.tenantGtid`. An attacker who knew a victim's
+    // tenantGtid + portalRegistrationId could upload shipping-line docs to
+    // the victim's registration (the create call used the body-supplied
+    // tenantGtid, contaminating the victim's doc list). Now: the body-
+    // supplied tenantGtid MUST match the caller's JWT-derived tenantGtid
+    // (or the caller is an admin who can act on any tenant's behalf).
+    const caller = getCaller(req);
+    if (!caller.isAuthenticated || !caller.tenantGtid) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+    const isAdmin =
+      caller.role === "ADMIN" ||
+      caller.role === "SGTX_ADMIN" ||
+      caller.role === "PLATFORM_ADMIN" ||
+      caller.role === "OWNER";
+
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd1 as any;
@@ -71,6 +90,15 @@ export async function POST(req: NextRequest) {
     }
     if (!tenantGtid) {
       return NextResponse.json({ error: "tenantGtid is required" }, { status: 400 });
+    }
+    // P0 SECURITY FIX (Task 6-D): non-admin callers can only act as their
+    // own tenant. Admins (PLATFORM_ADMIN / ADMIN / OWNER) can act on any
+    // tenant's behalf (e.g. admin uploads docs on behalf of a shipping line).
+    if (!isAdmin && tenantGtid !== caller.tenantGtid) {
+      return NextResponse.json(
+        { error: "tenantGtid does not match caller identity" },
+        { status: 403 },
+      );
     }
     if (!Array.isArray(documents) || documents.length === 0) {
       return NextResponse.json({ error: "documents array (non-empty) is required" }, { status: 400 });
@@ -165,21 +193,42 @@ export async function GET(req: NextRequest) {
     const jurisdictionCode = req.nextUrl.searchParams.get("jurisdictionCode")?.toUpperCase();
     const status = req.nextUrl.searchParams.get("status")?.toUpperCase();
 
-    if (!tenantGtid && !registrationId) {
-      return NextResponse.json({ error: "tenantGtid or registrationId required" }, { status: 400 });
+    // P0 SECURITY FIX (Task 6-D, Part C): partial tenant leak — the previous
+    // `if (!tenantGtid && !registrationId)` check allowed `registrationId`
+    // alone, and the where clause omitted tenantGtid entirely when only
+    // registrationId was supplied — so an authenticated caller who passed
+    // `?registrationId=<victim's registration id>` would receive ALL of the
+    // victim's shipping-line documents (license hashes, valid-from/until,
+    // jurisdiction coverage, verification status). Tightened: tenantGtid is
+    // REQUIRED (admins can still query any tenant by supplying both fields).
+    if (!tenantGtid) {
+      return NextResponse.json(
+        { error: "tenantGtid required" },
+        { status: 400 },
+      );
     }
+    // Belt-and-braces: re-derive the caller identity from the middleware-
+    // injected headers (the same pattern used in the POST handler).
+    const caller = getCaller(req);
+    if (!caller.isAuthenticated || !caller.tenantGtid) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+    const isAdmin =
+      caller.role === "ADMIN" ||
+      caller.role === "SGTX_ADMIN" ||
+      caller.role === "PLATFORM_ADMIN" ||
+      caller.role === "OWNER";
+    // Non-admins are pinned to their session tenant (the body-supplied
+    // tenantGtid is ignored — it can't be used to read another tenant's
+    // docs). Admins can scope by the body-supplied tenantGtid (cross-tenant
+    // lookup is the admin use case).
+    const effectiveTenantGtid = isAdmin ? tenantGtid : caller.tenantGtid;
 
-    // If registrationId is provided, an admin can query ANY tenant's docs
-    // (not just their own). If only tenantGtid is provided, restrict to
-    // the caller's own tenant (unless they're an admin).
     const where: any = {};
-    if (registrationId) {
-      where.portalRegistrationId = registrationId;
-    } else if (tenantGtid) {
-      // Non-admins can only query their own tenant's docs
-      const isAdmin = session.role === "ADMIN" || session.role === "SGTX_ADMIN";
-      where.tenantGtid = isAdmin ? tenantGtid : (session.tenantGtid || tenantGtid);
-    }
+    if (registrationId) where.portalRegistrationId = registrationId;
+    // Always filter by tenantGtid — non-admins are pinned to their session
+    // tenant; admins can scope to any tenant via the body-supplied value.
+    where.tenantGtid = effectiveTenantGtid;
     if (jurisdictionCode) where.jurisdictionCode = jurisdictionCode;
     if (status) where.status = status;
 

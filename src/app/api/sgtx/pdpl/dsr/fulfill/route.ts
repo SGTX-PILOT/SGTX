@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
+import { getCaller } from "@/lib/sgtx/auth/caller";
 // SGTX Platform — Part 18: Egyptian PDPL Compliance — Fulfill a DSR request
 // POST /api/sgtx/pdpl/dsr/fulfill
 // Body: { dsrId, status: "FULFILLED" | "REJECTED" }
@@ -12,6 +13,23 @@ const VALID_FULFILL_STATUSES = new Set(["FULFILLED", "REJECTED"]);
 
 export async function POST(req: NextRequest) {
   try {
+    // P0 SECURITY FIX (Task 6-D): IDOR — previously the route fetched the
+    // DSR request by body-supplied dsrId alone, so an authenticated tenant
+    // could fulfill/reject another tenant's DSR request (mark it FULFILLED
+    // or REJECTED, write an inbox notification to the victim's tenant,
+    // alter the audit trail). Now scoped to the caller's tenantGtid via
+    // post-fetch ownership check. (Admin/SGTX compliance officers can still
+    // fulfill any tenant's DSR — they pass the ADMIN/PLATFORM_ADMIN gate.)
+    const caller = getCaller(req);
+    if (!caller.isAuthenticated || !caller.tenantGtid) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+    const isAdmin =
+      caller.role === "ADMIN" ||
+      caller.role === "SGTX_ADMIN" ||
+      caller.role === "PLATFORM_ADMIN" ||
+      caller.role === "OWNER";
+
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const { dsrId, status } = _sjd1 as any;
@@ -28,6 +46,10 @@ export async function POST(req: NextRequest) {
 
     const dsr = await db.dsrRequest.findUnique({ where: { id: dsrId } });
     if (!dsr) {
+      return NextResponse.json({ error: "DSR request not found" }, { status: 404 });
+    }
+    // Non-admin callers can only fulfill/reject their OWN tenant's DSRs.
+    if (!isAdmin && dsr.tenantGtid !== caller.tenantGtid) {
       return NextResponse.json({ error: "DSR request not found" }, { status: 404 });
     }
 

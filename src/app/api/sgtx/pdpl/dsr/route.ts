@@ -76,8 +76,20 @@ export async function GET(req: NextRequest) {
     const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");
     const status = req.nextUrl.searchParams.get("status");
 
+    // P0 SECURITY FIX (Task 6-D, Part C): partial tenant leak — the previous
+    // `if (tenantGtid) where.tenantGtid = tenantGtid` pattern meant a caller
+    // could omit `tenantGtid` entirely and receive ALL tenants' DSR requests
+    // (which include requestType=ACCESS/ERASURE/RECTIFICATION + free-form
+    // details field that may contain PII). Now: tenantGtid is REQUIRED.
+    if (!tenantGtid) {
+      return NextResponse.json(
+        { error: "tenantGtid required" },
+        { status: 400 },
+      );
+    }
+
     const where: Record<string, string> = {};
-    if (tenantGtid) where.tenantGtid = tenantGtid;
+    where.tenantGtid = tenantGtid;
     if (status) where.status = status;
 
     const requests = await db.dsrRequest.findMany({

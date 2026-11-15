@@ -6,6 +6,7 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextResponse } from "next/server";
 import { recordDiscrepancies } from "@/lib/sgtx/lc-engine";
 import { logger } from "@/lib/sgtx/logger";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 export const dynamic = "force-dynamic";
 
@@ -35,9 +36,7 @@ export async function POST(
       "[api/finance/lc-lifecycles/[id]/discrepancies] POST failed",
       { error: err?.message },
     );
-    return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
-    );
+    const { status, message } = mapDomainError(err);
+    return NextResponse.json({ error: message }, { status });
   }
 }
