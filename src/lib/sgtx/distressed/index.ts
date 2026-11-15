@@ -258,7 +258,7 @@ export async function submitDistressedOffer(input: {
   }
 
   const offerId = `DOFF-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(Math.random() * 900 + 100)}`;
-  const offer = await db.distressedOffer.create({
+  const offer = await db.distressedCargoOffer.create({
     data: {
       offerId, listingId: input.listingId, buyerGtid: input.buyerGtid, buyerName: input.buyerName,
       amountUsd: input.amountUsd, message: input.message || null,
@@ -321,7 +321,7 @@ export async function acceptOfferAndCreateMicrocontract(input: {
     }) as any;
 
   // Mark offer as ACCEPTED
-    await db.distressedOffer.update({ where: { id: offer.id }, data: { status: "ACCEPTED", acceptedAt: new Date() } }) as any;
+    await db.distressedCargoOffer.update({ where: { id: offer.id }, data: { status: "ACCEPTED", acceptedAt: new Date() } }) as any;
 
   return { ok: true, microContractId, microUstn, distressedFeeUsd: fee };
 }

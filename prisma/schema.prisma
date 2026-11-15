@@ -1976,6 +1976,11 @@ model DistressedCargoOffer {
   expressNegotiation Boolean @default(false)
   respondedAt   DateTime?
   createdAt     DateTime @default(now())
+  buyerName     String?
+  message       String?
+  expiresAt     DateTime?
+  acceptedAt     DateTime?
+
   @@index([listingId, status])
   @@index([buyerGtid])
 }
@@ -10028,4 +10033,712 @@ model VesselScheduleDisruption {
   @@index([vesselImo])
   @@index([portCode])
   @@index([declaredAt])
+}
+// ═════════════════════════════════════════════════════════════════════════════════════
+// REGULATORY / COMPLIANCE ENGINE TABLES — restored from Turso production DB (session 10)
+// Root cause: these tables exist in production (Turso) with live data but were
+// missing from the repo schema after the schema-truncation incident. The lib
+// engines (classification, tariff, sps, tbt, license, permit, sanctions,
+// jurisdiction-fabric, single-window, origin-rule, controlled-goods) reference
+// db.<model> against them — restored here verbatim from the Turso DDL so the
+// Prisma client resolves them and the features work again.
+// ═══════════════════════════════════════════════════════════════════════════════════
+
+model ClassificationRule {
+  id                               String     @id @default(cuid())
+  classificationType               String
+  hsCode                           String
+  parentHsCode                     String?
+  jurisdictionId                   String? // FK → JurisdictionFabric.id ON DELETE SET NULL
+  productId                        String? // FK → ProductRegulatoryProfile.id ON DELETE SET NULL
+  description                      String?
+  ruleLogic                        String?
+  legalReferences                  String?
+  confidenceThreshold              Float      @default(0.85)
+  effectiveFrom                    DateTime?
+  effectiveUntil                   DateTime?
+  legalStatus                      String     @default("IN_FORCE")
+  sourceId                         String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+  // Relations: add @relation fields when both sides are in the schema
+}
+
+model ComplianceConnector {
+  id                               String     @id @default(cuid())
+  subsystem                        String
+  jurisdictionId                   String?
+  jurisdictionCode                 String?
+  connectorName                    String
+  connectorType                    String
+  endpointUrl                      String?
+  apiKeyRequired                   Boolean    @default(false)
+  apiKeyConfigured                 Boolean    @default(false)
+  authMethod                       String?
+  status                           String     @default("MISSING")
+  lastSyncAt                       DateTime?
+  lastSyncStatus                   String?
+  lastError                        String?
+  coveragePct                      Float      @default(0)
+  confidenceScore                  Float?
+  notes                            String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+  @@unique([subsystem, jurisdictionCode])
+}
+
+model ControlledGoodsControl {
+  id                               String     @id @default(cuid())
+  controlCategory                  String
+  hs6                              String?
+  productName                      String?
+  casNumbers                       String?
+  controlListEntry                 String?
+  jurisdictionId                   String?
+  exportLicenseRequired            Boolean    @default(true)
+  importLicenseRequired            Boolean    @default(false)
+  transitControlRequired           Boolean    @default(false)
+  endUserStatementRequired         Boolean    @default(true)
+  endUseCertificateRequired        Boolean    @default(true)
+  reExportControl                  Boolean    @default(true)
+  severity                         String     @default("ENHANCED_DD")
+  sourceId                         String?
+  connectorId                      String?
+  legalStatus                      String     @default("IN_FORCE")
+  effectiveFrom                    DateTime?
+  effectiveUntil                   DateTime?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+model GovConnector {
+  id                               String     @id @default(cuid())
+  jurisdictionId                   String?
+  jurisdictionCode                 String?
+  authority                        String
+  systemName                       String
+  systemType                       String?
+  protocols                        String?
+  status                           String     @default("NOT_DISCOVERED")
+  mode                             String?
+  integrationType                  String?
+  apiEnabled                       Boolean    @default(false)
+  ediEnabled                       Boolean    @default(false)
+  portalEnabled                    Boolean    @default(false)
+  sandboxEnabled                   Boolean    @default(false)
+  productionEnabled                Boolean    @default(false)
+  credentialsRequired              Boolean    @default(false)
+  credentialsConfigured            Boolean    @default(false)
+  certificationRequired            Boolean    @default(false)
+  certificationStatus              String?
+  legalAgreement                   String?
+  lastSuccessAt                    DateTime?
+  lastErrorAt                      DateTime?
+  lastError                        String?
+  version                          String?
+  owner                            String?
+  priority                         Int        @default(50)
+  transportModes                   String?
+  discoveryUrl                     String?
+  authMethod                       String?
+  authEndpoint                     String?
+  submitEndpoint                   String?
+  statusEndpoint                   String?
+  notes                            String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+  @@unique([jurisdictionCode, authority, systemName])
+}
+
+model GovGatewayCall {
+  id                               String     @id @default(cuid())
+  connectorId                      String?
+  ustn                             String?
+  operationType                    String
+  idempotencyKey                   String?
+  requestBody                      String?
+  responseBody                     String?
+  statusCode                       Int?
+  status                           String     @default("PENDING")
+  errorMessage                     String?
+  attemptCount                     Int        @default(1)
+  retryScheduledAt                 DateTime?
+  calledAt                         DateTime   @default(now())
+  respondedAt                      DateTime?
+  createdAt                        DateTime   @default(now())
+}
+
+model GovernmentSubmission {
+  id                               String     @id @default(cuid())
+  ustn                             String?
+  tradeId                          String?
+  workflowStepId                   String?
+  connectorId                      String?
+  customsOperationId               String?
+  submissionType                   String
+  status                           String     @default("SGTX_READY")
+  governmentReference              String?
+  governmentMessage                String?
+  payload                          String?
+  responsePayload                  String?
+  idempotencyKey                   String?
+  submittedAt                      DateTime?
+  acceptedAt                       DateTime?
+  rejectedAt                       DateTime?
+  holdAt                           DateTime?
+  releasedAt                       DateTime?
+  duplicateDetected                Boolean    @default(false)
+  duplicateOf                      String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+model JurisdictionFabric {
+  id                               String     @id @default(cuid())
+  code                             String     @unique
+  name                             String
+  jurisdictionType                 String
+  parentJurisdictionId             String? // FK → JurisdictionFabric.id ON DELETE SET NULL
+  customsAuthority                 String?
+  taxAuthority                     String?
+  spsAuthority                     String?
+  standardsAuthority               String?
+  exportControlAuthority           String?
+  transportAuthority               String?
+  immigrationAuthority             String?
+  ports                            String?
+  airports                         String?
+  customsOffices                   String?
+  specialRegimes                   String?
+  legalSources                     String?
+  effectiveFrom                    DateTime?
+  effectiveUntil                   DateTime?
+  status                           String     @default("NOT_ACTIVE")
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+  // Relations: add @relation fields when both sides are in the schema
+}
+
+model MultiAgencyWorkflow {
+  id                               String     @id @default(cuid())
+  name                             String
+  description                      String?
+  jurisdictionId                   String?
+  jurisdictionCode                 String?
+  transportMode                    String?
+  operationType                    String?
+  triggerConditions                String?
+  active                           Boolean    @default(true)
+  version                          Int        @default(1)
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+model OriginRule {
+  id                               String     @id @default(cuid())
+  ruleType                         String
+  hsCode                           String?
+  hs6                              String?
+  jurisdictionId                   String? // FK → JurisdictionFabric.id ON DELETE SET NULL
+  agreementId                      String? // FK → TradeAgreement.id ON DELETE SET NULL
+  productId                        String? // FK → ProductRegulatoryProfile.id ON DELETE SET NULL
+  originCountry                    String?
+  ruleCriteria                     String?
+  rvcThreshold                     Float?
+  rvcMethod                        String?
+  tariffShiftTarget                String?
+  requiredDocuments                String?
+  certificationBody                String?
+  effectiveFrom                    DateTime?
+  effectiveUntil                   DateTime?
+  legalStatus                      String     @default("IN_FORCE")
+  sourceId                         String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+  // Relations: add @relation fields when both sides are in the schema
+}
+
+model ProductRegulatoryProfile {
+  id                               String     @id @default(cuid())
+  productName                      String
+  productDescription               String?
+  hs6                              String
+  nationalTariffCodes              String?
+  alternateClassifications         String?
+  composition                      String?
+  material                         String?
+  casNumbers                       String?
+  brand                            String?
+  model                            String?
+  serialRequired                   Boolean    @default(false)
+  serialRequirements               String?
+  agricultureClassification        String?
+  foodClassification               String?
+  pharmaClassification             String?
+  veterinaryClassification         String?
+  chemicalClassification           String?
+  dualUseClassification            String?
+  dgClassification                 String?
+  strategicGoodsClassification     String?
+  citesClassification              String?
+  packagingRequirements            String?
+  labelingRequirements             String?
+  shelfLifeDays                    Int?
+  temperatureMinC                  Float?
+  temperatureMaxC                  Float?
+  conformityRequirements           String?
+  status                           String     @default("ACTIVE")
+  confidenceScore                  Float?
+  sourceId                         String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+model RegulatoryCertificate {
+  id                               String     @id @default(cuid())
+  certificateType                  String
+  hs6                              String?
+  productName                      String?
+  jurisdictionId                   String?
+  originCountry                    String?
+  destCountry                      String?
+  applicantGtid                    String?
+  issuingBody                      String?
+  certificateNumber                String?
+  state                            String     @default("NOT_REQUIRED")
+  validFrom                        DateTime?
+  validUntil                       DateTime?
+  scopeNotes                       String?
+  attachments                      String?
+  sourceId                         String?
+  connectorId                      String?
+  appliedAt                        DateTime?
+  issuedAt                         DateTime?
+  expiresAt                        DateTime?
+  notes                            String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+model RegulatoryProductResult {
+  id                               String     @id @default(cuid())
+  ustn                             String?
+  tradeId                          String?
+  productId                        String? // FK → ProductRegulatoryProfile.id ON DELETE SET NULL
+  classification                   String?
+  tariff                           String?
+  origin                           String?
+  preferentialEligibility          String?
+  documents                        String?
+  licenses                         String?
+  permits                          String?
+  certificates                     String?
+  restrictions                     String?
+  overallConfidence                Float      @default(0.85)
+  verdict                          String     @default("CONDITIONAL")
+  humanReviewRequired              Boolean    @default(false)
+  generatedAt                      DateTime   @default(now())
+  generatedBy                      String?
+  // Relations: add @relation fields when both sides are in the schema
+}
+
+model RegulatorySource {
+  id                               String     @id @default(cuid())
+  jurisdictionId                   String? // FK → JurisdictionFabric.id ON DELETE SET NULL
+  sourceType                       String
+  title                            String
+  officialUrl                      String?
+  publicationDate                  DateTime?
+  effectiveDate                    DateTime?
+  expiryDate                       DateTime?
+  sourceHash                       String?
+  authority                        String?
+  language                         String?
+  legalStatus                      String     @default("IN_FORCE")
+  verificationStatus               String     @default("UNVERIFIED")
+  lastChecked                      DateTime?
+  description                      String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+  // Relations: add @relation fields when both sides are in the schema
+}
+
+model SanctionsScreening {
+  id                               String     @id @default(cuid())
+  screeningType                    String
+  screenedValue                    String
+  matchedEntity                    String?
+  matchedList                      String?
+  matchScore                       Float?
+  ownershipPct                     Float?
+  uboChainDepth                    Int?
+  networkHits                      Int        @default(0)
+  jurisdictionCode                 String?
+  verdict                          String     @default("CONDITIONAL")
+  reason                           String?
+  evidence                         String?
+  connectorId                      String?
+  screenedAt                       DateTime   @default(now())
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+model SingleWindowMapping {
+  id                               String     @id @default(cuid())
+  mappingType                      String
+  jurisdictionId                   String?
+  jurisdictionCode                 String?
+  authority                        String?
+  systemName                       String?
+  sourceField                      String
+  targetField                      String
+  transformation                   String     @default("IDENTITY")
+  codeList                         String?
+  defaultValue                     String?
+  required                         Boolean    @default(false)
+  validationRegex                  String?
+  notes                            String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+model SpsRequirement {
+  id                               String     @id @default(cuid())
+  spsCategory                      String
+  hs6                              String?
+  commodity                        String?
+  originCountry                    String?
+  destCountry                      String?
+  seasonFrom                       String?
+  seasonTo                         String?
+  intendedUse                      String?
+  transportMode                    String?
+  jurisdictionId                   String?
+  requirementText                  String?
+  mandatoryActions                 String?
+  samplingRequired                 Boolean    @default(false)
+  labTestRequired                  Boolean    @default(false)
+  treatmentRequired                String?
+  inspectionRequired               Boolean    @default(false)
+  quarantineDays                   Int?
+  mrlStandards                     String?
+  sourceId                         String?
+  connectorId                      String?
+  legalStatus                      String     @default("IN_FORCE")
+  effectiveFrom                    DateTime?
+  effectiveUntil                   DateTime?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+model TariffRule {
+  id                               String     @id @default(cuid())
+  tariffType                       String
+  hsCode                           String
+  hs6                              String
+  jurisdictionId                   String? // FK → JurisdictionFabric.id ON DELETE SET NULL
+  originCountry                    String?
+  agreementId                      String? // FK → TradeAgreement.id ON DELETE SET NULL
+  productId                        String? // FK → ProductRegulatoryProfile.id ON DELETE SET NULL
+  rateAdValorem                    Float?
+  rateSpecific                     Float?
+  rateSpecificUnit                 String?
+  rateCompound                     String?
+  rateType                         String     @default("AD_VALOREM")
+  currency                         String     @default("USD")
+  minRate                          Float?
+  maxRate                          Float?
+  quotaVolume                      Float?
+  quotaUnit                        String?
+  quotaUsed                        Float      @default(0)
+  quotaPeriod                      String?
+  quotaOpen                        Boolean    @default(true)
+  sourceId                         String?
+  legalReference                   String?
+  confidenceScore                  Float?
+  legalStatus                      String     @default("IN_FORCE")
+  effectiveFrom                    DateTime?
+  effectiveUntil                   DateTime?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+  // Relations: add @relation fields when both sides are in the schema
+}
+
+model TbtRequirement {
+  id                               String     @id @default(cuid())
+  tbtCategory                      String
+  hs6                              String?
+  productName                      String?
+  jurisdictionId                   String?
+  standardReference                String?
+  standardBody                     String?
+  requirementText                  String?
+  mandatoryStandards               String?
+  labelingRules                    String?
+  testingRequired                  Boolean    @default(false)
+  registrationRequired             Boolean    @default(false)
+  conformityBody                   String?
+  sourceId                         String?
+  connectorId                      String?
+  legalStatus                      String     @default("IN_FORCE")
+  effectiveFrom                    DateTime?
+  effectiveUntil                   DateTime?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+model TradeAgreement {
+  id                               String     @id @default(cuid())
+  agreementType                    String
+  name                             String
+  shortName                        String?
+  parties                          String
+  effectiveDate                    DateTime
+  expiryDate                       DateTime?
+  productCoverage                  String?
+  tariffTreatment                  String?
+  originRulesSummary               String?
+  quotas                           String?
+  exclusions                       String?
+  certification                    String?
+  cumulation                       String?
+  directTransport                  Boolean    @default(true)
+  legalStatus                      String     @default("IN_FORCE")
+  sourceId                         String?
+  confidenceScore                  Float?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+model TradeLicense {
+  id                               String     @id @default(cuid())
+  licenseType                      String
+  hs6                              String?
+  productName                      String?
+  jurisdictionId                   String?
+  originCountry                    String?
+  destCountry                      String?
+  applicantGtid                    String?
+  issuingAuthority                 String?
+  licenseNumber                    String?
+  state                            String     @default("NOT_REQUIRED")
+  validFrom                        DateTime?
+  validUntil                       DateTime?
+  quantityAuthorized               Float?
+  quantityUnit                     String?
+  conditions                       String?
+  endUserStatement                 Boolean    @default(false)
+  endUseCertificate                Boolean    @default(false)
+  sourceId                         String?
+  connectorId                      String?
+  appliedAt                        DateTime?
+  issuedAt                         DateTime?
+  expiresAt                        DateTime?
+  notes                            String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+model TradePermit {
+  id                               String     @id @default(cuid())
+  permitType                       String
+  hs6                              String?
+  productName                      String?
+  jurisdictionId                   String?
+  originCountry                    String?
+  destCountry                      String?
+  applicantGtid                    String?
+  issuingAuthority                 String?
+  permitNumber                     String?
+  state                            String     @default("NOT_REQUIRED")
+  validFrom                        DateTime?
+  validUntil                       DateTime?
+  scopeNotes                       String?
+  conditions                       String?
+  sourceId                         String?
+  connectorId                      String?
+  appliedAt                        DateTime?
+  issuedAt                         DateTime?
+  expiresAt                        DateTime?
+  notes                            String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+model WorkflowStep {
+  id                               String     @id @default(cuid())
+  workflowId                       String // FK → MultiAgencyWorkflow.id ON DELETE CASCADE
+  agency                           String
+  authority                        String?
+  systemName                       String?
+  connectorId                      String?
+  executionMode                    String     @default("SEQUENTIAL")
+  parallelGroup                    String?
+  condition                        String?
+  riskTrigger                      String?
+  optional                         Boolean    @default(false)
+  status                           String     @default("PENDING")
+  governmentReference              String?
+  submittedAt                      DateTime?
+  acceptedAt                       DateTime?
+  rejectedAt                       DateTime?
+  holdAt                           DateTime?
+  releasedAt                       DateTime?
+  rejectionReason                  String?
+  holdReason                       String?
+  customsOperationId               String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+  // Relations: add @relation fields when both sides are in the schema
+}
+
+model CustomsOperationV2 {
+  id                               String     @id @default(cuid())
+  ustn                             String?
+  tradeId                          String?
+  operationType                    String
+  jurisdictionId                   String?
+  jurisdictionCode                 String?
+  customsAuthority                 String?
+  customsOffice                    String?
+  procedure                        String?
+  declaration                      String?
+  declarationNumber                String?
+  brokerGtid                       String?
+  documents                        String?
+  inspection                       String?
+  fees                             String?
+  duties                           String?
+  taxes                            String?
+  guarantees                       String?
+  release                          String?
+  governmentReferences             String?
+  status                           String     @default("SGTX_READY")
+  connectorStatus                  String?
+  submittedAt                      DateTime?
+  acceptedAt                       DateTime?
+  rejectedAt                       DateTime?
+  holdAt                           DateTime?
+  releasedAt                       DateTime?
+  rejectionReason                  String?
+  holdReason                       String?
+  workflowId                       String?
+  workflowStepId                   String?
+  transportMode                    String?
+  createdAt                        DateTime   @default(now())
+  updatedAt                        DateTime   @default(now())
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════
+// FEATURE-SUPPORT TABLES — new models backing lib code that previously called
+// db.<model> against models that never existed (silent feature death).
+// Field shapes derived from the exact lib usage (session-10 audit).
+// ═════════════════════════════════════════════════════════════════════════════════════
+
+// connector-risk engine — dynamic health measurements per connector
+// Used by: src/lib/sgtx/connector-risk/index.ts (getConnectorRiskProfile, getOutageImpact)
+model ConnectorHealth {
+  id            String    @id @default(cuid())
+  connectorId   String
+  status        String    @default("UP") // UP | DEGRADED | DOWN
+  uptimePct     Float?    // 0-100
+  latencyMs     Float?
+  measuredAt    DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+  @@index([connectorId, measuredAt])
+}
+
+// smart-timeline — physical container events
+// Used by: src/lib/sgtx/smart-timeline/index.ts (extractPhysical)
+model ContainerEvent {
+  id              String   @id @default(cuid())
+  ustn            String
+  containerNumber String?
+  eventType       String?  // GATE_IN | LOADED | DEPARTED | ARRIVED | GATE_OUT ...
+  location        String?
+  eventAt         DateTime @default(now())
+  createdAt       DateTime @default(now())
+  @@index([ustn, eventAt])
+}
+
+// reverse-trade — financial adjustments on settlement
+// Used by: src/lib/sgtx/reverse-trade/index.ts (recordFinancialAdjustment)
+model FinancialAdjustment {
+  id          String   @id @default(cuid())
+  ustn        String
+  type        String   // REFUND | REBATE | PENALTY | FEE_CORRECTION | PRICE_ADJUSTMENT
+  amount      Float
+  currency    String   @default("USD")
+  settled     Boolean  @default(false)
+  mandateRef  String?
+  recordedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  @@index([ustn])
+}
+
+// non-custody attestation — technical attestations of platform structure
+// Used by: src/lib/sgtx/non-custody-attestation/index.ts (generateAttestation)
+model NonCustodyAttestation {
+  id              String   @id @default(cuid())
+  generatedAt     DateTime @default(now())
+  attestationHash String
+  payload         String   // JSON attestation payload
+  allPassed       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  @@index([attestationHash])
+}
+
+// smart-timeline — financial payment events
+// Used by: src/lib/sgtx/smart-timeline/index.ts (extractFinancial)
+model Payment {
+  id          String    @id @default(cuid())
+  ustn        String
+  paymentId   String?
+  amount      Float?
+  currency    String?
+  status      String    @default("INITIATED")
+  initiatedAt DateTime?
+  settledAt   DateTime?
+  createdAt   DateTime  @default(now())
+  @@index([ustn, createdAt])
+}
+
+// smart-timeline — post-clearance audit events
+// Used by: src/lib/sgtx/smart-timeline/index.ts (extractPostClearance)
+model PostClearanceAudit {
+  id          String   @id @default(cuid())
+  ustn        String
+  auditType   String?
+  outcome     String   @default("OPEN")
+  effectiveAt DateTime?
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  @@index([ustn, createdAt])
+}
+
+// post-closure-reclaim — reclaim cases detected after trade closure
+// Used by: src/lib/sgtx/post-closure-reclaim/index.ts (createReclaimCase)
+model ReclaimCase {
+  id              String   @id @default(cuid())
+  ustn            String
+  type            String   // VAT_REFUND | DUTY_DRAWBACK | DEMURRAGE | STORAGE | ...
+  estimatedValue  Float    @default(0)
+  status          String   @default("DETECTED") // DETECTED | IN_PROGRESS | FILED | RECOVERED | CLOSED | ABANDONED
+  evidencePackage String   // JSON evidence
+  detectedAt      DateTime @default(now())
+  createdAt       DateTime @default(now())
+  @@index([ustn, status])
+}
+
+// smart-timeline — security screening events
+// Used by: src/lib/sgtx/smart-timeline/index.ts (extractSecurity)
+model SecurityScreening {
+  id          String   @id @default(cuid())
+  ustn        String
+  subject     String?
+  outcome     String   @default("PENDING") // CLEAR | PENDING | HIT | BLOCKED
+  riskScore   Float?
+  screenedAt  DateTime?
+  createdAt   DateTime @default(now())
+  @@index([ustn, createdAt])
 }
