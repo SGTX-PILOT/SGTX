@@ -28,6 +28,7 @@ import { ProNav } from "./_components/pro/pro-nav";
 import { ProHero } from "./_components/pro/pro-hero";
 import { ProWhy, ProHow, ProPortals, ProCTA } from "./_components/pro/pro-sections";
 import { ProCapabilities } from "./_components/pro/pro-capabilities";
+import { ProGlobalTrade } from "./_components/pro/pro-global-trade";
 import { ProFilm } from "./_components/pro/pro-film";
 import { ProFooter } from "./_components/pro/pro-footer";
 
@@ -107,6 +108,7 @@ export default function LandingPage() {
         <ProHow onOpenLauncher={openLauncher} />
         <ProPortals onOpenPortal={openPortal} onOpenLauncher={openLauncher} />
         <ProCapabilities onOpenSurface={(k) => setOpenSurface(k)} />
+        <ProGlobalTrade />
         <ProCTA onNavigate={navigate} onOpenLauncher={openLauncher} />
       </main>
 

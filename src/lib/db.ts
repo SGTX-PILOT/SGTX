@@ -113,7 +113,8 @@ function resolveDbConfig(): DbConfig {
   )
 }
 
-// DEV-ONLY: load the generated PrismaClient class DIRECTLY from disk via
+// DEV-ONLY: load the generated PrismaClient class DIRECTLY from disk
+// (session-10: content-touch to force HMR re-evaluation after prisma generate) via
 // Node's own module system, bypassing the bundler's cached copy.
 //
 // Turbopack does NOT watch node_modules, so after `prisma generate` adds new

@@ -1368,10 +1368,40 @@ export async function proxy(req: NextRequest) {
     }
     return response;
   }
+  // Part 46 — Global Trade Registry: method-aware public access.
+  // GET/HEAD on /api/sgtx/global-trade/* (jurisdictions, treaties, tariffs,
+  // taxes, needs, corridor lookup, sources, overview) are PUBLIC reference
+  // reads under the anonymous rate-limit budget. POST (source sync) is NOT
+  // public — it falls through to JWT auth + OWNER/ADMIN role enforcement
+  // inside the route handler.
+  if (
+    path.startsWith("/api/sgtx/global-trade/") &&
+    (req.method === "GET" || req.method === "HEAD")
+  ) {
+    const ip = getClientIp(req);
+    if (ip) {
+      const decision = checkApiRateLimit(ip, false);
+      if (!decision.allowed) {
+        return NextResponse.json(
+          { error: "Too many requests", retryAfter: decision.retryAfter },
+          { status: 429, headers: { "Retry-After": String(decision.retryAfter) } },
+        );
+      }
+    }
+    return response;
+  }
   if (path === "/api/sgtx/tradetrust/verify") {
     // POST/PUT/DELETE/etc. on this path — fall through to the
     // auth-required path below. Do NOT return the public-route
     // response.
+  } else if (path.startsWith("/api/sgtx/global-trade/")) {
+    // Part 46 — Global Trade Registry: same method-aware policy as
+    // tradetrust above. GET/HEAD (jurisdictions, treaties, tariffs,
+    // taxes, needs, corridor lookup, sources, overview) are public
+    // reference reads — the world trade registry is a public-good
+    // dataset. POST/PUT/DELETE (admin-triggered source sync) falls
+    // through to the auth-required path below; the route handler
+    // additionally enforces OWNER/ADMIN role.
   } else if (
     // P0 SECURITY FIX (Task 6-D): method-aware public routes have a public
     // GET handler but their POST/PUT/PATCH/DELETE mutations must be auth-

@@ -10860,3 +10860,203 @@ model SecurityScreening {
   createdAt   DateTime @default(now())
   @@index([ustn, createdAt])
 }
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Part 46: GLOBAL TRADE REGISTRY (GTR) — worldwide trading jurisdictions
+// ═════════════════════════════════════════════════════════════════════════════
+// Free, key-free, billing-free open data sources (never a paid API):
+//   • world-countries (jsDelivr CDN)         — 250 countries registry
+//   • World Bank Indicators API               — GDP / trade share / LPI / tax revenue
+//   • WITS TradeStats-Tariff (World Bank SDMX)— tariffs per HS section × year × 266 reporters
+//   • WITS TradeStats-Trade  (World Bank SDMX)— import/export values (country "needs")
+//   • WITS Tariff-TRAINS (World Bank SDMX)    — on-demand HS6 tariff lines (live cache)
+//   • DESTA (designoftradeagreements.org)     — worldwide treaties list + dyads + depth
+//   • kdeldycke/vat-rates (GitHub CDN)        — worldwide VAT/GST rates + history
+//   • Frankfurter (ECB)                       — daily FX reference rates
+// Every model row records its `source` + `syncedAt` for provenance and freshness.
+
+model GlobalCountry {
+  id            String   @id @default(cuid())
+  iso2          String   @unique // ISO 3166-1 alpha-2
+  iso3          String   @unique // ISO 3166-1 alpha-3
+  unM49         String?  // UN M49 numeric
+  name          String
+  officialName  String?
+  region        String?
+  subregion     String?
+  capital       String?
+  currencies    String?  // JSON [{code, name, symbol}]
+  languages     String?  // JSON {code: name}
+  borders       String?  // JSON [iso2...]
+  areaKm2       Float?
+  population    Int?
+  gini          Float?
+  lat           Float?
+  lng           Float?
+  flagEmoji     String?
+  independent   Boolean  @default(true)
+  unMember      Boolean  @default(true)
+  memberOf      String?  // JSON {wto: bool, wtoSince: "1995-01-01", eu: bool, efta: bool, gcc: bool, ...}
+  macro         String?  // JSON {gdpUsd, gdpPerCapitaUsd, tradePctGdp, lpiScore, taxRevenuePctGdp, incomeLevel, year}
+  macroSyncedAt DateTime?
+  source        String   @default("world-countries@5")
+  syncedAt      DateTime @default(now()) @updatedAt
+
+  @@index([region])
+  @@index([subregion])
+  @@index([name])
+}
+
+// Worldwide trade treaties (PTAs/RTAs) from DESTA — the authoritative
+// machine-readable list of preferential trade agreements in force.
+model TradeTreaty {
+  id             String   @id @default(cuid())
+  destaNumber    Int      @unique // DESTA treaty number
+  name           String
+  baseTreaty     Int?
+  entryType      String?  // base_treaty | amendment | accession
+  year           Int?
+  entryForceYear Int?
+  language       String?
+  typememb       Int?     // 1=CU, 2=FTA, 3=PSA, 4=Sectoral... (DESTA coding)
+  regioncon      String?  // regional concentration
+  wtoListed      Boolean  @default(false)
+  wtoName        String?
+  members        String   @default("[]") // JSON array of ISO3
+  memberCount    Int      @default(0)
+  depth          String?  // JSON DESTA depth/coverage variables
+  source         String   @default("desta/list-of-treaties-02_03")
+  syncedAt       DateTime @default(now()) @updatedAt
+
+  @@index([name])
+  @@index([entryForceYear])
+  @@index([typememb])
+}
+
+// Bilateral treaty relations between trade corridors (DESTA dyads).
+// Answers: "which treaty governs corridor EG→DE?" in O(1).
+model CorridorRelation {
+  id             String   @id @default(cuid())
+  fromIso3       String
+  toIso3         String
+  relationType   String   // CUSTOMS_UNION | FTA | PREFERENTIAL | GSP | WTO_MFN
+  treatyNumber   Int?     // DESTA treaty number
+  treatyName     String?
+  entryForceYear Int?
+  preferential   Boolean  @default(true)
+  wtoListed      Boolean  @default(false)
+  regionBridge   String? // e.g. "Africa-Europe"
+  source         String   @default("desta-dyads/02_03")
+  syncedAt       DateTime @default(now()) @updatedAt
+
+  @@unique([fromIso3, toIso3, treatyNumber])
+  @@index([fromIso3])
+  @@index([toIso3])
+  @@index([relationType])
+}
+
+// Product tariffs per trading jurisdiction — HS section level (bulk) and
+// HS6 line level (on-demand live cache from WITS TRAINS).
+model ProductTariffRule {
+  id           String   @id @default(cuid())
+  reporterIso3 String   // importing jurisdiction
+  partnerIso3  String   @default("WLD") // exporting partner
+  scope        String   @default("SECTION") // SECTION | HS6
+  productCode  String   // "01-05_Animal" | "Total" | "220300"
+  productName String?
+  year         Int
+  indicator    String   // AHS-SMPL-AVRG | MFN-SMPL-AVRG | AHS-WGHTD-AVRG | MFN-WGHTD-AVRG | AHS-MXMM-RT | MFN-MNMM-RT | MFN-MXMM-RT | ...
+  value        Float    // percent ad valorem
+  unit         String   @default("PCT") // PCT | USD_THOUSAND
+  dataSource   String?  // e.g. WITS-TRN
+  source       String   @default("wits-tradestats-tariff")
+  syncedAt     DateTime @default(now()) @updatedAt
+
+  @@unique([reporterIso3, partnerIso3, productCode, year, indicator])
+  @@index([reporterIso3, productCode])
+  @@index([year])
+  @@index([scope])
+}
+
+// Country consumption taxes on imports (VAT/GST/sales) with history.
+model CountryTaxRule {
+  id            String    @id @default(cuid())
+  countryIso2   String
+  countryIso3   String?
+  taxType       String    // VAT | GST | SALES_TAX | IMPORT_VAT
+  rateType      String    @default("standard") // standard | reduced | super_reduced | parking | zero
+  rate          Float     // percent
+  currency      String?
+  effectiveFrom DateTime?
+  effectiveTo   DateTime?
+  notes         String?
+  source        String    @default("kdeldycke/vat-rates")
+  syncedAt      DateTime  @default(now()) @updatedAt
+
+  @@unique([countryIso2, taxType, rateType, effectiveFrom])
+  @@index([countryIso2])
+  @@index([taxType])
+}
+
+// What each jurisdiction NEEDS — import (and export) values by product
+// section from WITS TradeStats-Trade.
+model CountryTradeNeed {
+  id           String   @id @default(cuid())
+  countryIso3  String
+  year         Int
+  direction    String   @default("IMPORT") // IMPORT | EXPORT
+  productCode  String   // HS section code or "Total"
+  productName String?
+  valueUsd1000 Float    // US$ thousand
+  partnerIso3  String   @default("WLD")
+  sharePct     Float?
+  source       String   @default("wits-tradestats-trade")
+  syncedAt     DateTime @default(now()) @updatedAt
+
+  @@unique([countryIso3, year, direction, productCode, partnerIso3])
+  @@index([countryIso3, direction])
+  @@index([year])
+  @@index([productCode])
+}
+
+// Registry of the free open data sources themselves — billing NEVER required.
+model OpenDataSource {
+  id             String    @id @default(cuid())
+  key            String    @unique
+  name           String
+  category       String    // REGISTRY | MACRO | TARIFF | TRADE | TREATY | TAX | FX
+  kind           String    @default("REST") // REST | SDMX | FILE
+  baseUrl        String?
+  docsUrl        String?
+  license        String?
+  requiresKey    Boolean   @default(false)
+  billingNever   Boolean    @default(true)
+  refreshCron    String?    // suggested cadence (cron)
+  cadenceLabel   String?    // human-readable cadence
+  coverageNotes  String?
+  lastSyncAt     DateTime?
+  lastSyncStatus String?   // OK | PARTIAL | FAILED | NEVER
+  lastSyncRows   Int       @default(0)
+  lastSyncError  String?
+  notes          String?
+
+  @@index([category])
+}
+
+// Audit trail of every ingestion run (resumable, observable).
+model TradeDataSyncRun {
+  id         String    @id @default(cuid())
+  sourceKey  String
+  mode       String    @default("manual") // manual | cron | on-demand
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  status     String    @default("RUNNING") // RUNNING | OK | PARTIAL | FAILED
+  ingested   Int       @default(0)
+  updated    Int       @default(0)
+  skipped    Int       @default(0)
+  durationMs Int?
+  error      String?
+
+  @@index([sourceKey])
+  @@index([startedAt])
+}
