@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-11-16T11:16:04.267Z",
+  "checkedAt": "2026-11-16T17:47:22.252Z",
   "tables": {
     "Tenant": 52,
     "Employee": 34,
@@ -31,7 +31,7 @@
     "CustomsDeclaration": 13,
     "ServiceQuotation": 1164,
     "IntegrationHealth": 7,
-    "GovernorDecision": 199,
+    "GovernorDecision": 200,
     "LoomVerificationToken": 0,
     "Jurisdiction": 36,
     "SuspiciousActivityReport": 1,
@@ -159,7 +159,7 @@
     "InfraAnomaly": 0,
     "InfrastructurePrediction": 0,
     "PspAttempt": 0,
-    "TradeDigitalTwinScenario": 0,
+    "TradeDigitalTwinScenario": 1,
     "Milestone": 0,
     "InsuranceClaim": 0,
     "BookingConfirmation": 0,
@@ -481,5 +481,5 @@
     "TransportDocument": 0,
     "VehicleJurisdictionPermission": 0
   },
-  "total": 81190
+  "total": 81192
 }
