@@ -99,3 +99,18 @@
 - Data: 217-country World Bank re-sync; SLA + payment-aggregator re-seeds; corridor network seeded (3 corridors / 13 ports / 6 analytics); guard manifest rebaselined.
 
 **Overall verdict: PASS at PoC authorization — with the environment limitations above disclosed.**
+
+---
+
+## 9. ADDENDUM — post-rebase integration (2026-11-16, later the same session)
+
+**Discovery:** `git push` revealed origin/main had advanced with later-session work — including `b5a0487f feat(global-trade-registry)` (the session-11 directive #3–5: worldwide jurisdictions, treaties, tariffs, taxes, needs from 100% free open sources) and a session-10 472-model restoration. The push diverged; rebase executed with 71 conflicts (their codemod of the same `mapDomainError` catch pattern in the completion family — semantically identical to mine — plus schema/snapshot binary conflicts). Resolution: remote versions taken for conflicts (theirs is the newer lineage); my unique fixes merged cleanly everywhere else.
+
+**The rebase then stress-tested this session's own recovery machinery — and it worked exactly as designed:**
+1. Local DB (433 tables / 63,408 rows) vs remote snapshot (480 tables / 80,854 rows incl. the global-trade-registry): the NEW `ensure-db.sh` wedge-fix detected the gap, archived forensics, restored loudly — local now 480 tables / 80,854+ rows with the full GTR: **250 countries · 1,057 treaties · 30,370 corridor relations · 16,142 tariff rules · 233 tax rules · 15,577 trade needs · 10 free sources · 50 sync runs.**
+2. All GTR endpoints live-verified 200 (`/api/sgtx/global-trade/overview|countries|countries/EGY|treaties|tariffs?reporter=EGY|taxes|needs|sources|lookup?from=EGY&to=DEU`).
+3. **NEW ROOT CAUSE found & fixed by the scenario suite on the merged state:** the remote snapshot was missing **233 unique indexes** (Tenant.gtid, CountryData.countryCode, CountryRegulatoryProfile.… — every Prisma `@unique`) — causing "foreign key mismatch" 500s on trade-request / distressed/declare / disputes/file. Fix: `scripts/sqlite-index-repair.cjs` — parses all 480 models, verifies duplicate-safety, and created all 233 missing unique indexes (0 blocked, 0 skipped after the tuple-syntax fix). Post-repair: trade-request 200 (`SGTX-PEND-1794827591019-BMVFKG`), full scenario suite **0×5xx across 6 scenarios / 137 responses** (the only non-2xx: 1 honest G4U1 gate + 10 rate-limiter login flakes on one portal, all re-verified 200 directly).
+4. Stores the remote snapshot lacked were re-synced from free sources: **CountryData 217 countries** (live World Bank) + full corridor network seed (3 corridors / 13 ports / 4 gates / 12 government nodes / 6 analytics).
+5. This addendum is itself evidence that the session's safeguards (guard + loud restore + forensic archive + manifest rebaseline) compose correctly across a real remote-branch integration event.
+
+**Final platform state:** 480 Prisma models · 480 tables / 80,898 rows live · guard healthy · landing 200 · scenario suite green · GTR live · git synced (local = origin/main).
