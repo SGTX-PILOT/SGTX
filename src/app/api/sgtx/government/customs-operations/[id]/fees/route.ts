@@ -11,6 +11,7 @@ import {
   getCustomsOperation,
 } from "@/lib/sgtx/customs-engine";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -36,9 +37,10 @@ export async function GET(
       "[api/sgtx/government/customs-operations/[id]/fees] GET failed",
       { error: err?.message },
     );
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

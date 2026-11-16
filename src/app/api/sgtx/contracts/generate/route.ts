@@ -11,6 +11,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { freshDb } from "@/lib/db-fresh";
 import { generateContract, type GenerateContractInput } from "@/lib/sgtx/contracts/generator";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function POST(req: NextRequest) {
   try {
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
@@ -126,9 +127,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[contracts/generate] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to generate contract" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getConstitutionalPolicy, getPolicyVersionHistory } from "@/lib/sgtx/constitutional-policies";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/constitutional-policies/[id]                — policy detail
@@ -24,6 +25,10 @@ export async function GET(
     return NextResponse.json({ policy });
   } catch (e: any) {
     logger.error("[api/constitutional-policies/[id]] GET failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

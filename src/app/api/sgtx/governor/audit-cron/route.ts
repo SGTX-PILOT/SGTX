@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { createHash } from "crypto";
 import { auditFullLoomChain } from "@/lib/sgtx/governor";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/governor/audit-cron
 // Blueprint Part 1.6 — hourly audit-chain-verifier job.
 // Recomputes the full Loom hash chain from genesis and compares with stored
@@ -108,9 +109,10 @@ export async function GET() {
       auditedAt: new Date().toISOString(),
     });
   } catch (e: any) {
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Loom audit preview failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

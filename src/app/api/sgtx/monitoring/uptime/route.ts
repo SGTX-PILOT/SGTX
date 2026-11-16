@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getUptimeHistory } from "@/lib/sgtx/monitoring";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/monitoring/uptime — uptime history (synthetic probes)
 //
 // Blueprint Part 15.2 — Blackbox Exporter-style synthetic probes per service.
@@ -43,9 +44,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[monitoring/uptime GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch uptime history" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

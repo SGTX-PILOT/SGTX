@@ -9,6 +9,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { listSpsRequirements, upsertSpsRequirement } from "@/lib/sgtx/sps";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET — list SpsRequirement rows filtered by category / hs6 / origin /
@@ -36,9 +37,10 @@ export async function GET(req: Request) {
     logger.error("[api/sgtx/compliance/sps/rules] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -69,9 +71,10 @@ export async function POST(req: Request) {
     logger.error("[api/sgtx/compliance/sps/rules] POST failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

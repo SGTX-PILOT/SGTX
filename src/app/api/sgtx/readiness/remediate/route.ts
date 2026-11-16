@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/readiness/remediate
 // Blueprint Part 2.8 — one-click remediation. Each checklist item has a
 // `ctaLabel`; this endpoint returns a structured action (redirect URL or
@@ -57,9 +58,10 @@ export async function POST(req: NextRequest) {
         }) as any;
   } catch (e: any) {
     logger.error("[readiness/remediate] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Remediation lookup failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

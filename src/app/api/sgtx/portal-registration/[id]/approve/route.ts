@@ -30,6 +30,7 @@ import { verifyToken } from "@/lib/v1/auth";
 import { getCaller } from "@/lib/sgtx/auth/caller";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 function extractSession(req: NextRequest): any {
@@ -283,6 +284,10 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
     });
   } catch (e: any) {
     logger.error("[portal-registration/approve POST] error:", e);
-    return NextResponse.json({ error: e?.message }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

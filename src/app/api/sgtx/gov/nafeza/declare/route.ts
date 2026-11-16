@@ -4,6 +4,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { submitDeclaration, generateSadXml } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/gov/nafeza/declare — submit a customs declaration to Nafeza
 // Body: {
 //   ustn: string,
@@ -64,9 +65,10 @@ export async function POST(req: NextRequest) {
     }, { status: 501 });
   } catch (e: any) {
     logger.error("[gov/nafeza/declare] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to submit declaration" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

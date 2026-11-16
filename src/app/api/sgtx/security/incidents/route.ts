@@ -5,6 +5,7 @@ import {
   getMaritimeSecurityIncidents,
 } from "@/lib/sgtx/security";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/security/incidents — security incidents
 //
 // Two scopes are supported via the ?scope= query param:
@@ -74,9 +75,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[security/incidents GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch security incidents" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

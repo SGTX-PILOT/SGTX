@@ -13,6 +13,7 @@ import {
   seedWellKnownSandboxes,
 } from "@/lib/sgtx/gov-sandbox";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function GET(req: NextRequest) {
   try {
     const url = new URL(req.url);
@@ -34,6 +35,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[gov-sandbox/apis] error", { error: e?.message || String(e) });
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

@@ -5,6 +5,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { verifyCompany } from "@/lib/sgtx/onboarding/open-registry";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/onboarding/verify-registry
 // Body: { gtid?, companyName?, registrationNumber?, country, vatNumber?, lei? }
 // Calls verifyCompany() (GLEIF + EU VIES) and persists the result on Tenant.globalNotes
@@ -69,7 +70,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, result });
   } catch (e: any) {
     logger.error("[verify-registry] error:", e);
-    return NextResponse.json({ error: e?.message || "Verification failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -123,6 +128,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, result });
   } catch (e: any) {
     logger.error("[verify-registry GET] error:", e);
-    return NextResponse.json({ error: e?.message || "Verification failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

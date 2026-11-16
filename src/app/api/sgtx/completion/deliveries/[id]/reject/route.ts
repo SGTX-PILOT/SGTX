@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { rejectDelivery } from "@/lib/sgtx/delivery-acceptance";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -34,9 +35,10 @@ export async function POST(
     logger.error("[api/completion/deliveries/[id]/reject] POST failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

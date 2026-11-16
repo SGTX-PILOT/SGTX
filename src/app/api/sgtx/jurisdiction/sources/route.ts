@@ -24,6 +24,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 function parseDate(v: any): Date | null {
@@ -89,9 +90,10 @@ export async function POST(req: NextRequest) {
     logger.error("[api/sgtx/jurisdiction/sources] POST failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

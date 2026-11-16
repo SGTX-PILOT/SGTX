@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getDeclarationStatus } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/gov/nafeza/declaration/[id]/status — poll Nafeza declaration lifecycle (Blueprint 7.2.4)
 //
 // Path param:
@@ -40,9 +41,10 @@ export async function GET(
     });
   } catch (e: any) {
     logger.error("[gov/nafeza/declaration/[id]/status GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch declaration status" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

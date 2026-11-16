@@ -9,6 +9,7 @@ import {
   ARBITRATION_JURISDICTIONS,
 } from "@/lib/sgtx/governor/constitutional-addons";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // POST /api/v1/evidence/package — Court Evidence Package (Blueprint §3.5)
@@ -429,9 +430,10 @@ export async function POST(req: NextRequest) {
     logger.error("[v1/evidence/package POST] error:", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Evidence package assembly failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

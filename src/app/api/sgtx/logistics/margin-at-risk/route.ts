@@ -13,6 +13,7 @@ import { getCaller } from "@/lib/sgtx/auth/caller";
 import { logger } from "@/lib/sgtx/logger";
 import { calculateMarginAtRisk } from "@/lib/sgtx/logistics";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 function toNum(v: string | null): number | undefined {
@@ -39,6 +40,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, ...result, advisory: true });
   } catch (e: any) {
     logger.error("[logistics/margin-at-risk] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to compute margin at risk" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

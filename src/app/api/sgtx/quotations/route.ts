@@ -6,6 +6,7 @@ import {
 } from "@/lib/sgtx/provider-quotations";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/quotations — create a provider quotation (v18 §8.7).
@@ -48,7 +49,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: e.message }, { status: 400 });
     }
     logger.error("[api/quotations] POST create failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "create failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -64,6 +69,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ quotations, count: quotations.length });
   } catch (e: any) {
     logger.error("[api/quotations] GET list failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "list failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

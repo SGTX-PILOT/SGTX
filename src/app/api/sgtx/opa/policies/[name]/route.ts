@@ -4,6 +4,7 @@ import { createHash } from "crypto";
 import { OPA_POLICIES } from "@/lib/sgtx/governor/policies";
 import { freshDb } from "@/lib/db-fresh";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/opa/policies/[name] — get a single OPA policy by name
 //
 // `name` may be the bare category (e.g. "permissions") or the full filename
@@ -43,9 +44,10 @@ export async function GET(
       filePath: `/core/governor/policies/${policyDef.name}`,
     });
   } catch (e: any) {
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch OPA policy" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -182,9 +184,10 @@ export async function PUT(
     });
   } catch (e: any) {
     logger.error("[opa/policies/PUT] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "OPA policy update failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

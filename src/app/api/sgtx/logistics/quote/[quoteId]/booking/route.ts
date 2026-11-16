@@ -11,6 +11,7 @@ import { confirmBooking, cancelBooking } from "@/lib/sgtx/logistics";
 import { governorLogisticsBookingConfirm } from "@/lib/sgtx/governor";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -85,6 +86,10 @@ export async function POST(
     return NextResponse.json({ error: `Unknown action ${action}` }, { status: 400 });
   } catch (e: any) {
     logger.error("[logistics/quote/booking] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to update booking" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

@@ -12,6 +12,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 import { isValidAirStateTransition } from "@/lib/sgtx/air-cargo";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -105,9 +106,10 @@ export async function POST(
     return NextResponse.json({ leg: updated });
   } catch (err: any) {
     logger.error("[api/air/flights/[id]/status] POST failed", { error: err?.message });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

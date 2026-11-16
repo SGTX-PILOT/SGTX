@@ -7,6 +7,7 @@ import { createDcsaEBL, submitSI, issueTD, surrenderEBL, getEBLsByUSTN } from "@
 import { assertIntegrationAllowed, getIntegrationMode } from "@/lib/sgtx/gov/integration-mode";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -17,7 +18,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, ebls });
   } catch (err: any) {
     logger.error("[api/dcsa/eBL] GET failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -83,6 +88,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `Unknown action: ${action}` }, { status: 400 });
   } catch (err: any) {
     logger.error("[api/dcsa/eBL] POST failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

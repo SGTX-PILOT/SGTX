@@ -23,6 +23,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { reportMaritimeSecurityIncident } from "@/lib/sgtx/security";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 const VALID_INCIDENT_TYPES = new Set([
   "PIRACY", "ARMED_ROBBERY", "CONFLICT", "WEATHER", "STOWAWAY", "CYBER", "OTHER",
 ]);
@@ -100,6 +101,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, incidentId: created.id });
   } catch (e: any) {
     logger.error("[security/incident] error", { error: e?.message || String(e) });
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

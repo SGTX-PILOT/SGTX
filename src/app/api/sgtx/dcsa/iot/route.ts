@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { recordIoTReading, getIoTReadings } from "@/lib/sgtx/dcsa";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -24,7 +25,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, readings });
   } catch (err: any) {
     logger.error("[api/dcsa/iot] GET failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -38,6 +43,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, reading });
   } catch (err: any) {
     logger.error("[api/dcsa/iot] POST failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

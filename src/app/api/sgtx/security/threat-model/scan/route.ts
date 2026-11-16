@@ -3,6 +3,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { runStrideScan, getThreatModel } from "@/lib/sgtx/security";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/security/threat-model/scan — trigger a STRIDE rescan
 //
 // Blueprint Part 14.1 — re-runs the STRIDE analysis across all assets and
@@ -36,9 +37,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[security/threat-model/scan POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "STRIDE scan failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

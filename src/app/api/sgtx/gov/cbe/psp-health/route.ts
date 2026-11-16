@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getPspHealth } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/gov/cbe/psp-health — health monitoring for CBE-licensed PSPs (Blueprint 7.6)
 //
 // Returns real-time health for the 3 CBE-licensed PSPs (Fawry, PayMob, CBE IPN):
@@ -25,9 +26,10 @@ export async function GET() {
     });
   } catch (e: any) {
     logger.error("[gov/cbe/psp-health GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch CBE PSP health" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

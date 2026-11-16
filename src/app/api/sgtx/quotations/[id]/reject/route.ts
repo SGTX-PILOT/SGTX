@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { rejectQuotation } from "@/lib/sgtx/provider-quotations";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/quotations/[id]/reject — mark a quote as REJECTED.
@@ -30,6 +31,10 @@ export async function POST(
       return NextResponse.json({ error: e.message }, { status: 400 });
     }
     logger.error("[api/quotations/[id]/reject] failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "reject failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

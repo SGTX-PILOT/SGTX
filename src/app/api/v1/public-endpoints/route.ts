@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/v1/public-endpoints — Public endpoint index (v18 §18.26)
@@ -998,9 +999,10 @@ export async function GET(req: NextRequest) {
     );
   } catch (e: any) {
     logger.error("[api/v1/public-endpoints] error:", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to list public endpoints" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

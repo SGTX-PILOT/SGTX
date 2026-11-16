@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getQuietHours, setQuietHours, isInQuietHours } from "@/lib/sgtx/notifications/center";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/notifications/quiet-hours?tenantGtid=X
@@ -19,7 +20,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ config, currentlyInQuietHours });
   } catch (e: any) {
     logger.error("[api/notifications/quiet-hours] GET failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -36,6 +41,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, config: merged });
   } catch (e: any) {
     logger.error("[api/notifications/quiet-hours] POST failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "save failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

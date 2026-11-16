@@ -18,6 +18,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { addRoRoUnit } from "@/lib/sgtx/roro";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -43,9 +44,10 @@ export async function GET(
     logger.error("[api/sgtx/roro/[id]/unit GET] error", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -69,8 +71,8 @@ export async function POST(
     const unit = await addRoRoUnit(id, body);
     if (!unit) {
       return NextResponse.json(
-        { error: "Failed to add RoRo unit — see server logs" },
-        { status: 500 },
+        { error: "Shipment not found — no RoRo unit added" },
+        { status: 404 },
       );
     }
     return NextResponse.json({ unit }, { status: 201 });
@@ -78,9 +80,10 @@ export async function POST(
     logger.error("[api/sgtx/roro/[id]/unit POST] error", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

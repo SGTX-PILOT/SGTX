@@ -41,6 +41,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getLabTestTiersForCommodity } from "@/lib/sgtx/lab-qc";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -86,9 +87,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[lab-tests/mandatory GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

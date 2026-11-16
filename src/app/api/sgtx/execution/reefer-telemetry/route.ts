@@ -15,6 +15,7 @@ import {
 } from "@/lib/sgtx/execution/reefer-telemetry";
 import { eventBus } from "@/lib/sgtx/brain-os";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 /**
@@ -49,9 +50,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[reefer-telemetry GET]", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "internal_error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -115,9 +117,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, reading }, { status: 201 });
   } catch (e: any) {
     logger.error("[reefer-telemetry POST]", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "internal_error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

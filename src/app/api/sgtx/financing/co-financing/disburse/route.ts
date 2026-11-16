@@ -31,6 +31,7 @@ import {
 } from "@/lib/sgtx/financing/co-financing";
 import { computeFinancingFee } from "@/lib/sgtx/financing";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // Currency map: FinancingRequest.preferredCurrency → ISO 4217 code
@@ -256,9 +257,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[financing/co-financing/disburse]", { message: e?.message, stack: e?.stack });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

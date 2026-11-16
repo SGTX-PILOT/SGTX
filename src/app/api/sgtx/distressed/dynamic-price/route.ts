@@ -16,6 +16,7 @@ import {
   type MarketDemand,
 } from "@/lib/sgtx/distressed/dynamic-pricing";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 const VALID_DEMANDS: MarketDemand[] = ["LOW", "MEDIUM", "HIGH"];
@@ -77,6 +78,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[distressed/dynamic-price]", e);
-    return NextResponse.json({ error: e?.message || "unknown error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

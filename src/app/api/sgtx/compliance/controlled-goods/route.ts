@@ -12,6 +12,7 @@ import {
   upsertControlledGoodsControl,
 } from "@/lib/sgtx/controlled-goods";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET — list ControlledGoodsControl rows filtered by category / hs6 /
@@ -37,9 +38,10 @@ export async function GET(req: Request) {
     logger.error("[api/sgtx/compliance/controlled-goods] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -70,9 +72,10 @@ export async function POST(req: Request) {
     logger.error("[api/sgtx/compliance/controlled-goods] POST failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

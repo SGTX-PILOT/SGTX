@@ -7,6 +7,7 @@ import {
 } from "@/lib/sgtx/payment-manifest";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/payment-manifest/[ustn]/validate — validate the
@@ -45,7 +46,11 @@ export async function POST(
       logger.error("[api/payment-manifest/[ustn]/validate] fetch failed", {
         error: e?.message,
       });
-      return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+      const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
     }
   }
   if (!manifest) {
@@ -59,6 +64,10 @@ export async function POST(
     logger.error("[api/payment-manifest/[ustn]/validate] failed", {
       error: e?.message,
     });
-    return NextResponse.json({ error: e?.message || "validate failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

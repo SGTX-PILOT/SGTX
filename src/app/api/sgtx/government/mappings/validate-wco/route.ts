@@ -12,6 +12,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { validateAgainstWcoDataModel } from "@/lib/sgtx/single-window";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
@@ -39,9 +40,10 @@ export async function POST(req: Request) {
       "[api/sgtx/government/mappings/validate-wco] POST failed",
       { error: err?.message },
     );
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

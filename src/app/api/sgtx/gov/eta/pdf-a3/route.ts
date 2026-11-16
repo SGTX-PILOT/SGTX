@@ -4,6 +4,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { generateInvoicePdfA3, generateUblXml, generateInvoiceQr, submitInvoice } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/gov/eta/pdf-a3 — generate a PDF/A-3 eInvoice with embedded XML (Blueprint 7.4)
 //
 // Two invocation modes:
@@ -91,9 +92,10 @@ export async function POST(req: NextRequest) {
     }, { status: 201 });
   } catch (e: any) {
     logger.error("[gov/eta/pdf-a3 POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to generate ETA PDF/A-3 invoice" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -157,9 +159,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[gov/eta/pdf-a3 GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to generate ETA PDF/A-3 invoice" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

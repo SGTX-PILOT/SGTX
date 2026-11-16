@@ -31,6 +31,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { eventBus } from "@/lib/sgtx/brain-os";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 /** Allowed transport modes (mirrors Shipment.transportMode enum string). */
@@ -228,9 +229,10 @@ export async function POST(req: NextRequest) {
     );
   } catch (e: any) {
     logger.error("[multimodal POST]", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "internal_error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

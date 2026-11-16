@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { exportChain } from "@/lib/sgtx/governor/loom-verifier";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/governor/loom/export — export the Loom chain (JSON)
 //
 // Blueprint Part 1.6 — exports the full Loom chain in a JSON format consumable
@@ -43,9 +44,10 @@ export async function GET(req: NextRequest) {
     return new NextResponse(body, { status: 200, headers });
   } catch (e: any) {
     logger.error("[governor/loom/export GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Loom chain export failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

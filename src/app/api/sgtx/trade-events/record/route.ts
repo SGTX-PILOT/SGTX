@@ -23,6 +23,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { recordTradeEvent } from "@/lib/sgtx/trade-events";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function POST(req: NextRequest) {
   try {
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
@@ -71,6 +72,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, event });
   } catch (e: any) {
     logger.error("[trade-events/record] error", { error: e?.message || String(e) });
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

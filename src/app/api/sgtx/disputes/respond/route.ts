@@ -21,6 +21,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 import { flagQcOverrides } from "@/lib/sgtx/dispute";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
@@ -100,6 +101,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[disputes/respond/POST] error:", e);
-    return NextResponse.json({ error: e?.message || "respond failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

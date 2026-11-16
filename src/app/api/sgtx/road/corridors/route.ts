@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createRoadCorridor } from "@/lib/sgtx/road-corridor";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
@@ -23,9 +24,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ corridor });
   } catch (err: any) {
     logger.error("[api/road/corridors] POST failed", { error: err?.message });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "createRoadCorridor failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

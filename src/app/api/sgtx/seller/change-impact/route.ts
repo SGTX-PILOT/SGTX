@@ -5,6 +5,7 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { calculateBuyerChangeImpact } from "@/lib/sgtx/seller/change-impact";
 import { logger } from "@/lib/sgtx/logger";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +14,18 @@ export async function POST(req: NextRequest) {
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd1 as any;
+    // SESSION-12 FIX: calculateBuyerChangeImpact dereferences input.original /
+    // input.proposed — an empty body crashed on o.quantity → 500. Honest 400.
+    if (!body || typeof body !== "object" || !body.original || typeof body.original !== "object" || !body.proposed || typeof body.proposed !== "object") {
+      return NextResponse.json({ ok: false, error: "original and proposed objects are required" }, { status: 400 });
+    }
     const govResult = await requireGovernor(req, { action: "sgtx.seller.change-impact", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const result = calculateBuyerChangeImpact(body);
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {
     logger.error("change-impact POST failed", { error: e?.message });
-    return NextResponse.json({ ok: false, error: e?.message || "calculation failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json({ ok: false, error: __mapped.message }, { status: __mapped.status });
   }
 }
 

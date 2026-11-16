@@ -11,6 +11,7 @@ import {
   deleteTradeAgreement,
 } from "@/lib/sgtx/trade-agreement";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET — single agreement by id, with IN_FORCE tariffRules + originRules.
@@ -35,9 +36,10 @@ export async function GET(
     logger.error("[api/sgtx/regulatory/agreements/[id]] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -64,9 +66,10 @@ export async function DELETE(
     logger.error("[api/sgtx/regulatory/agreements/[id]] DELETE failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

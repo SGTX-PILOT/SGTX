@@ -10,6 +10,7 @@ import { getCaller } from "@/lib/sgtx/auth/caller";
 import { logger } from "@/lib/sgtx/logger";
 import { addAssumption, addExclusion, getAssumptions } from "@/lib/sgtx/logistics";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -36,6 +37,10 @@ export async function POST(
     return NextResponse.json({ ok: true, added: r, all });
   } catch (e: any) {
     logger.error("[logistics/quote/assumption] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to add assumption" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

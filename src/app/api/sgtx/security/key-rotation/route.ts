@@ -3,6 +3,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { getKeyRotationPolicy, triggerKeyRotation } from "@/lib/sgtx/security";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/security/key-rotation — key rotation policy + cadence
 //
 // Blueprint Part 14.4 — returns the HSM key rotation policy:
@@ -33,9 +34,10 @@ export async function GET() {
     });
   } catch (e: any) {
     logger.error("[security/key-rotation GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch key rotation policy" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -83,9 +85,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[security/key-rotation POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Key rotation trigger failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

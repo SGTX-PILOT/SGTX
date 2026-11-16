@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { JURISDICTIONS_SEED } from "@/lib/sgtx/jurisdiction-fabric/seed";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -57,9 +58,10 @@ export async function GET(
     logger.error("[api/sgtx/jurisdiction/sources/[id]] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

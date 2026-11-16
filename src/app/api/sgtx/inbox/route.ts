@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/inbox — List inbox items for a tenant
@@ -59,6 +60,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ items });
   } catch (e: any) {
     logger.error("[inbox GET] error:", e);
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

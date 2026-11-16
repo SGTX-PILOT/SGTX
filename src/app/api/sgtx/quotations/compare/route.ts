@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { compareQuotations } from "@/lib/sgtx/provider-quotations";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/quotations/compare?ustn=X&service_type=Y — side-by-side
@@ -31,6 +32,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(result);
   } catch (e: any) {
     logger.error("[api/quotations/compare] failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "compare failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

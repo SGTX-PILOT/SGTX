@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSlaBreaches, SLA_TARGETS, SlaType } from "@/lib/sgtx/payment-sla";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/payment/sla/breaches
@@ -33,6 +34,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {
     logger.error("[api/payment/sla/breaches] GET failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "Internal error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

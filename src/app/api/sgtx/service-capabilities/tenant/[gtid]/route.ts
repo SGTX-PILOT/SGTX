@@ -41,6 +41,7 @@ import {
   checkNonMarketplaceGuardrails,
 } from "@/lib/sgtx/service-capability";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 interface SessionPayload {
@@ -151,9 +152,10 @@ export async function GET(
     });
   } catch (e: any) {
     logger.error("[service-capabilities/tenant GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -231,9 +233,10 @@ export async function POST(
     });
   } catch (e: any) {
     logger.error("[service-capabilities/tenant POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -313,9 +316,10 @@ export async function DELETE(
     });
   } catch (e: any) {
     logger.error("[service-capabilities/tenant DELETE] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

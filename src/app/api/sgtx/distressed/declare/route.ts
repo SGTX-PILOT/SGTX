@@ -57,6 +57,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // SESSION-12 FIX: the Smart Inbox notification writes `tradeId` as a REAL
+    // foreign key (InboxItem.trade → Trade.id) — an unvalidated body tradeId
+    // that doesn't reference an existing Trade crashed the whole declaration
+    // with an FK-constraint 500 (live-found by the scenario suite). Resolve
+    // the Trade first: accept its Prisma cuid OR its USTN, and 404 honestly
+    // when no real trade backs this declaration.
+    const trade = await db.trade.findFirst({
+      where: { OR: [{ id: String(tradeId) }, { ustn: String(ustn) }] },
+      select: { id: true, ustn: true, sellerGtid: true },
+    });
+    if (!trade) {
+      return NextResponse.json(
+        { error: "Trade not found — distressed declarations require an existing trade", code: "TRADE_NOT_FOUND" },
+        { status: 404 },
+      );
+    }
+    // Use the resolved canonical id for every downstream FK write.
+    const canonicalTradeId = trade.id;
+
     // Clamp condition score to 0-100
     const score = Math.max(0, Math.min(100, Number(conditionScore)));
     const qty = Number(quantityKg);
@@ -69,7 +88,7 @@ export async function POST(req: NextRequest) {
     // ── Create the DistressedCargoListing ───────────────────────
     const listing = await db.distressedCargoListing.create({
       data: {
-        tradeId,
+        tradeId: canonicalTradeId,
         ustn,
         sellerGtid,
         commodity,
@@ -170,7 +189,7 @@ Seller notes: ${conditionNotes || "(none)"}`,
     await db.inboxItem.create({
       data: {
         tenantGtid: sellerGtid,
-        tradeId,
+        tradeId: canonicalTradeId,
         category: "NEW_OFFER",
         priority: 90,
         title: `Distressed cargo declared — ${commodity} (condition ${score}/100)`,

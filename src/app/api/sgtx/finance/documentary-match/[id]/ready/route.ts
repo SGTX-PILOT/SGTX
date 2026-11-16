@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { isReadyForPresentation } from "@/lib/sgtx/documentary-matching";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -22,9 +23,10 @@ export async function GET(
     logger.error("[api/finance/documentary-match/[id]/ready] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

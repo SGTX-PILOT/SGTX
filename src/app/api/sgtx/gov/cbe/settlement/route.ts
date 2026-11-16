@@ -4,6 +4,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { createSettlementInstruction } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/gov/cbe/settlement — create a CBE settlement instruction
 // Body: {
 //   ustn: string,
@@ -60,9 +61,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[gov/cbe/settlement] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to create CBE settlement instruction" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

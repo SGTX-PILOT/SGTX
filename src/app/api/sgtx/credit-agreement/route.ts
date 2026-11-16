@@ -13,6 +13,7 @@ import {
   releaseReservation,
 } from "@/lib/sgtx/credit-agreement";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -28,6 +29,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(availability);
   } catch (e: any) {
     logger.error("[api/credit-agreement] GET failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "internal error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

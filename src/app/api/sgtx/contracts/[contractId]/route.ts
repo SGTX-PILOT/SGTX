@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { freshDb } from "@/lib/db-fresh";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ contractId: string }> },
@@ -117,9 +118,10 @@ export async function GET(
     });
   } catch (e: any) {
     logger.error("[contracts/get] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch contract" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

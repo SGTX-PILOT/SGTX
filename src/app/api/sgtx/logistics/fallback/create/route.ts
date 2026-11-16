@@ -10,6 +10,7 @@ import { getCaller } from "@/lib/sgtx/auth/caller";
 import { logger } from "@/lib/sgtx/logger";
 import { createFallbackPlan } from "@/lib/sgtx/logistics";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
@@ -38,6 +39,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, fallback: r.fallback });
   } catch (e: any) {
     logger.error("[logistics/fallback/create] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to create fallback" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

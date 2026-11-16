@@ -17,6 +17,7 @@ import {
   type Container,
 } from "@/lib/sgtx/packing/non-uniform-stacking";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
@@ -79,6 +80,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[packing/non-uniform/validate]", e);
-    return NextResponse.json({ error: e?.message || "unknown error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

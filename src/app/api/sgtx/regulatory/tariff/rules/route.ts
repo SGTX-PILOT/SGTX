@@ -9,6 +9,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { listTariffRules, upsertTariffRule } from "@/lib/sgtx/tariff";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET — list TariffRule rows (only IN_FORCE within effective date window).
@@ -33,9 +34,10 @@ export async function GET(req: Request) {
     logger.error("[api/sgtx/regulatory/tariff/rules] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -66,9 +68,10 @@ export async function POST(req: Request) {
     logger.error("[api/sgtx/regulatory/tariff/rules] POST failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -15,6 +15,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 import { calculateDemurrage, type DemurrageCalculation } from "@/lib/sgtx/demurrage";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ ustn: string }> },
@@ -66,7 +67,11 @@ export async function GET(
     return NextResponse.json({ ustn, tracking, count: tracking.length });
   } catch (e: any) {
     logger.error("[demurrage/[ustn]] error", { error: e?.message || String(e) });
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 

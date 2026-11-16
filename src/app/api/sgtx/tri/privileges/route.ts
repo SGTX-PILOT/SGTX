@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { calculateTri } from "@/lib/sgtx/dispute";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function GET(req: NextRequest) {
   const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");
   if (!tenantGtid)
@@ -20,7 +21,11 @@ export async function GET(req: NextRequest) {
   try {
     tri = await calculateTri(tenantGtid);
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "TRI calculation failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 
   const score = tri.triScore;

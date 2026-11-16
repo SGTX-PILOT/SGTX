@@ -13,6 +13,7 @@ import {
   updateShipmentStatus,
 } from "@/lib/sgtx/road-corridor/mvp";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -31,9 +32,10 @@ export async function GET(
     return NextResponse.json({ shipment });
   } catch (e: any) {
     logger.error("[api/road-corridor/shipment/[id]] GET failed", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -62,9 +64,10 @@ export async function PATCH(
     return NextResponse.json({ ok: true, shipment: result.shipment });
   } catch (e: any) {
     logger.error("[api/road-corridor/shipment/[id]] PATCH failed", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

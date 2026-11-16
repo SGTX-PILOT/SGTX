@@ -5,6 +5,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { callAI } from "@/lib/sgtx/ai/orchestrator";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // SGTX Anomaly Detection (Blueprint Part 19)
 // POST /api/sgtx/trade-memory/anomaly — detect + log an anomaly.
 //
@@ -148,9 +149,10 @@ Produce a plain-language summary (max 2 sentences, ~40 words) including the most
     return NextResponse.json({ ok: true, anomalyId: anomaly.id });
   } catch (e: any) {
     logger.error("[trade-memory/anomaly] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to log anomaly" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

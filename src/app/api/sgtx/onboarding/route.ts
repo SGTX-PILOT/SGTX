@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/onboarding
 // Body: { country, type, legalName, createTenant? } → generates provisional GTID with CRC32 checksum
 // If createTenant=true, also creates a Tenant record with lifecycle_state=REGISTERED
@@ -192,7 +193,11 @@ export async function PUT(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[onboarding PUT] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to update organization details" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 

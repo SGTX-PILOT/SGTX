@@ -27,6 +27,7 @@ import {
   persistDemurrageTracking,
 } from "@/lib/sgtx/demurrage";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function POST(req: NextRequest) {
   try {
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
@@ -126,6 +127,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[demurrage/calculate] error", { error: e?.message || String(e) });
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

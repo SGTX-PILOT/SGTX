@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getFxRate } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/gov/cbe/fx-rate?from=USD&to=EGP
 // Returns: { ok, from, to, rate, timestamp, source }
 
@@ -29,9 +30,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[gov/cbe/fx-rate] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch CBE FX rate" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

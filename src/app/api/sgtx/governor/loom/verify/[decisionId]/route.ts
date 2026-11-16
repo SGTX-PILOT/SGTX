@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { verifyDecision } from "@/lib/sgtx/governor/loom-verifier";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/governor/loom/verify/[decisionId] — verify a single decision
 //
 // Blueprint Part 1.6 — verifies a single Governor decision's hash integrity.
@@ -39,9 +40,10 @@ export async function GET(
     return NextResponse.json(result, { status });
   } catch (e: any) {
     logger.error("[governor/loom/verify GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Decision verification failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

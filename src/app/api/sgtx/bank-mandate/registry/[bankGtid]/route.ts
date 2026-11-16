@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getBankCapability, testBankConnection, verifyGovernmentCollectionAccount } from "@/lib/sgtx/bank-mandate";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/bank-mandate/registry/[bankGtid]
@@ -25,7 +26,11 @@ export async function GET(
     return NextResponse.json({ ok: true, capability });
   } catch (e: any) {
     logger.error("[api/bank-mandate/registry/[bankGtid]] GET failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "Internal error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -63,6 +68,10 @@ export async function POST(
     );
   } catch (e: any) {
     logger.error("[api/bank-mandate/registry/[bankGtid]] POST failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "Internal error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

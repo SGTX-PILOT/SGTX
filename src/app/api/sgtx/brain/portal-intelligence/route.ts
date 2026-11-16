@@ -20,6 +20,7 @@ import {
   type PortalType,
 } from "@/lib/sgtx/ai/portal-intelligence";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 const VALID_PORTALS: ReadonlySet<PortalType> = new Set<PortalType>([
   "buyer",
   "seller",
@@ -72,9 +73,10 @@ export async function GET(req: NextRequest) {
       ...result,
     });
   } catch (e: any) {
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "portal-intelligence failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

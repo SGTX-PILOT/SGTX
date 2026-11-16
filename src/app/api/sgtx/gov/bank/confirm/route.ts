@@ -4,6 +4,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { confirmSettlement } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/gov/bank/confirm — bank confirms a settlement was executed (Part 7.5.3)
 //
 // Body:
@@ -80,9 +81,10 @@ export async function POST(req: NextRequest) {
     }, { status: httpStatus });
   } catch (e: any) {
     logger.error("[gov/bank/confirm POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to confirm settlement" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

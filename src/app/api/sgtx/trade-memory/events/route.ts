@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // SGTX Trade Memory Layer (Blueprint Part 19)
 // GET /api/sgtx/trade-memory/events — query trade memory events.
 //
@@ -65,9 +66,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ events: decoded });
   } catch (e: any) {
     logger.error("[trade-memory/events] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to query trade memory events" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

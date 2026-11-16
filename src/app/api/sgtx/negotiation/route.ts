@@ -12,6 +12,7 @@ import {
 } from "@/lib/sgtx/negotiation";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
@@ -36,9 +37,10 @@ export async function GET(req: Request) {
     logger.error("[api/sgtx/negotiation] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -98,9 +100,10 @@ export async function POST(req: Request) {
     logger.error("[api/sgtx/negotiation] POST failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

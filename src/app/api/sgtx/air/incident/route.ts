@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 const VALID_IRREG_TYPES = new Set([
@@ -85,9 +86,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ incident });
   } catch (err: any) {
     logger.error("[api/air/incident] POST failed", { error: err?.message });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

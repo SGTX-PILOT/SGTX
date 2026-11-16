@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { selectOptimalPsp } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/gov/cbe/psp-select — PSP Router optimal PSP selection (Blueprint 7.6)
 //
 // Body:
@@ -76,9 +77,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[gov/cbe/psp-select POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to select optimal PSP" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

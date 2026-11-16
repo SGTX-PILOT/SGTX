@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { generatePassport } from "@/lib/sgtx/trade-lane-passport";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
@@ -25,6 +26,10 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, passport });
   } catch (err: any) {
     logger.error("[api/sgtx/trade-lane-passport] GET failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message || "internal error" }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

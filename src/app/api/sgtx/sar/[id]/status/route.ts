@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getFiuFilingStatus } from "@/lib/sgtx/sar/fiu-filing";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/sar/[id]/status — FIU filing status for a SAR (v17 §3.5)
@@ -40,6 +41,10 @@ export async function GET(
     });
   } catch (e: any) {
     logger.error("[api/sgtx/sar/[id]/status] error:", { error: e?.message || String(e) });
-    return NextResponse.json({ error: e?.message || "SAR status query failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

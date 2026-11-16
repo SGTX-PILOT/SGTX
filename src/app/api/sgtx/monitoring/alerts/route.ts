@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getAlerts } from "@/lib/sgtx/monitoring";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/monitoring/alerts — active alerts (Alertmanager view)
 //
 // Blueprint Part 15.3 — Prometheus Alertmanager routing. Returns all firing
@@ -23,9 +24,10 @@ export async function GET() {
     });
   } catch (e: any) {
     logger.error("[monitoring/alerts GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch alerts" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -13,6 +13,7 @@ import {
   listVehicles,
 } from "@/lib/sgtx/road-corridor/mvp";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -23,9 +24,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ vehicles, count: vehicles.length });
   } catch (e: any) {
     logger.error("[api/road-corridor/vehicle] GET list failed", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -43,9 +45,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, vehicle }, { status: 201 });
   } catch (e: any) {
     logger.error("[api/road-corridor/vehicle] POST register failed", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

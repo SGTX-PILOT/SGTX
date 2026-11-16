@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getDocumentStatus, verifyDocument } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/gov/cargox/verify — verify a CargoX-notarized document
 // Query params:
 //   acid            — (optional) ACID of the notarized document → returns lifecycle status
@@ -49,9 +50,10 @@ export async function GET(req: NextRequest) {
     );
   } catch (e: any) {
     logger.error("[gov/cargox/verify] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to verify CargoX document" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

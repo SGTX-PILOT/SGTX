@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function GET(req: NextRequest) {
   try {
     const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");
@@ -48,9 +49,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[pdpl/dashboard GET]", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch PDPL dashboard" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

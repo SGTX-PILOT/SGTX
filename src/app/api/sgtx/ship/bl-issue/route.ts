@@ -4,6 +4,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import crypto from "crypto";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/ship/bl-issue — Issue a Bill of Lading (Phase 6)
 // Body: { shipmentId?: string, ustn?: string, tradeId?: string, carrierGtid?: string, issuerGtid?: string }
 //
@@ -112,6 +113,10 @@ export async function POST(req: NextRequest) {
       ustn: trade.ustn,
     });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "Failed to issue B/L" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

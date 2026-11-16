@@ -28,6 +28,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 const DURATION_MS: Record<string, number> = {
@@ -96,6 +97,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[quote/extension] POST failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

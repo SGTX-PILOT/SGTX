@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { recordBorderCrossing } from "@/lib/sgtx/road-corridor/mvp";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -42,9 +43,10 @@ export async function POST(
     return NextResponse.json({ ok: true, border }, { status: 201 });
   } catch (e: any) {
     logger.error("[api/road-corridor/shipment/[id]/border-crossing] POST failed", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

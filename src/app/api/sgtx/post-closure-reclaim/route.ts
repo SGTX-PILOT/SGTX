@@ -11,6 +11,7 @@ import {
 } from "@/lib/sgtx/post-closure-reclaim";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
@@ -24,7 +25,11 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, ustn, opportunities, count: opportunities.length });
   } catch (err: any) {
     logger.error("[api/sgtx/post-closure-reclaim] GET failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message || "internal error" }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -47,6 +52,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, reclaimCase });
   } catch (err: any) {
     logger.error("[api/sgtx/post-closure-reclaim] POST failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message || "internal error" }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

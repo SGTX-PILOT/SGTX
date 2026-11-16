@@ -3,6 +3,7 @@
 // Receives job triggers from Inngest and routes them to the appropriate handler.
 import { NextRequest, NextResponse } from "next/server";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
@@ -30,7 +31,11 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true, handled: false, name: name || "unknown" });
     }
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "Inngest webhook error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 

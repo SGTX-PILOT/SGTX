@@ -10,6 +10,7 @@ import { getCaller } from "@/lib/sgtx/auth/caller";
 import { logger } from "@/lib/sgtx/logger";
 import { getLogisticsQuote, updateLogisticsQuote } from "@/lib/sgtx/logistics";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -27,7 +28,11 @@ export async function GET(
     return NextResponse.json({ ok: true, quote });
   } catch (e: any) {
     logger.error("[logistics/quote/get] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to fetch quote" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -55,6 +60,10 @@ export async function PATCH(
     return NextResponse.json({ ok: true, quote: result.quote, version: result.version });
   } catch (e: any) {
     logger.error("[logistics/quote/patch] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to update quote" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

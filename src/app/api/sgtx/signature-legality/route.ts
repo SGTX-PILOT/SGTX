@@ -8,6 +8,7 @@ import {
   listSignatureTypes,
 } from "@/lib/sgtx/digital-signature-legality";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/signature-legality — Digital signature legality (v17 §20.111)
@@ -98,9 +99,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[api/sgtx/signature-legality] error:", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Signature legality query failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

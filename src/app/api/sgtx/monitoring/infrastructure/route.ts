@@ -6,6 +6,7 @@ import {
   getDeploymentManifest,
 } from "@/lib/sgtx/monitoring/infrastructure";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/monitoring/infrastructure — infrastructure status + architecture
 //
 // Blueprint Parts 9-11 — documents the intended production architecture
@@ -35,9 +36,10 @@ export async function GET() {
     });
   } catch (e: any) {
     logger.error("[monitoring/infrastructure GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch infrastructure status" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

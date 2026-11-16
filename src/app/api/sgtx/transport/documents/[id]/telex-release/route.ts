@@ -14,6 +14,7 @@ import { NextResponse } from "next/server";
 import { requestTelexRelease, confirmTelexRelease } from "@/lib/sgtx/transport-documents";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -83,9 +84,10 @@ export async function POST(
     logger.error("[api/transport/documents/[id]/telex-release] POST failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

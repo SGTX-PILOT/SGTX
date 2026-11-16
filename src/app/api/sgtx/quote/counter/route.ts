@@ -31,6 +31,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 import { createNegotiation } from "@/lib/sgtx/negotiation";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
@@ -107,6 +108,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[quote/counter] POST failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

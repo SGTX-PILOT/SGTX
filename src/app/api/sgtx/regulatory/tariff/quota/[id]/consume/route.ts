@@ -9,6 +9,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { applyQuotaConsumption } from "@/lib/sgtx/tariff";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -44,9 +45,10 @@ export async function POST(
       "[api/sgtx/regulatory/tariff/quota/[id]/consume] POST failed",
       { error: err?.message },
     );
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

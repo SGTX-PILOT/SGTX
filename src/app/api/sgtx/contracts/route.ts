@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { freshDb } from "@/lib/db-fresh";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function GET(req: NextRequest) {
   try {
     const ustn = req.nextUrl.searchParams.get("ustn");
@@ -50,6 +51,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[contracts/list] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to list contracts" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

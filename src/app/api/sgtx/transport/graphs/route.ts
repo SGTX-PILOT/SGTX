@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { listTransportGraphs, createTransportGraph } from "@/lib/sgtx/transport-graph";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
@@ -30,9 +31,10 @@ export async function GET(req: Request) {
     return NextResponse.json({ graphs });
   } catch (err: any) {
     logger.error("[api/transport/graphs] GET failed", { error: err?.message });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -56,9 +58,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ graph });
   } catch (err: any) {
     logger.error("[api/transport/graphs] POST failed", { error: err?.message });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

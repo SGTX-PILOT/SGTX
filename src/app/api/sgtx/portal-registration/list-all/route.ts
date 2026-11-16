@@ -34,6 +34,7 @@ import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/v1/auth";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 function extractSession(req: NextRequest): any {
@@ -122,6 +123,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[portal-registration/list-all GET] error:", e);
-    return NextResponse.json({ error: e?.message }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { getActivationByCountry } from "@/lib/sgtx/country-activation";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -32,9 +33,10 @@ export async function GET(
       "[api/sgtx/regulatory/activation/by-country/[countryCode]] GET failed",
       { error: err?.message },
     );
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

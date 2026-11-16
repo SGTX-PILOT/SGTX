@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { assessPartyStanding, assertNotOnServiceHold, approveBeneficiaryExtension } from "@/lib/sgtx/party-standing";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -24,7 +25,11 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[api/party-standing] GET failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "internal error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -71,6 +76,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "action must be assert-not-on-hold | approve-extension" }, { status: 400 });
   } catch (e: any) {
     logger.error("[api/party-standing] POST failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "internal error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

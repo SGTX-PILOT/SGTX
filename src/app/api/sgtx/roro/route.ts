@@ -19,6 +19,7 @@ import {
   listRoRoShipments,
 } from "@/lib/sgtx/roro";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -83,9 +84,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ shipment }, { status: 201 });
   } catch (e: any) {
     logger.error("[api/sgtx/roro POST] error", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { generateReconciliationFile, ReconciliationFormat } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/gov/bank/reconciliation — daily reconciliation file for banks (Part 7.5.4)
 //
 // Query params:
@@ -83,9 +84,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[gov/bank/reconciliation GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to generate reconciliation file" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

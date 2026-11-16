@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/customs-declaration/list
 //
 // Lists customs declarations for the regulator (GOV) oversight view, with
@@ -46,6 +47,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, declarations, total: declarations.length });
   } catch (e: any) {
     logger.error("[customs-declaration/list] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to list customs declarations" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

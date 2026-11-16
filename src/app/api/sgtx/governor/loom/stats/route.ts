@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getChainStats } from "@/lib/sgtx/governor/loom-verifier";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/governor/loom/stats — chain statistics
 //
 // Blueprint Part 1.6 — returns summary statistics for the Loom chain:
@@ -22,9 +23,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(stats);
   } catch (e: any) {
     logger.error("[governor/loom/stats GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch Loom chain stats" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

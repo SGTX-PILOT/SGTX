@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { assignYardPosition } from "@/lib/sgtx/roro";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -42,8 +43,8 @@ export async function POST(
     );
     if (!yard) {
       return NextResponse.json(
-        { error: "Failed to assign yard position — see server logs" },
-        { status: 500 },
+        { error: "RoRo unit not found — no yard position assigned" },
+        { status: 404 },
       );
     }
     return NextResponse.json({ yard }, { status: 201 });
@@ -51,9 +52,10 @@ export async function POST(
     logger.error("[api/sgtx/roro/unit/[id]/yard POST] error", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

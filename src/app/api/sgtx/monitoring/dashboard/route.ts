@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getMonitoringDashboard } from "@/lib/sgtx/monitoring";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/monitoring/dashboard — complete monitoring dashboard
 //
 // Blueprint Part 15.5 — Grafana-equivalent combined dashboard. Returns SLA
@@ -30,9 +31,10 @@ export async function GET() {
     });
   } catch (e: any) {
     logger.error("[monitoring/dashboard GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch monitoring dashboard" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

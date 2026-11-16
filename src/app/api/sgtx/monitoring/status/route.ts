@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getStatusPage } from "@/lib/sgtx/monitoring";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/monitoring/status — public status page data
 //
 // Blueprint Part 15.4 — public status page (https://status.sgtx.io).
@@ -21,9 +22,10 @@ export async function GET() {
     });
   } catch (e: any) {
     logger.error("[monitoring/status GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch status page" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

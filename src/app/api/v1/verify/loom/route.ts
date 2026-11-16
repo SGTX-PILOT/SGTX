@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { auditFullLoomChain } from "@/lib/sgtx/governor";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/v1/verify/loom — Public Loom Verification endpoint (Blueprint §3.5)
@@ -188,9 +189,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[v1/verify/loom GET] error:", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Loom verification failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -18,6 +18,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { createRoRoVoyage, listRoRoVoyages } from "@/lib/sgtx/roro";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -35,9 +36,10 @@ export async function GET(req: NextRequest) {
     logger.error("[api/sgtx/roro/voyage GET] error", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -72,9 +74,10 @@ export async function POST(req: NextRequest) {
     logger.error("[api/sgtx/roro/voyage POST] error", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

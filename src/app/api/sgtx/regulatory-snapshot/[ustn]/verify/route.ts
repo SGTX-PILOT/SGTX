@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifySnapshot } from "@/lib/sgtx/regulatory-snapshot";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -25,9 +26,10 @@ export async function GET(
       "[api/sgtx/regulatory-snapshot/[ustn]/verify] GET failed",
       { error: err?.message },
     );
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -7,6 +7,7 @@ import {
   checkResidencyCompliance,
 } from "@/lib/sgtx/data-residency-engine";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/data-localization/check — Check if data can be stored in a region (v17 §20.110)
@@ -115,9 +116,10 @@ export async function POST(req: NextRequest) {
     logger.error("[api/sgtx/data-localization/check] error:", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Data localization check failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

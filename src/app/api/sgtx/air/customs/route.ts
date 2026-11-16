@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 import { checkAciAirApplicability } from "@/lib/sgtx/air-cargo";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 const VALID_OP_TYPES = new Set([
@@ -96,9 +97,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     logger.error("[api/air/customs] POST failed", { error: err?.message });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

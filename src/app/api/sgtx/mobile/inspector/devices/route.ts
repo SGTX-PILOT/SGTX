@@ -32,6 +32,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 import { randomBytes, createHash } from "crypto";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 function pairingCodeFor(gtid: string): string {
@@ -136,7 +137,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, devices });
   } catch (e: any) {
     logger.error("[mobile/inspector/devices/GET] error:", e);
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -189,6 +194,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[mobile/inspector/devices/POST] error:", e);
-    return NextResponse.json({ error: e?.message || "pair failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

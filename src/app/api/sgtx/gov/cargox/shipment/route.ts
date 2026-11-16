@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getIntegrationMode } from "@/lib/sgtx/gov/integration-mode";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/gov/cargox/shipment — RETIRED endpoint model (corrective v1).
 //
 // The previous handler implemented the Blueprint 7.3.3 `POST /v3/shipments`
@@ -57,9 +58,10 @@ export async function POST(req: NextRequest) {
     }, { status: 501 });
   } catch (e: any) {
     logger.error("[gov/cargox/shipment POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to submit CargoX shipment envelope" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

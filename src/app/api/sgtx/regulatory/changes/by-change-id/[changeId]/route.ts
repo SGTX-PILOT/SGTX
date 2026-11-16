@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { getChangeByChangeId } from "@/lib/sgtx/regulatory-change";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -32,9 +33,10 @@ export async function GET(
       "[api/sgtx/regulatory/changes/by-change-id/[changeId]] GET failed",
       { error: err?.message },
     );
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

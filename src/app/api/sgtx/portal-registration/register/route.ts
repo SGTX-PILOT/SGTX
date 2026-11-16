@@ -53,6 +53,7 @@ import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/v1/auth";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 interface SessionPayload {
@@ -345,9 +346,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[portal-registration/register POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

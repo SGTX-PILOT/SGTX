@@ -3,6 +3,7 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/inbox/dismiss — Dismiss a Smart Inbox item (blueprint 12A.1.1.5)
 // Body: { inboxId: string }
 export async function POST(req: NextRequest) {
@@ -19,6 +20,10 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ ok: true, item });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "Failed to dismiss inbox item" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

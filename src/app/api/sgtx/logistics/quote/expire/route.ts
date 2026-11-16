@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { expireLogisticsQuotes } from "@/lib/sgtx/logistics";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
@@ -16,7 +17,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {
     logger.error("[logistics/quote/expire] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to expire quotes" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -26,6 +31,10 @@ export async function GET() {
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {
     logger.error("[logistics/quote/expire] GET error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to expire quotes" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

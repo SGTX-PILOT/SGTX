@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getModuleAuditTrail, listModules } from "@/lib/sgtx/governor/wasm-modules";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/governor/modules/audit — module change history (Loom-anchored)
 //
 // Blueprint Part 1.3.5 + Part 1.6 — every constitutional WASM module reload is
@@ -42,9 +43,10 @@ export async function GET(_req: Request) {
     });
   } catch (e: any) {
     logger.error("[governor/modules/audit GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch module audit trail" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

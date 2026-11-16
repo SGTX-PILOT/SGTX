@@ -9,6 +9,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { getPlatformGovernanceGtid, isValidDsrType } from "@/lib/sgtx/pdpl";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // ── POST ───────────────────────────────────────────────────────────────────
 // Body: { tenantGtid, requestType, details? }
 export async function POST(req: NextRequest) {
@@ -63,9 +64,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, dsrId: dsr.id });
   } catch (e: any) {
     logger.error("[pdpl/dsr POST]", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to submit DSR request" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -100,9 +102,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ requests });
   } catch (e: any) {
     logger.error("[pdpl/dsr GET]", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to list DSR requests" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

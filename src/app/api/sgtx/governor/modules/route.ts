@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { listModules, getModuleVersions } from "@/lib/sgtx/governor/wasm-modules";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/governor/modules — list all 7 constitutional WASM modules
 // with their version, hash, signedBy, loadedAt, status, and full history.
 //
@@ -21,9 +22,10 @@ export async function GET() {
     });
   } catch (e: any) {
     logger.error("[governor/modules GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to list WASM modules" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

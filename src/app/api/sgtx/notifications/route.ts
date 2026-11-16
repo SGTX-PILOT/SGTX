@@ -7,6 +7,7 @@ import {
 } from "@/lib/sgtx/notifications/center";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/notifications?tenantGtid=X[&type=T][&priority=P][&channel=C][&from=ISO][&to=ISO][&limit=N]
@@ -29,7 +30,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(result);
   } catch (e: any) {
     logger.error("[api/notifications] GET failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -61,6 +66,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {
     logger.error("[api/notifications] POST send failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "send failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

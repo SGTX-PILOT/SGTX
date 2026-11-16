@@ -14,6 +14,7 @@ import {
   generateAwbSerial,
 } from "@/lib/sgtx/air-cargo";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
@@ -98,9 +99,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ hawb });
   } catch (err: any) {
     logger.error("[api/air/hawb] POST failed", { error: err?.message });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

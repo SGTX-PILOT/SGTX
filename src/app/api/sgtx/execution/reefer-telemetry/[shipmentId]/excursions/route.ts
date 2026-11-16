@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { detectExcursions } from "@/lib/sgtx/execution/reefer-telemetry";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 /**
@@ -36,9 +37,10 @@ export async function GET(
     });
   } catch (e: any) {
     logger.error("[reefer-telemetry/[shipmentId]/excursions GET]", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "internal_error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { generateAttestation, verifyAttestation } from "@/lib/sgtx/non-custody-attestation";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
@@ -16,7 +17,11 @@ export async function GET() {
     return NextResponse.json({ ok: true, attestation });
   } catch (err: any) {
     logger.error("[api/sgtx/non-custody-attestation] GET failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message || "internal error" }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -36,6 +41,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, result });
   } catch (err: any) {
     logger.error("[api/sgtx/non-custody-attestation] POST failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message || "internal error" }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

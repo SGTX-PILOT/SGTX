@@ -3,6 +3,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { grantTriSharingConsent, revokeTriSharingConsent } from "@/lib/sgtx/dispute";
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 // POST /api/sgtx/tri/share — Grant or revoke explicit TRI sharing consent (Part 10.14.8).
 // Body: { action: "grant"|"revoke", tenantGtid, counterpartyGtid, components?, expiresAt? }
@@ -15,6 +16,11 @@ export async function POST(req: NextRequest) {
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.tri.share", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
+    // SESSION-12 FIX: empty body → grantTriSharingConsent with undefined
+    // tenant → Prisma invalid invocation 500. Honest 400 first.
+    if (!body || !body.tenantGtid || !body.counterpartyGtid) {
+      return NextResponse.json({ ok: false, error: "tenantGtid and counterpartyGtid are required" }, { status: 400 });
+    }
     if (body.action === "revoke") {
       const result = await revokeTriSharingConsent({
         tenantGtid: body.tenantGtid,
@@ -33,6 +39,7 @@ export async function POST(req: NextRequest) {
     if (!result.ok) return NextResponse.json({ error: result?.reason, code: result.code }, { status: 400 });
     return NextResponse.json(result);
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json({ error: __mapped.message }, { status: __mapped.status });
   }
 }

@@ -11,6 +11,7 @@ import {
   getTelemetryStats,
 } from "@/lib/sgtx/execution/reefer-telemetry";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 /**
@@ -42,9 +43,10 @@ export async function GET(
     });
   } catch (e: any) {
     logger.error("[reefer-telemetry/[shipmentId] GET]", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "internal_error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

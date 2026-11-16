@@ -17,6 +17,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { createFeeEstimate, listFeeEstimates, getBindingFeeDecision } from "@/lib/sgtx/fee-engine/fee-estimate";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
@@ -34,7 +35,11 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: true, estimate });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "fee estimate failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -56,6 +61,10 @@ export async function GET(req: NextRequest) {
       bindingFeeDecision: binding, // null until FeeLock ACTIVE — estimate is then advisory only
     });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "fee estimate lookup failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

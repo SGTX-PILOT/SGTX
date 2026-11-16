@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // SGTX Anomaly Detection (Blueprint Part 19)
 // GET /api/sgtx/trade-memory/anomalies — list anomalies.
 //
@@ -49,9 +50,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ anomalies });
   } catch (e: any) {
     logger.error("[trade-memory/anomalies] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to list anomalies" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -6,6 +6,7 @@ import { verifyToken } from "@/lib/v1/auth";
 import { signWithPlatformKeySync } from "@/lib/sgtx/crypto/platform-key";
 import { createHash } from "crypto";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // PATCH /api/sgtx/auth/legal-recovery/[id] — Multisig approval/rejection for a
@@ -541,9 +542,10 @@ export async function PATCH(
     logger.error("[sgtx/auth/legal-recovery PATCH] error:", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Legal recovery approval failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -609,9 +611,10 @@ export async function GET(
     logger.error("[sgtx/auth/legal-recovery GET] error:", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch recovery request" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

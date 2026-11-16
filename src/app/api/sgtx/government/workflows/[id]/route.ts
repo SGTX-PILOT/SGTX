@@ -10,6 +10,7 @@ import {
   deleteWorkflow,
 } from "@/lib/sgtx/multi-agency";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET — fetch a workflow by id, include steps sorted by `order`.
@@ -34,9 +35,10 @@ export async function GET(
     logger.error("[api/sgtx/government/workflows/[id]] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -65,9 +67,10 @@ export async function DELETE(
     logger.error("[api/sgtx/government/workflows/[id]] DELETE failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -12,6 +12,7 @@ import {
   upsertTradeAgreement,
 } from "@/lib/sgtx/trade-agreement";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET — list TradeAgreement rows. Optional filters.
@@ -36,9 +37,10 @@ export async function GET(req: Request) {
     logger.error("[api/sgtx/regulatory/agreements] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -74,9 +76,10 @@ export async function POST(req: Request) {
     logger.error("[api/sgtx/regulatory/agreements] POST failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -7,6 +7,7 @@ import {
 } from "@/lib/sgtx/payment-manifest";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/payment-manifest — construct (or re-construct) the
@@ -29,7 +30,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: e.message }, { status: 404 });
     }
     logger.error("[api/payment-manifest] POST construct failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "construct failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -47,6 +52,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ manifest });
   } catch (e: any) {
     logger.error("[api/payment-manifest] GET failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

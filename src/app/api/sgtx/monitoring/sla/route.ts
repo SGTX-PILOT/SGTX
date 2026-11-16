@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getSLAStatus } from "@/lib/sgtx/monitoring";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/monitoring/sla — SLA status for all services
 //
 // Blueprint Part 15.1 — returns per-service SLA status:
@@ -33,9 +34,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[monitoring/sla GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch SLA status" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function GET() {
   try {
     const breaches = await db.dataBreachNotification.findMany({
@@ -12,9 +13,10 @@ export async function GET() {
     return NextResponse.json({ breaches });
   } catch (e: any) {
     logger.error("[pdpl/breaches GET]", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to list breach notifications" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

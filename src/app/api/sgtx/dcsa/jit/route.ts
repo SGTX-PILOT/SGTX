@@ -7,6 +7,7 @@ import { createJitPortCall, updateJitPortCall } from "@/lib/sgtx/dcsa";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -21,7 +22,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, calls });
   } catch (err: any) {
     logger.error("[api/dcsa/jit] GET failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -40,6 +45,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, jit });
   } catch (err: any) {
     logger.error("[api/dcsa/jit] POST failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

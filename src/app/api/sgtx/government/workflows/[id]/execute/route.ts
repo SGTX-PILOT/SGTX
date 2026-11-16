@@ -16,6 +16,7 @@ import {
   getWorkflow,
 } from "@/lib/sgtx/multi-agency";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -64,9 +65,10 @@ export async function POST(
       "[api/sgtx/government/workflows/[id]/execute] POST failed",
       { error: err?.message },
     );
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

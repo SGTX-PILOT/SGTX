@@ -4,6 +4,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { submitDocument } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/gov/cargox/submit — submit a document to CargoX for blockchain notarization
 // Body: {
 //   ustn: string,
@@ -53,9 +54,10 @@ export async function POST(req: NextRequest) {
     }, { status: 501 });
   } catch (e: any) {
     logger.error("[gov/cargox/submit] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to submit document to CargoX" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

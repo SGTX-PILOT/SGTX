@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { checkExpiry } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/gov/certificates/expiry-check — scan all ACTIVE certs + flip to PENDING_RENEWAL/EXPIRED (Part 7.9.1)
 //
 // Runs the certificate expiry detection workflow:
@@ -23,9 +24,10 @@ export async function GET() {
     });
   } catch (e: any) {
     logger.error("[gov/certificates/expiry-check GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to check certificate expiry" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

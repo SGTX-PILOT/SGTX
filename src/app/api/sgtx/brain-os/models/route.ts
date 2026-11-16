@@ -3,6 +3,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { getModelRegistry } from "@/lib/sgtx/brain-os";
 import { bootstrapBrainOS } from "@/lib/sgtx/brain-os/bootstrap";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/brain-os/models
 // Returns the Brain OS model registry: all versions, grouped by status
 // (candidate / shadow / canary / production / deprecated), plus the current
@@ -40,9 +41,10 @@ export async function GET(req: Request): Promise<Response> {
     });
   } catch (e: any) {
     logger.error("[brain-os/models GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to list model registry" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

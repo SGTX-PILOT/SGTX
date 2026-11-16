@@ -56,6 +56,7 @@ import {
   MAX_SHIPMENT_COUNT,
 } from "@/lib/sgtx/multi-shipment";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 interface SessionPayload {
@@ -175,9 +176,10 @@ export async function POST(req: NextRequest) {
         400;
       return NextResponse.json({ error: e.message, code: e.code }, { status });
     }
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

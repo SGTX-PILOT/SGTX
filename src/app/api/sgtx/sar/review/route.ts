@@ -4,6 +4,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { createHash } from "crypto";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/sar/review
 // Blueprint Part 1.12.3.5 + 1.12.5 — compliance officer review workflow.
 // Body: { sarId, action: "approve" | "reject", reviewerGtid, notes? }
@@ -117,6 +118,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[sar/review] error:", e);
-    return NextResponse.json({ error: e?.message || "SAR review failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

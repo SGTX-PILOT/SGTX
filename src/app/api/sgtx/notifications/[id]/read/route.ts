@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { markNotificationRead } from "@/lib/sgtx/notifications/center";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/notifications/[id]/read — mark a notification as read/dismissed.
@@ -27,6 +28,10 @@ export async function POST(
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {
     logger.error("[api/notifications/read] failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "mark-read failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

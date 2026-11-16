@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getFocusMode } from "@/lib/sgtx/focus-mode";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/focus-mode?tenantGtid=X — current focus-mode state (or null if inactive).
@@ -14,6 +15,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ state, active: !!state?.active });
   } catch (e: any) {
     logger.error("[api/focus-mode] GET failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

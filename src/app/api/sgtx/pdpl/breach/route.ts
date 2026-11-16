@@ -14,6 +14,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { getPlatformGovernanceGtid, isValidSeverity, requiresDpcNotification } from "@/lib/sgtx/pdpl";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function POST(req: NextRequest) {
   try {
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
@@ -71,9 +72,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, breachId: breach.id });
   } catch (e: any) {
     logger.error("[pdpl/breach POST]", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to report data breach" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createSpecialRate, getSpecialRates } from "@/lib/sgtx/special-rate-manager";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/special-rate-manager?targetGtid=X[&rateType=Y][&isActive=true][&limit=N]
@@ -21,7 +22,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(result);
   } catch (e: any) {
     logger.error("[api/special-rate-manager] GET failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 

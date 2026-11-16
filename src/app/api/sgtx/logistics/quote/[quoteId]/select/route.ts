@@ -12,6 +12,7 @@ import { selectLogisticsQuote } from "@/lib/sgtx/logistics";
 import { governorLogisticsQuoteSelect } from "@/lib/sgtx/governor";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -83,6 +84,10 @@ export async function POST(
     });
   } catch (e: any) {
     logger.error("[logistics/quote/select] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to select quote" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

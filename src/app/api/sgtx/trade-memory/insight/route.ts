@@ -5,6 +5,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { callAI } from "@/lib/sgtx/ai/orchestrator";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // SGTX Predictive Insights (Blueprint Part 19 — A2)
 // POST /api/sgtx/trade-memory/insight — generate a predictive insight.
 //
@@ -250,9 +251,10 @@ Return JSON only: {"prediction": 0.0-1.0, "confidence": 0.0-1.0, "summary": "one
     return NextResponse.json({ ok: true, insight });
   } catch (e: any) {
     logger.error("[trade-memory/insight] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to generate predictive insight" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -14,6 +14,7 @@ import {
 } from "@/lib/sgtx/orders";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -37,9 +38,10 @@ export async function GET(
     logger.error("[api/sgtx/orders/purchase-order/[id]] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -109,9 +111,10 @@ export async function PATCH(
     logger.error("[api/sgtx/orders/purchase-order/[id]] PATCH failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -44,6 +44,7 @@ import {
 } from "@/lib/sgtx/ai/consensus-vote";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // ─── Simulated model functions (used when real AI providers are unreachable) ──
@@ -185,7 +186,11 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[ai/consensus-vote POST] error:", e);
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 

@@ -5,6 +5,7 @@ import { orchestrateStage1Payment, getOneClickTriggerStatus } from "@/lib/sgtx/g
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { getCaller } from "@/lib/sgtx/auth/caller";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/gov/oneclick-trigger — orchestrate all gov calls after Stage 1 payment (Part 7.1)
 //
 // Body:
@@ -95,9 +96,10 @@ export async function POST(req: NextRequest) {
     }, { status: httpStatus });
   } catch (e: any) {
     logger.error("[gov/oneclick-trigger POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to orchestrate OneClick trigger" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -122,9 +124,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, ...status });
   } catch (e: any) {
     logger.error("[gov/oneclick-trigger GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch OneClick trigger status" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

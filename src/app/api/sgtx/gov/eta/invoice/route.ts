@@ -4,6 +4,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { submitInvoice, generateUblXml, generateInvoiceQr } from "@/lib/sgtx/gov";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/gov/eta/invoice — submit an e-invoice to the Egyptian Tax Authority
 // Body: {
 //   ustn: string,
@@ -64,9 +65,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(response);
   } catch (e: any) {
     logger.error("[gov/eta/invoice] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to submit invoice to ETA" },
-      { status: 500 }
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

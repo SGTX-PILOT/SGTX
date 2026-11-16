@@ -14,6 +14,7 @@ import {
   type SurchargeType,
 } from "@/lib/sgtx/logistics";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -56,6 +57,10 @@ export async function POST(
     return NextResponse.json({ ok: true, surcharge: r.surcharge, breakdown: r.breakdown });
   } catch (e: any) {
     logger.error("[logistics/quote/surcharge] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to add surcharge" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

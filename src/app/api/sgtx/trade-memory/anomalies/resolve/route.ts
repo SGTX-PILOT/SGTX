@@ -3,6 +3,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // SGTX Anomaly Detection (Blueprint Part 19)
 // POST /api/sgtx/trade-memory/anomalies/resolve — mark an anomaly resolved.
 //
@@ -43,9 +44,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, resolvedAt: now });
   } catch (e: any) {
     logger.error("[trade-memory/anomalies/resolve] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to resolve anomaly" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

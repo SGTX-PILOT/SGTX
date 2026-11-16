@@ -3,6 +3,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { reloadModule, getModule } from "@/lib/sgtx/governor/wasm-modules";
 import { verifyTokenEdge } from "@/lib/v1/auth-edge";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/governor/modules/[name]/reload — hot-reload a constitutional WASM module
 //
 // CERT-32 P0 FIX (F-06): The previous code defaulted
@@ -143,9 +144,10 @@ export async function POST(
     });
   } catch (e: any) {
     logger.error("[governor/modules/reload POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "WASM module reload failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { getQuote, getQuoteByQuoteId, expireQuote } from "@/lib/sgtx/logistics-quote-v2";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -34,9 +35,10 @@ export async function POST(
     logger.error("[api/transport/quotes/[id]/expire] POST failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

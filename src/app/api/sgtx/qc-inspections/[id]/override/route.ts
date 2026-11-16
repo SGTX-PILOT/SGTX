@@ -23,6 +23,7 @@ import {
 } from "@/lib/sgtx/qc/conditional-qc";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -99,7 +100,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     });
   } catch (e: any) {
     logger.error("[qc-inspections/[id]/override POST]", e);
-    return NextResponse.json({ error: e?.message || "unknown error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -127,6 +132,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     });
   } catch (e: any) {
     logger.error("[qc-inspections/[id]/override GET]", e);
-    return NextResponse.json({ error: e?.message || "unknown error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

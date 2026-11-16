@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyMicroDeposit } from "@/lib/sgtx/bank-mandate";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/bank-mandate/banking/verify
@@ -41,6 +42,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {
     logger.error("[api/bank-mandate/banking/verify] POST failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "Internal error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

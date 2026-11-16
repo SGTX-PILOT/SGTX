@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { createHash } from "crypto";
 import { isValidPurpose, nextVersion } from "@/lib/sgtx/pdpl";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // ── GET ────────────────────────────────────────────────────────────────────
 export async function GET(req: NextRequest) {
   try {
@@ -25,9 +26,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ consents });
   } catch (e: any) {
     logger.error("[pdpl/consent GET]", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to list consent records" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -93,9 +95,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, consent });
   } catch (e: any) {
     logger.error("[pdpl/consent POST]", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to set consent" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

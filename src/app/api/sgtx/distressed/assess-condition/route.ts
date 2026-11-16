@@ -17,6 +17,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { assessCondition, type SensorData } from "@/lib/sgtx/distressed/condition-assessment";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
@@ -70,6 +71,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[distressed/assess-condition]", e);
-    return NextResponse.json({ error: e?.message || "unknown error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

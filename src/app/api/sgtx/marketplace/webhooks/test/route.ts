@@ -3,6 +3,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/marketplace/webhooks/test — Send a test webhook event
 // Body: { partnerGtid?, webhookUrl? }
 //
@@ -108,6 +109,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[marketplace/webhooks/test] POST failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "Test failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

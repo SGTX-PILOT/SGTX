@@ -7,6 +7,7 @@ import {
 } from "@/lib/sgtx/notifications/center";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/notifications/category-rules?tenantGtid=X
@@ -21,7 +22,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ rules });
   } catch (e: any) {
     logger.error("[api/notifications/category-rules] GET failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -56,6 +61,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, rules: saved });
   } catch (e: any) {
     logger.error("[api/notifications/category-rules] POST failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "save failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

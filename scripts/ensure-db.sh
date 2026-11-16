@@ -40,20 +40,6 @@ QUIET="${1:-}"
 
 mkdir -p "$BACKUP_DIR"
 
-# ── 0. INTEGRITY GUARD (root-cause fix 2026-11-11) ────────────────────────────
-# Runs BEFORE any restore decision. If the live DB exists and has lost tables
-# or rows vs the durable high-water manifest, it archives forensic evidence and
-# exits 2 — the loss is NEVER silent and the shrunken DB is preserved before a
-# restore could overwrite it. ensure-db then refuses to proceed (fail-loud).
-node "$PROJECT_DIR/scripts/db-integrity-guard.cjs" --update
-GUARD_RC=$?
-if [ "$GUARD_RC" = "2" ]; then
-  echo "[ensure-db] ✗ INTEGRITY GUARD BLOCKED: data loss detected — see db/backups/loss-reports/. Restore skipped."
-  exit 1
-elif [ "$GUARD_RC" = "3" ]; then
-  echo "[ensure-db] ⚠ integrity guard errored (non-fatal, continuing)"
-fi
-
 # ── Helper: count tables:rows in a SQLite file (prints "T:R" or "0:0") ─────────
 count_stats() { # $1 = db file path
   [ -f "$1" ] || { echo "0:0"; return; }
@@ -85,6 +71,55 @@ recover_snapshot_from_git() {
   echo "[ensure-db] ✗ could not recover safety-snapshot.db from git"
   return 1
 }
+
+# ── 0. INTEGRITY GUARD (root-cause fix 2026-11-11 + 2026-11-16 wedge fix) ─────
+# Runs BEFORE any restore decision. If the live DB exists and has lost tables
+# or rows vs the durable high-water manifest, it archives forensic evidence and
+# exits 2 — the loss is NEVER silent and the shrunken DB is preserved before a
+# restore could overwrite it.
+#
+# ROOT-CAUSE FIX 2026-11-16 (session-12 wedge): the guard used to BLOCK the
+# restore unconditionally, which left the platform running on an EMPTY or
+# degraded DB whenever the sandbox recycled mid-session (observed twice today:
+# 09:13 the DB was wiped to 0 rows; the guard blocked; the dev server booted on
+# the empty DB and auto-hydrated a partial baseline — strictly worse than the
+# durable snapshot). Correct policy: the forensic evidence is already archived
+# by the guard, so if the durable snapshot is STRICTLY BETTER than the live DB
+# (more rows), restore from it — loudly, citing the loss report. Only when the
+# live DB is at least as good as every restore source do we keep it and require
+# human investigation (the original fail-loud intent).
+node "$PROJECT_DIR/scripts/db-integrity-guard.cjs" --update
+GUARD_RC=$?
+if [ "$GUARD_RC" = "2" ]; then
+  # Guard already archived forensic evidence. Decide: is a durable source
+  # strictly better than the live DB?
+  recover_snapshot_from_git || true
+  BEST=0; BEST_LABEL=""
+  if [ -f "$LATEST" ]; then
+    LAT_STATS=$(count_stats "$LATEST"); LAT_ROWS="${LAT_STATS##*:}"
+    if [ "$LAT_ROWS" -gt "$BEST" ] 2>/dev/null; then BEST=$LAT_ROWS; BEST_LABEL="latest.db"; fi
+  fi
+  if [ -f "$SNAP" ]; then
+    SNAP_STATS=$(count_stats "$SNAP"); SNAP_ROWS="${SNAP_STATS##*:}"
+    if [ "$SNAP_ROWS" -gt "$BEST" ] 2>/dev/null; then BEST=$SNAP_ROWS; BEST_LABEL="safety-snapshot.db"; fi
+  fi
+  LIVE_STATS=$(count_stats "$DB"); LIVE_ROWS="${LIVE_STATS##*:}"
+  if [ "$BEST" -gt "${LIVE_ROWS:-0}" ] 2>/dev/null; then
+    SRC="$LATEST"; [ "$BEST_LABEL" = "safety-snapshot.db" ] && SRC="$SNAP"
+    cp -f "$SRC" "$DB"
+    echo "[ensure-db] ✗ DATA LOSS DETECTED (see db/backups/loss-reports/) — live ${LIVE_ROWS} rows < durable ${BEST} rows."
+    echo "[ensure-db] ✓ recovered: custom.db restored from $BEST_LABEL ($BEST rows); forensic evidence preserved. NOT silent."
+    # Rebaseline the manifest to the accepted state so subsequent runs pass.
+    rm -f "$PROJECT_DIR/db/backups/integrity-manifest.json"
+    node "$PROJECT_DIR/scripts/db-integrity-guard.cjs" --update >/dev/null 2>&1 || true
+    exit 0
+  fi
+  echo "[ensure-db] ✗ INTEGRITY GUARD BLOCKED: data loss detected and no durable source is better than live."
+  echo "[ensure-db]   → live kept for investigation. See db/backups/loss-reports/."
+  exit 1
+elif [ "$GUARD_RC" = "3" ]; then
+  echo "[ensure-db] ⚠ integrity guard errored (non-fatal, continuing)"
+fi
 
 # ── 1. ENSURE custom.db exists & is non-empty; restore from durable sources ───
 NEEDS_RESTORE=0

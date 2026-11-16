@@ -48,6 +48,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 import { createHash } from "crypto";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 const RETENTION_DAYS = 5 * 365; // Egyptian customs retention law ~5 years
@@ -343,7 +344,11 @@ export async function GET(req: NextRequest) {
     );
   } catch (e: any) {
     logger.error("[broker-jobs/GET] error:", e);
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -388,6 +393,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
   } catch (e: any) {
     logger.error("[broker-jobs/POST] error:", e);
-    return NextResponse.json({ error: e?.message || "action failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

@@ -12,6 +12,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { checkRouteFeasibility, type RouteFeasibilityInput } from "@/lib/sgtx/logistics";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 function toOptDate(v: string | null): Date | undefined {
@@ -67,6 +68,10 @@ export async function GET(
     return NextResponse.json({ ok: true, ...result });
   } catch (e: any) {
     logger.error("[logistics/quote/feasibility] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to check feasibility" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

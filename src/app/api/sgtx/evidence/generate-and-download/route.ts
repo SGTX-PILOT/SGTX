@@ -4,6 +4,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { compileEvidenceBundle, EVIDENCE_PACKAGE_TYPES, ARBITRATION_JURISDICTIONS } from "@/lib/sgtx/governor/constitutional-addons";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/evidence/generate-and-download
 // Blueprint Part 1.10.4 — One-Click Generation.
 // Body: { ustn, packageType?, jurisdiction?, generatedBy? }
@@ -60,9 +61,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[evidence/generate-and-download] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Evidence package generation failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

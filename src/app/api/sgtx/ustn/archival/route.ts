@@ -15,6 +15,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { runCompletedArchival, ARCHIVAL_DELAY_DAYS } from "@/lib/sgtx/ustn/archival";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
@@ -36,7 +37,11 @@ export async function POST(req: NextRequest) {
     const result = await runCompletedArchival();
     return NextResponse.json({ ok: true, ...result, delayDays: ARCHIVAL_DELAY_DAYS });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "archival run failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -63,6 +68,10 @@ export async function GET(req: NextRequest) {
     ]);
     return NextResponse.json({ ok: true, settled, completed, delayDays: ARCHIVAL_DELAY_DAYS });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "archival lookup failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

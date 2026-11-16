@@ -52,6 +52,7 @@ import {
   checkNonMarketplaceGuardrails,
 } from "@/lib/sgtx/service-capability";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 interface SessionPayload {
@@ -144,9 +145,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
   } catch (e: any) {
     logger.error("[service-capabilities/match POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

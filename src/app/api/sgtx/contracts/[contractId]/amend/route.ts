@@ -14,6 +14,7 @@ import {
   type ContractLanguage,
 } from "@/lib/sgtx/contracts/generator";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ contractId: string }> },
@@ -142,9 +143,10 @@ export async function POST(
     });
   } catch (e: any) {
     logger.error("[contracts/amend] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to amend contract" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

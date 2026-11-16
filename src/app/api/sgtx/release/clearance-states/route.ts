@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { assessContainerClearanceStates } from "@/lib/sgtx/release";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -25,6 +26,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(assessment);
   } catch (e: any) {
     logger.error("[api/release/clearance-states] GET failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "internal error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

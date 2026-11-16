@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 import { calculateHealthScore } from "@/lib/sgtx/trade/health-score";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/trade?ustn=...  — full Trade Command Center payload
@@ -90,6 +91,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ...trade, healthScore });
   } catch (e: any) {
     logger.error("[trade GET] error:", e);
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

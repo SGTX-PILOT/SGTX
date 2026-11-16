@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getCertificateInventory } from "@/lib/sgtx/security";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/security/certificates — full certificate inventory across
 // all SGTX services.
 //
@@ -30,9 +31,10 @@ export async function GET() {
     });
   } catch (e: any) {
     logger.error("[security/certificates GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch certificate inventory" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

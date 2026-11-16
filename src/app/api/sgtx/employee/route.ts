@@ -3,6 +3,7 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { freshDb as db } from "@/lib/db-fresh";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/employee — Direct employee creation (admin shortcut)
 // Body: { tenantGtid, fullName, email, role, allowRoleSwitching? }
 //
@@ -68,6 +69,10 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, id: employee.id, employee });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "Failed to create employee" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

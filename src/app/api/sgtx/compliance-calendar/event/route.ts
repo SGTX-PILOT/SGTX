@@ -19,6 +19,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { createComplianceEvent } from "@/lib/sgtx/compliance-calendar";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 const VALID_EVENT_TYPES = new Set([
   "LICENSE_RENEWAL", "CERTIFICATE_EXPIRY", "FILING_DEADLINE",
   "AUDIT", "SANCTIONS_REFRESH", "INSPECTION", "OTHER",
@@ -92,6 +93,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[compliance-calendar/event] error", { error: e?.message || String(e) });
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

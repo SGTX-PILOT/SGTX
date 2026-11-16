@@ -6,6 +6,7 @@ import { predictDisputeRisk } from "@/lib/sgtx/ai/dispute-risk";
 import { eventBus } from "@/lib/sgtx/brain-os";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // Phase 5 - Physical Execution - Milestone Confirmation
@@ -374,9 +375,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[milestone/confirm] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

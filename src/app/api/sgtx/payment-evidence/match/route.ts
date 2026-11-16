@@ -29,6 +29,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 import { matchPaymentToObligation } from "@/lib/sgtx/payment-evidence";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function POST(req: NextRequest) {
   try {
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
@@ -98,6 +99,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, match, updated });
   } catch (e: any) {
     logger.error("[payment-evidence/match] error", { error: e?.message || String(e) });
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

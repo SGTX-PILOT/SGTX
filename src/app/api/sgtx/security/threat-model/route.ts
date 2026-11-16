@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { getThreatModel } from "@/lib/sgtx/security";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/security/threat-model — STRIDE + MITRE ATT&CK threat model
 //
 // Blueprint Part 14.1 (STRIDE) + 14.2 (MITRE ATT&CK coverage matrix).
@@ -20,9 +21,10 @@ export async function GET() {
     });
   } catch (e: any) {
     logger.error("[security/threat-model GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to fetch threat model" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

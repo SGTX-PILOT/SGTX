@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { analyzeDocuments, getNextRequiredDocuments } from "@/lib/sgtx/document-friction-reducer";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
@@ -24,6 +25,10 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, analysis });
   } catch (err: any) {
     logger.error("[api/sgtx/document-friction-reducer] GET failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message || "internal error" }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

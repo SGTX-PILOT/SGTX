@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { getParentChildUstnMap } from "@/lib/sgtx/returns";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -25,9 +26,10 @@ export async function GET(
     logger.error("[api/completion/returns/parent-child-map] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

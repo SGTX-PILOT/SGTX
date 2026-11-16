@@ -12,6 +12,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { runSingleSubsystem } from "@/lib/sgtx/compliance-orchestrator";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // Map URL-friendly slugs to the orchestrator's canonical subsystem names.
@@ -99,9 +100,10 @@ export async function POST(
       "[api/sgtx/compliance/screen/[subsystem]] POST failed",
       { error: err?.message },
     );
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

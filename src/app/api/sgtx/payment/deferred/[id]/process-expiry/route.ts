@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { processExpiry } from "@/lib/sgtx/payment/deferred-escalation";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -39,6 +40,10 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     });
   } catch (e: any) {
     logger.error("[payment/deferred/[id]/process-expiry POST]", e);
-    return NextResponse.json({ error: e?.message || "unknown error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

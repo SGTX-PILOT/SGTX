@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { validateQESForJurisdiction } from "@/lib/sgtx/digital-signature-legality";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/signature-legality/validate — Validate a QES for a jurisdiction (v17 §20.111)
@@ -63,9 +64,10 @@ export async function POST(req: NextRequest) {
     logger.error("[api/sgtx/signature-legality/validate] error:", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Signature validation failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

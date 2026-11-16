@@ -6,6 +6,7 @@ import { verifyToken } from "@/lib/v1/auth";
 import { signWithPlatformKeySync } from "@/lib/sgtx/crypto/platform-key";
 import { createHash } from "crypto";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/auth/legal-recovery — Legal Recovery Flow (Blueprint §4.7)
@@ -439,9 +440,10 @@ export async function POST(req: NextRequest) {
     logger.error("[sgtx/auth/legal-recovery POST] error:", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Legal recovery initiation failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -21,6 +21,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { createBillOfLading } from "@/lib/sgtx/roro";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -46,8 +47,8 @@ export async function POST(
     const bl = await createBillOfLading(id, body);
     if (!bl) {
       return NextResponse.json(
-        { error: "Failed to create Bill of Lading — see server logs" },
-        { status: 500 },
+        { error: "Shipment not found — no Bill of Lading created" },
+        { status: 404 },
       );
     }
     return NextResponse.json({ bl }, { status: 201 });
@@ -55,9 +56,10 @@ export async function POST(
     logger.error("[api/sgtx/roro/[id]/bl POST] error", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

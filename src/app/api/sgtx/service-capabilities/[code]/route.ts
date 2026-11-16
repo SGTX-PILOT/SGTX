@@ -30,6 +30,7 @@ import {
   invalidateCapabilityDefinitionsCache,
 } from "@/lib/sgtx/service-capability";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 interface SessionPayload {
@@ -110,9 +111,10 @@ export async function GET(
     return NextResponse.json({ definition, non_marketplace: true });
   } catch (e: any) {
     logger.error("[service-capabilities/[code] GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -222,9 +224,10 @@ export async function PATCH(
     return NextResponse.json({ definition: updated });
   } catch (e: any) {
     logger.error("[service-capabilities/[code] PATCH] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -332,9 +335,10 @@ export async function DELETE(
     });
   } catch (e: any) {
     logger.error("[service-capabilities/[code] DELETE] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

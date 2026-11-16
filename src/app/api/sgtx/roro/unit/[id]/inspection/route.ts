@@ -24,6 +24,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { recordInspection } from "@/lib/sgtx/roro";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -45,8 +46,8 @@ export async function POST(
     const inspection = await recordInspection(id, body);
     if (!inspection) {
       return NextResponse.json(
-        { error: "Failed to record inspection — see server logs" },
-        { status: 500 },
+        { error: "RoRo unit not found — no inspection recorded" },
+        { status: 404 },
       );
     }
     return NextResponse.json({ inspection }, { status: 201 });
@@ -54,9 +55,10 @@ export async function POST(
     logger.error("[api/sgtx/roro/unit/[id]/inspection POST] error", {
       error: e?.message || String(e),
     });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function GET(req: NextRequest) {
   try {
     const url = new URL(req.url);
@@ -41,6 +42,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ustn, disputes, count: disputes.length });
   } catch (e: any) {
     logger.error("[valuation/disputes] error", { error: e?.message || String(e) });
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

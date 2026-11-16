@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/health/food-safety
 //
 // NFSA (National Food Safety Authority) oversight view. Replaces the prior
@@ -85,6 +86,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[health/food-safety] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to fetch food-safety alerts" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

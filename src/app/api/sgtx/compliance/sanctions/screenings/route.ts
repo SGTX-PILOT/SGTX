@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { listSanctionsScreenings } from "@/lib/sgtx/sanctions";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET — list SanctionsScreening rows filtered by type / list / verdict /
@@ -35,9 +36,10 @@ export async function GET(req: Request) {
     logger.error("[api/sgtx/compliance/sanctions/screenings] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

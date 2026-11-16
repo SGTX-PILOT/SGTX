@@ -30,6 +30,7 @@ import { db } from "@/lib/db";
 import { freshDb } from "@/lib/db-fresh";
 import { findLabProvidersForCountry } from "@/lib/sgtx/lab-qc";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // Use freshDb to avoid Turbopack stale PrismaClient cache after schema changes.
 const _db = (freshDb ?? db) as typeof db;
 
@@ -74,9 +75,10 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[lab-tests/providers GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

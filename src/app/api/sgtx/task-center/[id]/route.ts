@@ -38,13 +38,18 @@ export async function GET(
     return NextResponse.json({ task });
   } catch (e: any) {
     logger.error("[api/task-center/[id]] GET failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
 // PATCH /api/sgtx/task-center/[id] — partial update (priority, dueDate, assigneeGtid, status, description)
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -76,6 +81,10 @@ export async function PATCH(
     return NextResponse.json({ ok: true, task: updated });
   } catch (e: any) {
     logger.error("[api/task-center/[id]] PATCH failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "update failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

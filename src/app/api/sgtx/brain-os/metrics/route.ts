@@ -3,6 +3,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { getMetrics } from "@/lib/sgtx/brain-os";
 import { bootstrapBrainOS } from "@/lib/sgtx/brain-os/bootstrap";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // GET /api/sgtx/brain-os/metrics
 // Returns Prometheus-format metrics by default (text/plain) for direct
 // scraping. Pass `?format=json` to receive a JSON array suitable for
@@ -35,9 +36,10 @@ export async function GET(req: Request): Promise<Response> {
     });
   } catch (e: any) {
     logger.error("[brain-os/metrics GET] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to export metrics" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

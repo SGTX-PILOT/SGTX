@@ -28,6 +28,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 function parseAuditTicket(t: any) {
@@ -78,7 +79,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, count: invitations.length, invitations });
   } catch (e: any) {
     logger.error("[audit/invitations/GET] error:", e);
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -173,6 +178,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, auditId, newStatus, activityId });
   } catch (e: any) {
     logger.error("[audit/invitations/POST] error:", e);
-    return NextResponse.json({ error: e?.message || "action failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

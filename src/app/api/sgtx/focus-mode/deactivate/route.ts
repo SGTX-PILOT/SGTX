@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { deactivateFocusMode } from "@/lib/sgtx/focus-mode";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/focus-mode/deactivate — end the current focus window.
@@ -19,6 +20,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ...result });
   } catch (e: any) {
     logger.error("[api/focus-mode/deactivate] failed:", e?.message || e);
-    return NextResponse.json({ error: e?.message || "deactivate failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

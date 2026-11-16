@@ -9,6 +9,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { listTradeLicenses, upsertTradeLicense } from "@/lib/sgtx/license";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET — list TradeLicense rows filtered by type / state / hs6 / jurisdiction / applicant.
@@ -33,9 +34,10 @@ export async function GET(req: Request) {
     logger.error("[api/sgtx/compliance/licenses] GET failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -67,9 +69,10 @@ export async function POST(req: Request) {
     logger.error("[api/sgtx/compliance/licenses] POST failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

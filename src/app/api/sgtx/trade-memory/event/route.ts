@@ -4,6 +4,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { createHash } from "crypto";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // SGTX Trade Memory Layer (Blueprint Part 19)
 // POST /api/sgtx/trade-memory/event — capture a trade memory event.
 //
@@ -103,9 +104,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, eventId: event.id });
   } catch (e: any) {
     logger.error("[trade-memory/event] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Failed to capture trade memory event" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

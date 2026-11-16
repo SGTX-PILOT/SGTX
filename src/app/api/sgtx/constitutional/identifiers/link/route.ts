@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { linkToUstn } from "@/lib/sgtx/external-identifier";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
@@ -30,9 +31,10 @@ export async function POST(req: Request) {
     logger.error("[api/constitutional/identifiers/link] POST failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

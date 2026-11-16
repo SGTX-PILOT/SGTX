@@ -3,6 +3,7 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/trade/modify-schedule — Request a schedule modification
 // after master contract lock (blueprint 3B.4.7).
 //
@@ -84,6 +85,10 @@ export async function POST(req: NextRequest) {
       changeSummary,
     });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "Failed to request schedule modification" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

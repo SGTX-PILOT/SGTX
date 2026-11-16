@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { calculateDwellRisk } from "@/lib/sgtx/dwell-time";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
@@ -18,6 +19,10 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, result });
   } catch (err: any) {
     logger.error("[api/sgtx/dwell-time] GET failed", { error: err?.message });
-    return NextResponse.json({ error: err?.message || "internal error" }, { status: 500 });
+    const __mapped = mapDomainError(err);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

@@ -21,6 +21,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { checkColdChainCompliance } from "@/lib/sgtx/cold-chain";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function GET(req: NextRequest) {
   try {
     const url = new URL(req.url);
@@ -74,6 +75,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, compliance });
   } catch (e: any) {
     logger.error("[cold-chain/compliance] error", { error: e?.message || String(e) });
-    return NextResponse.json({ error: e?.message || "Internal server error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

@@ -43,6 +43,7 @@ import { db } from "@/lib/db";
 import { freshDb } from "@/lib/db-fresh";
 import { validateLabRequirements } from "@/lib/sgtx/lab-qc";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 const _db = (freshDb ?? db) as typeof db;
 
 export const dynamic = "force-dynamic";
@@ -90,9 +91,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[lab-tests/validate POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

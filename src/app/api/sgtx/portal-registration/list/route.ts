@@ -26,6 +26,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/v1/auth";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 function extractSession(req: NextRequest): any {
@@ -90,6 +91,10 @@ export async function GET(req: NextRequest) {
       summary,
     });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

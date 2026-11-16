@@ -8,6 +8,7 @@ import {
   listVerdicts,
 } from "@/lib/sgtx/data-residency-engine";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/data-localization — Data localization rules for a country (v17 §20.110)
@@ -126,9 +127,10 @@ export async function GET(req: NextRequest) {
     );
   } catch (e: any) {
     logger.error("[api/sgtx/data-localization] error:", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Data localization query failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

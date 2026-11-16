@@ -30,6 +30,7 @@ import { ingestSwiftGpiUetr } from "@/lib/sgtx/direct-bank-settlement";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function GET(req: NextRequest) {
   try {
     const uetr = req.nextUrl.searchParams.get("uetr");
@@ -120,7 +121,11 @@ export async function GET(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[api/sgtx/settlement/swift-gpi] GET failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "internal error" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 

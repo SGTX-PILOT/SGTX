@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPaymentManifestVersion } from "@/lib/sgtx/payment-manifest";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/payment-manifest/[ustn]/version — quick version info.
@@ -21,6 +22,10 @@ export async function GET(
     logger.error("[api/payment-manifest/[ustn]/version] GET failed", {
       error: e?.message,
     });
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

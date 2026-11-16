@@ -14,6 +14,7 @@ import {
   listRoadCorridors,
 } from "@/lib/sgtx/road-corridor/mvp";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -51,9 +52,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, corridor }, { status: 201 });
   } catch (e: any) {
     logger.error("[api/road-corridor] POST create failed", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

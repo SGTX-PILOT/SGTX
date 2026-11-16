@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getQuotation } from "@/lib/sgtx/provider-quotations";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // GET /api/sgtx/quotations/[id] — retrieve a single quotation.
@@ -20,7 +21,11 @@ export async function GET(
     return NextResponse.json({ quotation });
   } catch (e: any) {
     logger.error("[api/quotations/[id]] GET failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "fetch failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }
 
@@ -55,6 +60,10 @@ export async function PATCH(
       return NextResponse.json({ error: e.message }, { status: 400 });
     }
     logger.error("[api/quotations/[id]] PATCH failed", { error: e?.message });
-    return NextResponse.json({ error: e?.message || "update failed" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

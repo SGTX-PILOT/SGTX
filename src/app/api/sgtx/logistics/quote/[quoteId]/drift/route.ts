@@ -6,6 +6,7 @@ import { getCaller } from "@/lib/sgtx/auth/caller";
 import { logger } from "@/lib/sgtx/logger";
 import { detectDrift } from "@/lib/sgtx/logistics";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -27,6 +28,10 @@ export async function GET(
       return NextResponse.json({ error: e?.message }, { status: 404 });
     }
     logger.error("[logistics/quote/drift] error:", e);
-    return NextResponse.json({ error: e?.message || "Failed to detect drift" }, { status: 500 });
+    const __mapped = mapDomainError(e);
+    return NextResponse.json(
+      { error: __mapped.message },
+      { status: __mapped.status },
+    );
   }
 }

@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { rotateKey, getHSMStatus, type HSMKeyType } from "@/lib/sgtx/security";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/security/hsm/[keyId]/rotate — rotate an HSM key
 //
 // Blueprint Part 14.4 — rotates the specified HSM key. The old key is
@@ -95,9 +96,10 @@ export async function POST(
     });
   } catch (e: any) {
     logger.error("[security/hsm/rotate POST] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "HSM key rotation failed" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

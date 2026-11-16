@@ -14,6 +14,7 @@ import {
   listGpsPings,
 } from "@/lib/sgtx/road-corridor/mvp";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -32,9 +33,10 @@ export async function GET(
     return NextResponse.json({ pings, count: pings.length });
   } catch (e: any) {
     logger.error("[api/road-corridor/shipment/[id]/gps] GET failed", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
@@ -66,9 +68,10 @@ export async function POST(
     return NextResponse.json({ ok: true, ping }, { status: 201 });
   } catch (e: any) {
     logger.error("[api/road-corridor/shipment/[id]/gps] POST failed", { error: e?.message || String(e) });
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

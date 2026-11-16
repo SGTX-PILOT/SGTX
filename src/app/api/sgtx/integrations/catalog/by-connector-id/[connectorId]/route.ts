@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { getCatalogByConnectorId } from "@/lib/sgtx/integration-catalog";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -29,9 +30,10 @@ export async function GET(
       "[api/sgtx/integrations/catalog/by-connector-id/[connectorId]] GET failed",
       { error: err?.message },
     );
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

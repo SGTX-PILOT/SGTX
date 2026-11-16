@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { syncToErp } from "@/lib/sgtx/erp-adapter";
 import { logger } from "@/lib/sgtx/logger";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -30,9 +31,10 @@ export async function POST(
     logger.error("[api/finance/erp-adapters/[id]/sync-to] POST failed", {
       error: err?.message,
     });
+    const __mapped = mapDomainError(err);
     return NextResponse.json(
-      { error: err?.message || "internal error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }

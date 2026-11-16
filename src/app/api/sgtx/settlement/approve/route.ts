@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { releaseFeeLock } from "@/lib/sgtx/payment/fealock";
 import { eventBus } from "@/lib/sgtx/brain-os";
 
+import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/settlement/approve - Phase 6 Settlement Approval
@@ -214,9 +215,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     logger.error("[settlement/approve] error:", e);
+    const __mapped = mapDomainError(e);
     return NextResponse.json(
-      { error: e?.message || "Internal server error" },
-      { status: 500 },
+      { error: __mapped.message },
+      { status: __mapped.status },
     );
   }
 }
