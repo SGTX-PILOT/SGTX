@@ -26,7 +26,7 @@ export async function GET(
     }
     return NextResponse.json({ guarantee });
   } catch (err: any) {
-    logger.error($1{ error: err?.message });
+    logger.error("[guarantees]", err);
     const { status, message } = mapDomainError(err);
     return NextResponse.json({ error: message }, { status });
   }
