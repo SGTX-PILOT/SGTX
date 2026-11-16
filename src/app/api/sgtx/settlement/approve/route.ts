@@ -7,6 +7,7 @@ import { releaseFeeLock } from "@/lib/sgtx/payment/fealock";
 import { eventBus } from "@/lib/sgtx/brain-os";
 
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
+import { onInvoiceSettled } from "@/lib/sgtx/state-vector/event-spine";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/settlement/approve - Phase 6 Settlement Approval
@@ -144,6 +145,11 @@ export async function POST(req: NextRequest) {
         data: { status: "SETTLED", phase: 6 },
       });
       tradeStatus = "SETTLED";
+      // ── EVENT-SPINE WIRING (P0 harmony fix) ──
+      // Both settlement stages complete → advance the financial state-vector
+      // domain from PENDING → SETTLED so the unified finalityClass reflects
+      // cross-portal settlement completion. Non-fatal — never breaks settlement.
+      await onInvoiceSettled(ustn, `Settlement complete (both stages) approved by ${approverGtid}`);
 
       // Smart Inbox to both parties (priority 80)
       const settleMsg = "Settlement approved - trade complete";

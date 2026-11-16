@@ -11060,3 +11060,48 @@ model TradeDataSyncRun {
   @@index([sourceKey])
   @@index([startedAt])
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PHASE 0 ORIGINATION — CommercialRFQ (Letter of Intent / Request for Quote)
+// ═══════════════════════════════════════════════════════════════════════════════
+// The blueprint §25 Phase 0 (Origination) was previously only partially
+// implemented — the buyer "Trade Request" is binding-on-submission (Governor
+// pre-screen G1U1 fires immediately), so there was no lightweight, NON-BINDING
+// pre-trade instrument a buyer could issue to solicit indicative terms from
+// sellers before formalising. This model fills that gap: a CommercialRFQ is a
+// broadcast intent (LOI/RFQ) that a buyer issues to solicit seller indicative
+// terms. When a seller's response is accepted, the RFQ converts to a formal
+// Trade Request (which mints a USTN and enters Phase 1 negotiation).
+//
+// Status lifecycle: DRAFT → BROADCAST → RESPONDED → CONVERTED_TO_REQUEST
+//                                                        (or EXPIRED / WITHDRAWN)
+// Responses are stored as a JSON array (seller GTID + indicative terms) to keep
+// the model self-contained without a second relation model.
+model CommercialRFQ {
+  id                String    @id @default(cuid())
+  rfqId             String    @unique // SGTX-RFQ-{BUYER6}-{TS}-{RAND}
+  buyerGtid         String
+  commodity         String
+  commodityHs       String?
+  quantityMin       Int
+  quantityMax       Int
+  quantityUnit      String    @default("KG") // KG | MT | UNITS | L | M3
+  originHint        String?
+  destinationHint   String?
+  incotermHint      String?   // EXW | FCA | FOB | CFR | CIF | DAP | DPU | DDP
+  transportModeHint String?   // SEA | AIR | ROAD | RAIL | INLAND_WATERWAY | MULTIMODAL
+  deliveryWindowStart DateTime?
+  deliveryWindowEnd   DateTime?
+  validUntil        DateTime? // RFQ expiry — auto-transitions to EXPIRED after
+  status            String    @default("DRAFT") // DRAFT | BROADCAST | RESPONDED | CONVERTED_TO_REQUEST | EXPIRED | WITHDRAWN
+  responseCount     Int       @default(0)
+  responses         String    @default("[]") // JSON array of {sellerGtid, indicativePriceUsd, indicativeLeadTimeDays, notes, respondedAt}
+  convertedUstn     String?   // the Trade.ustn this RFQ converted into (set on CONVERTED_TO_REQUEST)
+  notes             String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now()) @updatedAt
+
+  @@index([buyerGtid, status])
+  @@index([status, validUntil])
+  @@index([commodityHs])
+}

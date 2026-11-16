@@ -5,6 +5,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { confirmDelivery } from "@/lib/sgtx/execution";
+import { onShipmentDelivered } from "@/lib/sgtx/state-vector/event-spine";
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,6 +20,14 @@ export async function POST(req: NextRequest) {
       // §35: POD_REQUIRED / POD_INVALID are policy rejections → 422.
       const status = result.code === "POD_REQUIRED" || result.code === "POD_INVALID" ? 422 : 400;
       return NextResponse.json({ error: result.reason, code: result.code }, { status });
+    }
+    // ── EVENT-SPINE WIRING (P0 harmony fix) ──
+    // Shipment DELIVERED → advance the physicalOperational state-vector domain
+    // from PENDING → COMPLETED. Non-fatal — never breaks delivery confirmation.
+    // The ustn is threaded from the request body or the confirmDelivery result.
+    const _deliveryUstn = body?.ustn || (result as any)?.ustn || (result as any)?.tradeUstn;
+    if (_deliveryUstn) {
+      await onShipmentDelivered(_deliveryUstn, `Delivery confirmed for shipment ${shipmentId}`);
     }
     return NextResponse.json(result);
   } catch (e: any) {

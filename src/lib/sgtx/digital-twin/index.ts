@@ -32,6 +32,13 @@
 
 import { db } from "@/lib/db";
 import { callAI } from "@/lib/sgtx/ai/orchestrator";
+import {
+  computeLogisticsReroutingCost,
+  DISRUPTION_BY_MODE,
+  NODE_LABEL_BY_MODE,
+  type PhysicalModeKey,
+  type LogisticsDisruptionType,
+} from "@/lib/sgtx/digital-twin/logistics-disruptions";
 
 export type ScenarioType =
   // Blueprint baseline (5)
@@ -62,9 +69,11 @@ export interface SimulationInput {
     devaluationPct?: number;  // +20 = 20% devaluation of base currency
     // REGULATORY
     newRequirement?: string;  // "phyto_certificate mandatory for HS 08"
-    // LOGISTICS
-    disruptionType?: string;  // "port_closure" | "carrier_strike" | "weather"
-    port?: string;
+    // LOGISTICS (mode-aware — added 2026 transport-mode gap audit)
+    transportMode?: PhysicalModeKey;  // SEA | AIR | ROAD | RAIL | INLAND_WATERWAY | MULTIMODAL
+    disruptionType?: string;  // mode-specific: see DISRUPTION_BY_MODE (port_closure, airport_closure, border_queue, lock_closure, transshipment_failure, …)
+    port?: string;   // legacy — sea port name (kept for backward compat)
+    node?: string;   // mode-aware node name (port / airport / border crossing / lock / hub)
     durationDays?: number;
     // FINANCING
     rateChangeBps?: number;   // +50 = +0.50% APR
@@ -107,6 +116,10 @@ export interface SimulationResult {
     margin_call_risk?: "LOW" | "MEDIUM" | "HIGH";
     delay_probability?: number;
     compliance_cost_usd?: number;
+    // LOGISTICS (mode-aware — added 2026)
+    rerouting_cost_multiplier?: number;   // cost multiplier vs baseline port closure
+    disruption_recognized?: boolean;      // was the disruptionType a known mode-specific type?
+    transport_mode?: string;              // SEA | AIR | ROAD | RAIL | INLAND_WATERWAY | MULTIMODAL
     // SANCTIONS
     asset_freeze_risk?: "LOW" | "MEDIUM" | "HIGH";
     contract_frustration_risk?: "LOW" | "MEDIUM" | "HIGH";
@@ -270,11 +283,23 @@ function computeImpactForecast(input: SimulationInput, trades: any[]): Simulatio
     }
     case "LOGISTICS": {
       const durationDays = params.durationDays ?? 7;
-      // Rerouting cost scales with duration × $350/day base
-      const reroutingCost = durationDays * 350;
+      // Mode + disruption-aware rerouting cost (was flat $350/day; now uses
+      // per-disruption cost multipliers calibrated to real trade-desk practice).
+      // Falls back to legacy flat rate if transportMode/disruptionType unrecognized.
+      const { reroutingCostUsd: reroutingCost, multiplier, recognized } =
+        computeLogisticsReroutingCost(
+          params.transportMode as PhysicalModeKey | undefined,
+          params.disruptionType,
+          durationDays,
+        );
       return {
         eta_delay_days: durationDays,
         rerouting_cost_usd: reroutingCost,
+        // Surface the multiplier so the AI narrative + UI can explain WHY the
+        // cost differs from a generic port closure (e.g. canal_blockage = 2.5x).
+        rerouting_cost_multiplier: multiplier,
+        disruption_recognized: recognized,
+        transport_mode: params.transportMode,
       };
     }
     case "FINANCING": {
@@ -416,8 +441,21 @@ function generateFallbackRecommendation(input: SimulationInput, forecast: any): 
       return `Currency shock of ${p.devaluationPct}% on ${p.currencyPair} is projected to increase landed cost by ${forecast.total_landed_cost_increase_pct}%. Consider hedging future shipments and reviewing pricing with the counterparty.`;
     case "REGULATORY":
       return `New regulatory requirement ("${p.newRequirement}") is projected to cause a ${Math.round(forecast.delay_probability * 100)}% delay probability and $${forecast.compliance_cost_usd} compliance cost per shipment. Update document requirements proactively.`;
-    case "LOGISTICS":
-      return `Logistics disruption (${p.disruptionType} at ${p.port}, ${p.durationDays} days) is projected to cause ${forecast.eta_delay_days} day ETA delay and $${forecast.rerouting_cost_usd} rerouting cost. Consider alternative ports or carriers.`;
+    case "LOGISTICS": {
+      const mode = p.transportMode || "SEA";
+      const nodeLabel = NODE_LABEL_BY_MODE[mode as PhysicalModeKey] || "Port";
+      const node = p.node || p.port || "unspecified";
+      const multNote = forecast.rerouting_cost_multiplier && forecast.rerouting_cost_multiplier !== 1
+        ? ` (cost multiplier ${forecast.rerouting_cost_multiplier}x vs baseline port closure)`
+        : "";
+      const altAdvice = mode === "SEA" ? "ports or carriers"
+        : mode === "AIR" ? "airports or carriers"
+        : mode === "ROAD" ? "border crossings or trucking providers"
+        : mode === "RAIL" ? "rail corridors or operators"
+        : mode === "INLAND_WATERWAY" ? "river ports or barge operators"
+        : "transshipment hubs or routes";
+      return `Logistics disruption (${p.disruptionType || "unspecified"} on ${mode} at ${nodeLabel} "${node}", ${p.durationDays} days) is projected to cause ${forecast.eta_delay_days} day ETA delay and $${forecast.rerouting_cost_usd} rerouting cost${multNote}. Consider alternative ${altAdvice}.`;
+    }
     case "FINANCING":
       return `Financing impact: APR change of +${forecast.apr_delta_bps} bps, margin call risk: ${forecast.margin_call_risk}. ${forecast.margin_call_risk !== "LOW" ? "Top up collateral proactively to avoid margin call." : "No immediate collateral action required."}`;
     // ── Added 2026 ──
@@ -559,11 +597,13 @@ export const SCENARIO_TYPES: Array<{
   },
   {
     type: "LOGISTICS",
-    label: "Logistics Disruption",
-    description: "Simulate a port closure, carrier strike, or weather event.",
+    label: "Logistics Disruption (Mode-Aware)",
+    description: "Simulate a transport-mode-specific disruption: sea (port_closure, canal_blockage), air (airport_closure, airspace_ban), road (border_queue, truck_strike), rail (border_blockage, rail_strike), inland-waterway (lock_closure, low_water), or multimodal (transshipment_failure, hub_congestion).",
     parameters: [
-      { key: "disruptionType", label: "Disruption Type", type: "string", required: true },
-      { key: "port", label: "Port", type: "string", required: false },
+      { key: "transportMode", label: "Transport Mode (SEA | AIR | ROAD | RAIL | INLAND_WATERWAY | MULTIMODAL)", type: "string", required: true },
+      { key: "disruptionType", label: "Disruption Type (mode-specific — see DISRUPTION_BY_MODE)", type: "string", required: true },
+      { key: "node", label: "Node (port / airport / border crossing / lock / hub name)", type: "string", required: false },
+      { key: "port", label: "Port (legacy sea-only — use 'node' instead)", type: "string", required: false },
       { key: "durationDays", label: "Duration (days)", type: "number", required: true },
     ],
   },

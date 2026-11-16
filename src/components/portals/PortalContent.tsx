@@ -322,13 +322,13 @@ export function CommandCenter({ portal, data }: { portal: PortalConfig; data: Da
           { label: "Assignments", value: String(data.shipmentsCarrier?.length || 0), sub: "active", icon: Package, accent: "#c2410c", onClick: nav("assignments", "Assignments"), clickableHint: "View assignments" },
           { label: "In Transit", value: String(data.shipmentsCarrier?.filter((s: any) => s.status === "IN_TRANSIT").length || 0), icon: Truck, accent: "#ea580c", trendDir: "flat", onClick: nav("milestones", "Milestones"), clickableHint: "Track milestones" },
           { label: "Milestones Due", value: String(data.inbox?.length), icon: Clock, accent: "#fbbf24", onClick: nav("milestones", "Milestones"), clickableHint: "Confirm milestones" },
-          { label: "Revenue (mo)", value: fmtUsd(8420), icon: Banknote, accent: "#10b981", trend: "+5%", trendDir: "up" },
+          { label: "Revenue (mo)", value: fmtUsd((data.invoices || []).filter((i: any) => i.payeeGtid === (data.tenant?.gtid || data.tenant?.gtid) && (!i.createdAt || new Date(i.createdAt) > new Date(Date.now() - 30 * 86400000))).reduce((s: number, i: any) => s + (i.amountUsd || i.totalUsd || i.valueUsd || 0), 0)), icon: Banknote, accent: "#10b981", trendDir: "flat" },
           { label: "Open RFQs", value: String(lspOpenRfqs), sub: "awaiting response", icon: Inbox, accent: "#0ea5e9", trendDir: lspOpenRfqs > 0 ? "up" : "flat", onClick: nav("assignments", "RFQ Queue"), clickableHint: "Review open RFQs" },
           { label: "Active Jobs", value: String(lspActiveJobs), sub: "in execution", icon: Activity, accent: "#10b981", trendDir: "flat", onClick: nav("dispatch-planner", "Dispatch Planner"), clickableHint: "Open dispatch planner" },
         ];
       case "ship":
         return [
-          { label: "Vessels Active", value: "3", sub: "2 in transit", icon: Ship, accent: "#0d6efd", onClick: nav("vessels", "Vessel Fleet"), clickableHint: "View vessel fleet" },
+          { label: "Vessels Active", value: String(new Set((data.shipmentsCarrier || []).map((s: any) => s.vesselImo || s.vesselName).filter(Boolean)).size), sub: `${(data.shipmentsCarrier || []).filter((s: any) => s.status === "IN_TRANSIT").length} in transit`, icon: Ship, accent: "#0d6efd", onClick: nav("vessels", "Vessel Fleet"), clickableHint: "View vessel fleet" },
           { label: "Containers", value: String(data.shipmentsCarrier?.length || 0), icon: Container, accent: "#0ea5e9", onClick: nav("containers", "Container Release"), clickableHint: "Container release (CRA)" },
           { label: "Releases Pending", value: String(data.shipmentsCarrier?.filter((s: any) => s.status === "ARRIVED").length || 0), icon: ShieldCheck, accent: "#fbbf24", onClick: nav("containers", "Container Release"), clickableHint: "Authorise releases" },
           { label: "B/L Issued", value: String(data.shipmentsCarrier?.length || 0), icon: FileText, accent: "#a78bfa", onClick: nav("bl", "Bill of Lading"), clickableHint: "Manage B/L" },
@@ -340,13 +340,13 @@ export function CommandCenter({ portal, data }: { portal: PortalConfig; data: Da
           { label: "Test Requests", value: String(data.labTests?.length || 0), icon: FlaskConical, accent: "#16a34a", onClick: nav("requests", "Test Requests"), clickableHint: "View test requests" },
           { label: "In Testing", value: String(data.labTests?.filter((l: any) => l.status === "TESTING" || l.status === "SAMPLING").length || 0), icon: Cpu, accent: "#fbbf24", onClick: nav("queue", "Sampling Queue"), clickableHint: "Open sampling queue" },
           { label: "Reports Issued", value: String(data.labTests?.filter((l: any) => l.status === "COMPLETED").length || 0), icon: FileText, accent: "#10b981", onClick: nav("reports", "Reports"), clickableHint: "View reports" },
-          { label: "Pass Rate", value: "94%", icon: CheckCircle2, accent: "#a78bfa", trend: "+2%", trendDir: "up" },
+          { label: "Pass Rate", value: (() => { const c = (data.labTests || []).filter((l: any) => l.status === "COMPLETED"); const p = c.filter((l: any) => l.verdict === "PASS" || l.result === "PASS").length; return c.length ? Math.round((p / c.length) * 100) + "%" : "—"; })(), icon: CheckCircle2, accent: "#a78bfa", trendDir: "flat" },
         ];
       case "qc":
         return [
           { label: "Inspections", value: String(data.qcInspections?.length || 0), icon: ShieldCheck, accent: "#9333ea", onClick: nav("schedule", "Inspection Schedule"), clickableHint: "View schedule" },
           { label: "Scheduled", value: String(data.qcInspections?.filter((q: any) => q.status === "SCHEDULED").length || 0), icon: Clock, accent: "#fbbf24", onClick: nav("schedule", "Schedule"), clickableHint: "Scheduled inspections" },
-          { label: "Pass Rate", value: "97%", sub: "0 defects avg", icon: CheckCircle2, accent: "#10b981", trend: "+1%", trendDir: "up" },
+          { label: "Pass Rate", value: (() => { const c = (data.qcInspections || []).filter((q: any) => q.status === "COMPLETED"); const p = c.filter((q: any) => q.verdict === "PASS" || q.result === "PASS").length; return c.length ? Math.round((p / c.length) * 100) + "%" : "—"; })(), sub: `${(data.qcInspections || []).filter((q: any) => q.status === "COMPLETED").length} completed`, icon: CheckCircle2, accent: "#10b981", trendDir: "flat" },
           { label: "Field Reports", value: String(data.qcInspections?.filter((q: any) => q.status === "COMPLETED").length || 0), icon: FileText, accent: "#0ea5e9", onClick: nav("reports", "Reports"), clickableHint: "View field reports" },
         ];
       case "cbr":

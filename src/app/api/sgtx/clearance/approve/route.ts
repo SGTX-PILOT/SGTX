@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { db } from "@/lib/db";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { onCustomsCleared } from "@/lib/sgtx/state-vector/event-spine";
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,6 +21,11 @@ export async function POST(req: NextRequest) {
     if (govResult) return govResult;
 
     await db.customsDeclaration.updateMany({ where: { trade: { ustn } }, data: { status: "CLEARED", clearedAt: new Date() } });
+    // ── EVENT-SPINE WIRING (P0 harmony fix) ──
+    // Customs clearance complete → advance the regulatory state-vector domain
+    // from PENDING → COMPLETED so the unified finalityClass/transactionHealth
+    // view reflects cross-portal progress. Non-fatal — never breaks clearance.
+    await onCustomsCleared(ustn, `Customs cleared by ${approvedByGtid || "GOV"}`);
     return NextResponse.json({ ok: true, ustn, status: "CLEARED", clearedAt: new Date().toISOString() });
   } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
 }
