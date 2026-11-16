@@ -36,14 +36,15 @@ export async function POST(req: NextRequest) {
     if (!scenario) return NextResponse.json({ error: "Scenario not found" }, { status: 404 });
 
     if (action === "acknowledge") {
-      const result = acknowledgeScenario(scenario_id);
-      return NextResponse.json({ ok: true, action, scenario_id, acknowledged: true });
+      const result = await acknowledgeScenario(scenario_id);
+      return NextResponse.json({ ok: result.ok, action, scenario_id, status: result.status, acknowledged: result.ok });
     } else {
       const result = await applyScenario(scenario_id);
       return NextResponse.json({
         ok: result.ok,
         action,
         scenario_id: result.scenarioId,
+        status: result.status,
         applied_at: result.appliedAt,
       });
     }

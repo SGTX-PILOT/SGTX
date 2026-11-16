@@ -3082,7 +3082,7 @@ model TradeDigitalTwinScenario {
   id              String   @id @default(cuid())
   scenarioId      String   @unique
   ustn            String?
-  scenarioType    String   // TARIFF | CURRENCY | REGULATORY | LOGISTICS | FINANCING
+  scenarioType    String   // 11 types: TARIFF | CURRENCY | REGULATORY | LOGISTICS | FINANCING | SANCTIONS | SUPPLY | FUEL | DEMAND | ESG_CARBON | FORCE_MAJEURE
   inputParams     String   // JSON
   outputResults   String?  // JSON
   aiSummary       String?

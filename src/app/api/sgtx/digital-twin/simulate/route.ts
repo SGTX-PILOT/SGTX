@@ -8,7 +8,9 @@ import { simulateScenario, SCENARIO_TYPES, type ScenarioType } from "@/lib/sgtx/
 // Per blueprint 3.19, this is ADVISORY ONLY — it never blocks or executes trades.
 //
 // Body: {
-//   scenario_type: "TARIFF" | "CURRENCY" | "REGULATORY" | "LOGISTICS" | "FINANCING",
+//   scenario_type: one of 11 types (TARIFF | CURRENCY | REGULATORY | LOGISTICS |
+//                 FINANCING | SANCTIONS | SUPPLY | FUEL | DEMAND | ESG_CARBON |
+//                 FORCE_MAJEURE),
 //   tenant_gtid: string,
 //   ustn?: string,            // optional single-trade scope
 //   parameters: { ... }       // scenario-specific input params
@@ -27,7 +29,9 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
-    const validTypes: ScenarioType[] = ["TARIFF", "CURRENCY", "REGULATORY", "LOGISTICS", "FINANCING"];
+    // Derive valid types from the canonical SCENARIO_TYPES catalog so this
+    // list never drifts from the lib again.
+    const validTypes: ScenarioType[] = SCENARIO_TYPES.map((s) => s.type);
     if (!validTypes.includes(scenario_type)) {
       return NextResponse.json(
         { error: `scenario_type must be one of: ${validTypes.join(", ")}` },
