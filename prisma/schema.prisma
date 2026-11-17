@@ -2210,6 +2210,31 @@ model SpecialRate {
   @@index([isActive])
 }
 
+// SHIP Contract Rate Manager (Part 9.2) — carrier-managed private contract
+// freight rates per shipper/route. Backs /api/sgtx/ship/contract-rates and the
+// SHIP portal "contract-rates" tab (previously a hardcoded demo table).
+model ShipContractRate {
+  id               String    @id @default(cuid())
+  carrierGtid      String    // shipping line owning the rate
+  counterpartyGtid String?   // seller/shipper GTID the rate applies to (null = general rate)
+  counterpartyName String?   // display-name snapshot (legalName at save time)
+  originPort       String
+  destPort         String
+  containerType    String    @default("40HC") // 20ST | 40HC | 40ST
+  rateUsd          Float
+  currency         String    @default("USD")
+  validFrom        DateTime  @default(now())
+  validUntil       DateTime?
+  notes            String?
+  active           Boolean   @default(true)
+  createdByGtid    String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([carrierGtid, active])
+  @@index([counterpartyGtid])
+}
+
 // ===== GTID-TO-GTID CHAT (peer-to-peer secure messaging) =====
 model GtidChat {
   id                String   @id @default(cuid())

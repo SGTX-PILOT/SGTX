@@ -50,7 +50,8 @@ function resolveDbConfig(): DbConfig {
   const envUrl = process.env.DATABASE_URL || ''
   const libsqlUrl = process.env.TURSO_LIBSQL_URL || ''
 
-  // Priority 1: explicit libsql:// URL via TURSO_LIBSQL_URL
+  // Priority 1: explicit libsql:// URL via TURSO_LIBSQL_URL (explicit intent —
+  // wins in every environment, including dev when deliberately testing prod).
   if (libsqlUrl.startsWith('libsql://')) {
     try {
       const parsed = new URL(libsqlUrl)
@@ -67,7 +68,7 @@ function resolveDbConfig(): DbConfig {
     }
   }
 
-  // Priority 2: DATABASE_URL is libsql:// → Turso
+  // Priority 2: DATABASE_URL is libsql:// → Turso (explicit intent).
   if (envUrl.startsWith('libsql://')) {
     try {
       const parsed = new URL(envUrl)
@@ -84,25 +85,32 @@ function resolveDbConfig(): DbConfig {
     }
   }
 
-  // Priority 3: TURSO_AUTH_TOKEN env var (Vercel prod sets this directly)
-  const tursoToken = process.env.TURSO_AUTH_TOKEN || ''
-  if (tursoToken) {
-    return { mode: 'turso', url: `libsql://${TURSO_HOST}`, authToken: tursoToken }
-  }
-
-  // Priority 4: local SQLite file:// URL (dev mode)
-  if (envUrl.startsWith('file:')) {
-    return { mode: 'local-sqlite', url: envUrl }
-  }
-
-  // Priority 5: no DATABASE_URL at all — fall back to the conventional
-  // local dev SQLite file. This is dev-only; we explicitly warn.
+  // Priority 3 (ROOT-CAUSE FIX): LOCAL DEV ISOLATION — a `file:` DATABASE_URL
+  // must win over a bare TURSO_AUTH_TOKEN whenever we are NOT in production.
+  //
+  // The previous order checked TURSO_AUTH_TOKEN (which Vercel prod sets directly)
+  // BEFORE the file: URL, so merely having the Turso token present in the dev
+  // environment silently redirected the dev server to the PRODUCTION Turso
+  // database — violating the certified policy documented at the top of this
+  // file ("NO Turso connection is opened in dev — critical for tenant
+  // isolation; local dev must NEVER touch production data").
   if (process.env.NODE_ENV !== 'production') {
+    if (envUrl.startsWith('file:')) {
+      return { mode: 'local-sqlite', url: envUrl }
+    }
+    // No DATABASE_URL at all — fall back to the conventional local dev SQLite
+    // file. This is dev-only; we explicitly warn.
     console.warn(
       '[SGTX][CERT-32] No DATABASE_URL configured; falling back to local SQLite at file:./db/custom.db. ' +
       'This is dev-only. Set DATABASE_URL or TURSO_AUTH_TOKEN for production.',
     )
     return { mode: 'local-sqlite', url: 'file:./db/custom.db' }
+  }
+
+  // Priority 4: production with a Turso token (Vercel sets this directly).
+  const tursoToken = process.env.TURSO_AUTH_TOKEN || ''
+  if (tursoToken) {
+    return { mode: 'turso', url: `libsql://${TURSO_HOST}`, authToken: tursoToken }
   }
 
   // Production with no DB config — explicit error.

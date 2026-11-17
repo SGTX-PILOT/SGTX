@@ -33,6 +33,7 @@ export interface PortalConfig {
   name: string;
   shortName: string;
   role: string;
+  roleCode: string; // JWT role code minted by demo-login / carried by sessions
   tenantType: string;
   tenantGtid: string;
   tagline: string;
@@ -50,6 +51,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Trader Portal — Buyer",
     shortName: "Buyer",
     role: "Importer",
+    roleCode: "TRADER_BUYER",
     tenantType: "TRD",
     tenantGtid: "SGTX-DE-TRD-001234-5B6C",
     tagline: "Import · Inbound · Settlement",
@@ -119,6 +121,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Trader Portal — Seller",
     shortName: "Seller",
     role: "Exporter",
+    roleCode: "TRADER_SELLER",
     tenantType: "TRD",
     tenantGtid: "SGTX-EG-TRD-002139-7F3A",
     tagline: "Export · Outbound · Pricing",
@@ -171,6 +174,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Logistics Service Provider",
     shortName: "LSP",
     role: "Trucking & Forwarding",
+    roleCode: "LSP",
     tenantType: "LSP",
     tenantGtid: "SGTX-EG-LSP-000120-4C7D",
     tagline: "Pickup · Trucking · Milestones",
@@ -206,6 +210,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Shipping Line",
     shortName: "Shipping",
     role: "Ocean Carrier",
+    roleCode: "CARRIER",
     tenantType: "SHIP",
     tenantGtid: "SGTX-EG-SHP-000031-9E8F",
     tagline: "Vessels · Containers · Release",
@@ -245,6 +250,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Laboratory",
     shortName: "Lab",
     role: "Food & Pesticide Testing",
+    roleCode: "LAB",
     tenantType: "LAB",
     tenantGtid: "SGTX-EG-LAB-000014-6F4D",
     tagline: "Sampling · Analysis · Reports",
@@ -268,6 +274,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Quality Control",
     shortName: "QC",
     role: "Pre-shipment Inspection",
+    roleCode: "QC",
     tenantType: "QC",
     tenantGtid: "SGTX-EG-QC-000022-8A1C",
     tagline: "Inspection · Defects · Pass/Fail",
@@ -291,6 +298,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Customs Broker",
     shortName: "Broker",
     role: "Clearance & Certification",
+    roleCode: "CUSTOMS_BROKER",
     tenantType: "CBR",
     tenantGtid: "SGTX-EG-CBR-000009-5E7B",
     tagline: "Nafeza · EUR.1 · SAD",
@@ -328,6 +336,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Financier — Bank",
     shortName: "Bank",
     role: "Trade Finance",
+    roleCode: "BANK",
     tenantType: "BANK",
     tenantGtid: "SGTX-EG-BNK-000007-1F8D",
     tagline: "Bids · Loans · DeFi · Settlement",
@@ -360,6 +369,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Financier — Private",
     shortName: "Private Fin.",
     role: "Private Capital",
+    roleCode: "PRIVATE_FINANCIER",
     tenantType: "PFI",
     tenantGtid: "SGTX-EG-PFI-000011-3C2E",
     tagline: "Bids · Loans · Portfolio",
@@ -388,6 +398,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Government Portal",
     shortName: "Government",
     role: "Customs · CBE · NFSA",
+    roleCode: "REGULATOR",
     tenantType: "GOV",
     tenantGtid: "SGTX-EG-GOV-000001-9A0B",
     tagline: "Visibility · Revenue · Compliance",
@@ -453,6 +464,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Platform Admin",
     shortName: "Admin",
     role: "Platform Governance Authority",
+    roleCode: "PLATFORM_ADMIN",
     tenantType: "ADM",
     tenantGtid: "SGTX-ZZ-ADM-000001-A1B2",
     tagline: "Sovereign · Governance · Audit",
@@ -493,6 +505,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Marketplace Partner",
     shortName: "Marketplace",
     role: "External Platform · API Integration",
+    roleCode: "MARKETPLACE_PARTNER",
     tenantType: "MKT",
     tenantGtid: "SGTX-ZZ-MKT-000001-C3D4",
     tagline: "Leads · Webhooks · Revenue Share",
@@ -516,4 +529,18 @@ export const PORTALS: PortalConfig[] = [
 
 export const PORTAL_MAP: Record<string, PortalConfig> = Object.fromEntries(
   PORTALS.map((p) => [p.id, p])
+);
+
+// REGISTRY CONSOLIDATION (audit finding — 4 duplicated portal-id registries):
+// the JWT-role → portal-id map was hand-copied in THREE places
+// (src/app/portal/page.tsx, src/lib/cockpit/demo-session.ts, and the
+// role-compatibility matrix implied by demo-login), which had to be kept in
+// sync manually. It is now derived from this single PORTALS registry — the
+// two former copies import this export.
+export const ROLE_TO_PORTAL: Record<string, string> = Object.fromEntries(
+  PORTALS.map((p) => [p.roleCode, p.id])
+);
+
+export const PORTAL_BY_ROLE_CODE: Record<string, PortalConfig> = Object.fromEntries(
+  PORTALS.map((p) => [p.roleCode, p])
 );

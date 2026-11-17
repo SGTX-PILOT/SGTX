@@ -35,23 +35,11 @@
 
 import { setSession, getSessionSnapshot, refreshSession } from "./session";
 
-// Role → portal-id map (mirrors DEMO_PORTAL_TENANTS in
-// src/app/api/v1/auth/demo-login/route.ts and ROLE_TO_PORTAL in
-// src/app/portal/page.tsx — kept in sync manually; all three must agree).
-const ROLE_TO_PORTAL: Record<string, string> = {
-  TRADER_BUYER: "trader-buyer",
-  TRADER_SELLER: "trader-seller",
-  LSP: "lsp",
-  CARRIER: "ship",
-  LAB: "lab",
-  QC: "qc",
-  CUSTOMS_BROKER: "cbr",
-  BANK: "bank",
-  PRIVATE_FINANCIER: "pfi",
-  REGULATOR: "gov",
-  PLATFORM_ADMIN: "admin",
-  MARKETPLACE_PARTNER: "marketplace-partner",
-};
+// REGISTRY CONSOLIDATION — the role→portal map was a hand-maintained local
+// copy (mirrors ROLE_TO_PORTAL in src/app/portal/page.tsx and the matrix in
+// demo-login); it is now derived from the single PORTALS registry in
+// portal-config, so all sites cannot drift apart.
+import { ROLE_TO_PORTAL } from "@/lib/sgtx/portal-config";
 
 export interface DemoSessionInfo {
   ok: boolean;

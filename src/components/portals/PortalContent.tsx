@@ -1598,18 +1598,54 @@ export function NewTradeRequestScreen() {
   const [blType, setBlType] = useState<string>("ORIGINAL"); // ORIGINAL | EB_L — Phase 3.12 B/L type
   const [optionalQcInspection, setOptionalQcInspection] = useState<boolean>(false);
   const [qcInspectionType, setQcInspectionType] = useState<string>("PRE_SHIPMENT");
-  const [qcInspectionFeeUsd, setQcInspectionFeeUsd] = useState<number>(350); // estimated default
-  // Lab tests — pesticides is FREE (baseline food-safety); microbiology + heavy metals are extra-cost
+  const [qcInspectionFeeUsd, setQcInspectionFeeUsd] = useState<number>(380); // estimated default — refreshed from /api/sgtx/lab-qc/catalog
+  // Lab tests — pesticides is FREE (baseline food-safety); microbiology + heavy metals are extra-cost.
+  // DYNAMIC-N (Part 4.7): the panel catalog + fee estimates now come from the
+  // SERVER pricing source of truth (GET /api/sgtx/lab-qc/catalog — the same
+  // DEFAULT_*_PRICE_BAND_USD tables used by the pricing engine), replacing a
+  // client-side hardcoded 5-panel table that had drifted (BRIX/SUGAR_CONTENT
+  // were not even valid server test types).
   const [labTestsRequested, setLabTestsRequested] = useState<any[]>([
     { testType: "PESTICIDE_RESIDUE", feeUsd: 0, isExtraCost: false, selected: true, label: "Pesticide Residue Panel", description: "Baseline food-safety — included free" },
   ]);
-  const LAB_TEST_CATALOG = [
+  const [labCatalog, setLabCatalog] = useState<any[]>([]);
+  const [qcCatalog, setQcCatalog] = useState<any[]>([]);
+  const LAB_TEST_CATALOG_FALLBACK = [
     { testType: "PESTICIDE_RESIDUE", feeUsd: 0, isExtraCost: false, label: "Pesticide Residue Panel", description: "Baseline food-safety — included free (MRLs per Codex)" },
     { testType: "MICROBIOLOGICAL", feeUsd: 180, isExtraCost: true, label: "Microbiological Panel", description: "E. coli, Salmonella, Listeria, TPC, Yeast & Mould — extra cost" },
-    { testType: "HEAVY_METAL", feeUsd: 240, isExtraCost: true, label: "Heavy Metals Panel", description: "Pb, Cd, As, Hg — extra cost (ICP-MS)" },
-    { testType: "BRIX", feeUsd: 90, isExtraCost: true, label: "Brix / Sugar Content", description: "Sweetness indicator — extra cost" },
-    { testType: "SUGAR_CONTENT", feeUsd: 110, isExtraCost: true, label: "Detailed Sugar Profile", description: "Glucose, fructose, sucrose breakdown — extra cost" },
+    { testType: "HEAVY_METAL", feeUsd: 150, isExtraCost: true, label: "Heavy Metals Panel", description: "Pb, Cd, As, Hg — extra cost (ICP-MS)" },
   ];
+  const LAB_TEST_CATALOG = labCatalog.length > 0 ? labCatalog : LAB_TEST_CATALOG_FALLBACK;
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const r = await fetch("/api/sgtx/lab-qc/catalog");
+        if (!r.ok) return;
+        const d = await r.json();
+        if (!mounted || !d?.ok) return;
+        const lab: any[] = (d.labTests || []).map((t: any) => ({
+          testType: t.testType,
+          feeUsd: t.feeUsd,
+          isExtraCost: t.isExtraCost,
+          label: t.label,
+          description: t.description,
+        }));
+        setLabCatalog(lab);
+        const qc: any[] = d.qcInspections || [];
+        setQcCatalog(qc);
+        if (qc.length > 0) {
+          // keep the currently selected type if still valid; otherwise adopt
+          // the catalog's estimate for the first (pre-shipment) type
+          const current = qc.find((q: any) => q.label === "Pre-shipment Inspection");
+          if (current && qcInspectionFeeUsd === 380) setQcInspectionFeeUsd(current.feeUsd);
+        }
+      } catch {
+        // Non-blocking — fallback catalog above keeps the wizard usable.
+      }
+    })();
+    return () => { mounted = false; };
+  }, []);
   const labTestsFeeUsd = labTestsRequested.filter((t: any) => t.selected && t.isExtraCost).reduce((s: number, t: any) => s + (t.feeUsd || 0), 0);
   const optionalServicesTotalUsd = (optionalQcInspection ? qcInspectionFeeUsd : 0) + labTestsFeeUsd;
 
@@ -10755,7 +10791,7 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   if (portal.id === "lsp") {
     if (["assignments", "milestones", "addenda", "fleet"].includes(tab)) return <LspScreens data={data} tab={tab} />;
     if (tab === "dispatch-planner") return <DispatchPlannerScreen tenantGtid={portal.defaultTenantGtid} data={data} />;
-    if (tab === "warehouse") return <WarehouseDashboardScreen data={data} />;
+    if (tab === "warehouse") return <WarehouseDashboardScreen data={data} tenantGtid={portal.defaultTenantGtid} />;
     if (tab === "performance") return <ProviderPerformanceScreen providerGtid={portal.defaultTenantGtid} />;
     // ROAD-ENGINE — Article 43-46 Road Corridor Engine. LSP can manage
     // corridors, multi-country road shipments, border crossings and GPS trail.
@@ -10771,7 +10807,7 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   if (portal.id === "ship") {
     if (["vessels", "containers", "bl", "schedules"].includes(tab)) return <ShipScreens data={data} tab={tab} />;
     if (tab === "booking-requests") return <BookingRequestsScreen tenantGtid={portal.defaultTenantGtid} />;
-    if (tab === "contract-rates") return <ContractRateManagerScreen data={data} />;
+    if (tab === "contract-rates") return <ContractRateManagerScreen tenantGtid={portal.defaultTenantGtid} />;
     if (tab === "performance") return <ProviderPerformanceScreen providerGtid={portal.defaultTenantGtid} />;
     // DCSA — Digital Container Shipping Association compliance dashboard.
     // Implements 8 DCSA standards: eBL, Track & Trace, JIT Port Call,
@@ -10797,14 +10833,14 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   // QC
   if (portal.id === "qc") {
     if (["schedule", "field", "reports"].includes(tab)) return <QcScreens data={data} tab={tab} />;
-    if (tab === "re-inspections") return <ReInspectionScreen data={data} />;
+    if (tab === "re-inspections") return <ReInspectionScreen data={data} tenantGtid={portal.defaultTenantGtid} />;
     if (tab === "performance") return <ProviderPerformanceScreen providerGtid={portal.defaultTenantGtid} />;
   }
 
   // CBR
   if (portal.id === "cbr") {
     if (["declarations", "certificates", "clearance"].includes(tab)) return <CbrScreens data={data} tab={tab} />;
-    if (tab === "physical-jobs") return <PhysicalJobsScreen data={data} />;
+    if (tab === "physical-jobs") return <PhysicalJobsScreen data={data} tenantGtid={portal.defaultTenantGtid} />;
     if (tab === "performance") return <ProviderPerformanceScreen providerGtid={portal.defaultTenantGtid} />;
     // Global Customs Gateway extension (§28)
     if (tab === "customs-gateway") return <CustomsGatewayScreen data={data} />;

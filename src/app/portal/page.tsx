@@ -16,23 +16,8 @@
 import { use, useMemo, useSyncExternalStore } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { WorkspaceShell } from "@/components/sgtx/WorkspaceShell";
-import { PORTAL_MAP, type PortalConfig } from "@/lib/sgtx/portal-config";
+import { PORTAL_MAP, ROLE_TO_PORTAL, type PortalConfig } from "@/lib/sgtx/portal-config";
 import { useSession } from "@/lib/cockpit/session";
-
-const ROLE_TO_PORTAL: Record<string, string> = {
-  TRADER_BUYER: "trader-buyer",
-  TRADER_SELLER: "trader-seller",
-  LSP: "lsp",
-  CARRIER: "ship",
-  LAB: "lab",
-  QC: "qc",
-  CUSTOMS_BROKER: "cbr",
-  BANK: "bank",
-  PRIVATE_FINANCIER: "pfi",
-  REGULATOR: "gov",
-  PLATFORM_ADMIN: "admin",
-  MARKETPLACE_PARTNER: "marketplace-partner",
-};
 
 export default function PortalPage() {
   const search = useSearchParams();
