@@ -5,6 +5,9 @@ import { logger } from "@/lib/sgtx/logger";
 import { governorDecide } from "@/lib/sgtx/governor";
 import { fileDispute } from "@/lib/sgtx/dispute";
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
+// REC-2 (audit 2026-11-17) — dispute domain of the 12-domain state vector
+// now auto-advances to OPEN when a dispute is successfully filed.
+import { onDisputeOpened } from "@/lib/sgtx/state-vector/event-spine";
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,6 +21,10 @@ export async function POST(req: NextRequest) {
     if (govDecision.verdict === "DENY") return NextResponse.json({ error: `Governor denied: ${govDecision.conditions?.map((c: any) => c.label).join("; ") || "action not permitted"}` }, { status: 403 });
     const result = await fileDispute(body);
     if (!result.ok) return NextResponse.json({ error: result.reason, code: result.code }, { status: 400 });
+    // ── REC-2 (audit 2026-11-17) — state-vector dispute domain ───────
+    // Auto-advance the dispute clock to OPEN now the dispute row persists.
+    // Non-fatal by contract: a state-vector failure never breaks the filing.
+    await onDisputeOpened(body.ustn, `Dispute filed by ${body?.filedByGtid || "SYSTEM"}`);
     return NextResponse.json(result);
   } catch (e: any) {
     logger.error("[disputes/file]", e);

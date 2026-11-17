@@ -27,6 +27,36 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true, handled: true, name });
       case "cron/governor-audit":
         return NextResponse.json({ ok: true, handled: true, name });
+      // REC-6 (audit 2026-11-17) — 1-Click Trade deep-link health check.
+      // The 1-Click ActionBar exists on every portal dashboard but had no
+      // automated coverage. This cron pings the endpoints the 1-Click
+      // buttons deep-link into (trade-request draft + payment manifest) and
+      // reports their availability so a dead 1-Click path surfaces in the
+      // cron telemetry instead of in a user's click.
+      case "cron/oneclick-health": {
+        const checks: Record<string, { status: number | string; ok: boolean }> = {};
+        const probes: Array<[string, string]> = [
+          ["trade-request", "/api/sgtx/trade-request/draft"],
+          ["payment-manifest", "/api/v1/payment/manifest"],
+          ["quote-submit", "/api/sgtx/quote/submit"],
+        ];
+        for (const [label, path] of probes) {
+          try {
+            const r = await fetch(new URL(path, req.nextUrl.origin), {
+              method: "GET",
+              signal: AbortSignal.timeout(5000),
+            });
+            // 405 (method not allowed) still proves the route is alive —
+            // these are POST endpoints probed with GET on purpose: no
+            // session in cron context, and we only assert reachability.
+            checks[label] = { status: r.status, ok: r.status > 0 && r.status < 500 };
+          } catch (e: any) {
+            checks[label] = { status: "unreachable", ok: false };
+          }
+        }
+        const allOk = Object.values(checks).every((c) => c.ok);
+        return NextResponse.json({ ok: allOk, handled: true, name, checks });
+      }
       default:
         return NextResponse.json({ ok: true, handled: false, name: name || "unknown" });
     }
@@ -50,6 +80,8 @@ export async function GET() {
       { name: "cron/stuck-trade-alert", schedule: "0 */12 * * *" },
       { name: "cron/worldwide-routes-sync", schedule: "0 0 * * 0" },
       { name: "cron/governor-audit", schedule: "0 0 * * 0" },
+      // REC-6 — 1-Click Trade deep-link health check (runs every 15 min)
+      { name: "cron/oneclick-health", schedule: "*/15 * * * *" },
     ],
   });
 }

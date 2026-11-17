@@ -23,6 +23,9 @@ import {
   CLOSURE_CONDITIONS,
 } from "@/lib/sgtx/trade-closure";
 import { appendEvent } from "@/lib/sgtx/event-spine";
+// REC-2 (audit 2026-11-17) — closure domain of the 12-domain state vector
+// now auto-advances to CLOSED when the USTN close ceremony succeeds.
+import { onUstnClosed } from "@/lib/sgtx/state-vector/event-spine";
 import { logger } from "@/lib/sgtx/logger";
 
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
@@ -102,6 +105,10 @@ export async function POST(req: Request) {
           { ustn, error: e?.message },
         );
       }
+      // ── REC-2 (audit 2026-11-17) — state-vector closure domain ────────
+      // Auto-advance the closure clock to CLOSED now that closeTrade
+      // reports a closed ceremony state. Non-fatal by contract.
+      await onUstnClosed(ustn, `USTN closed by ${closedBy} — closure state ${closureState}`);
     }
 
     return NextResponse.json({

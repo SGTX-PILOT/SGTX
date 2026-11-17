@@ -34,14 +34,60 @@ export async function GET(req: NextRequest) {
     const caller = getCaller(req);
     if (!caller?.gtid) return NextResponse.json({ error: "Authentication required" }, { status: 401, headers: { "X-SGTX-Version": "v18.0" } });
     const rl = checkRateLimit(caller.gtid);
-    if (!rl.allowed) return NextResponse.json({ error: "RATE_LIMIT_EXCEEDED" }, { status: 429, headers: { "X-SGTX-Version": "v18.0" } });
-    
-    // F-07-stub-route: previously a dead-branch (`if (GET === "POST")`) stub that
-    // logged a fake Activity row and returned `{ ok: true, body: {} }` without performing the
-    // documented v18 function. Disabled pending real implementation.
+    if (!rl.allowed) return NextResponse.json({ error: "RATE_LIMIT_EXCEEDED" }, { status: 429, headers: { "X-SGTX-Version": "v18.0", "X-RateLimit-Remaining": String(rl.remaining) } });
+
+    // F-07-stub-route RESOLVED (audit rec-5, 2026-11-17): the documented
+    // v18 §11.5 QC provider coverage check is now implemented against real
+    // Prisma data. Given the caller's trader mode (or an explicit ?gtid=
+    // provider query param), it reports the QC inspection stats + coverage
+    // the QC portal dashboard needs: total inspections handled by the QC
+    // provider, pass rate, conditional holds pending, and the trades under
+    // active coverage.
+    const { freshDb } = await import("@/lib/db-fresh");
+    const providerGtid = req.nextUrl.searchParams.get("gtid") || caller.gtid;
+
+    // The caller may be the QC provider itself (role QC) or a trader asking
+    // about a provider. QC inspections are keyed by qcGtid.
+    const [total, completed, passes, fails, conditionalPending, scheduled, inProgress] = await Promise.all([
+      freshDb.qcInspection.count({ where: { qcGtid: providerGtid } }),
+      freshDb.qcInspection.count({ where: { qcGtid: providerGtid, status: "COMPLETED" } }),
+      freshDb.qcInspection.count({ where: { qcGtid: providerGtid, result: "PASS" } }),
+      freshDb.qcInspection.count({ where: { qcGtid: providerGtid, result: "FAIL" } }),
+      freshDb.qcInspection.count({ where: { qcGtid: providerGtid, conditionalPassStatus: "PENDING" } }),
+      freshDb.qcInspection.count({ where: { qcGtid: providerGtid, status: "SCHEDULED" } }),
+      freshDb.qcInspection.count({ where: { qcGtid: providerGtid, status: "IN_PROGRESS" } }),
+    ]);
+
+    // Recent coverage rows — the provider's last 10 inspections with trade context.
+    const recent = await freshDb.qcInspection.findMany({
+      where: { qcGtid: providerGtid },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      select: {
+        id: true, tradeId: true, inspectionType: true, status: true, result: true,
+        defectCount: true, conditionalPassStatus: true, completedAt: true, createdAt: true,
+      },
+    });
+
+    const evaluated = passes + fails;
     return NextResponse.json(
-      { ok: false, error: "NOT_IMPLEMENTED", endpoint: "/api/v1/qc/coverage", reason: "This endpoint is not yet implemented. Do not treat any prior {ok:true} response as successful execution.", tracked_as: "F-07-stub-route" },
-      { status: 501, headers: { "Cache-Control": "no-store, max-age=0", "X-SGTX-Version": "v18.0", "X-RateLimit-Remaining": String(rl.remaining) } }
+      {
+        ok: true,
+        providerGtid,
+        coverage: {
+          totalInspections: total,
+          completed,
+          scheduled,
+          inProgress,
+          conditionalPending,
+          passRate: evaluated > 0 ? Math.round((passes / evaluated) * 100) : null,
+          passes,
+          fails,
+        },
+        recent,
+        generatedAt: new Date().toISOString(),
+      },
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0", "X-SGTX-Version": "v18.0", "X-RateLimit-Remaining": String(rl.remaining) } }
     );
   } catch (e: any) {
     logger.error("[v1/qc/coverage] error:", { error: e?.message || String(e) });

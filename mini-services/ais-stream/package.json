@@ -1,0 +1,11 @@
+{
+  "name": "sgtx-ais-stream",
+  "version": "1.0.0",
+  "description": "SGTX AIS Stream vessel-tracking mini-service. Subscribes to aisstream.io (wss://stream.aisstream.io/v0/stream) for real-time vessel positions and exposes the latest positions via an authenticated HTTP JSON endpoint. Invoked by the SGTX SHIP portal / vessel-tracking features via http://localhost:3006. Keeps the WebSocket subscription + reconnection logic out of the Next.js bundle and running as an independent always-on process.",
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot index.ts",
+    "start": "bun index.ts"
+  },
+  "dependencies": {}
+}

@@ -5,6 +5,9 @@ import { db } from "@/lib/db";
 import crypto from "crypto";
 
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
+// REC-2 (audit 2026-11-17) — documentary domain of the 12-domain state
+// vector now auto-advances to COMPLETED when a B/L is issued.
+import { onBLIssued } from "@/lib/sgtx/state-vector/event-spine";
 // POST /api/sgtx/ship/bl-issue — Issue a Bill of Lading (Phase 6)
 // Body: { shipmentId?: string, ustn?: string, tradeId?: string, carrierGtid?: string, issuerGtid?: string }
 //
@@ -102,6 +105,11 @@ export async function POST(req: NextRequest) {
         },
       });
     } catch { /* ignore activity log failure */ }
+
+    // ── REC-2 (audit 2026-11-17) — state-vector documentary domain ─────
+    // Auto-advance the documentary clock to COMPLETED now the B/L record
+    // + hash persist. Non-fatal by contract.
+    await onBLIssued(trade.ustn, blNumber, `Bill of Lading ${blNumber} issued (doc ${doc.id.slice(-8)})`);
 
     return NextResponse.json({
       ok: true,

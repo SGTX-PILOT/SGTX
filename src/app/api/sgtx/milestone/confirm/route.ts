@@ -5,6 +5,10 @@ import { db } from "@/lib/db";
 import { predictDisputeRisk } from "@/lib/sgtx/ai/dispute-risk";
 import { eventBus } from "@/lib/sgtx/brain-os";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+// REC-2 (audit 2026-11-17) — execution domain of the 12-domain state vector
+// now auto-advances on every milestone confirmation (IN_PROGRESS for
+// intermediate milestones, COMPLETED for terminal ones).
+import { onMilestoneConfirmed } from "@/lib/sgtx/state-vector/event-spine";
 
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export const dynamic = "force-dynamic";
@@ -363,6 +367,12 @@ export async function POST(req: NextRequest) {
         tradeId: trade.id,
       }, { source: "milestone.confirm", tenantGtid: confirmedByGtid })
       .catch(() => { /* event publish failure is non-blocking */ });
+
+    // ── REC-2 (audit 2026-11-17) — state-vector execution domain ──────
+    // Auto-advance the execution domain clock on every confirmed milestone.
+    // Non-fatal by contract: a state-vector failure never breaks the
+    // milestone confirmation the DB already persisted.
+    await onMilestoneConfirmed(ustn, milestone, `Milestone ${milestone} confirmed by ${confirmerName} (${confirmedByGtid})`);
 
     return NextResponse.json({
       ok: true,

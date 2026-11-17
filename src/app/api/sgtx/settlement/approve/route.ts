@@ -7,7 +7,7 @@ import { releaseFeeLock } from "@/lib/sgtx/payment/fealock";
 import { eventBus } from "@/lib/sgtx/brain-os";
 
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
-import { onInvoiceSettled } from "@/lib/sgtx/state-vector/event-spine";
+import { onInvoiceSettled, onPaymentReconciled } from "@/lib/sgtx/state-vector/event-spine";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/settlement/approve - Phase 6 Settlement Approval
@@ -150,6 +150,12 @@ export async function POST(req: NextRequest) {
       // domain from PENDING → SETTLED so the unified finalityClass reflects
       // cross-portal settlement completion. Non-fatal — never breaks settlement.
       await onInvoiceSettled(ustn, `Settlement complete (both stages) approved by ${approverGtid}`);
+
+      // ── REC-2 (audit 2026-11-17) — state-vector reconciliation domain ──
+      // Auto-advance the reconciliation clock to COMPLETED alongside the
+      // financial clock: money moved AND it matches the documents. The two
+      // clocks are orthogonal per §8. Non-fatal by contract.
+      await onPaymentReconciled(ustn, `Settlement reconciled — both stages approved by ${approverGtid}`);
 
       // Smart Inbox to both parties (priority 80)
       const settleMsg = "Settlement approved - trade complete";
