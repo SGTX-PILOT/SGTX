@@ -59,20 +59,21 @@ export async function POST(req: NextRequest) {
     });
 
     // Notify the borrower
+    // ROOT-CAUSE FIX (inbox writes): phantom fields (`message`, `actionUrl`)
+    // and STRING priorities removed — mapped to real InboxItem fields so the
+    // notification actually persists.
     await db.inboxItem.create({
       data: {
         tenantGtid: preClearance.borrowerGtid,
         category: "FINANCING_PRE_CLEARANCE",
-      // @ts-expect-error — string value from request body; coerced at runtime
-        priority: action === "APPROVED" ? "HIGH" : "MEDIUM",
+        priority: action === "APPROVED" ? 80 : 60,
         title: action === "APPROVED"
           ? "Financing pre-clearance APPROVED"
           : "Financing pre-clearance rejected",
-        message: action === "APPROVED"
+        description: action === "APPROVED"
           ? `Your financier has issued CFR ${cfrReference}. Max amount: $${conditionalAmountMax || "—"}. APR: ${conditionalApr || "—"}%.`
           : `Your financier has declined the pre-clearance request.`,
-        actionUrl: `/money`,
-        dismissed: false,
+        ctaLabel: "View Financing",
       },
     }).catch(() => {/* non-fatal */});
 

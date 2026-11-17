@@ -72,16 +72,17 @@ export async function POST(req: NextRequest) {
     });
 
     // Create Smart Inbox item for the financier
+    // ROOT-CAUSE FIX (inbox writes): the data block used phantom fields
+    // (`message`, `actionUrl`) and a STRING priority — Prisma rejected the
+    // create and the .catch swallowed it. Mapped to real InboxItem fields.
     await db.inboxItem.create({
       data: {
         tenantGtid: financierGtid,
         category: "FINANCING_PRE_CLEARANCE",
-      // @ts-expect-error — string value from request body; coerced at runtime
-        priority: "HIGH",
+        priority: 80,
         title: "New financing pre-clearance request",
-        message: `Borrower ${borrowerGtid} requests a Conditional Financing Reference for a trade.`,
-        actionUrl: `/money`,
-        dismissed: false,
+        description: `Borrower ${borrowerGtid} requests a Conditional Financing Reference for a trade.`,
+        ctaLabel: "Review Pre-clearance",
       },
     }).catch(() => {/* non-fatal */});
 

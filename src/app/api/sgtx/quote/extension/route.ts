@@ -70,18 +70,19 @@ export async function POST(req: NextRequest) {
     }).catch(() => {});
 
     // Smart Inbox to counterparty
+    // ROOT-CAUSE FIX (inbox writes): phantom fields (`ustn`, `ctaUrl`, `status`)
+    // removed — they do not exist on InboxItem and the create was silently
+    // failing, so extension requests never reached the counterparty.
     const counterpartyGtid = requesterGtid === trade.buyerGtid ? trade.sellerGtid : trade.buyerGtid;
     await db.inboxItem.create({
       data: {
-        ustn,
+        tradeId: trade.id,
         tenantGtid: counterpartyGtid,
         category: "NEGOTIATION",
         title: `Deadline extension request for ${ustn}`,
         description: `+${duration} requested. Reason: ${reason || "N/A"}. Proposed new deadline: ${proposedDeadline}`,
         priority: 70,
         ctaLabel: "Approve Extension",
-        ctaUrl: `/trades/${ustn}`,
-        status: "PENDING",
         deadline: new Date(Date.now() + 24 * 60 * 60 * 1000), // must respond within 24h
       },
     }).catch(() => {});

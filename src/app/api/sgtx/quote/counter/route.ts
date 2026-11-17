@@ -56,11 +56,19 @@ export async function POST(req: NextRequest) {
     }
 
     // Create a negotiation round with the counter-offer
+    // ROOT-CAUSE FIX (negotiation rounds): this call previously passed the
+    // WRONG field names (proposerGtid/offer/type) — createNegotiation
+    // requires tradeId/proposedBy/proposalType/proposalDetails, so it
+    // returned null and the counter-offer round was NEVER persisted (the
+    // "Send Counter" data was silently lost; only the activity log + inbox
+    // survived). It now writes a real PRICE round with the counter payload.
     const negotiation = await createNegotiation({
       ustn,
-      proposerGtid,
-      offer: { price, terms, reason },
-      type: "COUNTER_OFFER",
+      tradeId: trade.id,
+      proposedBy: proposerGtid,
+      proposalType: "PRICE",
+      proposalDetails: { price, terms, reason, offer: { price, terms, reason } },
+      expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
     }).catch((e: any) => {
       logger.error("[quote/counter] createNegotiation failed", { error: e?.message });
       return null;
@@ -84,18 +92,19 @@ export async function POST(req: NextRequest) {
     }).catch(() => {});
 
     // Smart Inbox to counterparty
+    // ROOT-CAUSE FIX (inbox writes): phantom fields (`ustn`, `ctaUrl`, `status`)
+    // removed — they do not exist on InboxItem and the create was silently
+    // failing, so counter-offer notifications never reached the counterparty.
     const counterpartyGtid = proposerGtid === trade.buyerGtid ? trade.sellerGtid : trade.buyerGtid;
     await db.inboxItem.create({
       data: {
-        ustn,
+        tradeId: trade.id,
         tenantGtid: counterpartyGtid,
         category: "NEGOTIATION",
         title: `Counter-offer received for ${ustn}`,
         description: `${price ? `$${price}` : "Terms amendment"}. Reason: ${reason.substring(0, 100)}...`,
         priority: 75,
         ctaLabel: "Review Counter",
-        ctaUrl: `/trades/${ustn}`,
-        status: "PENDING",
       },
     }).catch(() => {});
 
