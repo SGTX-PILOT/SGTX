@@ -10261,11 +10261,21 @@ export function GovScreens({ data, tab }: { data: Data; tab: string }) {
   const dashboardTrades = [...(data.tradesAsBuyer || []), ...(data.tradesAsSeller || [])];
   const tenantGtid = data?.tenant?.gtid;
 
+  // ROOT-CAUSE FIX (session-8 audit, DYNAMIC-10 sweep): GOV is the oversight
+  // layer — the correct call for the regulator's National Trade Flow / FX / CBE
+  // views is the route's documented BROAD monitoring list (no `tenant` param).
+  // The previous `&tenant=<gov-gtid>` filtered trades to the GOV tenant as a
+  // BUYER/SELLER — always zero — so the regulator's screens rendered "No
+  // cross-border flows recorded yet" despite 20+ live platform trades (the
+  // route's own header comment documents the intended GOV monitoring
+  // behaviour, but the implementation never implemented that fallback). The
+  // gov portal is the only consumer of this endpoint, so dropping the param
+  // is safe.
   const { data: tradeListData, isLoading: tradesLoading } = useQuery({
     queryKey: ["gov-trade-list", tenantGtid],
     queryFn: async () => {
       try {
-        const r = await fetch(`/api/sgtx/trade/list?limit=100${tenantGtid ? `&tenant=${encodeURIComponent(tenantGtid)}` : ""}`);
+        const r = await fetch(`/api/sgtx/trade/list?limit=100`);
         if (!r.ok) return { trades: [] as any[], total: 0 };
         return r.json();
       } catch {
@@ -10279,6 +10289,25 @@ export function GovScreens({ data, tab }: { data: Data; tab: string }) {
   const trades: any[] = dashboardTrades.length > 0
     ? dashboardTrades
     : (tradeListData?.trades || []);
+
+  // DYNAMIC-10: real platform-wide AML flag count for the FX & Settlement
+  // (CBE) screen — was a hardcoded "0" that could never move. GOV is the
+  // oversight layer, so this is the regulator-grade count across both
+  // screening tables (tenant-level ComplianceScreening + entity-level
+  // SanctionsScreening). Degrades to 0 when the endpoint is unreachable.
+  const { data: amlData } = useQuery({
+    queryKey: ["gov-aml-flags", tenantGtid],
+    queryFn: async () => {
+      try {
+        const r = await fetch("/api/sgtx/compliance/aml-flags");
+        if (!r.ok) return { amlFlags: 0, totals: { complianceScreening: 0, sanctionsScreening: 0 } };
+        return r.json();
+      } catch {
+        return { amlFlags: 0, totals: { complianceScreening: 0, sanctionsScreening: 0 } };
+      }
+    },
+    staleTime: 30_000,
+  });
 
   if (tab === "integrations") {
     return (
@@ -10297,7 +10326,8 @@ export function GovScreens({ data, tab }: { data: Data; tab: string }) {
           { label: "Inbound FX (30d)", value: fmtUsd(trades.reduce((s, t) => s + (t.tradeValueUsd || 0), 0)), icon: DollarSign, accent: "#10b981", trend: trades.length ? "+live" : undefined },
           { label: "Outbound FX (30d)", value: fmtUsd(trades.reduce((s, t) => s + (t.sgtxFeeUsd || 0), 0)), icon: DollarSign, accent: "#fbbf24" },
           { label: "Pending Reconciliation", value: String(trades.filter((t) => t.status !== "SETTLED").length), icon: Clock, accent: "#60a5fa" },
-          { label: "AML Flags", value: "0", icon: ShieldCheck, accent: "#10b981" },
+          // DYNAMIC-10 — computed platform-wide (was: hardcoded "0").
+          { label: "AML Flags", value: String(amlData?.amlFlags ?? 0), icon: ShieldCheck, accent: (amlData?.amlFlags ?? 0) > 0 ? "#ef4444" : "#10b981", sub: amlData?.totals ? `${amlData.totals.complianceScreening + amlData.totals.sanctionsScreening} screened` : undefined },
         ]} />
         <Card className="p-4">
           <h3 className="font-semibold text-sm mb-3">Recent Cross-border Flows</h3>
