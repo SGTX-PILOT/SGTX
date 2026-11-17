@@ -150,7 +150,7 @@ export function ProFooter({ onNavigate }: ProFooterProps) {
       {/* Fine print + back to top */}
       <div className="border-t border-white/[0.06]">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-6 py-5 text-[11.5px] text-white/40 sm:flex-row sm:items-center lg:px-8">
-          <span>© 2025 SGTX · Sovereign Governed Trade Execution</span>
+          <span>© {new Date().getFullYear()} SGTX · Sovereign Governed Trade Execution</span>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-3">
               <button
