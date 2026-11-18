@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
+import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 
 export const dynamic = "force-dynamic";
 
@@ -103,6 +104,29 @@ export async function POST(req: NextRequest) {
     try {
       await freshDb.activity.create({ data: { action: "DISTRESSED_CARGO_DECLARED", type: "WARNING", description: `Distressed cargo declared for USTN ${ustn} by seller ${declarerGtid} — reason: ${reason}${aiPriceUsd ? ` — AI price: $${aiPriceUsd}` : ""}${triagePath ? ` — triage: ${triagePath}` : ""}${partialDistress ? ` — partial (${distressPercentage}%)` : ""}`, actorGtid: declarerGtid } });
     } catch (e: any) { logger.warn("[v1/distressed/declare] activity log failed (non-fatal):", { error: e?.message }); }
+
+    // L6 (2026-11-18) — event-spine wiring: distressed-cargo declaration is a
+    // canonical DISTRESSED_CARGO_DECLARED event. Fire-and-forget; idempotent
+    // per USTN (a trade is declared distressed once — re-declare is a no-op).
+    fireSpineEvent({
+      ustn,
+      eventType: "DISTRESSED_CARGO_DECLARED",
+      eventTypeCategory: "ASSERTION",
+      sourceSystem: "SGTX",
+      actor: declarerGtid,
+      sourceReference: declarationId,
+      evidenceReference: [declarationId],
+      authorizationContext: {
+        reason,
+        triage_path: triagePath ?? null,
+        ai_price_usd: aiPriceUsd ?? null,
+        partial_distress: partialDistress === true,
+        distress_percentage: partialDistress ? (distressPercentage ?? null) : null,
+        previous_status: trade.status ?? null,
+      },
+      idempotencyKey: `distressed-declared:${ustn}`,
+      notes: `Distressed cargo declared for USTN ${ustn} by seller ${declarerGtid} — reason: ${reason}${triagePath ? ` — triage: ${triagePath}` : ""}${partialDistress ? ` — partial (${distressPercentage}%)` : ""}.`,
+    }, "[v1/distressed/declare]");
 
     return NextResponse.json({
       declaration_id: declarationId,

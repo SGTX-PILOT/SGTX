@@ -7,7 +7,11 @@ import { releaseFeeLock } from "@/lib/sgtx/payment/fealock";
 import { eventBus } from "@/lib/sgtx/brain-os";
 
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
-import { onInvoiceSettled } from "@/lib/sgtx/state-vector/event-spine";
+import { onInvoiceSettled, onPaymentReconciled } from "@/lib/sgtx/state-vector/event-spine";
+// CROSS-PORTAL CONSENSUS (2026-11-18 innovation cycle) — settlement stages
+// now record quorum signoffs (STAGE1 = seller-side, STAGE2 = buyer-side) and
+// the FINAL settlement quorum (buyer + seller) is returned with the response.
+import { recordSignoff, evaluateQuorum } from "@/lib/sgtx/quorum-consensus";
 export const dynamic = "force-dynamic";
 
 // POST /api/sgtx/settlement/approve - Phase 6 Settlement Approval
@@ -62,6 +66,29 @@ export async function POST(req: NextRequest) {
       );
     }
     const approverName = isBuyer ? (trade.buyer?.legalName || "Buyer") : (trade.seller?.legalName || "Seller");
+
+    // ── CROSS-PORTAL CONSENSUS (2026-11-18) ───────────────────────────
+    // Record the approving party's quorum signoff for this settlement stage
+    // (STAGE1 = seller-side release, STAGE2 = buyer-side release). The signoff
+    // is idempotent and appends a QUORUM_SIGNOFF_RECORDED spine event. A
+    // single party approving both stages is surfaced as a UNILATERAL final
+    // settlement on the consensus panels (and would be blocked in BINDING
+    // mode before any settlement state is written).
+    const quorumStageKey = `SETTLEMENT:${stage}`;
+    let quorumStageState: Awaited<ReturnType<typeof evaluateQuorum>> = null;
+    try {
+      const stageResult = await recordSignoff({
+        ustn,
+        milestoneKey: quorumStageKey,
+        signerGtid: approverGtid,
+        signerRole: isBuyer ? "BUYER" : "SELLER",
+        source: "PORTAL_ACTION",
+        note: `${approverName} approved ${stage} settlement`,
+      });
+      quorumStageState = stageResult.state;
+    } catch (qErr: any) {
+      logger.warn("[settlement/approve] consensus signoff recording failed (non-blocking)", { error: qErr?.message });
+    }
 
     // Stage 1 settlement: requires trade to be IN_EXECUTION (post milestones)
     // Stage 2 settlement: requires trade to have completed DELIVERED milestone
@@ -151,6 +178,12 @@ export async function POST(req: NextRequest) {
       // cross-portal settlement completion. Non-fatal — never breaks settlement.
       await onInvoiceSettled(ustn, `Settlement complete (both stages) approved by ${approverGtid}`);
 
+      // ── REC-2 (audit 2026-11-17) — state-vector reconciliation domain ──
+      // Auto-advance the reconciliation clock to COMPLETED alongside the
+      // financial clock: money moved AND it matches the documents. The two
+      // clocks are orthogonal per §8. Non-fatal by contract.
+      await onPaymentReconciled(ustn, `Settlement reconciled — both stages approved by ${approverGtid}`);
+
       // Smart Inbox to both parties (priority 80)
       const settleMsg = "Settlement approved - trade complete";
       await Promise.all([
@@ -208,6 +241,15 @@ export async function POST(req: NextRequest) {
         .catch(() => { /* event publish failure is non-blocking */ });
     }
 
+    // FINAL settlement quorum (buyer + seller both signed) — evaluated fresh
+    // after this stage's signoff so the response carries the live state.
+    let quorumFinalState: Awaited<ReturnType<typeof evaluateQuorum>> = null;
+    if (bothComplete) {
+      try {
+        quorumFinalState = await evaluateQuorum(ustn, "SETTLEMENT:FINAL");
+      } catch { /* non-blocking */ }
+    }
+
     return NextResponse.json({
       ok: true,
       ustn,
@@ -215,6 +257,19 @@ export async function POST(req: NextRequest) {
       tradeStatus,
       feeLockStatus,
       bothStagesComplete: bothComplete,
+      quorum: {
+        stage: quorumStageState
+          ? { met: quorumStageState.met, signature: quorumStageState.signature }
+          : null,
+        final: quorumFinalState
+          ? {
+              met: quorumFinalState.met,
+              signature: quorumFinalState.signature,
+              pendingRoles: quorumFinalState.pendingRoles,
+              unilateral: quorumFinalState.unilateral,
+            }
+          : null,
+      },
       message: bothComplete
         ? "Settlement approved - trade complete"
         : `${stage} settlement approved - awaiting ${stage === "STAGE1" ? "STAGE2" : "STAGE1"} approval`,

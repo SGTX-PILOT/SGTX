@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
+import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +106,30 @@ export async function POST(req: NextRequest) {
     try {
       await freshDb.activity.create({ data: { action: "QUOTE_SUBMITTED", type: "INFO", description: `Quote ${quoteNumber} submitted for USTN ${ustn} by ${serviceProviderGtid} (total $${totalUsd} ${currency})`, actorGtid: serviceProviderGtid } });
     } catch (e: any) { logger.warn("[v1/quote/submit] activity log failed (non-fatal):", { error: e?.message }); }
+
+    // L6 (2026-11-18) — event-spine wiring: quote submission by a service
+    // provider is a canonical QUOTE_SUBMITTED event. Fire-and-forget;
+    // idempotent per (ustn, quote_number) so a retry of the same submission
+    // does not double-append.
+    fireSpineEvent({
+      ustn,
+      eventType: "QUOTE_SUBMITTED",
+      eventTypeCategory: "ASSERTION",
+      sourceSystem: "SGTX",
+      actor: serviceProviderGtid,
+      sourceReference: quoteId,
+      evidenceReference: [quoteId],
+      authorizationContext: {
+        quote_number: quoteNumber,
+        total_usd: totalUsd,
+        currency,
+        line_item_count: Array.isArray(lineItems) ? lineItems.length : 0,
+        validity_days: validityDays,
+        sla: sla ?? null,
+      },
+      idempotencyKey: `quote-submitted:${ustn}:${quoteNumber}`,
+      notes: `Quote ${quoteNumber} (${totalUsd} ${currency}) submitted for USTN ${ustn} by service provider ${serviceProviderGtid}.`,
+    }, "[v1/quote/submit]");
 
     return NextResponse.json({
       quote_id: quoteId,

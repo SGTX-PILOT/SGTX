@@ -5,6 +5,10 @@ import { db } from "@/lib/db";
 import { generateUSTN } from "@/lib/sgtx/ustn";
 import { generateUstnV18 } from "@/lib/sgtx/ustn/ustn-v18";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+// REC-2 (audit 2026-11-17) — legal domain of the 12-domain state vector
+// now auto-advances to LOCKED when the contract lock (all 4 conditions +
+// USTN mint) persists.
+import { onContractLocked } from "@/lib/sgtx/state-vector/event-spine";
 
 // v18 §5.1: USTN = SGTX-{COUNTRY}-{YEAR}-{TRADER}-{SEQ}, generated once,
 // never recycled. COUNTRY and TRADER derive from the seller's GTID (the
@@ -201,6 +205,12 @@ export async function POST(req: NextRequest) {
     } catch (logErr: any) {
       logger.error("[contract/lock] stage log failed (non-blocking):", logErr);
     }
+
+    // ── REC-2 (audit 2026-11-17) — state-vector legal domain ──────────
+    // Auto-advance the legal clock to LOCKED (strongest pre-closure
+    // legal state) now that all 4 lock conditions + USTN mint persist.
+    // Non-fatal by contract: a state-vector failure never breaks the lock.
+    await onContractLocked(mintedUstn, `Contract locked for USTN ${mintedUstn} — all 4 conditions met, phase 3 complete`);
 
     return NextResponse.json({
       ok: true,

@@ -19,6 +19,11 @@ import {
   Plane,
   // FEE-PORTAL-DEMO — AlertCircle for the broker Additional Charges tab (§16).
   AlertCircle,
+  // 2026-11-18 INNOVATION CYCLE 2 — icons for the N1–N10 engine tabs
+  // (trust-quorum lanes, BPO finality, saga, doc compliance, early pay,
+  // agri traceability, reputation). Gavel/ScrollText/ShieldCheck/Scale/
+  // Layers are already imported above and reused.
+  Route, Vault, Rewind, FileCheck, HandCoins, Sprout, Star,
 } from "lucide-react";
 
 export interface PortalTab {
@@ -33,6 +38,7 @@ export interface PortalConfig {
   name: string;
   shortName: string;
   role: string;
+  roleCode: string; // JWT role code minted by demo-login / carried by sessions
   tenantType: string;
   tenantGtid: string;
   tagline: string;
@@ -50,6 +56,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Trader Portal — Buyer",
     shortName: "Buyer",
     role: "Importer",
+    roleCode: "TRADER_BUYER",
     tenantType: "TRD",
     tenantGtid: "SGTX-DE-TRD-001234-5B6C",
     tagline: "Import · Inbound · Settlement",
@@ -98,6 +105,12 @@ export const PORTALS: PortalConfig[] = [
       // position 22 — between lifecycle (Governance) and chat (Admin) — which
       // broke the visual grouping.
       { id: "passport", label: "Trust Passport", icon: ShieldCheck, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE — Trust Network (lights up the three dark
+      // trust engines: flywheel + party-standing + TRI leaderboard), the
+      // Cross-Portal Consensus Quorum protocol panel, and the ESG carbon ledger.
+      { id: "trust-network", label: "Trust Network", icon: Network, group: "Governance" },
+      { id: "consensus", label: "Consensus Quorum", icon: CheckCircle2, group: "Governance" },
+      { id: "esg", label: "Carbon & ESG", icon: Globe2, group: "Governance" },
       { id: "readiness", label: "Trade Readiness", icon: ShieldCheck, group: "Governance" },
       // ADDON-UI — Compliance Calendar (Add-On 18) is per-tenant regulatory
       // deadline tracking; sits naturally under Governance for the buyer.
@@ -112,6 +125,19 @@ export const PORTALS: PortalConfig[] = [
       { id: "org-graph", label: "Org Graph", icon: Building2, group: "Admin" },
       { id: "chat", label: "GTID Chat", icon: MessagesSquare, group: "Admin" },
       { id: "admin", label: "Company Admin", icon: Users, group: "Admin" },
+      // 2026-11-18 INNOVATION CYCLE 2 — N1–N10 engine surfaces for the buyer:
+      // trust-quorum lanes (N1), the financing-auction request side (N2), BPO
+      // finality (N3), credit insurance (N5), doc compliance (N6), early pay
+      // (N7), agri traceability (N8), eBL rulebook (N9) and reputation (N10).
+      { id: "trust-quorum", label: "Trust Quorum Lanes", icon: Route, group: "Governance" },
+      { id: "financing-auction", label: "Financing Auction", icon: Gavel, group: "Finance" },
+      { id: "bpo", label: "BPO Finality", icon: Vault, group: "Finance" },
+      { id: "credit-insurance", label: "Credit Insurance", icon: ShieldCheck, group: "Finance" },
+      { id: "doc-compliance", label: "Doc Compliance", icon: FileCheck, group: "Trade" },
+      { id: "early-pay", label: "Early Pay Market", icon: HandCoins, group: "Finance" },
+      { id: "agri-trace", label: "Agri Traceability", icon: Sprout, group: "Trade" },
+      { id: "ebl-rulebook", label: "eBL Rulebook", icon: ScrollText, group: "Trade" },
+      { id: "reputation", label: "Reputation", icon: Star, group: "Governance" },
     ],
   },
   {
@@ -119,6 +145,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Trader Portal — Seller",
     shortName: "Seller",
     role: "Exporter",
+    roleCode: "TRADER_SELLER",
     tenantType: "TRD",
     tenantGtid: "SGTX-EG-TRD-002139-7F3A",
     tagline: "Export · Outbound · Pricing",
@@ -162,8 +189,20 @@ export const PORTALS: PortalConfig[] = [
       { id: "lifecycle", label: "Tenant Lifecycle", icon: ShieldCheck, group: "Governance" },
       { id: "org-graph", label: "Org Graph", icon: Building2, group: "Admin" },
       { id: "passport", label: "Trust Passport", icon: ShieldCheck, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE — seller-side Trust Network + ESG ledger.
+      { id: "trust-network", label: "Trust Network", icon: Network, group: "Governance" },
+      { id: "esg", label: "Carbon & ESG", icon: Globe2, group: "Governance" },
       { id: "chat", label: "GTID Chat", icon: MessagesSquare, group: "Admin" },
       { id: "admin", label: "Company Admin", icon: Users, group: "Admin" },
+      // 2026-11-18 INNOVATION CYCLE 2 — seller-side N1–N10 surfaces: credit
+      // insurance (N5), doc compliance (N6), early pay (N7), agri traceability
+      // (N8), eBL rulebook (N9) and reputation (N10).
+      { id: "credit-insurance", label: "Credit Insurance", icon: ShieldCheck, group: "Finance" },
+      { id: "doc-compliance", label: "Doc Compliance", icon: FileCheck, group: "Trade" },
+      { id: "early-pay", label: "Early Pay Market", icon: HandCoins, group: "Finance" },
+      { id: "agri-trace", label: "Agri Traceability", icon: Sprout, group: "Trade" },
+      { id: "ebl-rulebook", label: "eBL Rulebook", icon: ScrollText, group: "Trade" },
+      { id: "reputation", label: "Reputation", icon: Star, group: "Governance" },
     ],
   },
   {
@@ -171,6 +210,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Logistics Service Provider",
     shortName: "LSP",
     role: "Trucking & Forwarding",
+    roleCode: "LSP",
     tenantType: "LSP",
     tenantGtid: "SGTX-EG-LSP-000120-4C7D",
     tagline: "Pickup · Trucking · Milestones",
@@ -184,6 +224,9 @@ export const PORTALS: PortalConfig[] = [
       { id: "dispatch-planner", label: "Dispatch Planner", icon: ClipboardList, group: "Operations" },
       { id: "warehouse", label: "Warehouse", icon: Warehouse, group: "Operations" },
       { id: "milestones", label: "Milestone Confirmation", icon: ShieldCheck, group: "Operations" },
+      // 2026-11-18 INNOVATION CYCLE — the LSP is a quorum signatory for every
+      // logistics milestone; this panel shows the k-of-n consensus state.
+      { id: "consensus", label: "Consensus Quorum", icon: CheckCircle2, group: "Operations" },
       { id: "addenda", label: "Logistics Addenda", icon: ShieldCheck, group: "Operations" },
       // RAIL-ENGINE (Article 54) — rail booking, train, wagon, terminal,
       // consignment (CIM/SMGS), transit, tracking, delivery. Surfaced under
@@ -199,6 +242,10 @@ export const PORTALS: PortalConfig[] = [
       { id: "performance", label: "Provider Performance", icon: BarChart3, group: "Performance" },
       { id: "invoices", label: "Invoices", icon: Banknote, group: "Finance" },
       { id: "audit", label: "Audit Trail", icon: ShieldCheck, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE 2 — the LSP sees which quorum lane each
+      // trade rides (N1): FAST lanes pool principal signoffs but keep the
+      // logistics bucket's original k.
+      { id: "trust-quorum", label: "Trust Quorum Lanes", icon: Route, group: "Operations" },
     ],
   },
   {
@@ -206,6 +253,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Shipping Line",
     shortName: "Shipping",
     role: "Ocean Carrier",
+    roleCode: "CARRIER",
     tenantType: "SHIP",
     tenantGtid: "SGTX-EG-SHP-000031-9E8F",
     tagline: "Vessels · Containers · Release",
@@ -220,6 +268,11 @@ export const PORTALS: PortalConfig[] = [
       { id: "booking-requests", label: "Booking Requests", icon: PackageCheck, group: "Operations" },
       { id: "bl", label: "Bill of Lading", icon: ShieldCheck, group: "Documents" },
       { id: "schedules", label: "Schedules & AIS", icon: Ship, group: "Operations" },
+      // 2026-11-18 INNOVATION CYCLE — live AIS positions from the :3006
+      // mini-service (wss://stream.aisstream.io) + ESG carbon ledger for the
+      // carrier's fleet movements.
+      { id: "ais-live", label: "AIS Live Tracking", icon: Gauge, group: "Operations" },
+      { id: "esg", label: "Carbon & ESG", icon: Globe2, group: "Governance" },
       { id: "reefer-telemetry", label: "Reefer Monitoring", icon: Thermometer, group: "Operations" },
       // DCSA — Digital Container Shipping Association compliance dashboard.
       // Implements 8 DCSA standards: eBL, Track & Trace, JIT Port Call,
@@ -238,6 +291,9 @@ export const PORTALS: PortalConfig[] = [
       { id: "performance", label: "Carrier Performance", icon: BarChart3, group: "Performance" },
       { id: "invoices", label: "Invoices", icon: Banknote, group: "Finance" },
       { id: "audit", label: "Audit Trail", icon: ShieldCheck, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE 2 — carrier-side agri traceability (N8):
+      // PORT/EBL stage events are recorded by the carrier on agri corridors.
+      { id: "agri-trace", label: "Agri Traceability", icon: Sprout, group: "Operations" },
     ],
   },
   {
@@ -245,6 +301,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Laboratory",
     shortName: "Lab",
     role: "Food & Pesticide Testing",
+    roleCode: "LAB",
     tenantType: "LAB",
     tenantGtid: "SGTX-EG-LAB-000014-6F4D",
     tagline: "Sampling · Analysis · Reports",
@@ -268,6 +325,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Quality Control",
     shortName: "QC",
     role: "Pre-shipment Inspection",
+    roleCode: "QC",
     tenantType: "QC",
     tenantGtid: "SGTX-EG-QC-000022-8A1C",
     tagline: "Inspection · Defects · Pass/Fail",
@@ -291,6 +349,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Customs Broker",
     shortName: "Broker",
     role: "Clearance & Certification",
+    roleCode: "CUSTOMS_BROKER",
     tenantType: "CBR",
     tenantGtid: "SGTX-EG-CBR-000009-5E7B",
     tagline: "Nafeza · EUR.1 · SAD",
@@ -328,6 +387,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Financier — Bank",
     shortName: "Bank",
     role: "Trade Finance",
+    roleCode: "BANK",
     tenantType: "BANK",
     tenantGtid: "SGTX-EG-BNK-000007-1F8D",
     tagline: "Bids · Loans · DeFi · Settlement",
@@ -350,9 +410,22 @@ export const PORTALS: PortalConfig[] = [
       { id: "milestones", label: "Milestone Monitor", icon: PackageCheck, group: "Oversight" },
       { id: "documents", label: "Trade Documents", icon: FileText, group: "Oversight" },
       { id: "collateral", label: "Collateral & Margin Calls", icon: ShieldCheck, group: "Risk" },
+      // 2026-11-18 INNOVATION CYCLE — bank-side risk surfaces: the deterministic
+      // TBML Fraud Radar + settlement quorum visibility for financed trades.
+      { id: "fraud-radar", label: "Fraud Radar", icon: AlertTriangle, group: "Risk" },
+      { id: "consensus", label: "Consensus Quorum", icon: CheckCircle2, group: "Risk" },
       { id: "settlement", label: "FX & Settlement", icon: Landmark, group: "Operations" },
       { id: "compliance", label: "Portfolio Compliance", icon: ShieldCheck, group: "Risk" },
       { id: "audit", label: "Audit Trail", icon: ShieldCheck, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE 2 — bank-side N1–N10 surfaces: financing
+      // auction bidding (N2), BPO finality (N3), early-pay funding (N7), plus
+      // doc compliance (N6) and the eBL rulebook (N9) under Oversight next to
+      // the other financed-trade document views.
+      { id: "financing-auction", label: "Financing Auction", icon: Gavel, group: "Finance" },
+      { id: "bpo", label: "BPO Finality", icon: Vault, group: "Finance" },
+      { id: "early-pay", label: "Early Pay Market", icon: HandCoins, group: "Finance" },
+      { id: "doc-compliance", label: "Doc Compliance", icon: FileCheck, group: "Oversight" },
+      { id: "ebl-rulebook", label: "eBL Rulebook", icon: ScrollText, group: "Oversight" },
     ],
   },
   {
@@ -360,6 +433,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Financier — Private",
     shortName: "Private Fin.",
     role: "Private Capital",
+    roleCode: "PRIVATE_FINANCIER",
     tenantType: "PFI",
     tenantGtid: "SGTX-EG-PFI-000011-3C2E",
     tagline: "Bids · Loans · Portfolio",
@@ -381,6 +455,10 @@ export const PORTALS: PortalConfig[] = [
       { id: "preferences", label: "RFQ Preferences", icon: Settings, group: "Finance" },
       { id: "compliance", label: "Portfolio Compliance", icon: ShieldCheck, group: "Risk" },
       { id: "audit", label: "Audit Trail", icon: ShieldCheck, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE 2 — private-financier surfaces: financing
+      // auction bidding (N2) + early-pay funding (N7).
+      { id: "financing-auction", label: "Financing Auction", icon: Gavel, group: "Finance" },
+      { id: "early-pay", label: "Early Pay Market", icon: HandCoins, group: "Finance" },
     ],
   },
   {
@@ -388,6 +466,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Government Portal",
     shortName: "Government",
     role: "Customs · CBE · NFSA",
+    roleCode: "REGULATOR",
     tenantType: "GOV",
     tenantGtid: "SGTX-EG-GOV-000001-9A0B",
     tagline: "Visibility · Revenue · Compliance",
@@ -419,6 +498,10 @@ export const PORTALS: PortalConfig[] = [
       { id: "evidence", label: "Court Evidence", icon: FileText, group: "Governance" },
       { id: "compliance-screen", label: "Compliance Screening", icon: ShieldCheck, group: "Governance" },
       { id: "sar", label: "Suspicious Activity Reports", icon: Gavel, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE — deterministic TBML graph radar for the
+      // regulator: circular trades, dual invoicing, value mismatch, phantom
+      // corroboration, velocity anomalies — zero-random scoring.
+      { id: "fraud-radar", label: "Fraud Radar", icon: AlertTriangle, group: "Oversight" },
       { id: "ustn", label: "USTN Master Object", icon: FileText, group: "Governance" },
       { id: "journey", label: "Role Journey Maps", icon: Users, group: "Governance" },
       { id: "audit", label: "Audit Trail", icon: ShieldCheck, group: "Governance" },
@@ -446,6 +529,13 @@ export const PORTALS: PortalConfig[] = [
       { id: "grir", label: "GRiRE Engine", icon: Globe2, group: "Governance" },
       { id: "force-majeure", label: "Force Majeure", icon: AlertTriangle, group: "Governance" },
       { id: "compliance-calendar", label: "Compliance Calendar", icon: CalendarClock, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE 2 — regulator surfaces: saga compensation
+      // oversight (N4) and agri traceability / food-chain visibility (N8) sit
+      // under Oversight next to Food Safety; the reputation vector (N10) sits
+      // under Governance with the other network-trust tools.
+      { id: "saga", label: "Saga Compensations", icon: Rewind, group: "Oversight" },
+      { id: "agri-trace", label: "Agri Traceability", icon: Sprout, group: "Oversight" },
+      { id: "reputation", label: "Reputation", icon: Star, group: "Governance" },
     ],
   },
   {
@@ -453,6 +543,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Platform Admin",
     shortName: "Admin",
     role: "Platform Governance Authority",
+    roleCode: "PLATFORM_ADMIN",
     tenantType: "ADM",
     tenantGtid: "SGTX-ZZ-ADM-000001-A1B2",
     tagline: "Sovereign · Governance · Audit",
@@ -466,6 +557,9 @@ export const PORTALS: PortalConfig[] = [
       { id: "metrics", label: "Metrics & Health", icon: Activity, group: "Monitoring" },
       { id: "incidents", label: "Incidents", icon: AlertTriangle, group: "Security" },
       { id: "threats", label: "Threat Findings", icon: ShieldCheck, group: "Security" },
+      // 2026-11-18 INNOVATION CYCLE — platform-wide TBML fraud radar for the
+      // governance authority (same engine as the gov/bank portals).
+      { id: "fraud-radar", label: "Fraud Radar", icon: AlertTriangle, group: "Security" },
       { id: "multisig", label: "Multisig Approvals", icon: Lock, group: "Governance" },
       // PORTAL-REGISTRATION — cross-tenant onboarding approval queue. Closes
       // the audit finding "PortalRegistration admin loop missing": tenants
@@ -486,6 +580,11 @@ export const PORTALS: PortalConfig[] = [
       { id: "integrations", label: "Integrations", icon: Network, group: "Platform" },
       { id: "sla", label: "SLA & Status", icon: Gauge, group: "Monitoring" },
       { id: "audit", label: "Governor Audit", icon: ScrollText, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE 2 — platform-governance surfaces: the saga
+      // compensation engine (N4) under Platform with the other engines, and
+      // the reputation vector (N10) under Governance.
+      { id: "saga", label: "Saga Compensations", icon: Rewind, group: "Platform" },
+      { id: "reputation", label: "Reputation", icon: Star, group: "Governance" },
     ],
   },
   {
@@ -493,6 +592,7 @@ export const PORTALS: PortalConfig[] = [
     name: "Marketplace Partner",
     shortName: "Marketplace",
     role: "External Platform · API Integration",
+    roleCode: "MARKETPLACE_PARTNER",
     tenantType: "MKT",
     tenantGtid: "SGTX-ZZ-MKT-000001-C3D4",
     tagline: "Leads · Webhooks · Revenue Share",
@@ -516,4 +616,18 @@ export const PORTALS: PortalConfig[] = [
 
 export const PORTAL_MAP: Record<string, PortalConfig> = Object.fromEntries(
   PORTALS.map((p) => [p.id, p])
+);
+
+// REGISTRY CONSOLIDATION (audit finding — 4 duplicated portal-id registries):
+// the JWT-role → portal-id map was hand-copied in THREE places
+// (src/app/portal/page.tsx, src/lib/cockpit/demo-session.ts, and the
+// role-compatibility matrix implied by demo-login), which had to be kept in
+// sync manually. It is now derived from this single PORTALS registry — the
+// two former copies import this export.
+export const ROLE_TO_PORTAL: Record<string, string> = Object.fromEntries(
+  PORTALS.map((p) => [p.roleCode, p.id])
+);
+
+export const PORTAL_BY_ROLE_CODE: Record<string, PortalConfig> = Object.fromEntries(
+  PORTALS.map((p) => [p.roleCode, p])
 );

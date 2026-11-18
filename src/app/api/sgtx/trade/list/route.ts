@@ -2,14 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 
-// GET /api/sgtx/trade/list — list all trades (used by GOV portal trade-flow monitor)
+// GET /api/sgtx/trade/list — list trades for the GOV portal trade-flow monitor
+// and other broad-monitoring consumers.
 // Optional query params:
 //   ?status=INITIATED       — filter by status (comma-separated for multiple)
 //   ?limit=50               — max results (default 50, max 200)
-//   ?tenant=GTID            — restrict to trades where the tenant is buyer or seller
-//                             (GOV portal passes its own GTID but is typically not a
-//                              trade party, so when no matches exist the route returns
-//                              all trades for monitoring purposes)
+//   ?tenant=GTID            — restrict to trades where the tenant is buyer or
+//                             seller (STRICT filter — this is a per-party view,
+//                             NOT a monitoring fallback; a GOV-type or ADM
+//                             oversight caller must simply OMIT the param to
+//                             receive the broad platform-wide monitoring list,
+//                             which is what the gov portal does)
 // IDOR fix (task 5-b): when `?tenant=` IS supplied, the middleware-injected
 // `x-tenant-gtid` (verified JWT identity) must match it — otherwise any
 // valid JWT could enumerate another tenant's trades. Platform admins

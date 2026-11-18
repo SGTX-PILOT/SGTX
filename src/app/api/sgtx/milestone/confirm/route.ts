@@ -5,8 +5,19 @@ import { db } from "@/lib/db";
 import { predictDisputeRisk } from "@/lib/sgtx/ai/dispute-risk";
 import { eventBus } from "@/lib/sgtx/brain-os";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+// REC-2 (audit 2026-11-17) — execution domain of the 12-domain state vector
+// now auto-advances on every milestone confirmation (IN_PROGRESS for
+// intermediate milestones, COMPLETED for terminal ones).
+import { onMilestoneConfirmed } from "@/lib/sgtx/state-vector/event-spine";
 
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
+// CROSS-PORTAL CONSENSUS (2026-11-18 innovation cycle) — every milestone
+// confirmation now records the confirming portal's signoff on the quorum
+// ledger and evaluates the k-of-n cross-portal policy for that milestone.
+// ADVISORY mode (default): the quorum state is returned with the response and
+// surfaced on the consensus panels; BINDING mode (PlatformFeatureToggle
+// "quorum_consensus" { binding: true }) blocks unmet-quorum advances with 409.
+import { TENANT_TYPE_TO_ROLE, recordSignoff, quorumGate } from "@/lib/sgtx/quorum-consensus";
 export const dynamic = "force-dynamic";
 
 // Phase 5 - Physical Execution - Milestone Confirmation
@@ -174,12 +185,59 @@ export async function POST(req: NextRequest) {
     const isLogistics = !isBuyer && !isSeller; // LSP, SHIP, CBR, etc.
     const counterpartyGtid = isBuyer ? trade.sellerGtid : trade.buyerGtid;
     let confirmerName: string;
+    let logisticsTenantType: string | null = null;
     if (isBuyer) confirmerName = trade.buyer?.legalName || "Buyer";
     else if (isSeller) confirmerName = trade.seller?.legalName || "Seller";
     else {
       // Look up the logistics provider's name
       const provider = await db.tenant.findUnique({ where: { gtid: confirmedByGtid } });
+      logisticsTenantType = provider?.type || null;
       confirmerName = provider?.legalName || "Logistics Provider";
+    }
+
+    // ── CROSS-PORTAL CONSENSUS (2026-11-18) ─────────────────────────────
+    // Record the confirming portal's signoff on the quorum ledger (idempotent;
+    // appends a QUORUM_SIGNOFF_RECORDED event to the immutable spine), then
+    // evaluate the k-of-n policy. In BINDING mode an unmet quorum blocks the
+    // advance BEFORE any state is written. In ADVISORY mode the state rides
+    // along on the response so the consensus panels surface the gap honestly.
+    const quorumSignerRole: string = isBuyer
+      ? "BUYER"
+      : isSeller
+        ? "SELLER"
+        : TENANT_TYPE_TO_ROLE[logisticsTenantType || ""] || "LSP";
+    const quorumMilestoneKey = `MILESTONE:${milestone}`;
+    let quorumState: Awaited<ReturnType<typeof quorumGate>>["state"] = null;
+    let quorumBlocked: boolean = false;
+    let quorumBlockReason: string | undefined;
+    try {
+      await recordSignoff({
+        ustn,
+        milestoneKey: quorumMilestoneKey,
+        signerGtid: confirmedByGtid,
+        signerRole: quorumSignerRole,
+        source: "PORTAL_ACTION",
+        note: `${confirmerName} confirmed milestone ${milestone}`,
+      });
+      const gate = await quorumGate(ustn, quorumMilestoneKey);
+      quorumState = gate.state;
+      if (!gate.allowed) {
+        quorumBlocked = true;
+        quorumBlockReason = gate.reason;
+      }
+    } catch (qErr: any) {
+      // Quorum recording failure must NEVER block a milestone confirmation.
+      logger.warn("[milestone/confirm] consensus quorum recording failed (non-blocking)", { error: qErr?.message });
+    }
+    if (quorumBlocked) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: quorumBlockReason,
+          quorum: quorumState,
+        },
+        { status: 409 },
+      );
     }
 
     const shipmentStatus = MILESTONE_TO_SHIPMENT_STATUS[milestone];
@@ -364,6 +422,12 @@ export async function POST(req: NextRequest) {
       }, { source: "milestone.confirm", tenantGtid: confirmedByGtid })
       .catch(() => { /* event publish failure is non-blocking */ });
 
+    // ── REC-2 (audit 2026-11-17) — state-vector execution domain ──────
+    // Auto-advance the execution domain clock on every confirmed milestone.
+    // Non-fatal by contract: a state-vector failure never breaks the
+    // milestone confirmation the DB already persisted.
+    await onMilestoneConfirmed(ustn, milestone, `Milestone ${milestone} confirmed by ${confirmerName} (${confirmedByGtid})`);
+
     return NextResponse.json({
       ok: true,
       ustn,
@@ -372,6 +436,16 @@ export async function POST(req: NextRequest) {
       updatedShipmentsCount: updatedShipments.count,
       tradeStatus: "IN_EXECUTION",
       disputeRisk: disputeRiskAssessment,
+      // Cross-portal consensus state for this milestone (2/2 = full quorum;
+      // a partial signature means the advance is unilateral and is surfaced
+      // on the consensus panels — and would be blocked in BINDING mode).
+      quorum: quorumState
+        ? {
+            met: quorumState.met,
+            signature: quorumState.signature,
+            pendingRoles: quorumState.pendingRoles,
+          }
+        : undefined,
     });
   } catch (e: any) {
     logger.error("[milestone/confirm] error:", e);

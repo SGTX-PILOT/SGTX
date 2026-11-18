@@ -118,3 +118,6 @@ video-work/*
 video-build/
 undefined
 audit-results/
+
+# ops scratch (external-API verification scripts + tokens — never commit)
+.tmp-ops/

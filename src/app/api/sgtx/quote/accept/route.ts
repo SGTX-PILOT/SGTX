@@ -4,6 +4,9 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { withIdempotency, getIdempotencyKey } from "@/lib/sgtx/idempotency-middleware";
+// REC-2 (audit 2026-11-17) — counterparty domain of the 12-domain state
+// vector now auto-advances to COMPLETED when the buyer accepts the quote.
+import { onQuoteAccepted } from "@/lib/sgtx/state-vector/event-spine";
 
 // POST /api/sgtx/quote/accept - Buyer accepts the seller's quote (Phase 2 -> Phase 3 transition)
 // Body: { ustn, deliveryPort?, buyerSubmission? (optional payload to persist with the accept) }
@@ -174,6 +177,11 @@ export async function POST(req: NextRequest) {
         ctaLabel: "Sign Contract",
       },
     });
+
+    // ── REC-2 (audit 2026-11-17) — state-vector counterparty domain ────
+    // Auto-advance the counterparty clock to COMPLETED — quote acceptance
+    // is the strongest counterparty-engagement signal. Non-fatal by contract.
+    await onQuoteAccepted(ustn, `Quote accepted by buyer ${trade.buyer?.legalName || trade.buyerGtid} — moved to contracting phase`);
 
     return { body: {
       ok: true,

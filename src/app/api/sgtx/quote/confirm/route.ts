@@ -116,35 +116,36 @@ export async function POST(req: NextRequest) {
       }).catch(() => {});
 
       // Smart Inbox to both parties
+      // ROOT-CAUSE FIX (inbox writes): the data block used phantom fields
+      // (`ustn`, `ctaUrl`, `status`) that do NOT exist on InboxItem — Prisma
+      // rejected every create and the .catch swallowed it, so mutual-confirmation
+      // notifications never persisted. Link via tradeId and use real fields only.
       for (const partyGtid of [trade.buyerGtid, trade.sellerGtid]) {
         await db.inboxItem.create({
           data: {
-            ustn,
+            tradeId: trade.id,
             tenantGtid: partyGtid,
             category: "GENERAL",
             title: `Mutual confirmation complete for ${ustn}`,
             description: `Both parties have confirmed. Pre-contract snapshot sealed (hash: ${snapshotHash.substring(0, 16)}...). Ready for contract generation.`,
             priority: 85,
             ctaLabel: "Generate Contract",
-            ctaUrl: `/trades/${ustn}`,
-            status: "PENDING",
           },
         }).catch(() => {});
       }
     } else {
       // Smart Inbox to counterparty
+      // ROOT-CAUSE FIX (inbox writes): phantom fields removed (see note above).
       const counterpartyGtid = isBuyer ? trade.sellerGtid : trade.buyerGtid;
       await db.inboxItem.create({
         data: {
-          ustn,
+          tradeId: trade.id,
           tenantGtid: counterpartyGtid,
           category: "NEGOTIATION",
           title: `Confirmation received — your turn for ${ustn}`,
           description: `${isBuyer ? "Buyer" : "Seller"} has confirmed the agreement. Please review and confirm to proceed to contract generation.`,
           priority: 80,
           ctaLabel: "Confirm Agreement",
-          ctaUrl: `/trades/${ustn}`,
-          status: "PENDING",
         },
       }).catch(() => {});
     }

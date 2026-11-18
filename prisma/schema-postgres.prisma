@@ -9347,3 +9347,268 @@ model ShippingLineRegistrationDoc {
   @@index([jurisdictionCode])
   @@index([status])
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 2026-11-18 INNOVATION CYCLE — Cross-Portal Consensus, ESG Ledger, Fraud Radar
+// ═══════════════════════════════════════════════════════════════════════════
+
+model QuorumSignoff {
+  id           String   @id @default(cuid())
+  ustn         String
+  milestoneKey String
+  signerGtid   String
+  signerRole   String
+  signedAt     DateTime @default(now())
+  note         String?
+  source       String   @default("PORTAL_ACTION")
+  @@unique([ustn, milestoneKey, signerGtid])
+  @@index([ustn, milestoneKey])
+}
+
+model CarbonLedgerEntry {
+  id             String   @id @default(cuid())
+  ustn           String   @unique
+  tradeId        String?
+  transportMode  String   @default("OCEAN")
+  originCountry  String
+  destCountry    String
+  distanceKm     Float    @default(0)
+  weightTons     Float    @default(0)
+  scope1Kg       Float    @default(0)
+  scope2Kg       Float    @default(0)
+  scope3Kg       Float    @default(0)
+  transportKg    Float    @default(0)
+  productionKg   Float    @default(0)
+  cbamApplicable Boolean  @default(false)
+  cbamGood       String?
+  methodology    String   @default("SGTX-CARBON-2.0 (ISO 14083 / GLEC-aligned)")
+  computedAt     DateTime @default(now())
+  @@index([cbamApplicable])
+}
+
+model FraudRadarScan {
+  id             String   @id @default(cuid())
+  scanId         String   @unique
+  riskScore      Int      @default(0)
+  findingsCount  Int      @default(0)
+  tradesScanned  Int      @default(0)
+  tenantsScanned Int      @default(0)
+  ranAt          DateTime @default(now())
+}
+
+model FraudRadarFinding {
+  id          String   @id @default(cuid())
+  scanId      String
+  pattern     String
+  severity    String
+  ustn        String?
+  subjectGtid String?
+  detail      String
+  riskPoints  Int      @default(0)
+  detectedAt  DateTime @default(now())
+  @@index([scanId])
+  @@index([pattern])
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// INNOVATION CYCLE 2 (2026-11-18) — consensus-ranked backlog N1–N10 models
+// ═════════════════════════════════════════════════════════════════════════════
+
+// N2 — Cargo-state-aware financing auction (R1 gap #2, score 9.0).
+// Banks + PFIs bid on RFQs priced off VERIFIED QC/lab/customs/trust state.
+// Deliberately separate from FinancingBid (which requires a FinancingRequest
+// parent) so auctions can open straight off a trade's verified cargo state.
+model FinancingAuction {
+  id              String   @id @default(cuid())
+  auctionId       String   @unique // FQA-YYYYMMDD-NNN
+  ustn            String
+  requestId       String?  // optional link into FinancingRequest flow
+  amountUsd       Float
+  currency        String   @default("USD")
+  tenorDays       Int      @default(90)
+  cargoStateJson  String   // snapshot: QC verdict, lab cert, customs state, TRI/trust inputs
+  pricingModel    String   @default("CARGO_STATE_AWARE") // CARGO_STATE_AWARE | FLAT
+  stateAdjustBps  Int      @default(0) // pricing delta vs network baseline, from cargo state
+  openedAt        DateTime @default(now())
+  closesAt        DateTime
+  status          String   @default("OPEN") // OPEN | AWARDING | AWARDED | SETTLED | CANCELLED | EXPIRED
+  winnerGtid      String?
+  winnerApr       Float?
+  awardScore      Float?
+  awardedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  bids            AuctionBid[]
+  @@index([ustn])
+  @@index([status])
+}
+
+// N2 — individual financier bid inside a financing auction.
+model AuctionBid {
+  id            String   @id @default(cuid())
+  auctionId     String
+  auction       FinancingAuction @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  financierGtid String
+  financierRole String   // BANK | PFI
+  apr           Float    // all-in cost %
+  amountUsd     Float    // portion offered
+  matchScore    Int      @default(0) // 0-100 (preferences + trust + fraud-radar eligibility)
+  conditions    String?
+  status        String   @default("SUBMITTED") // SUBMITTED | WON | LOST | WITHDRAWN
+  submittedAt   DateTime @default(now())
+  @@unique([auctionId, financierGtid])
+  @@index([auctionId])
+}
+
+// N3 — BPO/DVP conditional settlement finality (R2 #3, score 8.7).
+// Milestone-vector data-match → irrevocable payment obligation with a
+// finality cut-off. Extends the Cycle-1 settlement quorum.
+model SettlementObligation {
+  id              String   @id @default(cuid())
+  obligationId    String   @unique // BPO-YYYYMMDD-NNN
+  ustn            String
+  amountUsd       Float
+  currency        String   @default("USD")
+  milestoneVector String   // JSON: required milestone keys + current quorum state
+  dataMatchState  String   @default("PENDING") // PENDING | MATCHED | MISMATCHED
+  matchScore      Float    @default(0) // 0-1 fraction of matched fields
+  matchEvidence   String?  // JSON per-field match evidence
+  status          String   @default("PRECONDITION") // PRECONDITION | MATCHED | OBLIGATED | PAID | EXPIRED | FAILED
+  irrevocableAt   DateTime? // when the obligation became irrevocable
+  cutOffAt        DateTime  // finality deadline
+  paidAt          DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  @@index([ustn])
+  @@index([status])
+}
+
+// N4 — Saga compensating actions on the event spine (R2 #2, score 8.5).
+// e.g. customs-rejected → auto rollback freight-ready + financier notify.
+// Every compensation is a logged, replayable step tied to the triggering
+// canonical event.
+model SagaStep {
+  id            String   @id @default(cuid())
+  ustn          String
+  sagaName      String   // CUSTOMS_REJECTION_ROLLBACK | SETTLEMENT_REVERSAL | ...
+  stepKey       String   // e.g. ROLLBACK_FREIGHT_READY
+  action        String   @default("COMPENSATE") // COMPENSATE | FORWARD | RETRY
+  triggerEventId String? // canonical event that fired this step
+  state         String   @default("PENDING") // PENDING | EXECUTED | FAILED | SKIPPED
+  payloadJson   String?  // what changed / what was rolled back
+  executedAt    DateTime?
+  createdAt     DateTime @default(now())
+  @@index([ustn, sagaName])
+  @@index([state])
+}
+
+// N5 — Embedded per-shipment credit insurance (R1 gap #1, score 8.3).
+// No incumbent prices TCI off live cargo state; SGTX's QC/customs/trust
+// data is the underwriting moat.
+model InsuranceQuote {
+  id              String   @id @default(cuid())
+  quoteId         String   @unique // TCI-YYYYMMDD-NNN
+  ustn            String
+  tradeValueUsd   Float
+  coveragePercent Float    @default(90)
+  premiumRatePct  Float    // % of covered value
+  premiumUsd      Float
+  cargoStateScore Float    @default(0) // 0-100 underwriting input (QC/lab/customs verified state)
+  trustScoreInput Float    @default(50) // TRI / party-standing input
+  riskBand        String   // LOW | MEDIUM | HIGH | UNINSURABLE
+  exclusions      String?  // JSON array
+  status          String   @default("QUOTED") // QUOTED | BOUND | CLAIMED | VOIDED
+  boundAt         DateTime?
+  createdAt       DateTime @default(now())
+  @@index([ustn])
+}
+
+// N6 — AI document compliance checker (R1 consensus feature, score 8.2).
+// Deterministic rule battery + the 5-provider consensus chain (no z-ai SDK —
+// session-7 governance decision preserved). Persists per-document findings.
+model DocumentCheck {
+  id           String   @id @default(cuid())
+  checkId      String   @unique // DOCCHK-YYYYMMDD-NNN
+  ustn          String?
+  docType      String   // INVOICE | BILL_OF_LADING | CERT_OF_ORIGIN | PACKING_LIST | LC | CUSTOMS_DECL
+  docName      String
+  findingsJson String   // JSON array: [{rule, severity, message, field}]
+  compliant    Boolean
+  score        Int      @default(0) // 0-100
+  provider     String   @default("RULE_BATTERY") // RULE_BATTERY | CONSENSUS_CHAIN
+  checkedAt    DateTime @default(now())
+  @@index([ustn])
+}
+
+// N7 — Dynamic discounting / early-pay marketplace (score 7.8).
+// Working-capital product on the existing invoice/settlement rails.
+model DiscountOffer {
+  id            String   @id @default(cuid())
+  offerId       String   @unique // EPD-YYYYMMDD-NNN
+  invoiceId     String?  // link to Invoice when present
+  ustn          String
+  invoiceNumber String
+  faceUsd       Float
+  discountPct   Float    // cost to seller as % of face
+  advanceUsd    Float    // what the seller receives now
+  daysEarly     Int
+  aprEquivalent Float    // annualized yield to the funder
+  sellerGtid    String   // receivable holder offering early pay
+  funderGtid    String?  // BANK | PFI that takes the receivable
+  status        String   @default("OFFERED") // OFFERED | ACCEPTED | SETTLED | EXPIRED | WITHDRAWN
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  @@index([ustn])
+  @@index([status])
+}
+
+// N8 — First-mile agri traceability (R1 gap #3, score 7.5).
+// Farm-plot → eBL → LC → settlement chain for Egypt→EU agri corridors.
+model TraceabilityEvent {
+  id           String   @id @default(cuid())
+  traceId      String   @unique // AGR-TRACE-YYYYMMDD-NNN
+  ustn         String?
+  stage        String   // FARM_PLOT | HARVEST | COOLING | PACKING | TRANSPORT | PORT | EBL | CUSTOMS
+  actorGtid    String?
+  locationJson String?  // {name, lat, lng, country}
+  evidenceRef  String?  // doc hash / certificate reference
+  payloadJson  String? // stage-specific data (temps, weights, lot ids)
+  recordedAt   DateTime @default(now())
+  @@index([ustn])
+  @@index([stage])
+}
+
+// N9 — MLETR/DSUA rulebook mapping for eBL custody (score 7.4).
+// SIMULATION-ONLY custody ledger: the authorized eBL issuance gate stays
+// BLOCKED (no signed test eBL fixture ships with the TrustVC SDK). This
+// records rulebook-mapped custody transfers for the corridor simulation.
+model EblCustodyRecord {
+  id           String   @id @default(cuid())
+  custodyId    String   @unique // EBL-CUSTODY-NNN
+  ustn         String?
+  rulebook     String   @default("MLETR") // MLETR | DSUA
+  holderGtid   String?
+  holderRole    String   // SHIPPER | CARRIER | CONSIGNEE | BANK | CUSTOMS
+  transferable Boolean  @default(true)
+  surrendered  Boolean  @default(false)
+  eventsJson   String?  // append-only custody transfer chain (simulation)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  @@index([ustn])
+}
+
+// N10 — EigenTrust-lite reputation propagation (score 7.2).
+// Post-trade portal ratings → trust vector parameterizing quorum
+// thresholds, credit limits and auction eligibility.
+model ReputationVote {
+  id          String   @id @default(cuid())
+  ustn        String
+  raterGtid   String
+  rateeGtid   String
+  role        String   // COUNTERPARTY | LOGISTICS | FINANCIER | LAB_QC | CUSTOMS
+  rating      Int      // 1-5
+  comment     String?
+  createdAt    DateTime @default(now())
+  @@unique([ustn, raterGtid, rateeGtid])
+  @@index([rateeGtid])
+}

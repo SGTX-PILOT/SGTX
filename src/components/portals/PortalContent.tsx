@@ -42,6 +42,32 @@ import {
   GrirPanel,
   ForceMajeurePanel,
 } from "@/components/sgtx/AddOnsHubScreen";
+// 2026-11-18 INNOVATION CYCLE — consensus research surfaces: Trust Network
+// (dark-asset light-up), Cross-Portal Consensus Quorum protocol, deterministic
+// TBML Fraud Radar, ESG Carbon Ledger, and live AIS vessel tracking.
+import {
+  TrustNetworkScreen,
+  ConsensusQuorumScreen,
+  FraudRadarScreen,
+  EsgCarbonScreen,
+  AisLiveScreen,
+} from "@/components/sgtx/consensus-screens";
+// 2026-11-18 INNOVATION CYCLE 2 — N1–N10 engine surfaces: trust-weighted
+// quorum lanes, financing auction, BPO finality, saga compensation, credit
+// insurance, doc compliance, early pay, agri traceability, eBL rulebook and
+// the reputation vector. Same module as the Cycle-1 screens, appended below.
+import {
+  TrustQuorumScreen,
+  FinancingAuctionScreen,
+  BpoFinalityScreen,
+  SagaScreen,
+  CreditInsuranceScreen,
+  DocComplianceScreen,
+  EarlyPayScreen,
+  AgriTraceScreen,
+  EblRulebookScreen,
+  ReputationScreen,
+} from "@/components/sgtx/consensus-screens";
 // SESSION — fetchWithAuth attaches the Bearer JWT + X-CSRF-Token header for
 // mutations. The wizard previously used plain fetch() which the middleware
 // CSRF wall rejects with 403 "CSRF token missing or invalid" on every POST
@@ -1134,6 +1160,7 @@ function TradeRequestSummary({
   formState,
   priorityProfile,
   readiness,
+  buyerName,
   selectedSeller,
   incoterm,
   productName,
@@ -1165,6 +1192,7 @@ function TradeRequestSummary({
   formState: TradeRequestFormState;
   priorityProfile: BuyerPriorityProfileType;
   readiness: { score: number; missing: any[]; components: Record<string, number>; isReadyForSubmission: boolean } | null;
+  buyerName: string;
   selectedSeller: any;
   incoterm: string;
   productName: string;
@@ -1215,7 +1243,7 @@ function TradeRequestSummary({
         {/* P5 fix — each row independently jumps to the step that owns its field:
             buyer/seller/incoterm → Step 1, settlement/currency/payment → Step 7. */}
         <SummarySection title="Commercial" onEdit={() => onEditStep(1)} editStepLabel="Step 1 (Parties)">
-          <SummaryRowWithEdit label="Buyer" value="European Importer GmbH" onEditStep={onEditStep} stepNum={1} />
+          <SummaryRowWithEdit label="Buyer" value={buyerName} onEditStep={onEditStep} stepNum={1} />
           <SummaryRowWithEdit label="Seller" value={selectedSeller?.name} onEditStep={onEditStep} stepNum={1} />
           <SummaryRowWithEdit label="Incoterm" value={<span className="font-semibold">{incoterm}</span>} onEditStep={onEditStep} stepNum={1} />
           <SummaryRowWithEdit label="Currency" value={settlementCurrency} onEditStep={onEditStep} stepNum={7} />
@@ -1342,6 +1370,36 @@ export function NewTradeRequestScreen() {
   // logged-out fallback that matches the demo-login registry.
   const { payload: sessionPayload } = useSession();
   const effectiveBuyerGtid = (sessionPayload as any)?.tenantGtid || "SGTX-DE-TRD-001234-5B6C";
+
+  // DYNAMIC-7: real tenant directory — replaces the 4-company mock contacts
+  // list and every hardcoded demo identity downstream (prescreen countries,
+  // compliance-check buyerName, attribution/reg-precheck GTIDs, summary
+  // strings). The /api/sgtx/tenants route returns the public launcher
+  // whitelist (identity + trust metadata only).
+  const { data: directory } = useQuery<any[]>({
+    queryKey: ["wizard-tenant-directory"],
+    queryFn: async () => {
+      try {
+        const res = await fetch("/api/sgtx/tenants");
+        if (!res.ok) return [];
+        return (await res.json()) as any[];
+      } catch { return []; }
+    },
+    staleTime: 120_000,
+  });
+  const buyerTenant = (directory || []).find((t: any) => t.gtid === effectiveBuyerGtid) || null;
+  const buyerCountry = buyerTenant?.country || "DE"; // DE default only matches the logged-out demo tenant
+  const buyerDisplayName = buyerTenant?.legalName || effectiveBuyerGtid;
+  const allContacts = (directory || [])
+    .filter((t: any) => t.gtid !== effectiveBuyerGtid && String(t.type || "") === "TRD")
+    .map((t: any) => ({
+      name: t.legalName,
+      gtid: t.gtid,
+      trust: t.trustScore ?? 50,
+      sanctions: !!t.sanctionsCleared,
+      lastTrade: t.createdAt ? new Date(t.createdAt).toISOString().slice(0, 10) : "—",
+      logo: "#d4321a",
+    }));
   // ── P5/P7 NON-FATAL fix — invalidate the React-Query dashboard cache after a
   // successful submit so the dashboard's trade list re-fetches fresh data
   // (previously a stale React-Query cache caused the dashboard to receive a
@@ -1367,7 +1425,17 @@ export function NewTradeRequestScreen() {
   // ── Step 1: Parties & Incoterm ─────────────────────────────────────
   const [sellerSearch, setSellerSearch] = useState("");
   const [sellerResults, setSellerResults] = useState<any[]>([]);
-  const [selectedSeller, setSelectedSeller] = useState<any>({ name: "Strawberry Export Co.", gtid: "SGTX-EG-TRD-002139-7F3A", trust: 92, sanctions: true });
+  // DYNAMIC-7: no more hardcoded default seller ("Strawberry Export Co.") —
+  // starts unselected and auto-selects the first real seller from the
+  // directory once it loads. Submit remains gated on selection.
+  const [selectedSeller, setSelectedSeller] = useState<any>(null);
+  const directorySeller = allContacts[0] || null;
+  useEffect(() => {
+    if (!selectedSeller && directorySeller) setSelectedSeller(directorySeller);
+  }, [directorySeller]);
+  // Derived AFTER selectedSeller is declared (TDZ-safe): the seller's country
+  // comes from the directory entry for the selected seller.
+  const sellerCountry = ((directory || []).find((t: any) => t.gtid === selectedSeller?.gtid)?.country) || "EG";
   const [showContactModal, setShowContactModal] = useState(false);
   const [showTrustPortrait, setShowTrustPortrait] = useState(false);
   const [trustPortrait, setTrustPortrait] = useState<string | null>(null);
@@ -1414,7 +1482,10 @@ export function NewTradeRequestScreen() {
   };
   const [productForm, setProductForm] = useState<any>(null);
   const [productFormLoading, setProductFormLoading] = useState(false);
-  const [recentProducts] = useState<any[]>([{ name: "Frozen Strawberries (IQF)", hs: "0811.10", date: "2026-03-15" }, { name: "Frozen Raspberries", hs: "0811.20", date: "2026-02-20" }]);
+  // DYNAMIC-7: catalog quick-picks from the REAL PRODUCTS_BY_TYPE catalog
+  // for the current commodity type (was: a fake "recently used" history
+  // with invented dates).
+  const recentProducts: any[] = (PRODUCTS_BY_TYPE[commodityType] || []).slice(0, 4).map((p: any) => ({ name: p.name, hs: p.hs }));
   const [packaging, setPackaging] = useState<string>("Cartons (12.5 kg)");
   const [coldChain, setColdChain] = useState("yes");
 
@@ -1553,18 +1624,54 @@ export function NewTradeRequestScreen() {
   const [blType, setBlType] = useState<string>("ORIGINAL"); // ORIGINAL | EB_L — Phase 3.12 B/L type
   const [optionalQcInspection, setOptionalQcInspection] = useState<boolean>(false);
   const [qcInspectionType, setQcInspectionType] = useState<string>("PRE_SHIPMENT");
-  const [qcInspectionFeeUsd, setQcInspectionFeeUsd] = useState<number>(350); // estimated default
-  // Lab tests — pesticides is FREE (baseline food-safety); microbiology + heavy metals are extra-cost
+  const [qcInspectionFeeUsd, setQcInspectionFeeUsd] = useState<number>(380); // estimated default — refreshed from /api/sgtx/lab-qc/catalog
+  // Lab tests — pesticides is FREE (baseline food-safety); microbiology + heavy metals are extra-cost.
+  // DYNAMIC-N (Part 4.7): the panel catalog + fee estimates now come from the
+  // SERVER pricing source of truth (GET /api/sgtx/lab-qc/catalog — the same
+  // DEFAULT_*_PRICE_BAND_USD tables used by the pricing engine), replacing a
+  // client-side hardcoded 5-panel table that had drifted (BRIX/SUGAR_CONTENT
+  // were not even valid server test types).
   const [labTestsRequested, setLabTestsRequested] = useState<any[]>([
     { testType: "PESTICIDE_RESIDUE", feeUsd: 0, isExtraCost: false, selected: true, label: "Pesticide Residue Panel", description: "Baseline food-safety — included free" },
   ]);
-  const LAB_TEST_CATALOG = [
+  const [labCatalog, setLabCatalog] = useState<any[]>([]);
+  const [qcCatalog, setQcCatalog] = useState<any[]>([]);
+  const LAB_TEST_CATALOG_FALLBACK = [
     { testType: "PESTICIDE_RESIDUE", feeUsd: 0, isExtraCost: false, label: "Pesticide Residue Panel", description: "Baseline food-safety — included free (MRLs per Codex)" },
     { testType: "MICROBIOLOGICAL", feeUsd: 180, isExtraCost: true, label: "Microbiological Panel", description: "E. coli, Salmonella, Listeria, TPC, Yeast & Mould — extra cost" },
-    { testType: "HEAVY_METAL", feeUsd: 240, isExtraCost: true, label: "Heavy Metals Panel", description: "Pb, Cd, As, Hg — extra cost (ICP-MS)" },
-    { testType: "BRIX", feeUsd: 90, isExtraCost: true, label: "Brix / Sugar Content", description: "Sweetness indicator — extra cost" },
-    { testType: "SUGAR_CONTENT", feeUsd: 110, isExtraCost: true, label: "Detailed Sugar Profile", description: "Glucose, fructose, sucrose breakdown — extra cost" },
+    { testType: "HEAVY_METAL", feeUsd: 150, isExtraCost: true, label: "Heavy Metals Panel", description: "Pb, Cd, As, Hg — extra cost (ICP-MS)" },
   ];
+  const LAB_TEST_CATALOG = labCatalog.length > 0 ? labCatalog : LAB_TEST_CATALOG_FALLBACK;
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const r = await fetch("/api/sgtx/lab-qc/catalog");
+        if (!r.ok) return;
+        const d = await r.json();
+        if (!mounted || !d?.ok) return;
+        const lab: any[] = (d.labTests || []).map((t: any) => ({
+          testType: t.testType,
+          feeUsd: t.feeUsd,
+          isExtraCost: t.isExtraCost,
+          label: t.label,
+          description: t.description,
+        }));
+        setLabCatalog(lab);
+        const qc: any[] = d.qcInspections || [];
+        setQcCatalog(qc);
+        if (qc.length > 0) {
+          // keep the currently selected type if still valid; otherwise adopt
+          // the catalog's estimate for the first (pre-shipment) type
+          const current = qc.find((q: any) => q.label === "Pre-shipment Inspection");
+          if (current && qcInspectionFeeUsd === 380) setQcInspectionFeeUsd(current.feeUsd);
+        }
+      } catch {
+        // Non-blocking — fallback catalog above keeps the wizard usable.
+      }
+    })();
+    return () => { mounted = false; };
+  }, []);
   const labTestsFeeUsd = labTestsRequested.filter((t: any) => t.selected && t.isExtraCost).reduce((s: number, t: any) => s + (t.feeUsd || 0), 0);
   const optionalServicesTotalUsd = (optionalQcInspection ? qcInspectionFeeUsd : 0) + labTestsFeeUsd;
 
@@ -1639,14 +1746,8 @@ export function NewTradeRequestScreen() {
   // ── Draft autosave (cross-step) ────────────────────────────────────
   const [draftSaved, setDraftSaved] = useState<string | null>(null);
   const [draftId, setDraftId] = useState<string | null>(null);
-  const [draftExpiry] = useState({ daysLeft: 11, reminders: [11, 13] });
+  const [draftExpiry, setDraftExpiry] = useState({ daysLeft: 30, reminders: [30, 7] });
   const incotermConfig = INCOTERM_REFERENCE[incoterm] || INCOTERM_REFERENCE.CIF;
-  const allContacts = [
-    { name: "Strawberry Export Co.", gtid: "SGTX-EG-TRD-002139-7F3A", trust: 92, sanctions: true, lastTrade: "2026-03-15", logo: "#d4321a" },
-    { name: "Mekong Fresh", gtid: "SGTX-VN-TRD-005521-3D9E", trust: 85, sanctions: true, lastTrade: "2026-01-20", logo: "#0f9d58" },
-    { name: "Nile Foods Group", gtid: "SGTX-EG-TRD-008842-1A2B", trust: 79, sanctions: true, lastTrade: "2025-11-10", logo: "#7b3fa0" },
-    { name: "Delta Freight & Forwarding", gtid: "SGTX-EG-LSP-000120-4C7D", trust: 84, sanctions: true, lastTrade: "2026-02-05", logo: "#c2410c" },
-  ];
   const onSellerSearch = (query: string) => {
     setSellerSearch(query); setGtidValid(null);
     if (searchDebounce) clearTimeout(searchDebounce);
@@ -1670,7 +1771,7 @@ export function NewTradeRequestScreen() {
     setShowTrustPortrait(true); setTrustPortraitLoading(true);
     try { const res = await fetchWithAuth("/api/sgtx/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenant: gtid, message: "Generate a 360 degree Trust Portrait summary of this tenant." }) }); const d = await res.json(); setTrustPortrait(d.content); } catch { setTrustPortrait("Unavailable."); } finally { setTrustPortraitLoading(false); }
   };
-  const loadIncotermSummary = async () => { if (incotermLoading || incotermSummary) return; setIncotermLoading(true); try { const res = await fetchWithAuth("/api/sgtx/ai/incoterm-summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ incoterm, buyerCountry: "DE", sellerCountry: "EG" }) }); const d = await res.json(); setIncotermSummary(d.content); } catch {} finally { setIncotermLoading(false); } };
+  const loadIncotermSummary = async () => { if (incotermLoading || incotermSummary) return; setIncotermLoading(true); try { const res = await fetchWithAuth("/api/sgtx/ai/incoterm-summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ incoterm, buyerCountry, sellerCountry }) }); const d = await res.json(); setIncotermSummary(d.content); } catch {} finally { setIncotermLoading(false); } };
   const onProductSelect = (name: string) => { setProductName(name); const p = (PRODUCTS_BY_TYPE[commodityType] || []).find(x => x.name === name); if (p) setHsCode(p.hs); loadProductForm(commodityType, name, p?.hs || hsCode); };
   const onHsCodeInput = (hs: string) => { setHsCode(hs); const p = Object.values(PRODUCTS_BY_TYPE).flat().find(x => x.hs === hs); if (p) setProductName(p.name); loadProductForm(commodityType, p?.name || productName, hs); };
   const loadProductForm = async (ct: string, pn: string, hs: string) => {
@@ -1694,9 +1795,9 @@ export function NewTradeRequestScreen() {
     if (!expressText.trim() || expressParsing) return;
     setExpressParsing(true);
     try {
-      const res = await fetch("/api/sgtx/ai/chat", {
+      const res = await fetchWithAuth("/api/sgtx/ai/chat", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tenant: "SGTX-DE-TRD-001234-5B6C", message: `Parse this trade request into JSON with fields: containers [{originCountry, destCountry, port, palletized, palletSize, commodities [{type, product, hs, packaging, pallets, netWeight, grossWeight}]}], incoterm, multiShipment [{deliveryDate, port, containers}], globalNotes. Text: ${expressText}` }),
+        body: JSON.stringify({ tenant: effectiveBuyerGtid, message: `Parse this trade request into JSON with fields: containers [{originCountry, destCountry, port, palletized, palletSize, commodities [{type, product, hs, packaging, pallets, netWeight, grossWeight}]}], incoterm, multiShipment [{deliveryDate, port, containers}], globalNotes. Text: ${expressText}` }),
       });
       const d = await res.json();
       try { const m = d.content.match(/\{[\s\S]*\}/); if (m) { const parsed = JSON.parse(m[0]); setExpressParsed(parsed); } } catch {}
@@ -1704,7 +1805,7 @@ export function NewTradeRequestScreen() {
   };
   const checkAttribution = async (sellerGtid: string) => {
     try {
-      const res = await fetch(`/api/sgtx/trade-request/attribution?buyerGtid=SGTX-DE-TRD-001234-5B6C&sellerGtid=${sellerGtid}`);
+      const res = await fetch(`/api/sgtx/trade-request/attribution?buyerGtid=${encodeURIComponent(effectiveBuyerGtid)}&sellerGtid=${sellerGtid}`);
       const d = await res.json();
       if (d.found) setAttribution(d.attribution);
     } catch {}
@@ -1719,7 +1820,7 @@ export function NewTradeRequestScreen() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           commodity: productName, hsCode,
-          buyerCountry: "DE", sellerCountry: "EG",
+          buyerCountry, sellerCountry,
           value: 100000,
           incoterm,
           transportMode, equipmentType,
@@ -1919,7 +2020,15 @@ export function NewTradeRequestScreen() {
       fetchWithAuth("/api/sgtx/trade-request/draft", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ draftId, buyerGtid: effectiveBuyerGtid, sellerGtid: selectedSeller?.gtid, incoterm, parsedSpecs: { containers, commodityType, productName, hsCode }, multiShipmentSchedule: multiShipment ? shipments : null, globalNotes }),
-      }).then(r => r.json()).then(d => { if (d.draftId && !draftId) setDraftId(d.draftId); }).catch(() => {});
+      }).then(r => r.json()).then(d => {
+        if (d.draftId && !draftId) setDraftId(d.draftId);
+        // DYNAMIC-7: derive the real draft expiry countdown when the API
+        // returns an expiresAt (was: a static {daysLeft: 11}).
+        if (d.expiresAt) {
+          const daysLeft = Math.max(0, Math.ceil((new Date(d.expiresAt).getTime() - Date.now()) / 86_400_000));
+          setDraftExpiry({ daysLeft, reminders: [Math.min(7, daysLeft), 2] });
+        }
+      }).catch(() => {});
     }, 30000);
     return () => clearInterval(i);
   }, [containers, shipments, incoterm, multiShipment, globalNotes, selectedSeller, draftId]);
@@ -2148,7 +2257,7 @@ export function NewTradeRequestScreen() {
           hsCode,
           originCountry: first.originCountry,
           destCountry: first.destCountry,
-          buyerName: "European Importer GmbH", // demo buyer (matches Step 10 summary)
+          buyerName: buyerTenant?.legalName || effectiveBuyerGtid, // session-derived buyer (matches Step 10/11 summary)
           sellerName: selectedSeller?.name,
           commodity: productName,
           weightTonnes: totalGrossKg ? totalGrossKg / 1000 : undefined,
@@ -2204,8 +2313,13 @@ export function NewTradeRequestScreen() {
     setRegPrecheckError(null);
     try {
       const first = containers[0] || {};
-      const buyerGtid = "SGTX-DE-TRD-001234-5B6C"; // demo buyer (matches Step 10)
-      const sellerGtid = selectedSeller?.gtid || "SGTX-EG-TRD-002139-7F3A";
+      const buyerGtid = effectiveBuyerGtid; // session-derived (was: hardcoded demo GTID)
+      const sellerGtid = selectedSeller?.gtid;
+      if (!sellerGtid) {
+        toast.error("Select a seller first", { description: "The regulatory pre-check screens both parties." });
+        setRegPrecheckLoading(false);
+        return;
+      }
       const res = await fetch("/api/sgtx/regulatory-precheck", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2492,7 +2606,7 @@ export function NewTradeRequestScreen() {
             ) : (
               <>
                 {recentProducts.length > 0 && (
-                  <div className="flex items-center gap-2 flex-wrap"><span className="text-[0.6rem] text-muted-foreground uppercase tracking-wider">Recent (your history):</span>{recentProducts.map((p, i) => <button key={i} onClick={() => { setProductName(p.name); setHsCode(p.hs); loadProductForm("Frozen Fruits", p.name, p.hs); }} className="px-2 py-0.5 rounded-full text-[0.6rem] bg-muted/50 text-muted-foreground hover:bg-gold/15 hover:text-gold border border-border" aria-label={`Recent product ${p.name}`}>{p.name} <span className="text-[0.5rem] opacity-60">({p.date})</span></button>)}</div>
+                  <div className="flex items-center gap-2 flex-wrap"><span className="text-[0.6rem] text-muted-foreground uppercase tracking-wider">Catalog quick-picks ({commodityType}):</span>{recentProducts.map((p, i) => <button key={i} onClick={() => { setProductName(p.name); setHsCode(p.hs); loadProductForm(commodityType, p.name, p.hs); }} className="px-2 py-0.5 rounded-full text-[0.6rem] bg-muted/50 text-muted-foreground hover:bg-gold/15 hover:text-gold border border-border" aria-label={`Product ${p.name}`}>{p.name} <span className="text-[0.5rem] opacity-60">(HS {p.hs})</span></button>)}</div>
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div><Label className="text-xs">Commodity Type (filters products)<WhyAskingTooltip fieldKey="commodityType" /></Label><Select value={commodityType} onValueChange={(v) => { setCommodityType(v); setProductName(""); setHsCode(""); setProductForm(null); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{COMMODITY_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></div>
@@ -3684,7 +3798,7 @@ export function NewTradeRequestScreen() {
                 <ul className="mt-1 ml-4 list-disc text-[0.65rem] space-y-0.5">
                   <li>HS code: <span className="font-mono">{hsCode || "—"}</span></li>
                   <li>Origin: <span className="font-mono">{containers[0]?.originCountry || "—"}</span> · Destination: <span className="font-mono">{containers[0]?.destCountry || "—"}</span></li>
-                  <li>Seller: <span className="font-mono">{selectedSeller?.name || "—"}</span> · Buyer: <span className="font-mono">European Importer GmbH</span></li>
+                  <li>Seller: <span className="font-mono">{selectedSeller?.name || "—"}</span> · Buyer: <span className="font-mono">{buyerDisplayName}</span></li>
                   <li>Commodity: <span className="font-mono">{productName || "—"}</span> · Weight: <span className="font-mono">{totalGrossKg ? `${(totalGrossKg / 1000).toFixed(2)} t` : "—"}</span></li>
                 </ul>
               </div>
@@ -3707,8 +3821,8 @@ export function NewTradeRequestScreen() {
             <div className="p-3 rounded-lg bg-muted/30 border border-border"><div className="flex items-center justify-between mb-1.5"><p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase">Governor Pre-Screen (Part 4.15 · expanded · A4 + A2 constraining)</p>{!prescreen && !prescreenLoading && <button onClick={runPrescreen} className="text-[0.65rem] text-gold hover:underline">Run AI pre-screen</button>}{prescreenProvider && <span className="text-[0.55rem] text-muted-foreground">via {prescreenProvider}</span>}</div>{prescreenLoading ? <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="w-3 h-3 animate-spin" /> Running expanded pre-screen (G1U1-G1U33)…</div> : prescreen ? <div className="space-y-1 text-xs"><div className="flex items-center gap-2">{prescreen.verdict === "ALLOW" ? <CheckCircle2 className="w-3 h-3 text-success" /> : <AlertTriangle className="w-3 h-3 text-warning" />}<span className="font-semibold" style={{ color: prescreen.verdict === "ALLOW" ? "#10b981" : "#fbbf24" }}>Verdict: {prescreen.verdict}</span></div>{prescreen.conditions?.map((c: string, i: number) => <div key={i} className="ml-5 text-warning">⚠ {c}</div>)}</div> : <p className="text-xs text-muted-foreground">Expanded 33-gate matrix: permissions, jurisdiction, ports, incoterm, transport mode/equipment (G1U18-G1U20), insurance (G1U20a-d), settlement (G1U9-G1U17), criticality (G1U11a-e), documentation (G1U21-G1U22), delivery window (G1U20), packing consistency, dual-use, GNN sanctions.</p>}</div>
             <div className="p-4 rounded-lg bg-muted/30 space-y-2 text-sm">
               <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase font-semibold mb-1">Trade Summary</p>
-              <div className="flex justify-between"><span className="text-muted-foreground">Buyer</span><span>European Importer GmbH</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Seller</span><span>{selectedSeller?.name || "Strawberry Export Co."}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Buyer</span><span>{buyerDisplayName}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Seller</span><span>{selectedSeller?.name || "—"}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Commodity</span><span>{productName} ({hsCode})</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Packaging</span><span>{packaging}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Incoterm</span><span className="font-semibold">{incoterm} — seller handles: {incotermConfig.mandatoryServices.join(", ") || "none"}</span></div>
@@ -3925,6 +4039,7 @@ export function NewTradeRequestScreen() {
               formState={formState}
               priorityProfile={priorityProfile}
               readiness={readiness}
+              buyerName={buyerDisplayName}
               selectedSeller={selectedSeller}
               incoterm={incoterm}
               productName={productName}
@@ -4304,7 +4419,35 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
   const [packingLocked, setPackingLocked] = useState(false);
   const [ecoResult, setEcoResult] = useState<any>(null);
   const [ecoLoading, setEcoLoading] = useState(false);
-  const [carbonFootprint, setCarbonFootprint] = useState({ scope1: 120, scope2: 45, scope3: 380, total: 545, cbamApplicable: true });
+  // DYNAMIC-8: carbon footprint is now COMPUTED from the real trade inputs
+  // via POST /api/sgtx/ai/carbon (was: constants 120/45/380/545 for every
+  // trade). Recomputed whenever the selected trade changes.
+  const [carbonFootprint, setCarbonFootprint] = useState<any>({ scope1: 0, scope2: 0, scope3: 0, total: 0, cbamApplicable: false, pending: true });
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!selectedTrade) return;
+      try {
+        // CSRF-FIX: the /api/sgtx/* POST surface requires the session cookie +
+        // X-CSRF-Token — use fetchWithAuth (plain fetch gets 401).
+        const res = await fetchWithAuth("/api/sgtx/ai/carbon", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            netWeightKg: selectedTrade.netWeightKg || selectedTrade.grossWeightKg,
+            originCountry: selectedTrade.originCountry,
+            destCountry: selectedTrade.destCountry,
+            transportMode: selectedTrade.transportMode,
+            containerCount: selectedTrade.containerCount,
+            coldChain: !!selectedTrade.coldChain,
+          }),
+        });
+        if (!res.ok) return;
+        const d = await res.json();
+        if (alive) setCarbonFootprint({ ...d, pending: false });
+      } catch { /* keep pending */ }
+    })();
+    return () => { alive = false; };
+  }, [selectedTrade?.ustn]);
   const [appliedEco, setAppliedEco] = useState<string | null>(null);
   const [selectedAltPort, setSelectedAltPort] = useState<string | null>(null);
 
@@ -4444,7 +4587,11 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
   const [multiShipResponse, setMultiShipResponse] = useState<"accept" | "modify" | "reject" | null>(null);
 
   // 3B.3.8 SGTX Fee
-  const exwTotal = parseFloat(exwPrice) * 20000; // 20,000 kg
+  // DYNAMIC-8: EXW total scales with the REAL trade weight and the selected
+  // price unit (was: hardcoded × 20,000 kg regardless of the trade).
+  const tradeWeightKg = selectedTrade?.netWeightKg || selectedTrade?.grossWeightKg || 20000;
+  const cartonCountForExw = layers.reduce((s, l) => s + l.cartonsPerLayer * l.numLayers, 0);
+  const exwTotal = Number(exwPrice || 0) * (priceUnit === "kg" ? tradeWeightKg : priceUnit === "ton" ? tradeWeightKg / 1000 : cartonCountForExw);
   const logisticsTotal = Object.values(modeA).reduce((s, v) => s + (parseFloat(v) || 0), 0) + Object.values(selectedQuotes).reduce((s: number, q: any) => s + (q?.totalFee || 0), 0);
   const tradeValue = exwTotal + logisticsTotal;
   const sgtxFee = tradeValue * 0.015;
@@ -4458,7 +4605,7 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
     if (bandLoading) return;
     setBandLoading(true);
     try {
-      const res = await fetch("/api/sgtx/ai/price-band", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ commodity: "Frozen Strawberries IQF", hsCode: "0811.10.00", originCountry: "EG", destCountry: "DE" }) });
+      const res = await fetch("/api/sgtx/ai/price-band", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ commodity: selectedTrade?.commodity || "commodity", hsCode: selectedTrade?.commodityHs || "", originCountry: selectedTrade?.originCountry || loadingCountry, destCountry: selectedTrade?.destCountry || "DE" }) });
       const d = await res.json(); setBandProvider(d.provider);
       try { const m = d.content.match(/\{[\s\S]*\}/); if (m) { const p = JSON.parse(m[0]); setBand({ low: p.low, mid: p.mid, high: p.high, rationale: p.rationale }); checkDeviation(parseFloat(exwPrice), p.low, p.high); } } catch {}
     } catch {} finally { setBandLoading(false); }
@@ -4469,7 +4616,7 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
     if (!low || !high) return;
     setDeviationLoading(true);
     try {
-      const res = await fetch("/api/sgtx/ai/price-deviation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ commodity: "Frozen Strawberries", enteredPrice: price, aiBandLow: low, aiBandHigh: high }) });
+      const res = await fetch("/api/sgtx/ai/price-deviation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ commodity: selectedTrade?.commodity || "commodity", enteredPrice: price, aiBandLow: low, aiBandHigh: high }) });
       const d = await res.json(); try { const m = d.content.match(/\{[\s\S]*\}/); if (m) setDeviation(JSON.parse(m[0])); } catch {}
     } catch {} finally { setDeviationLoading(false); }
   };
@@ -4493,16 +4640,23 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
     if (ecoLoading) return;
     setEcoLoading(true);
     try {
-      const res = await fetch("/api/sgtx/ai/eco-packaging", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ commodity: "Frozen Strawberries IQF", currentPackaging: "Corrugated cartons + plastic strapping", containerCount: 2 }) });
+      const res = await fetch("/api/sgtx/ai/eco-packaging", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ commodity: selectedTrade?.commodity || "commodity", currentPackaging: "Corrugated cartons + plastic strapping", containerCount: selectedTrade?.containerCount || 1 }) });
       const d = await res.json(); try { const m = d.content.match(/\{[\s\S]*\}/); if (m) setEcoResult(JSON.parse(m[0])); } catch {}
     } catch {} finally { setEcoLoading(false); }
   };
 
   // Mode C: Send to shipping lines
+  // DYNAMIC-8: the request now derives from the REAL session seller, the
+  // selected trade's destination port / equipment / container count, and the
+  // verified ship-line directory (was: hardcoded EG seller → Hamburg, 2× 40ft
+  // Reefers, 2 fixed target lines).
   const sendToShipLines = async () => {
     setShipQuoteLoading(true);
     try {
-      const res = await fetch("/api/sgtx/ship-quote/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sellerGtid: "SGTX-EG-TRD-002139-7F3A", baseServiceType: "OCEAN_FREIGHT", originPort: loadingPort, destinationPort: "Hamburg (DEHAM)", containerDetails: { type: "40ft Reefer", count: 2 }, addOnServices: ["TRUCKING", "CUSTOMS_BROKER"], targetLines: ["SGTX-EG-SHP-000031-9E8F", "SGTX-DE-SHP-000058-2B3C"] }) });
+      const containerType = selectedTrade?.equipmentType
+        ? String(selectedTrade.equipmentType).toUpperCase().replace(/\s+/g, "_")
+        : (selectedTrade?.coldChain ? "REEFER" : "STANDARD_40FT");
+      const res = await fetchWithAuth("/api/sgtx/ship-quote/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sellerGtid, ustn: selectedUstn || undefined, baseServiceType: "OCEAN_FREIGHT", originPort: loadingPort, destinationPort: selectedTrade?.destPort || "TBD", containerDetails: { type: containerType, count: selectedTrade?.containerCount || 1 }, addOnServices: ["TRUCKING", "CUSTOMS_BROKER"], targetLines: shipTenants.map((t: any) => t.gtid) }) });
       const d = await res.json(); setShipQuotes(d.quotes || []);
     } catch {} finally { setShipQuoteLoading(false); }
   };
@@ -4513,12 +4667,12 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
     if (quote) setSelectedQuotes(s => ({ ...s, [service]: quote }));
   };
 
-  // Alternative ports
+  // Alternative ports — derived from the selected trade's destination
   const loadAltPorts = async () => {
     if (altPortLoading) return;
     setAltPortLoading(true);
     try {
-      const res = await fetch("/api/sgtx/ai/alt-ports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ destCountry: "DE", commodity: "Frozen Strawberries", currentPort: "Hamburg (DEHAM)" }) });
+      const res = await fetch("/api/sgtx/ai/alt-ports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ destCountry: selectedTrade?.destCountry || "DE", commodity: selectedTrade?.commodity || "commodity", currentPort: selectedTrade?.destPort || "—" }) });
       const d = await res.json(); try { const m = d.content.match(/\{[\s\S]*\}/); if (m) setAltPorts(JSON.parse(m[0]).suggestions || []); } catch {}
     } catch {} finally { setAltPortLoading(false); }
   };
@@ -5296,12 +5450,224 @@ export function QuoteReviewScreen({ data }: { data: Data }) {
 
   // Active trade context for the negotiation panel
   const negotiationTrade = quotedTrades.find((t) => t.ustn === negotiationUstn) || quotedTrades[0] || null;
+  const tenantGtid = data?.tenant?.gtid || "";
+
+  // ── 3B.4.2 REAL negotiation rounds (GET /api/sgtx/negotiation?ustn=) ──
+  // DYNAMIC-2: the negotiation panel used to render a fully mocked offer
+  // history ($105,700 / $104,000), trade-room chat and visual diff. It now
+  // loads the actual Negotiation rounds for the selected trade and every
+  // button (Send Counter / Accept / Reject / Request Info / Apply Diff /
+  // Partial Acceptance / Extension) writes through the real APIs
+  // (POST /api/sgtx/quote/counter, PATCH /api/sgtx/negotiation/[id],
+  // POST /api/sgtx/quote/extension, POST /api/sgtx/negotiation).
+  const { data: negRoundsRaw, isLoading: negLoading, refetch: refetchNeg } = useQuery<any[]>({
+    queryKey: ["quote-negotiations", negotiationUstn],
+    queryFn: async () => {
+      if (!negotiationUstn) return [];
+      const r = await fetch(`/api/sgtx/negotiation?ustn=${encodeURIComponent(negotiationUstn)}`);
+      if (!r.ok) throw new Error("Failed to load negotiations");
+      const j = await r.json();
+      return (j?.negotiations || []) as any[];
+    },
+    enabled: showNegotiation && !!negotiationUstn,
+  });
+  const negotiationRoundsSorted = ((negRoundsRaw || []) as any[]).slice().sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+  const parseNegDetails = (raw: any): any => {
+    if (raw && typeof raw === "object") return raw;
+    try { return JSON.parse(String(raw || "{}")); } catch { return {}; }
+  };
+  const latestPending = negotiationRoundsSorted.find((n) => String(n.status).toUpperCase() === "PENDING") || null;
+  const latestSellerOffer = (() => {
+    const sellerRounds = negotiationRoundsSorted.filter((n) => n.proposedBy === negotiationTrade?.sellerGtid);
+    for (const n of sellerRounds) {
+      const det = parseNegDetails(n.proposalDetails);
+      const p = det?.price ?? det?.offer?.price ?? det?.proposedValue;
+      if (p != null && p !== "") return p;
+    }
+    return null;
+  })();
+  const expiryLabel = (() => {
+    const exp = latestPending?.expiresAt || negotiationRoundsSorted[0]?.expiresAt;
+    if (!exp) return "No active deadline";
+    const ms = new Date(exp).getTime() - Date.now();
+    if (ms <= 0) return "Expired";
+    const h = Math.floor(ms / 3_600_000);
+    const m = Math.floor((ms % 3_600_000) / 60_000);
+    return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h left` : `${h}h ${m}m left`;
+  })();
+
+  // Send Counter — POST /api/sgtx/quote/counter (real negotiation round +
+  // Smart Inbox to counterparty + activity log + trade status → NEGOTIATING).
+  const [counterSending, setCounterSending] = useState(false);
+  const sendCounter = async () => {
+    if (!negotiationTrade || counterReason.trim().length < 20 || counterSending) return;
+    setCounterSending(true);
+    try {
+      const res = await fetchWithAuth("/api/sgtx/quote/counter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ustn: negotiationTrade.ustn,
+          price: counterAmount ? Number(counterAmount) : undefined,
+          reason: counterReason,
+          proposerGtid: tenantGtid,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Counter failed");
+      toast.success("Counter-offer sent", {
+        description: `Round recorded · counterparty notified via Smart Inbox · trade status → NEGOTIATING`,
+      });
+      setCounterReason("");
+      setCounterAmount("");
+      refetchNeg();
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    } catch (e: any) {
+      toast.error("Could not send counter-offer", { description: e?.message || "Please try again." });
+    } finally { setCounterSending(false); }
+  };
+
+  // Accept / Reject (respond to the latest PENDING round) — PATCH
+  // /api/sgtx/negotiation/[id] with response ACCEPTED | REJECTED.
+  const [responding, setResponding] = useState<string | null>(null);
+  const respondToRound = async (response: "ACCEPTED" | "REJECTED") => {
+    if (!latestPending) {
+      toast.info("No pending proposal to respond to", { description: "Send a counter-offer first — the counterparty will then be able to accept or reject it." });
+      return;
+    }
+    setResponding(response);
+    try {
+      const res = await fetchWithAuth(`/api/sgtx/negotiation/${latestPending.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ response }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Response failed");
+      toast.success(`Proposal ${response.toLowerCase()}`, { description: `Round #${latestPending.round || 1} · logged as Governor decision` });
+      refetchNeg();
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    } catch (e: any) {
+      toast.error("Could not record response", { description: e?.message || "Please try again." });
+    } finally { setResponding(null); }
+  };
+
+  // Request Info — opens a real negotiation round of type OTHER carrying the
+  // question, so the counterparty sees it in their negotiations list + inbox.
+  const requestInfo = async () => {
+    if (!negotiationTrade || counterSending) return;
+    if (counterReason.trim().length < 20) {
+      toast.error("Type your question in the reason field first (≥20 chars)");
+      return;
+    }
+    setCounterSending(true);
+    try {
+      const res = await fetchWithAuth("/api/sgtx/negotiation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ustn: negotiationTrade.ustn,
+          tradeId: negotiationTrade.id,
+          proposedBy: tenantGtid,
+          proposalType: "OTHER",
+          proposalDetails: { field: "INFO_REQUEST", reason: counterReason },
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Request failed");
+      toast.success("Info request sent", { description: "Counterparty notified — response appears in this panel." });
+      setCounterReason("");
+      refetchNeg();
+    } catch (e: any) {
+      toast.error("Could not send info request", { description: e?.message || "Please try again." });
+    } finally { setCounterSending(false); }
+  };
+
+  // Deadline extension — POST /api/sgtx/quote/extension (Smart Inbox to
+  // counterparty with Approve/Reject + Governor decision log).
+  const [extensionSending, setExtensionSending] = useState(false);
+  const sendExtension = async () => {
+    if (!negotiationTrade || extensionSending) return;
+    setExtensionSending(true);
+    try {
+      const duration = extensionDuration === "168" ? "7d" : `${extensionDuration}h`;
+      const res = await fetchWithAuth("/api/sgtx/quote/extension", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ustn: negotiationTrade.ustn,
+          duration,
+          reason: extensionReason,
+          requesterGtid: tenantGtid,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Extension failed");
+      toast.success("Extension request sent", {
+        description: `Proposed new deadline: ${d.proposedDeadline ? new Date(d.proposedDeadline).toLocaleString() : "per request"} · counterparty must respond within 24h`,
+      });
+      setShowExtension(false);
+      setExtensionReason("");
+    } catch (e: any) {
+      toast.error("Could not send extension request", { description: e?.message || "Please try again." });
+    } finally { setExtensionSending(false); }
+  };
+
+  // Partial acceptance — builds real shipment rows from the trade and posts
+  // the decision matrix through /api/sgtx/quote/counter as a terms amendment.
+  const [partialDecisions, setPartialDecisions] = useState<Record<number, string>>({});
+  const [partialReason, setPartialReason] = useState("");
+  const [partialSending, setPartialSending] = useState(false);
+  const partialShipments: any[] = (negotiationTrade?.shipments || []).map((s: any, i: number) => ({
+    seq: i + 1,
+    qty: `${Number(s.netWeightKg || s.grossWeightKg || 0).toLocaleString()} kg`,
+    price: s.eta ? `ETA ${new Date(s.eta).toLocaleDateString()}` : "ETA TBD",
+  }));
+  const submitPartialAcceptance = async () => {
+    if (!negotiationTrade || partialSending) return;
+    if (partialReason.trim().length < 20) {
+      toast.error("Reason must be ≥20 characters", { description: "Partial acceptance requires a justification the counterparty can evaluate." });
+      return;
+    }
+    setPartialSending(true);
+    try {
+      const terms = {
+        partialAcceptance: partialShipments.map((s) => ({
+          shipment: s.seq,
+          decision: partialDecisions[s.seq] || "accept",
+        })),
+      };
+      const res = await fetchWithAuth("/api/sgtx/quote/counter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ustn: negotiationTrade.ustn, terms, reason: partialReason, proposerGtid: tenantGtid }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Submission failed");
+      toast.success("Partial acceptance submitted", { description: "Per-shipment decisions sent as a terms amendment — counterparty sees the full matrix." });
+      setShowPartialAccept(false);
+      setPartialReason("");
+      setPartialDecisions({});
+      refetchNeg();
+    } catch (e: any) {
+      toast.error("Could not submit partial acceptance", { description: e?.message || "Please try again." });
+    } finally { setPartialSending(false); }
+  };
 
   const loadAiSummary = async () => {
     if (aiLoading || aiSummary) return;
     setAiLoading(true);
     try {
-      const res = await fetch("/api/sgtx/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenant: "SGTX-DE-TRD-001234-5B6C", message: "Summarize the best delivery option: Alexandria 14 days $105,700 vs Damietta 16 days $105,190. Which saves money vs time?" }) });
+      // DYNAMIC-2: derive the AI prompt from the REAL quotes on screen
+      // (was: two hardcoded demo totals). Falls back to a generic prompt
+      // when there is exactly one quote.
+      const top = deliveryOptions.slice(0, 2);
+      const message = top.length === 2
+        ? `Summarize the best delivery option: ${top[0].port} ${top[0].transit} $${top[0].total.toLocaleString()} vs ${top[1].port} ${top[1].transit} $${top[1].total.toLocaleString()}. Which saves money vs time?`
+        : `Summarize the current quote: ${deliveryOptions[0]?.port || "port TBD"} ${deliveryOptions[0]?.transit || "TBD"} $${Number(deliveryOptions[0]?.total || 0).toLocaleString()} from ${deliveryOptions[0]?.sellerName || "seller"}. Is the fee proportionate?`;
+      const res = await fetch("/api/sgtx/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenant: tenantGtid, message }) });
       const d = await res.json(); setAiSummary(d.content);
     } catch {} finally { setAiLoading(false); }
   };
@@ -5476,76 +5842,146 @@ export function QuoteReviewScreen({ data }: { data: Data }) {
         <Card className="p-4">
           <h3 className="font-semibold text-sm mb-3">Negotiation Panel — {negotiationMode === "negotiate" ? "Price Negotiation" : "Amendment"} (3-Column Real-Time)</h3>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            {/* Left: Offer History */}
+            {/* Left: Offer History — REAL rounds from GET /api/sgtx/negotiation */}
             <div className="space-y-2">
               <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase">Offer History</p>
               <div className="space-y-1.5 max-h-48 overflow-y-auto scroll-gold">
-                <div className="p-2 rounded-lg bg-muted/20 text-xs"><div className="flex justify-between"><span className="font-medium text-info">Seller →</span><span className="text-[0.55rem] text-muted-foreground">10:30 UTC</span></div><p>$105,700 (CIF Alexandria)</p><Badge variant="outline" className="text-[0.5rem] mt-1">PENDING</Badge></div>
-                <div className="p-2 rounded-lg bg-muted/20 text-xs"><div className="flex justify-between"><span className="font-medium text-warning">Buyer →</span><span className="text-[0.55rem] text-muted-foreground">11:15 UTC</span></div><p>Counter: $104,000</p><p className="text-[0.55rem] text-muted-foreground">Reason: Market index shows $4.90/kg avg</p></div>
+                {negLoading ? (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="w-3 h-3 animate-spin" /> Loading rounds…</div>
+                ) : negotiationRoundsSorted.length === 0 ? (
+                  <p className="text-[0.7rem] text-muted-foreground">No rounds yet — your counter will open round 1.</p>
+                ) : negotiationRoundsSorted.map((n) => {
+                  const det = parseNegDetails(n.proposalDetails);
+                  const isBuyer = n.proposedBy === negotiationTrade?.buyerGtid;
+                  const price = det?.price ?? det?.offer?.price ?? det?.proposedValue;
+                  const isPartial = Array.isArray(det?.terms?.partialAcceptance);
+                  return (
+                    <div key={n.id} className="p-2 rounded-lg bg-muted/20 text-xs">
+                      <div className="flex justify-between">
+                        <span className={`font-medium ${isBuyer ? "text-warning" : "text-info"}`}>{isBuyer ? "Buyer" : "Seller"} →</span>
+                        <span className="text-[0.55rem] text-muted-foreground">{n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+                      </div>
+                      <p>{price != null && price !== "" ? `$${Number(price).toLocaleString()}` : (det?.field || n.proposalType)}{isPartial ? " · partial acceptance" : ""}</p>
+                      {det?.reason ? <p className="text-[0.55rem] text-muted-foreground">{String(det.reason).slice(0, 120)}</p> : null}
+                      <Badge variant="outline" className="text-[0.5rem] mt-1">{n.status}</Badge>
+                    </div>
+                  );
+                })}
               </div>
             </div>
             {/* Middle: Current Offer & Controls */}
             <div className="space-y-2">
               <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase">Current Offer & Controls</p>
               <div className="p-3 rounded-lg bg-muted/20 space-y-2">
-                <p className="text-xs"><span className="text-muted-foreground">Latest from seller:</span> <span className="font-semibold">$105,700</span></p>
-                <div><Label className="text-[0.6rem]">Counter Amount ($)</Label><Input value={counterAmount} onChange={(e) => setCounterAmount(e.target.value)} type="number" className="h-8 text-xs" placeholder="104000" /></div>
+                <p className="text-xs"><span className="text-muted-foreground">Latest from seller:</span> <span className="font-semibold">{latestSellerOffer != null && latestSellerOffer !== "" ? `$${Number(latestSellerOffer).toLocaleString()}` : negotiationTrade ? `$${Math.round(negotiationTrade.tradeValueUsd || 0).toLocaleString()}` : "—"}</span></p>
+                <div><Label className="text-[0.6rem]">Counter Amount ($)</Label><Input value={counterAmount} onChange={(e) => setCounterAmount(e.target.value)} type="number" className="h-8 text-xs" placeholder={String(Math.round((negotiationTrade?.tradeValueUsd || 0) * 0.98))} /></div>
                 {/* 3B.4.2.3 Counter-offer reason (mandatory ≥20 chars) */}
-                <div><Label className="text-[0.6rem]">Reason (mandatory, ≥20 chars)</Label><Textarea value={counterReason} onChange={(e) => setCounterReason(e.target.value)} className="min-h-[40px] text-xs" placeholder="e.g., Market index shows lower average price for this commodity…" /></div>
+                <div><Label className="text-[0.6rem]">Reason / message (mandatory, ≥20 chars)</Label><Textarea value={counterReason} onChange={(e) => setCounterReason(e.target.value)} className="min-h-[40px] text-xs" placeholder="e.g., Market index shows lower average price for this commodity…" /></div>
                 {counterReason.length < 20 && counterReason.length > 0 && <p className="text-[0.5rem] text-warning">{counterReason.length}/20 chars required</p>}
                 <div className="flex flex-wrap gap-1.5">
-                  <Button size="sm" className="h-7 bg-gold-gradient text-sovereign text-xs" disabled={counterReason.length < 20}>Send Counter</Button>
-                  <Button size="sm" variant="outline" className="h-7 text-xs">Accept</Button>
-                  <Button size="sm" variant="outline" className="h-7 text-xs">Reject</Button>
-                  <Button size="sm" variant="outline" className="h-7 text-xs">Request Info</Button>
+                  <Button size="sm" className="h-7 bg-gold-gradient text-sovereign text-xs" disabled={counterReason.length < 20 || counterSending || !negotiationTrade} onClick={sendCounter}>{counterSending ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" />Sending…</> : "Send Counter"}</Button>
+                  <Button size="sm" variant="outline" className="h-7 text-xs" disabled={!negotiationTrade} onClick={() => acceptQuote(negotiationTrade?.ustn || null, negotiationTrade?.destPort)}>Accept</Button>
+                  <Button size="sm" variant="outline" className="h-7 text-xs" disabled={responding !== null} onClick={() => respondToRound("REJECTED")}>{responding === "REJECTED" ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" />…</> : "Reject"}</Button>
+                  <Button size="sm" variant="outline" className="h-7 text-xs" disabled={counterSending} onClick={requestInfo}>Request Info</Button>
                   {/* 3B.4.2.2 Partial Acceptance */}
                   <Button size="sm" variant="outline" className="h-7 text-xs text-info" onClick={() => setShowPartialAccept(true)}>Partial Acceptance</Button>
                   {/* 3B.4.2.4 Deadline Extension */}
                   <Button size="sm" variant="outline" className="h-7 text-xs text-warning" onClick={() => setShowExtension(true)}>Request Extension</Button>
                 </div>
-                <p className="text-[0.55rem] text-muted-foreground">⏱ Offer expires in 2h 45m</p>
+                <p className="text-[0.55rem] text-muted-foreground">⏱ {expiryLabel}</p>
               </div>
             </div>
-            {/* Right: Trade Room Chat */}
+            {/* Right: Trade Room — messages derived from REAL negotiation rounds */}
             <div className="space-y-2">
-              <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase">Trade Room Chat (tagged to offers)</p>
+              <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase">Trade Room (tagged to offers)</p>
               <div className="space-y-1.5 max-h-48 overflow-y-auto scroll-gold">
-                <div className="p-2 rounded-lg bg-muted/20 text-xs"><p className="font-medium text-warning">Buyer</p><p>Can you match $104,000? Market index supports it.</p></div>
-                <div className="p-2 rounded-lg bg-muted/20 text-xs"><p className="font-medium text-info">Seller</p><p>We can offer $104,500 with Damietta port instead. Saves you $510.</p></div>
+                {(() => {
+                  const lines = negotiationRoundsSorted.map((n) => {
+                    const det = parseNegDetails(n.proposalDetails);
+                    const msg = det?.reason || det?.question || det?.message;
+                    if (!msg) return null;
+                    const isBuyer = n.proposedBy === negotiationTrade?.buyerGtid;
+                    return (
+                      <div key={`chat-${n.id}`} className="p-2 rounded-lg bg-muted/20 text-xs">
+                        <p className={`font-medium ${isBuyer ? "text-warning" : "text-info"}`}>{isBuyer ? "Buyer" : "Seller"}</p>
+                        <p>{String(msg).slice(0, 200)}</p>
+                      </div>
+                    );
+                  }).filter(Boolean);
+                  return lines.length > 0 ? lines : <p className="text-[0.7rem] text-muted-foreground">No messages yet — reasons attached to counters appear here.</p>;
+                })()}
               </div>
               <p className="text-[0.5rem] text-muted-foreground">🧠 A1 auto-translates messages into each party's language</p>
             </div>
           </div>
-          {/* 3B.4.2.5 Visual Diff for Amendments */}
+          {/* 3B.4.2.5 Visual Diff for Amendments — REAL field-level diffs */}
           {showDiff && negotiationMode === "amend" && (
             <div className="mt-3 p-3 rounded-lg bg-muted/20 border border-border">
               <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase mb-2">Visual Diff — Proposed Amendments</p>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2 rounded bg-destructive/5 border border-red-500/20"><p className="text-[0.6rem] text-destructive">Original</p><p>Port: Alexandria</p><p>Delivery: 2026-05-04</p><p>Price: $105,700</p></div>
-                <div className="p-2 rounded bg-success/5 border border-emerald-500/20"><p className="text-[0.6rem] text-success">Proposed</p><p>Port: Damietta</p><p>Delivery: 2026-05-06</p><p>Price: $105,190</p></div>
-              </div>
-              <div className="flex gap-2 mt-2"><Button size="sm" className="h-7 bg-gold-gradient text-sovereign text-xs">Apply Diff</Button><Button size="sm" variant="outline" className="h-7 text-xs">Reject All</Button></div>
+              {(() => {
+                if (!latestPending) {
+                  return <p className="text-[0.7rem] text-muted-foreground">No pending amendments — field-level changes from the latest round appear here.</p>;
+                }
+                const det = parseNegDetails(latestPending.proposalDetails);
+                const items = Array.isArray(det) ? det : [det];
+                const rows: { field: string; oldValue: string; newValue: string }[] = [];
+                for (const it of items as any[]) {
+                  if (!it) continue;
+                  rows.push({
+                    field: String(it.field || latestPending.proposalType || "terms"),
+                    oldValue: String(it.oldValue ?? "current"),
+                    newValue: String(it.newValue ?? it.proposedValue ?? "proposed"),
+                  });
+                }
+                return (
+                  <>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="p-2 rounded bg-destructive/5 border border-red-500/20">
+                        <p className="text-[0.6rem] text-destructive">Original</p>
+                        {rows.map((r, i) => <p key={`o-${i}`}>{r.field}: {r.oldValue}</p>)}
+                      </div>
+                      <div className="p-2 rounded bg-success/5 border border-emerald-500/20">
+                        <p className="text-[0.6rem] text-success">Proposed</p>
+                        {rows.map((r, i) => <p key={`p-${i}`}>{r.field}: {r.newValue}</p>)}
+                      </div>
+                    </div>
+                    <div className="flex gap-2 mt-2">
+                      <Button size="sm" className="h-7 bg-gold-gradient text-sovereign text-xs" disabled={responding !== null} onClick={() => respondToRound("ACCEPTED")}>{responding === "ACCEPTED" ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" />Applying…</> : "Apply Diff"}</Button>
+                      <Button size="sm" variant="outline" className="h-7 text-xs" disabled={responding !== null} onClick={() => respondToRound("REJECTED")}>Reject All</Button>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           )}
         </Card>
       )}
 
-      {/* 3B.4.2.2 Partial Acceptance Modal */}
+      {/* 3B.4.2.2 Partial Acceptance Modal — REAL shipments from the trade */}
       {showPartialAccept && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowPartialAccept(false)}>
           <Card className="p-4 max-w-lg w-full" onClick={e => e.stopPropagation()}>
             <h3 className="font-semibold text-sm mb-3">Partial Acceptance — Multi-Shipment</h3>
             <div className="space-y-2">
-              {[{ id: 1, qty: "20,000 kg", price: "$30,360", action: "accept" }, { id: 2, qty: "15,000 kg (proposed)", price: "Re-quote", action: "negotiate" }, { id: 3, qty: "20,000 kg", price: "$30,360", action: "cancel" }].map(s => (
-                <div key={s.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted/20 text-xs">
-                  <span className="font-medium">Shipment {s.id}</span>
+              {partialShipments.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  This trade has no shipment schedule yet. Submit a counter with a{" "}
+                  <span className="font-mono">partialAcceptance</span> terms matrix once shipments exist, or negotiate the full quantity.
+                </p>
+              ) : partialShipments.map(s => (
+                <div key={s.seq} className="flex items-center gap-2 p-2 rounded-lg bg-muted/20 text-xs">
+                  <span className="font-medium">Shipment {s.seq}</span>
                   <span className="flex-1 text-muted-foreground">{s.qty} · {s.price}</span>
-                  <Select defaultValue={s.action}><SelectTrigger className="w-28 h-7 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="accept">☑ Accept</SelectItem><SelectItem value="negotiate">☐ Negotiate</SelectItem><SelectItem value="cancel">☐ Cancel</SelectItem></SelectContent></Select>
+                  <Select value={partialDecisions[s.seq] || "accept"} onValueChange={(v) => setPartialDecisions(p => ({ ...p, [s.seq]: v }))}>
+                    <SelectTrigger className="w-28 h-7 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="accept">☑ Accept</SelectItem><SelectItem value="negotiate">☐ Negotiate</SelectItem><SelectItem value="cancel">☐ Cancel</SelectItem></SelectContent>
+                  </Select>
                 </div>
               ))}
             </div>
-            <div className="mt-3"><Label className="text-[0.6rem]">Reason for partial acceptance (mandatory, ≥20 chars)</Label><Textarea className="min-h-[40px] text-xs" placeholder="e.g., We only need 35,000 kg for Q2 demand forecast…" /></div>
-            <div className="flex gap-2 mt-3"><Button size="sm" className="bg-gold-gradient text-sovereign h-7">Submit Counter</Button><Button size="sm" variant="outline" className="h-7" onClick={() => setShowPartialAccept(false)}>Cancel</Button></div>
+            <div className="mt-3"><Label className="text-[0.6rem]">Reason for partial acceptance (mandatory, ≥20 chars)</Label><Textarea className="min-h-[40px] text-xs" placeholder="e.g., We only need part of the quantity for Q2 demand forecast…" value={partialReason} onChange={(e) => setPartialReason(e.target.value)} /></div>
+            {partialReason.length > 0 && partialReason.length < 20 && <p className="text-[0.55rem] text-warning mt-1">{partialReason.length}/20 chars</p>}
+            <div className="flex gap-2 mt-3"><Button size="sm" className="bg-gold-gradient text-sovereign h-7" disabled={partialSending || partialReason.trim().length < 20} onClick={submitPartialAcceptance}>{partialSending ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : "Submit Counter"}</Button><Button size="sm" variant="outline" className="h-7" onClick={() => setShowPartialAccept(false)}>Cancel</Button></div>
           </Card>
         </div>
       )}
@@ -5559,7 +5995,7 @@ export function QuoteReviewScreen({ data }: { data: Data }) {
               <div><Label className="text-xs">Proposed new deadline</Label><Select value={extensionDuration} onValueChange={setExtensionDuration}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="24">+24 hours</SelectItem><SelectItem value="48">+48 hours</SelectItem><SelectItem value="168">+7 days</SelectItem></SelectContent></Select></div>
               <div><Label className="text-xs">Reason (recommended)</Label><Textarea value={extensionReason} onChange={(e) => setExtensionReason(e.target.value)} className="min-h-[40px] text-xs" placeholder="e.g., Need approval from finance director for amounts >$100k" /></div>
             </div>
-            <div className="flex gap-2 mt-3"><Button size="sm" className="bg-gold-gradient text-sovereign h-7">Send Request</Button><Button size="sm" variant="outline" className="h-7" onClick={() => setShowExtension(false)}>Cancel</Button></div>
+            <div className="flex gap-2 mt-3"><Button size="sm" className="bg-gold-gradient text-sovereign h-7" disabled={extensionSending} onClick={sendExtension}>{extensionSending ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" />Sending…</> : "Send Request"}</Button><Button size="sm" variant="outline" className="h-7" onClick={() => setShowExtension(false)}>Cancel</Button></div>
             <p className="text-[0.55rem] text-muted-foreground mt-2">Counterparty receives Smart Inbox item · Can Approve (1 click) or Reject (with reason) · Logged as Governor decision</p>
           </Card>
         </div>
@@ -6511,7 +6947,7 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
   const [feePaid, setFeePaid] = useState(false);
   const [payingFee, setPayingFee] = useState(false);
   const [deferredFees, setDeferredFees] = useState<Record<string, boolean>>({});
-  const [releaseAcknowledged, setReleaseAcknowledged] = useState(false);
+  const [releaseAcknowledged, setReleaseAcknowledged] = useState<boolean | "busy">(false);
   const [buyerSigned, setBuyerSigned] = useState(false);
   const [sellerSigned, setSellerSigned] = useState(false);
   const [signing, setSigning] = useState<"BUYER" | "SELLER" | null>(null);
@@ -6581,6 +7017,113 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
     enabled: hasRealTrade,
   });
   const buyerSubmission = buyerSubmissionData || null;
+
+  // ── DYNAMIC-3: real contract preview, addenda and fee figures ──
+  // (was: hardcoded "SC-2026-0491" / $105,700 / $1,500 / 3 mock addenda)
+  const derivedFeeUsd = hasRealTrade && activeTrade
+    ? Math.round(Number(activeTrade.sgtxFeeUsd || (activeTrade.tradeValueUsd || 0) * 0.015))
+    : null;
+  const contractRef = hasRealTrade && activeTrade
+    ? `SC-${(activeTrade.ustn.split("-")[3] || activeTrade.ustn.slice(-8)).slice(0, 8)}`
+    : "SC-DRAFT";
+
+  // Broker assignment (fetch — same endpoint CustomsBrokerAssignmentCard uses)
+  const { data: brokerAssign } = useQuery<any>({
+    queryKey: ["customs-broker-assign-view", activeUstn],
+    queryFn: async () => {
+      try {
+        const res = await fetch(`/api/sgtx/contract/customs-broker-assign?ustn=${encodeURIComponent(activeUstn)}`);
+        if (!res.ok) return null;
+        return await res.json();
+      } catch { return null; }
+    },
+    enabled: hasRealTrade,
+  });
+
+  // Addenda derive from the trade's REAL provider assignments: Mode A/C
+  // carrier gtids + Mode B LSP gtids (logisticsModeGtids) + assigned customs
+  // brokers (buyer/seller). No addenda are shown without a real trade.
+  const addendaRows = (() => {
+    if (!hasRealTrade || !activeTrade) return [] as { name: string; provider: string }[];
+    const rows: { name: string; provider: string }[] = [];
+    try {
+      const raw = activeTrade.logisticsModeGtids;
+      if (raw) {
+        const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+        for (const [, v] of Object.entries(parsed || {})) {
+          const a = v as any;
+          const gtids: string[] = Array.isArray(a?.gtids) ? a.gtids : (typeof a?.gtid === "string" ? [a.gtid] : []);
+          const mode = String(a?.mode || "B");
+          for (const g of gtids) {
+            if (!g || rows.some((r) => r.provider === g)) continue;
+            rows.push({
+              name: mode === "B" ? "LSP Logistics Addendum" : mode === "A" ? "Carrier Slot Booking Addendum" : "Ocean B/L Addendum",
+              provider: g,
+            });
+          }
+        }
+      }
+    } catch {}
+    const brokers = [brokerAssign?.buyer?.customsBroker, brokerAssign?.seller?.customsBroker].filter(Boolean);
+    for (const b of brokers) {
+      if (!rows.some((r) => r.provider === b.gtid)) {
+        rows.push({ name: "Customs Broker Addendum", provider: b.gtid });
+      }
+    }
+    return rows;
+  })();
+
+  // "Remind" — REAL Smart Inbox item via POST /api/sgtx/inbox/notify
+  // (was: a no-op button).
+  const [remindingProvider, setRemindingProvider] = useState<string | null>(null);
+  const remindAddendum = async (providerGtid: string) => {
+    setRemindingProvider(providerGtid);
+    try {
+      const res = await fetchWithAuth("/api/sgtx/inbox/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tenantGtid: providerGtid,
+          ustn: activeUstn,
+          category: "CONTRACT",
+          priority: 65,
+          title: `Reminder: sign logistics addendum for ${activeUstn.slice(0, 24)}…`,
+          description: `The counterparty requests your addendum signature for trade ${activeUstn}. One click to sign with passkey. The contract cannot proceed until all required providers have signed.`,
+          ctaLabel: "Sign Addendum",
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Reminder failed");
+      toast.success("Reminder sent", { description: `Smart Inbox item created for ${providerGtid}` });
+    } catch (e: any) {
+      toast.error("Could not send reminder", { description: e?.message || "Please try again." });
+    } finally { setRemindingProvider(null); }
+  };
+
+  // Container release acknowledgment — REAL signed authorization via
+  // POST /api/sgtx/release/signed-authorization (was: "Simulate Acknowledgment"
+  // that only flipped local state).
+  const releaseContainer = (activeTrade?.shipments || []).find((s: any) => s?.containerNo)?.containerNo || null;
+  const acknowledgeRelease = async () => {
+    if (!releaseContainer || releaseAcknowledged === "busy") return;
+    setReleaseAcknowledged("busy");
+    try {
+      const res = await fetchWithAuth("/api/sgtx/release/signed-authorization", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ustn: activeUstn, container: releaseContainer }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Acknowledgment failed");
+      setReleaseAcknowledged(true);
+      toast.success("Release authorization signed", {
+        description: `Signature ${String(d.signatureId || "").slice(0, 18)}… · valid until ${d.validUntil ? new Date(d.validUntil).toLocaleDateString() : "window"} · bound to container ${releaseContainer}`,
+      });
+    } catch (e: any) {
+      setReleaseAcknowledged(false);
+      toast.error("Could not generate signed authorization", { description: e?.message || "Please try again." });
+    }
+  };
 
   const sendModificationRequest = async () => {
     if (sendingMod) return;
@@ -6737,7 +7280,7 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
           buyerSigned,
           sellerSigned,
           feePaid,
-          releaseAcknowledged,
+          releaseAcknowledged: releaseAcknowledged === true,
         }),
       });
       const d = await res.json();
@@ -6755,7 +7298,7 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
     }
   };
 
-  const canLock = feePaid && buyerSigned && sellerSigned && releaseAcknowledged;
+  const canLock = feePaid && buyerSigned && sellerSigned && releaseAcknowledged === true;
 
   // CCL-005 Delta 3 — Contract Readiness input (memoized). Composes the
   // existing ContractSigningScreen state (feePaid, buyerSigned, sellerSigned,
@@ -6783,9 +7326,11 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
     // EXW / packing / logistics / capacity are managed on the QuoteBuilder
     // screen; pass undefined (lib shows ACTION_REQUIRED with deep-link action).
     logisticsConfigured: !!(activeTrade?.logisticsModeGtids),
-    // Addenda: 3 mock addenda (2 SIGNED, 1 PENDING) at line ~6324.
-    addendaSigned: 2,
-    addendaTotal: 3,
+    // Addenda: derived from the trade's REAL provider assignments
+    // (logisticsModeGtids + customs broker). 0/0 → NOT_APPLICABLE per the
+    // readiness lib.
+    addendaSigned: 0,
+    addendaTotal: addendaRows.length,
     // Insurance required for CIF / CIP incoterms.
     insuranceRequired: activeTrade?.incoterm === "CIF" || activeTrade?.incoterm === "CIP",
     // Customs: required for cross-border trades (assume true if destCountry
@@ -6799,7 +7344,7 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
     feePaid,
     buyerSigned,
     sellerSigned,
-    releaseAcknowledged,
+    releaseAcknowledged: releaseAcknowledged === true,
     // Governor: derive from the Brain decision. DENY = blocked; ALLOW /
     // CONDITIONAL = allowed (CONDITIONAL still surfaces conditions in the
     // BrainDecisionPanel below — the readiness panel only blocks on DENY).
@@ -6939,19 +7484,32 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
         </Card>
       )}
 
-      {/* 3B.4.4 Contract Assembly with SGTX Witness Clause */}
+      {/* 3B.4.4 Contract Assembly with SGTX Witness Clause — derived from the REAL active trade */}
       <Card className="p-4">
         <div className="flex items-center justify-between mb-4">
-          <div><p className="font-semibold text-sm">Sales Contract SC-2026-0491</p><p className="text-[0.65rem] text-muted-foreground">Clause Forge (A2) generated · 312 KB · SHA-256 verified · Status: PENDING_SIGNATURES</p></div>
+          <div>
+            <p className="font-semibold text-sm">Sales Contract {contractRef}{hasRealTrade ? "" : " (no trade selected)"}</p>
+            <p className="text-[0.65rem] text-muted-foreground">
+              {hasRealTrade
+                ? `Clause Forge (A2) generated · ${activeTrade?.status} · witnesses: SGTX Governor (Ed25519)`
+                : "Sample preview — select a trade above to assemble its contract"}
+            </p>
+          </div>
           <Badge className="bg-warning/15 text-warning border-amber-500/30">PENDING SIGNATURES</Badge>
         </div>
         {/* Contract articles preview */}
         <div className="space-y-2 text-xs max-h-40 overflow-y-auto scroll-gold p-3 rounded-lg bg-muted/20 border border-border">
-          <p><strong>Article 1 — Parties.</strong> Strawberry Export Co. (SGTX-EG-TRD-002139-7F3A) and European Importer GmbH (SGTX-DE-TRD-001234-5B6C)…</p>
-          <p className="mt-2"><strong>Article 2 — Commodity.</strong> 20,000 kg Frozen Strawberries (Senga Sengana, IQF), HS 0811.10.00, Brix ≥ 9.0°…</p>
-          <p className="mt-2"><strong>Article 3 — Commercial Terms.</strong> CIF Hamburg (Incoterms 2020). Total USD 105,700. Payment via PSP split…</p>
-          <p className="mt-2 bg-gold/5 p-2 rounded border border-gold/20"><strong>Article 4 — SGTX Witness Clause (MANDATORY, NON-REMOVABLE).</strong> The parties acknowledge that SGTX Platform has facilitated the execution of this contract as a non-custodial witness. SGTX is not a party to the underlying trade but provides cryptographic milestone tracking, AI-assisted logistics, and settlement instructions. The platform's fee of 1.5% of the trade value ($1,500) is due upfront before contract lock for single-shipment. The platform's signature serves as evidence of its role as witness and its right to collect the fee.</p>
-          <p className="mt-2"><strong>Article 5 — Multi-shipment.</strong> 2 shipments, MSC Amsterdam (16 Apr) and Maersk Levant (22 Apr)…</p>
+          {hasRealTrade && activeTrade ? (
+            <>
+              <p><strong>Article 1 — Parties.</strong> {activeTrade.seller?.legalName || activeTrade.sellerGtid} ({activeTrade.sellerGtid}) and {activeTrade.buyer?.legalName || activeTrade.buyerGtid} ({activeTrade.buyerGtid})…</p>
+              <p className="mt-2"><strong>Article 2 — Commodity.</strong> {Number(activeTrade.netWeightKg || activeTrade.grossWeightKg || 0).toLocaleString()} kg {activeTrade.commodity}{activeTrade.commodityHs ? `, HS ${activeTrade.commodityHs}` : ""}…</p>
+              <p className="mt-2"><strong>Article 3 — Commercial Terms.</strong> {activeTrade.incoterm} {activeTrade.destPort} (Incoterms 2020). Total USD {Number(activeTrade.tradeValueUsd || 0).toLocaleString()}. Payment via PSP split…</p>
+              <p className="mt-2 bg-gold/5 p-2 rounded border border-gold/20"><strong>Article 4 — SGTX Witness Clause (MANDATORY, NON-REMOVABLE).</strong> The parties acknowledge that SGTX Platform has facilitated the execution of this contract as a non-custodial witness. SGTX is not a party to the underlying trade but provides cryptographic milestone tracking, AI-assisted logistics, and settlement instructions. The platform's fee of 1.5% of the trade value (${derivedFeeUsd?.toLocaleString()}) is due upfront before contract lock for single-shipment. The platform's signature serves as evidence of its role as witness and its right to collect the fee.</p>
+              <p className="mt-2"><strong>Article 5 — Multi-shipment.</strong> {activeTrade.multiShipment ? `${activeTrade.shipments?.length || 0} shipments scheduled` : `Single shipment · ${activeTrade.containerCount || 1} container(s)`}…</p>
+            </>
+          ) : (
+            <p className="text-muted-foreground">Articles 1-5 assemble automatically from the selected trade (parties, commodity, commercial terms, witness clause, shipment schedule).</p>
+          )}
         </div>
 
         {/* Clause Forge */}
@@ -6985,16 +7543,23 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
         </div>
       </Card>
 
-      {/* 3B.4.6 Logistics Addenda */}
+      {/* 3B.4.6 Logistics Addenda — derived from REAL provider assignments */}
       <Card className="p-4">
         <h3 className="font-semibold text-sm mb-3">3B.4.6 Logistics Addenda Signing (One Click per Provider)</h3>
         <div className="space-y-2">
-          {[{ name: "Delta Freight — Trucking Addendum", status: "SIGNED", provider: "SGTX-EG-LSP-000120-4C7D" }, { name: "Maersk Levant — Ocean B/L Addendum", status: "SIGNED", provider: "SGTX-EG-SHP-000031-9E8F" }, { name: "Cairo Cold Store — Warehousing Addendum", status: "PENDING", provider: "SGTX-EG-LSP-000120-4C7D" }].map((a) => (
-            <div key={a.name} className="flex items-center gap-3 p-2 rounded-lg bg-muted/20 text-xs">
+          {addendaRows.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No addenda required yet — addenda appear automatically when logistics providers (carriers / LSPs) are
+              assigned to this trade via the Quote Builder or customs broker assignment.
+            </p>
+          ) : addendaRows.map((a) => (
+            <div key={a.provider} className="flex items-center gap-3 p-2 rounded-lg bg-muted/20 text-xs">
               <FileText className="w-4 h-4 text-muted-foreground" />
               <div className="flex-1 min-w-0"><p className="font-medium">{a.name}</p><p className="text-[0.55rem] text-muted-foreground font-mono">{a.provider}</p></div>
-              {a.status === "SIGNED" ? <Badge variant="outline" className="text-success border-emerald-500/30 text-[0.6rem]">✓ SIGNED (ZITADEL passkey)</Badge>
-              : <div className="flex gap-2"><Badge variant="outline" className="text-warning border-amber-500/30 text-[0.6rem]">PENDING</Badge><Button size="sm" variant="outline" className="h-7 text-xs text-gold">Remind</Button></div>}
+              <Badge variant="outline" className="text-warning border-amber-500/30 text-[0.6rem]">PENDING</Badge>
+              <Button size="sm" variant="outline" className="h-7 text-xs text-gold" disabled={remindingProvider === a.provider} onClick={() => remindAddendum(a.provider)}>
+                {remindingProvider === a.provider ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" />Sending…</> : "Remind"}
+              </Button>
             </div>
           ))}
         </div>
@@ -7023,16 +7588,22 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
         )}
       </Card>
 
-      {/* 3B.4.8 SGTX Fee Payment */}
+      {/* 3B.4.8 SGTX Fee Payment — fee derived from the REAL trade */}
       <Card className="p-4">
-        <h3 className="font-semibold text-sm mb-3">3B.4.8 SGTX Fee Payment ($1,500 · 1.5%)</h3>
+        <h3 className="font-semibold text-sm mb-3">
+          3B.4.8 SGTX Fee Payment{derivedFeeUsd != null ? ` ($${derivedFeeUsd.toLocaleString()} · 1.5%)` : ""}
+        </h3>
         {!feePaid ? (
           <div className="space-y-3">
             {/* 3B.4.8.3 Deferred Government Fee Payment */}
             <div className="p-3 rounded-lg bg-muted/20 border border-border">
               <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase mb-2">Deferred Fee Options (Jurisdiction-Aware)</p>
               <div className="space-y-1.5">
-                {[{ fee: "SGTX Platform Fee", amount: "$1,500", deferrable: false }, { fee: "Import duties (DE)", amount: "$5,000", deferrable: true }, { fee: "Customs clearance", amount: "$600", deferrable: false }].map(f => (
+                {[
+                  { fee: "SGTX Platform Fee", amount: derivedFeeUsd != null ? `$${derivedFeeUsd.toLocaleString()}` : "1.5% of trade value", deferrable: false },
+                  { fee: `Import duties (${activeTrade?.destCountry || "DE"})`, amount: "estimated at clearance", deferrable: true },
+                  { fee: "Customs clearance", amount: "estimated at clearance", deferrable: false },
+                ].map(f => (
                   <div key={f.fee} className="flex items-center gap-2 text-xs">
                     <span className="flex-1">{f.fee}</span><span className="font-semibold">{f.amount}</span>
                     {f.deferrable ? <label className="flex items-center gap-1"><input type="checkbox" checked={deferredFees[f.fee] || false} onChange={(e) => setDeferredFees(d => ({ ...d, [f.fee]: e.target.checked }))} className="rounded" /> <span className="text-[0.6rem] text-warning">Defer</span></label> : <span className="text-[0.6rem] text-muted-foreground">Due now</span>}
@@ -7046,24 +7617,31 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
               <p>Due: 7 days after contract lock OR 24h after loading confirmation (whichever earlier).</p>
               <p>Late fee: 0.1% of unpaid fee per full day, capped at 100%. Daily cron job. Smart Inbox reminders (priority 90).</p>
             </div>
-            <Button onClick={payFee} disabled={payingFee} className="bg-gold-gradient text-sovereign">
-              {payingFee ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Processing PSP payment…</> : <><Banknote className="w-3.5 h-3.5 mr-1.5" /> Pay Fee ($1,500)</>}
+            <Button onClick={payFee} disabled={payingFee || !hasRealTrade} className="bg-gold-gradient text-sovereign">
+              {payingFee ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Processing PSP payment…</> : <><Banknote className="w-3.5 h-3.5 mr-1.5" /> Pay Fee{derivedFeeUsd != null ? ` ($${derivedFeeUsd.toLocaleString()})` : ""}</>}
             </Button>
+            {!hasRealTrade && <p className="text-[0.6rem] text-warning">Select a trade above — fee payment requires an active trade.</p>}
           </div>
         ) : (
           <div className="p-3 rounded-lg bg-success/5 border border-emerald-500/20 text-xs text-success flex items-center gap-2"><CheckCircle2 className="w-4 h-4" /> FeeLock ACTIVE · Payment verified via PSP webhook · Fee paid in full. Late fee: $0.</div>
         )}
       </Card>
 
-      {/* 3B.4.9 Container Release Confirmation */}
+      {/* 3B.4.9 Container Release Confirmation — REAL signed authorization (CRA) */}
       <Card className="p-4">
         <h3 className="font-semibold text-sm mb-2">3B.4.9 Container Release Confirmation</h3>
         {!releaseAcknowledged ? (
           <div className="flex items-center gap-3">
-            <p className="text-xs text-muted-foreground flex-1">Release token sent to primary LSP (Delta Freight). Email (co-branded: "Strawberry Export Co. via SGTX") with one-time token (UUID, valid 72h). Provider must acknowledge.</p>
-            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setReleaseAcknowledged(true)}>Simulate Acknowledgment</Button>
+            <p className="text-xs text-muted-foreground flex-1">
+              {releaseContainer
+                ? `Generates a signed release authorization (CRA) for container ${releaseContainer} on USTN ${activeUstn?.slice(0, 18)}… — bound to SGTX's qualified signing certificate. The LSP acknowledges against this signature before gate-out.`
+                : "No container number is scheduled on this trade yet — the signed release authorization requires a container (assign logistics / shipments first)."}
+            </p>
+            <Button size="sm" variant="outline" className="h-7 text-xs" disabled={!releaseContainer || releaseAcknowledged === "busy" || !hasRealTrade} onClick={acknowledgeRelease}>
+              {releaseAcknowledged === "busy" ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" />Signing…</> : "Generate Signed Authorization"}
+            </Button>
           </div>
-        ) : <div className="text-xs text-success flex items-center gap-2"><CheckCircle2 className="w-4 h-4" /> Release acknowledged · Token logged · Container can be gated out (CRA API ready)</div>}
+        ) : <div className="text-xs text-success flex items-center gap-2"><CheckCircle2 className="w-4 h-4" /> Release authorization signed{releaseContainer ? ` for ${releaseContainer}` : ""} · Signature persisted · Container can be gated out (CRA API ready)</div>}
       </Card>
 
       {/* CCL-005 Delta 3 — Contract Readiness Panel. Rendered as a sidebar
@@ -7574,20 +8152,37 @@ export function SettlementScreen({ data }: { data: Data }) {
 }
 
 // ============ DISTRESSED CARGO ============
-const DISTRESSED_SELLER_GTID = "SGTX-EG-TRD-002139-7F3A";
 
 export function DistressedCargoScreen({ data }: { data: Data }) {
   const queryClient = useQueryClient();
 
+  // ROOT-CAUSE FIX (was): listings + declare body were pinned to a hardcoded
+  // demo seller GTID and a phantom tradeId ("SGTX-DEMO-TRADE-001") — every
+  // tenant acted as the demo seller, and the declare POST 404'd because the
+  // API requires a real Trade FK. Identity now derives from the session
+  // tenant; the declaration derives from the seller's real trades.
+  const tenantGtid = data?.tenant?.gtid || "";
+  const sellerTrades: any[] = data?.tradesAsSeller || [];
+  const [selectedTradeId, setSelectedTradeId] = useState<string | null>(null);
+  const selectedTrade = sellerTrades.find((t) => t.id === selectedTradeId) || null;
+
+  // Prefill the declare form from the selected real trade (all fields stay
+  // editable — the operator can declare a partial-quantity distress).
+  const applyTradePrefill = (tradeId: string) => {
+    setSelectedTradeId(tradeId);
+    const t = sellerTrades.find((x) => x.id === tradeId);
+    if (!t) return;
+    setCommodity(t.commodity || "");
+    setQuantityKg(Math.round(Number(t.netWeightKg || t.grossWeightKg || 0)) || 0);
+    setOriginalValueUsd(Math.round(Number(t.tradeValueUsd || 0)) || 0);
+  };
+
   // ── Declare form state ─────────────────────────────────────────
-  const [ustn, setUstn] = useState("SGTX-1397F3A-2345B6C-20260415120000-A1B2C3D4");
-  const [commodity, setCommodity] = useState("Frozen Strawberries IQF");
-  const [quantityKg, setQuantityKg] = useState(18000);
+  const [commodity, setCommodity] = useState("");
+  const [quantityKg, setQuantityKg] = useState(0);
   const [conditionScore, setConditionScore] = useState(80);
-  const [conditionNotes, setConditionNotes] = useState(
-    "Cold chain interrupted ~6h during port transhipment. Top pallets show partial thaw; lower pallets intact. Sell-by window shortened to 5 days."
-  );
-  const [originalValueUsd, setOriginalValueUsd] = useState(24000);
+  const [conditionNotes, setConditionNotes] = useState("");
+  const [originalValueUsd, setOriginalValueUsd] = useState(0);
   const [privacyLevel, setPrivacyLevel] = useState<"ANONYMOUS" | "DISCLOSED">("ANONYMOUS");
 
   const [declaring, setDeclaring] = useState(false);
@@ -7596,15 +8191,16 @@ export function DistressedCargoScreen({ data }: { data: Data }) {
 
   // ── Listings query ────────────────────────────────────────────
   const { data: listingsData, isLoading: listingsLoading, error: listingsError } = useQuery({
-    queryKey: ["distressed-listings", DISTRESSED_SELLER_GTID],
+    queryKey: ["distressed-listings", tenantGtid],
     queryFn: async () => {
       const res = await fetch(
-        `/api/sgtx/distressed/listings?sellerGtid=${encodeURIComponent(DISTRESSED_SELLER_GTID)}`
+        `/api/sgtx/distressed/listings?sellerGtid=${encodeURIComponent(tenantGtid)}`
       );
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || "Failed to load distressed listings");
       return d as { listings: any[]; count: number };
     },
+    enabled: !!tenantGtid,
   });
   const listings: any[] = listingsData?.listings || [];
 
@@ -7618,16 +8214,20 @@ export function DistressedCargoScreen({ data }: { data: Data }) {
 
   // ── Handlers ──────────────────────────────────────────────────
   const handleDeclare = async () => {
+    if (!selectedTrade) {
+      setDeclareError("Select the source trade first — distressed declarations require an existing trade (the API validates the Trade FK).");
+      return;
+    }
     setDeclaring(true);
     setDeclareError(null);
     try {
-      const res = await fetch("/api/sgtx/distressed/declare", {
+      const res = await fetchWithAuth("/api/sgtx/distressed/declare", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          tradeId: "SGTX-DEMO-TRADE-001",
-          ustn,
-          sellerGtid: DISTRESSED_SELLER_GTID,
+          tradeId: selectedTrade.id,
+          ustn: selectedTrade.ustn,
+          sellerGtid: tenantGtid,
           commodity,
           quantityKg: Number(quantityKg),
           conditionScore: Number(conditionScore),
@@ -7642,7 +8242,7 @@ export function DistressedCargoScreen({ data }: { data: Data }) {
       toast.success("Distressed cargo declared", {
         description: `AI suggested $${Number(d.suggestedPrice).toLocaleString()} (${d.suggestedDiscountPct}% off · ${d.conditionBand})`,
       });
-      queryClient.invalidateQueries({ queryKey: ["distressed-listings", DISTRESSED_SELLER_GTID] });
+      queryClient.invalidateQueries({ queryKey: ["distressed-listings", tenantGtid] });
     } catch (e: any) {
       setDeclareError(e?.message || "Declaration failed");
       toast.error("Could not declare distressed cargo", { description: e?.message || "Please try again." });
@@ -7668,7 +8268,7 @@ export function DistressedCargoScreen({ data }: { data: Data }) {
       toast.success("AI condition assessment complete", {
         description: `Recommended: ${d.recommendedAction} · $${Number(d.dynamicPricing?.suggestedPriceUsd).toLocaleString()}`,
       });
-      queryClient.invalidateQueries({ queryKey: ["distressed-listings", DISTRESSED_SELLER_GTID] });
+      queryClient.invalidateQueries({ queryKey: ["distressed-listings", tenantGtid] });
     } catch (e: any) {
       setAssessError((p) => ({ ...p, [listingId]: e?.message || "Assessment failed" }));
       toast.error("AI assessment failed", { description: e?.message });
@@ -7697,7 +8297,7 @@ export function DistressedCargoScreen({ data }: { data: Data }) {
           description: `Privacy: ${d.privacyLevel || privacy} · 48h response window`,
         });
       }
-      queryClient.invalidateQueries({ queryKey: ["distressed-listings", DISTRESSED_SELLER_GTID] });
+      queryClient.invalidateQueries({ queryKey: ["distressed-listings", tenantGtid] });
     } catch (e: any) {
       toast.error("Could not start outreach", { description: e?.message });
     } finally {
@@ -7718,7 +8318,7 @@ export function DistressedCargoScreen({ data }: { data: Data }) {
       toast.success("Offer accepted — microcontract locked", {
         description: `microUSTN ${(d.microUstn || "").slice(0, 26)}… · fee $${Number(d.distressedFeeUsd).toLocaleString()}`,
       });
-      queryClient.invalidateQueries({ queryKey: ["distressed-listings", DISTRESSED_SELLER_GTID] });
+      queryClient.invalidateQueries({ queryKey: ["distressed-listings", tenantGtid] });
     } catch (e: any) {
       toast.error("Could not accept offer", { description: e?.message });
     } finally {
@@ -7818,8 +8418,28 @@ export function DistressedCargoScreen({ data }: { data: Data }) {
 
           <div className="space-y-3">
             <div>
-              <Label className="text-xs">Trade USTN</Label>
-              <Input value={ustn} onChange={(e) => setUstn(e.target.value)} className="mt-1 font-mono text-xs h-9" />
+              <Label className="text-xs">Source Trade (required)</Label>
+              <Select value={selectedTradeId || ""} onValueChange={applyTradePrefill}>
+                <SelectTrigger className="mt-1 h-9 text-xs">
+                  <SelectValue placeholder={sellerTrades.length ? "Select the trade the cargo belongs to…" : "No seller-side trades available"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {sellerTrades.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.commodity} · {t.status} · {(t.netWeightKg || t.grossWeightKg || 0).toLocaleString()} kg
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {selectedTrade ? (
+                <p className="text-[0.6rem] text-muted-foreground mt-1 font-mono">USTN {selectedTrade.ustn}</p>
+              ) : (
+                <p className="text-[0.6rem] text-warning mt-1">
+                  {sellerTrades.length
+                    ? "Pick a trade — commodity, quantity and value prefill from it."
+                    : "You have no seller-side trades yet. Create one via the New Trade Request flow first."}
+                </p>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -7892,7 +8512,7 @@ export function DistressedCargoScreen({ data }: { data: Data }) {
 
             <Button
               onClick={handleDeclare}
-              disabled={declaring}
+              disabled={declaring || !selectedTrade}
               className="w-full bg-gold-gradient text-sovereign font-semibold h-10"
             >
               {declaring ? (
@@ -7955,7 +8575,7 @@ export function DistressedCargoScreen({ data }: { data: Data }) {
               <div>
                 <h3 className="font-display text-sm font-bold text-foreground">Active Listings</h3>
                 <p className="text-[0.65rem] text-muted-foreground">
-                  Seller <span className="font-mono">{DISTRESSED_SELLER_GTID}</span>
+                  Seller <span className="font-mono">{tenantGtid || "—"}</span>
                 </p>
               </div>
             </div>
@@ -8334,39 +8954,130 @@ export function DisputesScreen({ data }: { data: Data }) {
 // ============ COMPLIANCE ============
 export function ComplianceScreen({ data }: { data: Data }) {
   const t = data.tenant;
+  const tenantGtid = t?.gtid || "";
+
+  // DYNAMIC-4: real compliance overview (was: ~85% hardcoded — "✓ Cleared",
+  // "12 Nafeza filings", static consent flags). Fetches the aggregate from
+  // GET /api/sgtx/compliance/overview which derives everything from
+  // ComplianceScreening, ConsentRecord, CustomsDeclaration, Invoice and LabTest.
+  const { data: overview, isLoading, refetch, isRefetching } = useQuery<any>({
+    queryKey: ["compliance-overview", tenantGtid],
+    queryFn: async () => {
+      if (!tenantGtid) return null;
+      const res = await fetch(`/api/sgtx/compliance/overview?tenant=${encodeURIComponent(tenantGtid)}`);
+      if (!res.ok) throw new Error("Failed to load compliance overview");
+      return await res.json();
+    },
+    enabled: !!tenantGtid,
+  });
+
+  // Run a real screening (POST /api/sgtx/compliance/screen) then refetch.
+  const [screening, setScreening] = useState(false);
+  const runScreening = async () => {
+    if (screening || !tenantGtid) return;
+    setScreening(true);
+    try {
+      const res = await fetchWithAuth("/api/sgtx/compliance/screen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tenantGtid }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Screening failed");
+      const verdict = d.verdict || d.result?.verdict || "CLEAR";
+      toast.success("Compliance screening complete", {
+        description: `Verdict: ${verdict}${d.hitCount != null ? ` · ${d.hitCount} hit(s)` : ""}`,
+      });
+      refetch();
+    } catch (e: any) {
+      toast.error("Could not run screening", { description: e?.message || "Please try again." });
+    } finally {
+      setScreening(false);
+    }
+  };
+
+  const sanctions = overview?.sanctions || null;
+  const sanctionStatus = sanctions
+    ? sanctions.verdict === "CLEAR"
+      ? { label: "✓ Cleared", cls: "text-success" }
+      : sanctions.verdict === "BLOCKED"
+        ? { label: "⛔ BLOCKED", cls: "text-destructive" }
+        : { label: `⚠ ${sanctions.verdict}`, cls: "text-warning" }
+    : { label: "Not screened", cls: "text-muted-foreground" };
+  const gnn = overview?.gnn || null;
+  const consent: any[] = overview?.consent || [];
+
   return (
     <div className="space-y-4">
       <SectionHeader title="Compliance & KYB" subtitle="Egyptian PDPL (Law 151/2020) · Sanctions · Consent management" />
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      {isLoading && !overview ? (
+        <Card className="p-6 text-center text-sm text-muted-foreground">Loading compliance overview…</Card>
+      ) : !overview ? (
+        <Card className="p-6 text-center text-sm text-muted-foreground">
+          Compliance overview unavailable — try again shortly.
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card className="p-4">
-          <h3 className="font-semibold text-sm mb-3">KYB Status</h3>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-semibold text-sm">KYB Status</h3>
+            <Button size="sm" variant="outline" className="h-7 text-xs" disabled={screening} onClick={runScreening}>
+              {screening || isRefetching ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" />Screening…</> : "Run screening"}
+            </Button>
+          </div>
           <div className="space-y-2 text-xs">
             <div className="flex justify-between"><span className="text-muted-foreground">Tier</span><span className="font-semibold">{t?.kybTier} / 3</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Lifecycle</span><span className="text-success">{t?.lifecycleState}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Sanctions</span><span className="text-success">✓ Cleared</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">GNN proximity</span><span className="text-success">&gt; 2 hops</span></div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Sanctions</span>
+              <span className={sanctionStatus.cls}>{sanctionStatus.label}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">GNN proximity</span>
+              <span className={gnn ? "text-foreground" : "text-muted-foreground"}>
+                {gnn ? `${gnn.proximity} hop(s)` : "No data"}
+              </span>
+            </div>
             <div className="flex justify-between"><span className="text-muted-foreground">PQC signatures</span><span className="text-success">Dilithium3</span></div>
+            <p className="text-[0.55rem] text-muted-foreground pt-1">
+              {overview.screeningsCount} screening{overview.screeningsCount === 1 ? "" : "s"} on record
+              {overview.lastScreeningAt ? ` · last ${new Date(overview.lastScreeningAt).toLocaleDateString()}` : ""}
+              {sanctions?.dataSource ? ` · source ${sanctions.dataSource}` : ""}
+            </p>
           </div>
         </Card>
         <Card className="p-4">
           <h3 className="font-semibold text-sm mb-3">Consent (PDPL)</h3>
           <div className="space-y-2 text-xs">
-            <div className="flex justify-between"><span className="text-muted-foreground">GTID resolution</span><span className="text-success">Granted</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Trust score sharing</span><span className="text-success">Granted</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Bank details</span><span className="text-muted-foreground">Not shared</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Cross-border</span><span className="text-success">EG → DE allowed</span></div>
+            {consent.length === 0 ? (
+              <p className="text-muted-foreground">
+                No consent records yet for this tenant. Records appear as consents are granted or withdrawn in
+                platform flows (govt sharing, cross-border, trade memory…).
+              </p>
+            ) : consent.map((c: any) => (
+              <div key={c.purpose} className="flex justify-between items-center">
+                <span className="text-muted-foreground capitalize">{String(c.purpose).replace(/_/g, " ")}</span>
+                <span className={c.consentGiven ? "text-success" : "text-muted-foreground"}>
+                  {c.consentGiven ? "Granted" : "Not granted"}
+                </span>
+              </div>
+            ))}
           </div>
         </Card>
         <Card className="p-4">
           <h3 className="font-semibold text-sm mb-3">Regulatory Reports</h3>
           <div className="space-y-2 text-xs">
-            <div className="flex justify-between"><span className="text-muted-foreground">Nafeza filings</span><span className="font-semibold">12 this month</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">ETA invoices</span><span className="font-semibold">18 this month</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">CBE FX reports</span><span className="font-semibold">Auto-linked</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">NFSA certs</span><span className="font-semibold">3 active</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Nafeza declarations</span><span className="font-semibold">{overview.counts?.nafezaFilings ?? 0} this month</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">ETA invoices</span><span className="font-semibold">{overview.counts?.etaInvoices ?? 0} this month</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">CBE FX reports</span><span className="font-semibold">Auto-linked on settlement</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Lab certificates issued</span><span className="font-semibold">{overview.counts?.activeCerts ?? 0} active</span></div>
+            <p className="text-[0.55rem] text-muted-foreground pt-1">
+              Counts computed from live customs declarations, invoices and completed lab tests involving this tenant.
+            </p>
           </div>
         </Card>
       </div>
+      )}
     </div>
   );
 }
@@ -8620,7 +9331,7 @@ export function LabScreens({ data, tab }: { data: Data; tab: string }) {
                     <p className="text-[0.6rem] text-muted-foreground font-mono">{t.trade?.ustn?.slice(0, 22)}… · {t.trade?.seller?.legalName}</p>
                   </div>
                   <Badge variant="outline" className="text-[0.6rem]" style={{ color: statusColor(t.status), borderColor: `${statusColor(t.status)}55` }}>{t.status}</Badge>
-                  {t.status === "COMPLETED" ? <Button size="sm" variant="outline" className="h-7">View Report</Button> : <Button size="sm" className="bg-gold-gradient text-sovereign h-7" onClick={() => uploadingId === t.id ? setUploadingId(null) : setUploadingId(t.id)}>{uploadingId === t.id ? "Cancel" : "Upload Results"}</Button>}
+                  {t.status === "COMPLETED" ? <Button size="sm" variant="outline" className="h-7" onClick={() => window.open(`/api/sgtx/lab-tests/${t.id}/certificate-pdf`, "_blank", "noopener")}>View Report</Button> : <Button size="sm" className="bg-gold-gradient text-sovereign h-7" onClick={() => uploadingId === t.id ? setUploadingId(null) : setUploadingId(t.id)}>{uploadingId === t.id ? "Cancel" : "Upload Results"}</Button>}
                 </div>
                 {uploadingId === t.id && (
                   <div className="mt-2 p-3 rounded-lg bg-gold/5 border border-gold/20 space-y-2">
@@ -9227,14 +9938,55 @@ export function ShipScreens({ data, tab }: { data: Data; tab: string }) {
 // ============ LSP: Assignments / Milestones / Addenda ============
 
 // LSP Assignment Row — shows shipment + inline form to assign driver/truck/container
-function LspAssignmentRow({ s, tab }: { s: any; tab: string }) {
+function LspAssignmentRow({ s, tab, tenantGtid }: { s: any; tab: string; tenantGtid?: string }) {
   const [showAssign, setShowAssign] = useState(false);
   const [driverName, setDriverName] = useState(s.driverName || "");
   const [truckNumber, setTruckNumber] = useState(s.truckNumber || "");
   const [containerNo, setContainerNo] = useState(s.containerNo || "");
   const [loadingDate, setLoadingDate] = useState(s.loadingDate ? s.loadingDate.slice(0, 10) : "");
   const [submitting, setSubmitting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const qc = useQueryClient();
+
+  // DYNAMIC-5: the LSP "milestones" tab Confirm button was a no-op (no
+  // onClick). It now posts to POST /api/sgtx/milestone/confirm with the
+  // next milestone derived from the shipment's current status.
+  const nextMilestone = (() => {
+    switch (String(s.status || "PLANNED")) {
+      case "PLANNED": return "CONTAINER_LOADED";
+      case "LOADED": return "DEPARTED";
+      case "DEPARTED": return "IN_TRANSIT";
+      case "IN_TRANSIT": return "ARRIVED";
+      case "ARRIVED": return "CUSTOMS_CLEARED";
+      case "RELEASED": return "DELIVERED";
+      default: return null;
+    }
+  })();
+
+  const confirmMilestone = async () => {
+    if (!nextMilestone || confirming || !s.trade?.ustn || !tenantGtid) return;
+    setConfirming(true);
+    try {
+      const res = await fetchWithAuth("/api/sgtx/milestone/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ustn: s.trade.ustn,
+          milestone: nextMilestone,
+          confirmedByGtid: tenantGtid,
+          metadata: { shipmentSequence: s.sequence, confirmedFrom: "lsp-portal" },
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Confirmation failed");
+      toast.success(`${nextMilestone.replace(/_/g, " ")} confirmed`, {
+        description: `Shipment ${s.sequence ?? "—"} → ${d.shipmentStatus || "updated"}${d.tradeStatus ? ` · trade ${d.tradeStatus}` : ""}`,
+      });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    } catch (e: any) {
+      toast.error("Could not confirm milestone", { description: e?.message || "Please try again." });
+    } finally { setConfirming(false); }
+  };
 
   const assign = async () => {
     setSubmitting(true);
@@ -9275,7 +10027,13 @@ function LspAssignmentRow({ s, tab }: { s: any; tab: string }) {
             {showAssign ? "Cancel" : s.driverName ? "Edit" : "Assign"}
           </Button>
         )}
-        {tab === "milestones" && <Button size="sm" className="bg-gold-gradient text-sovereign h-7">Confirm</Button>}
+        {tab === "milestones" && (nextMilestone ? (
+          <Button size="sm" className="bg-gold-gradient text-sovereign h-7 text-xs" disabled={confirming || !s.trade?.ustn || !tenantGtid} onClick={confirmMilestone}>
+            {confirming ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" />Confirming…</> : <>Confirm {nextMilestone.replace(/_/g, " ")}</>}
+          </Button>
+        ) : (
+          <Badge variant="outline" className="text-[0.6rem] text-success border-emerald-500/30">DELIVERED</Badge>
+        ))}
       </div>
       {showAssign && (
         <div className="mt-2 p-3 rounded-lg bg-gold/5 border border-gold/20 space-y-2">
@@ -9545,7 +10303,7 @@ export function LspScreens({ data, tab }: { data: Data; tab: string }) {
         </div>
         <div className="divide-y divide-border/40">
           {shipments.map((s: any) => (
-            <LspAssignmentRow key={s.id} s={s} tab={tab} />
+            <LspAssignmentRow key={s.id} s={s} tab={tab} tenantGtid={tenantGtid} />
           ))}
           {shipments.length === 0 && <p className="text-xs text-muted-foreground text-center py-8">No assignments.</p>}
         </div>
@@ -9565,11 +10323,21 @@ export function GovScreens({ data, tab }: { data: Data; tab: string }) {
   const dashboardTrades = [...(data.tradesAsBuyer || []), ...(data.tradesAsSeller || [])];
   const tenantGtid = data?.tenant?.gtid;
 
+  // ROOT-CAUSE FIX (session-8 audit, DYNAMIC-10 sweep): GOV is the oversight
+  // layer — the correct call for the regulator's National Trade Flow / FX / CBE
+  // views is the route's documented BROAD monitoring list (no `tenant` param).
+  // The previous `&tenant=<gov-gtid>` filtered trades to the GOV tenant as a
+  // BUYER/SELLER — always zero — so the regulator's screens rendered "No
+  // cross-border flows recorded yet" despite 20+ live platform trades (the
+  // route's own header comment documents the intended GOV monitoring
+  // behaviour, but the implementation never implemented that fallback). The
+  // gov portal is the only consumer of this endpoint, so dropping the param
+  // is safe.
   const { data: tradeListData, isLoading: tradesLoading } = useQuery({
     queryKey: ["gov-trade-list", tenantGtid],
     queryFn: async () => {
       try {
-        const r = await fetch(`/api/sgtx/trade/list?limit=100${tenantGtid ? `&tenant=${encodeURIComponent(tenantGtid)}` : ""}`);
+        const r = await fetch(`/api/sgtx/trade/list?limit=100`);
         if (!r.ok) return { trades: [] as any[], total: 0 };
         return r.json();
       } catch {
@@ -9583,6 +10351,25 @@ export function GovScreens({ data, tab }: { data: Data; tab: string }) {
   const trades: any[] = dashboardTrades.length > 0
     ? dashboardTrades
     : (tradeListData?.trades || []);
+
+  // DYNAMIC-10: real platform-wide AML flag count for the FX & Settlement
+  // (CBE) screen — was a hardcoded "0" that could never move. GOV is the
+  // oversight layer, so this is the regulator-grade count across both
+  // screening tables (tenant-level ComplianceScreening + entity-level
+  // SanctionsScreening). Degrades to 0 when the endpoint is unreachable.
+  const { data: amlData } = useQuery({
+    queryKey: ["gov-aml-flags", tenantGtid],
+    queryFn: async () => {
+      try {
+        const r = await fetch("/api/sgtx/compliance/aml-flags");
+        if (!r.ok) return { amlFlags: 0, totals: { complianceScreening: 0, sanctionsScreening: 0 } };
+        return r.json();
+      } catch {
+        return { amlFlags: 0, totals: { complianceScreening: 0, sanctionsScreening: 0 } };
+      }
+    },
+    staleTime: 30_000,
+  });
 
   if (tab === "integrations") {
     return (
@@ -9601,7 +10388,8 @@ export function GovScreens({ data, tab }: { data: Data; tab: string }) {
           { label: "Inbound FX (30d)", value: fmtUsd(trades.reduce((s, t) => s + (t.tradeValueUsd || 0), 0)), icon: DollarSign, accent: "#10b981", trend: trades.length ? "+live" : undefined },
           { label: "Outbound FX (30d)", value: fmtUsd(trades.reduce((s, t) => s + (t.sgtxFeeUsd || 0), 0)), icon: DollarSign, accent: "#fbbf24" },
           { label: "Pending Reconciliation", value: String(trades.filter((t) => t.status !== "SETTLED").length), icon: Clock, accent: "#60a5fa" },
-          { label: "AML Flags", value: "0", icon: ShieldCheck, accent: "#10b981" },
+          // DYNAMIC-10 — computed platform-wide (was: hardcoded "0").
+          { label: "AML Flags", value: String(amlData?.amlFlags ?? 0), icon: ShieldCheck, accent: (amlData?.amlFlags ?? 0) > 0 ? "#ef4444" : "#10b981", sub: amlData?.totals ? `${amlData.totals.complianceScreening + amlData.totals.sanctionsScreening} screened` : undefined },
         ]} />
         <Card className="p-4">
           <h3 className="font-semibold text-sm mb-3">Recent Cross-border Flows</h3>
@@ -9920,6 +10708,26 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   if (tab === "org-graph") return <OrgGraphScreen tenantGtid={portal.defaultTenantGtid} />;
   if (tab === "passport") return <TrustPassportScreen tenantGtid={portal.defaultTenantGtid} />;
   if (tab === "chat") return <GtidChatScreen tenantGtid={portal.defaultTenantGtid} />;
+  // ── 2026-11-18 INNOVATION CYCLE — consensus research surfaces (universal
+  // branches; the tabs are registered per-portal in portal-config.ts).
+  if (tab === "trust-network") return <TrustNetworkScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "consensus") return <ConsensusQuorumScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "fraud-radar") return <FraudRadarScreen />;
+  if (tab === "esg") return <EsgCarbonScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "ais-live") return <AisLiveScreen />;
+
+  // ── 2026-11-18 INNOVATION CYCLE 2 — N1–N10 engine surfaces (universal
+  // branches; the tabs are registered per-portal in portal-config.ts).
+  if (tab === "trust-quorum") return <TrustQuorumScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "financing-auction") return <FinancingAuctionScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "bpo") return <BpoFinalityScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "saga") return <SagaScreen />;
+  if (tab === "credit-insurance") return <CreditInsuranceScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "doc-compliance") return <DocComplianceScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "early-pay") return <EarlyPayScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "agri-trace") return <AgriTraceScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "ebl-rulebook") return <EblRulebookScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "reputation") return <ReputationScreen tenantGtid={portal.defaultTenantGtid} />;
 
   // ── Trade UI (TRADE-UI task) — VGM/DG/Seals, L/C+UCP600, COO, Reefer, Lots
   // The dispatcher derives an active USTN + tradeId from the dashboard's
@@ -9969,13 +10777,15 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
     );
   }
   // PACKAGING — State-of-art packaging hierarchy (Bag → Carton → Pallet → Container)
+  // DYNAMIC-9: commodity + weight derive from the REAL active trade (was:
+  // hardcoded "Frozen Strawberries IQF" / 4800 kg for every tenant).
   if (tab === "packaging") {
     return (
       <PackagingScreen
         tradeId={activeTradeIdForTradeUi}
         ustn={activeUstnForTradeUi}
-        commodity="Frozen Strawberries IQF"
-        totalNetWeightKg={4800}
+        commodity={activeTradeForTradeUi?.commodity || "—"}
+        totalNetWeightKg={Number(activeTradeForTradeUi?.netWeightKg || activeTradeForTradeUi?.grossWeightKg || 0)}
       />
     );
   }
@@ -10027,7 +10837,7 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   if (portal.id === "lsp") {
     if (["assignments", "milestones", "addenda", "fleet"].includes(tab)) return <LspScreens data={data} tab={tab} />;
     if (tab === "dispatch-planner") return <DispatchPlannerScreen tenantGtid={portal.defaultTenantGtid} data={data} />;
-    if (tab === "warehouse") return <WarehouseDashboardScreen data={data} />;
+    if (tab === "warehouse") return <WarehouseDashboardScreen data={data} tenantGtid={portal.defaultTenantGtid} />;
     if (tab === "performance") return <ProviderPerformanceScreen providerGtid={portal.defaultTenantGtid} />;
     // ROAD-ENGINE — Article 43-46 Road Corridor Engine. LSP can manage
     // corridors, multi-country road shipments, border crossings and GPS trail.
@@ -10043,7 +10853,7 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   if (portal.id === "ship") {
     if (["vessels", "containers", "bl", "schedules"].includes(tab)) return <ShipScreens data={data} tab={tab} />;
     if (tab === "booking-requests") return <BookingRequestsScreen tenantGtid={portal.defaultTenantGtid} />;
-    if (tab === "contract-rates") return <ContractRateManagerScreen data={data} />;
+    if (tab === "contract-rates") return <ContractRateManagerScreen tenantGtid={portal.defaultTenantGtid} />;
     if (tab === "performance") return <ProviderPerformanceScreen providerGtid={portal.defaultTenantGtid} />;
     // DCSA — Digital Container Shipping Association compliance dashboard.
     // Implements 8 DCSA standards: eBL, Track & Trace, JIT Port Call,
@@ -10069,14 +10879,14 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   // QC
   if (portal.id === "qc") {
     if (["schedule", "field", "reports"].includes(tab)) return <QcScreens data={data} tab={tab} />;
-    if (tab === "re-inspections") return <ReInspectionScreen data={data} />;
+    if (tab === "re-inspections") return <ReInspectionScreen data={data} tenantGtid={portal.defaultTenantGtid} />;
     if (tab === "performance") return <ProviderPerformanceScreen providerGtid={portal.defaultTenantGtid} />;
   }
 
   // CBR
   if (portal.id === "cbr") {
     if (["declarations", "certificates", "clearance"].includes(tab)) return <CbrScreens data={data} tab={tab} />;
-    if (tab === "physical-jobs") return <PhysicalJobsScreen data={data} />;
+    if (tab === "physical-jobs") return <PhysicalJobsScreen data={data} tenantGtid={portal.defaultTenantGtid} />;
     if (tab === "performance") return <ProviderPerformanceScreen providerGtid={portal.defaultTenantGtid} />;
     // Global Customs Gateway extension (§28)
     if (tab === "customs-gateway") return <CustomsGatewayScreen data={data} />;
@@ -10747,6 +11557,31 @@ export function NegotiationsScreen({
   const rows = resp?.rows || [];
   const fetchError = resp?.error || (error as any)?.message || "";
 
+  // DYNAMIC-6: real respond — PATCH /api/sgtx/negotiation/[id] with
+  // ACCEPTED / REJECTED (was: a toast-only "Respond" button).
+  const [respondingId, setRespondingId] = useState<string | null>(null);
+  const [respondLoading, setRespondLoading] = useState<string | boolean>(false);
+  const respond = async (n: any, response: "ACCEPTED" | "REJECTED") => {
+    if (!n?.id || respondLoading) return;
+    setRespondLoading(response);
+    try {
+      const res = await fetchWithAuth(`/api/sgtx/negotiation/${n.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ response }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Response failed");
+      toast.success(`Proposal ${response.toLowerCase()}`, {
+        description: `Round #${n?.round || 1} · ${d.negotiation?.status || response} · logged as Governor decision`,
+      });
+      setRespondingId(null);
+      qc.invalidateQueries({ queryKey: ["sgtx-negotiations"] });
+    } catch (e: any) {
+      toast.error("Could not record response", { description: e?.message || "Please try again." });
+    } finally { setRespondLoading(false); }
+  };
+
   return (
     <div className="space-y-4 w-full max-w-7xl mx-auto">
       <SectionHeader
@@ -10822,15 +11657,27 @@ export function NegotiationsScreen({
                     <td className="p-2.5"><LifecycleStatusBadge value={n?.status} /></td>
                     <td className="p-2.5 text-[0.65rem] text-muted-foreground">{fmtLifecycleDate(n?.expiresAt)}</td>
                     <td className="p-2.5 text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7"
-                        disabled={String(n?.status || "").toUpperCase() !== "PENDING"}
-                        onClick={() => toast.info(`Open negotiation #${n?.round || 1} response form`)}
-                      >
-                        Respond
-                      </Button>
+                      {respondingId === n?.id ? (
+                        <div className="flex gap-1 justify-end">
+                          <Button size="sm" variant="ghost" className="h-7 text-success" disabled={respondLoading} onClick={() => respond(n, "ACCEPTED")}>
+                            {respondLoading === "ACCEPTED" ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : null} Accept
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-7 text-destructive" disabled={respondLoading} onClick={() => respond(n, "REJECTED")}>
+                            {respondLoading === "REJECTED" ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : null} Reject
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-7" onClick={() => setRespondingId(null)}>×</Button>
+                        </div>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7"
+                          disabled={String(n?.status || "").toUpperCase() !== "PENDING"}
+                          onClick={() => setRespondingId(n?.id || null)}
+                        >
+                          Respond
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -10846,6 +11693,130 @@ export function NegotiationsScreen({
 // ─── 2. PurchaseOrdersScreen ──────────────────────────────────────────────────
 // Fetches /api/sgtx/orders/purchase-order?buyerGtid=X.
 
+// DYNAMIC-6 — shared Create PO/SO modal (replaces the two "coming up next"
+// toast-only buttons). Creates a REAL order row via
+// POST /api/sgtx/orders/purchase-order (buyer) or /api/sgtx/orders/sales-order
+// (seller), with the line item auto-derived from the selected trade.
+function CreateOrderModal({
+  perspective,
+  data,
+  onClose,
+  onCreated,
+}: {
+  perspective: "buyer" | "seller";
+  data: Data;
+  onClose: () => void;
+  onCreated: () => void;
+}) {
+  const eligible: any[] = (perspective === "buyer" ? data?.tradesAsBuyer : data?.tradesAsSeller || []).filter(
+    (t: any) => ["QUOTE_ACCEPTED", "BUYER_SUBMITTED", "CONTRACT_SIGNED", "IN_EXECUTION", "DELIVERED"].includes(t.status),
+  );
+  const [tradeId, setTradeId] = useState<string>(eligible[0]?.id || "");
+  const trade = eligible.find((t) => t.id === tradeId) || eligible[0] || null;
+  const [quantity, setQuantity] = useState<number>(0);
+  const [unitPrice, setUnitPrice] = useState<number>(0);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Prefill from the selected trade whenever it changes.
+  useEffect(() => {
+    if (!trade) return;
+    const qty = Math.max(1, Math.round(Number(trade.netWeightKg || trade.grossWeightKg || 1)));
+    const value = Number(trade.tradeValueUsd || 0);
+    setQuantity(qty);
+    setUnitPrice(value > 0 ? Math.round((value / qty) * 100) / 100 : 0);
+  }, [tradeId]);
+
+  const total = Math.round((Number(quantity) || 0) * (Number(unitPrice) || 0) * 100) / 100;
+
+  const submit = async () => {
+    if (!trade || submitting) return;
+    setSubmitting(true);
+    try {
+      const endpoint = perspective === "buyer" ? "/api/sgtx/orders/purchase-order" : "/api/sgtx/orders/sales-order";
+      const res = await fetchWithAuth(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ustn: trade.ustn,
+          tradeId: trade.id,
+          buyerGtid: trade.buyerGtid,
+          sellerGtid: trade.sellerGtid,
+          incoterm: trade.incoterm,
+          currency: trade.currency || "USD",
+          items: [{
+            description: `${trade.commodity}${trade.commodityHs ? ` (HS ${trade.commodityHs})` : ""}`,
+            hsCode: trade.commodityHs || undefined,
+            quantity: Number(quantity) || 1,
+            unitPrice: Number(unitPrice) || 0,
+            totalPrice: total,
+          }],
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Creation failed");
+      const created = d.purchaseOrder || d.salesOrder || {};
+      toast.success(perspective === "buyer" ? "Purchase order created" : "Sales order created", {
+        description: `${created.poNumber || created.soNumber || created.number || "created"} · ${trade.commodity} · $${total.toLocaleString()}`,
+      });
+      onCreated();
+    } catch (e: any) {
+      toast.error("Could not create order", { description: e?.message || "Please try again." });
+    } finally { setSubmitting(false); }
+    };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
+      <Card className="p-4 max-w-lg w-full" onClick={e => e.stopPropagation()}>
+        <h3 className="font-semibold text-sm mb-3">{perspective === "buyer" ? "Create Purchase Order" : "Create Sales Order"}</h3>
+        {eligible.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No eligible trades ({perspective === "buyer" ? "a quote you accepted" : "an accepted quote from a buyer"} is required
+            before an order can be issued). Complete the quote review flow first.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            <div>
+              <Label className="text-xs">Trade</Label>
+              <Select value={tradeId} onValueChange={setTradeId}>
+                <SelectTrigger className="mt-1 h-9 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {eligible.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>{t.commodity} · {t.status} · {t.incoterm} {t.destPort}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {trade && <p className="text-[0.6rem] text-muted-foreground mt-1 font-mono">{trade.ustn}</p>}
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <Label className="text-xs">Quantity</Label>
+                <Input type="number" value={quantity} onChange={(e) => setQuantity(Number(e.target.value) || 0)} className="mt-1 h-8 text-xs" />
+              </div>
+              <div>
+                <Label className="text-xs">Unit Price ($)</Label>
+                <Input type="number" value={unitPrice} onChange={(e) => setUnitPrice(Number(e.target.value) || 0)} className="mt-1 h-8 text-xs" />
+              </div>
+              <div>
+                <Label className="text-xs">Total</Label>
+                <p className="mt-1 h-8 flex items-center text-xs font-semibold">${total.toLocaleString()}</p>
+              </div>
+            </div>
+            <p className="text-[0.6rem] text-muted-foreground">
+              Line item, incoterm and parties are derived from the trade; quantity and unit price are editable. Item: {trade?.commodity}
+            </p>
+            <div className="flex gap-2">
+              <Button size="sm" className="bg-gold-gradient text-sovereign h-8" disabled={submitting || !trade || total <= 0} onClick={submit}>
+                {submitting ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" />Creating…</> : perspective === "buyer" ? "Create PO" : "Create SO"}
+              </Button>
+              <Button size="sm" variant="outline" className="h-8" onClick={onClose}>Cancel</Button>
+            </div>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
 export function PurchaseOrdersScreen({
   data,
   perspective = "buyer",
@@ -10857,6 +11828,7 @@ export function PurchaseOrdersScreen({
   const buyerGtid = pickTenantGtid(data, portal);
   const [filterUstn, setFilterUstn] = useState("");
   const [committedUstn, setCommittedUstn] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
   const qc = useQueryClient();
 
   const { data: resp, isLoading, error } = useQuery({
@@ -10901,7 +11873,7 @@ export function PurchaseOrdersScreen({
             </Button>
             <Button
               size="sm"
-              onClick={() => toast.info("Create PO form — coming up next (Phase 3 UI)")}
+              onClick={() => setShowCreate(true)}
             >
               <Plus className="h-3.5 w-3.5 mr-1" /> Create PO
             </Button>
@@ -10972,6 +11944,17 @@ export function PurchaseOrdersScreen({
           </div>
         )}
       </Card>
+      {showCreate && (
+        <CreateOrderModal
+          perspective="buyer"
+          data={data}
+          onClose={() => setShowCreate(false)}
+          onCreated={() => {
+            setShowCreate(false);
+            qc.invalidateQueries({ queryKey: ["sgtx-purchase-orders"] });
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -10990,6 +11973,7 @@ export function SalesOrdersScreen({
   const sellerGtid = pickTenantGtid(data, portal);
   const [filterUstn, setFilterUstn] = useState("");
   const [committedUstn, setCommittedUstn] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
   const qc = useQueryClient();
 
   const { data: resp, isLoading, error } = useQuery({
@@ -11034,7 +12018,7 @@ export function SalesOrdersScreen({
             </Button>
             <Button
               size="sm"
-              onClick={() => toast.info("Create SO form — coming up next (Phase 3 UI)")}
+              onClick={() => setShowCreate(true)}
             >
               <Plus className="h-3.5 w-3.5 mr-1" /> Create SO
             </Button>
@@ -11105,6 +12089,17 @@ export function SalesOrdersScreen({
           </div>
         )}
       </Card>
+      {showCreate && (
+        <CreateOrderModal
+          perspective="seller"
+          data={data}
+          onClose={() => setShowCreate(false)}
+          onCreated={() => {
+            setShowCreate(false);
+            qc.invalidateQueries({ queryKey: ["sgtx-sales-orders"] });
+          }}
+        />
+      )}
     </div>
   );
 }

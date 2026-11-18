@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
+import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 import { createHash, randomBytes } from "crypto";
 import { validateCountryField, validateEquipmentForMode } from "@/lib/sgtx/validation/countries";
 
@@ -179,6 +180,30 @@ export async function POST(req: NextRequest) {
     } catch (e: any) {
       logger.warn("[v1/trade/request/submit] activity log failed (non-fatal):", { error: e?.message });
     }
+
+    // L6 (2026-11-18) — event-spine wiring: the trade-request lifecycle starts
+    // here (status BUYER_SUBMITTED). Fire-and-forget: a spine failure must
+    // never fail the business action. Idempotent per (ustn, status).
+    fireSpineEvent({
+      ustn: requestUuid,
+      eventType: "TRADE_STATUS_CHANGED",
+      eventTypeCategory: "ASSERTION",
+      sourceSystem: "SGTX",
+      actor: caller.gtid,
+      sourceReference: requestUuid,
+      evidenceReference: [requestUuid],
+      authorizationContext: {
+        status: "BUYER_SUBMITTED",
+        request_reference: requestReference,
+        seller_gtid: sellerGtid,
+        incoterm,
+        transport_mode: transportMode,
+        commodity,
+        criticality,
+      },
+      idempotencyKey: `trade-status:${requestUuid}:BUYER_SUBMITTED`,
+      notes: `Trade request ${requestReference} submitted by buyer ${caller.gtid} for seller ${sellerGtid} — trade status set to BUYER_SUBMITTED (v18 §6.2.16).`,
+    }, "[v1/trade/request/submit]");
 
     return NextResponse.json({
       request_uuid: requestUuid,

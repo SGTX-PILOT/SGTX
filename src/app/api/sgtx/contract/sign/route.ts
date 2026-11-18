@@ -8,6 +8,9 @@ import type { BrainPrescreenContext, BrainPrescreenResult, BrainHandlerContext }
 import { autoCheckCompliance } from "@/lib/sgtx/ai/compliance-gate";
 import type { ComplianceGateInput } from "@/lib/sgtx/ai/compliance-gate";
 import { eventBus } from "@/lib/sgtx/brain-os";
+// REC-2 (audit 2026-11-17) — legal domain of the 12-domain state vector
+// now auto-advances to CONTRACTED when a QES contract signature lands.
+import { onContractSigned } from "@/lib/sgtx/state-vector/event-spine";
 
 export const dynamic = "force-dynamic";
 
@@ -434,6 +437,11 @@ async function postHandler(req: NextRequest, ctx: BrainHandlerContext) {
         documentHash,
       }, { source: "contract.sign", tenantGtid: signerGtid })
       .catch(() => { /* event publish failure is non-blocking */ });
+
+    // ── REC-2 (audit 2026-11-17) — state-vector legal domain ──────────
+    // Auto-advance the legal clock to CONTRACTED now the QES signature is
+    // persisted. Non-fatal by contract.
+    await onContractSigned(ustn, `${signerRole} ${signerName} (${signerGtid}) signed via ${signatureType} — legal effect ${legalEffect}`);
 
     return NextResponse.json({
       ok: true,

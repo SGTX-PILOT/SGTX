@@ -103,6 +103,62 @@ export default function HomePage() {
     enabled: ready && !!payload?.tenantGtid,
   });
 
+  // B-1 (audit — placeholder ExecCards): /api/sgtx/dashboard returns no
+  // repayment slice for BANK/PFI tenants, and GET /api/sgtx/financing/repay
+  // is a ledger of repayments ALREADY received (rows carry status
+  // DETECTED/CONFIRMED/REVERSED — payments that already happened), so it
+  // cannot express "not yet paid" dues. The honest source for the
+  // Repayments Due card is the financier's live TradeFinanceCase portfolio —
+  // the same feed /money's Portfolio section consumes — where each case
+  // carries status, repaymentDate and repaymentAmountUsd.
+  const repaymentsQ = useQuery<{ cases: any[] }>({
+    queryKey: ["cockpit-repayments", payload?.tenantGtid],
+    queryFn: async () => {
+      const res = await fetchWithAuth(`/api/sgtx/finance/cases/financier/${encodeURIComponent(payload!.tenantGtid!)}`);
+      if (!res.ok) throw new Error(`Failed to load repayments (${res.status})`);
+      return res.json();
+    },
+    enabled: ready && !!payload?.tenantGtid && (data?.tenant?.type === "BANK" || data?.tenant?.type === "PFI"),
+    retry: false,
+  });
+
+  // DYNAMIC — ADM live metrics (same feed AdminCommandCenter polls) for the
+  // admin exec cards (Total Tenants / Open Incidents / Governor Decisions).
+  const adminMetricsQ = useQuery<any>({
+    queryKey: ["cockpit-admin-metrics"],
+    queryFn: async () => {
+      const res = await fetchWithAuth("/api/sgtx/admin/metrics");
+      if (!res.ok) throw new Error(`Failed to load admin metrics (${res.status})`);
+      return res.json();
+    },
+    enabled: ready && data?.tenant?.type === "ADM",
+    retry: false,
+  });
+
+  // DYNAMIC — MP live partner feeds for the marketplace exec cards
+  // (leads / webhooks / revenue / api-key status).
+  const mpQ = useQuery<any>({
+    queryKey: ["cockpit-mp-feeds", payload?.tenantGtid],
+    queryFn: async () => {
+      const partnerGtid = payload!.tenantGtid!;
+      const [leadsRes, webhooksRes, revenueRes, apiKeyRes] = await Promise.all([
+        fetchWithAuth(`/api/sgtx/marketplace/leads?partnerGtid=${encodeURIComponent(partnerGtid)}`),
+        fetchWithAuth(`/api/sgtx/marketplace/webhooks?partnerGtid=${encodeURIComponent(partnerGtid)}`),
+        fetchWithAuth(`/api/sgtx/marketplace/revenue?partnerGtid=${encodeURIComponent(partnerGtid)}`),
+        fetchWithAuth(`/api/sgtx/marketplace/api-keys?partnerGtid=${encodeURIComponent(partnerGtid)}`),
+      ]);
+      const [leads, webhooks, revenue, apiKey] = await Promise.all([
+        leadsRes.ok ? leadsRes.json() : null,
+        webhooksRes.ok ? webhooksRes.json() : null,
+        revenueRes.ok ? revenueRes.json() : null,
+        apiKeyRes.ok ? apiKeyRes.json() : null,
+      ]);
+      return { leadsSummary: leads?.summary ?? null, webhooks, revenue, apiKey };
+    },
+    enabled: ready && !!payload?.tenantGtid && data?.tenant?.type === "MP",
+    retry: false,
+  });
+
   if (!mounted || !ready) return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">{t("common.loadingSession")}</div>;
   if (!payload) return null;
 
@@ -117,7 +173,18 @@ export default function HomePage() {
   const recentActivity = (data?.activities || []).slice(0, 7);
 
   // Derive role-specific executive cards
-  const execCards = deriveExecCards(tenantType, data, allTrades, activeTrades);
+  const execCards = deriveExecCards(tenantType, data, allTrades, activeTrades, {
+    cases: repaymentsQ.data?.cases,
+    isLoading: repaymentsQ.isLoading,
+    isError: repaymentsQ.isError,
+  }, {
+    adminMetrics: adminMetricsQ.data,
+    adminLoading: adminMetricsQ.isLoading,
+    adminError: adminMetricsQ.isError,
+    mp: mpQ.data,
+    mpLoading: mpQ.isLoading,
+    mpError: mpQ.isError,
+  });
   const quickActions = deriveQuickActions(tenantType);
 
   return (
@@ -289,7 +356,27 @@ interface ExecCardData {
   trend?: string;
 }
 
-function deriveExecCards(tenantType: string, data: DashboardData | undefined, allTrades: any[], activeTrades: any[]): ExecCardData[] {
+// B-1: live repayment portfolio input for the BANK/PFI Repayments Due card.
+// `cases` is undefined until the financier-cases query resolves.
+interface RepaymentsInput {
+  cases?: any[];
+  isLoading: boolean;
+  isError: boolean;
+}
+
+// DYNAMIC — live inputs for the ADM and MP exec cards (previously "—" and
+// hardcoded "100%" placeholders). Both resolve only for the matching tenant
+// type, mirroring the repayments pattern above.
+interface ExtrasInput {
+  adminMetrics?: any;
+  adminLoading?: boolean;
+  adminError?: boolean;
+  mp?: { leadsSummary?: any; webhooks?: any; revenue?: any; apiKey?: any };
+  mpLoading?: boolean;
+  mpError?: boolean;
+}
+
+function deriveExecCards(tenantType: string, data: DashboardData | undefined, allTrades: any[], activeTrades: any[], repayments?: RepaymentsInput, extras?: ExtrasInput): ExecCardData[] {
   const inbox = data?.inbox || [];
   const invoices = data?.invoices || [];
   const tradesAsBuyer = data?.tradesAsBuyer || [];
@@ -310,6 +397,75 @@ function deriveExecCards(tenantType: string, data: DashboardData | undefined, al
   const lspOpenRfqs = inbox.filter((i: any) => i.category === "LSP_RFQ").length;
   const lspActiveJobs = shipmentsCarrier.filter((s: any) => s.status === "IN_TRANSIT").length;
 
+  // DYNAMIC — QC pass rate computed from completed inspections carrying a
+  // verdict (PASS/FAIL/CONDITIONAL_PASS) — replaces the hardcoded "94%".
+  const qcTerminal = qcInspections.filter(
+    (q: any) => String(q.status || "").toUpperCase() === "COMPLETED" && !!q.result,
+  );
+  const qcPassed = qcTerminal.filter((q: any) => ["PASS", "CONDITIONAL_PASS"].includes(String(q.result || "").toUpperCase()));
+  const qcPassRate = qcTerminal.length > 0
+    ? Math.round((qcPassed.length / qcTerminal.length) * 1000) / 10
+    : null;
+
+  // DYNAMIC — LSP fleet: distinct truck numbers actually under assignment
+  // (the dashboard returns full Shipment rows for the carrier slice).
+  const lspFleetTrucks = new Set(shipmentsCarrier.map((s: any) => s.truckNumber).filter(Boolean));
+
+  // B-1 (LAB Pass Rate) — computed from the labTests slice the dashboard
+  // already returns, mirroring the LAB compliantRate semantics of
+  // /api/sgtx/performance: numerator = passFail "PASS"; denominator = tests
+  // with a terminal verdict (status COMPLETED/REVIEWED/FAILED, or an explicit
+  // passFail). FAILED verdicts drag the rate down; the fake "+2%" trend is
+  // dropped — the sub carries the real counts instead.
+  const labTerminal = labTests.filter((l: any) =>
+    ["COMPLETED", "REVIEWED", "FAILED"].includes(String(l.status || "").toUpperCase()) || !!l.passFail);
+  const labPassed = labTerminal.filter((l: any) => String(l.passFail || "").toUpperCase() === "PASS");
+  const labPassRate = labTerminal.length > 0
+    ? Math.round((labPassed.length / labTerminal.length) * 1000) / 10
+    : null;
+
+  // B-1 (BANK/PFI Repayments Due) — real repayment obligations from the
+  // financier's TradeFinanceCase portfolio: open positions in the REPAYMENT
+  // phase, plus any case whose repayment date is already reached or falls
+  // within the next 7 days. Settled cases (CLOSED/REJECTED/CANCELLED) are
+  // excluded so repaid history never counts as due.
+  const repaymentsDue: any[] = [];
+  let repaymentsDueUsd = 0;
+  if (repayments?.cases) {
+    const horizonMs = Date.now() + 7 * 86_400_000;
+    for (const c of repayments.cases) {
+      const status = String(c?.status || "").toUpperCase();
+      if (["CLOSED", "REJECTED", "CANCELLED"].includes(status)) continue;
+      const dueAt = c?.repaymentDate ? new Date(c.repaymentDate).getTime() : null;
+      if (status === "REPAYMENT" || (dueAt !== null && dueAt <= horizonMs)) {
+        repaymentsDue.push(c);
+        repaymentsDueUsd += Number(c?.repaymentAmountUsd) || 0;
+      }
+    }
+  }
+  const repaymentsCard: ExecCardData = !repayments || repayments.isError
+    ? { label: "Repayments Due", value: "—", sub: "unavailable", icon: RefreshCw, accent: "#fb923c", href: "/money" }
+    : repayments.isLoading
+      ? { label: "Repayments Due", value: "—", sub: "loading portfolio", icon: RefreshCw, accent: "#fb923c", href: "/money" }
+      : {
+          label: "Repayments Due",
+          value: String(repaymentsDue.length),
+          sub: repaymentsDue.length === 0
+            ? "no active repayments"
+            : repaymentsDueUsd > 0 ? `${fmtMoney(repaymentsDueUsd, "USD")} due` : "repayment active",
+          icon: RefreshCw,
+          accent: "#fb923c",
+          href: "/money",
+        };
+
+  // B-1 (GOV Multi-Agency) — breadth of agency touchpoints on the
+  // regulator's desk: distinct inbox alert categories (customs, compliance,
+  // FX, …). The dashboard gates every other slice to operational tenant
+  // types, so the inbox is the GOV tenant's only live signal.
+  const govAgencyCategories = new Set(
+    inbox.map((i: any) => i.category).filter((c: any) => !!c),
+  );
+
   switch (tenantType) {
     case "TRD":
       return [
@@ -327,7 +483,8 @@ function deriveExecCards(tenantType: string, data: DashboardData | undefined, al
         { label: "Milestones Due", value: String(inbox.length), icon: Clock, accent: "#fbbf24", href: "/home" },
         { label: "Open RFQs", value: String(lspOpenRfqs), sub: "awaiting response", icon: Inbox, accent: "#0ea5e9", href: "/operations" },
         { label: "Active Jobs", value: String(lspActiveJobs), sub: "in execution", icon: Activity, accent: "#10b981", href: "/operations" },
-        { label: "Fleet", value: "—", icon: Truck, accent: "#6b7280", href: "/network" },
+        // DYNAMIC — fleet = distinct trucks on active assignments (was "—").
+        { label: "Fleet", value: String(lspFleetTrucks.size), sub: lspFleetTrucks.size === 0 ? "no trucks assigned yet" : "trucks in service", icon: Truck, accent: "#6b7280", href: "/network" },
       ];
     case "SHIP":
       return [
@@ -335,28 +492,47 @@ function deriveExecCards(tenantType: string, data: DashboardData | undefined, al
         { label: "Containers", value: String(shipmentsCarrier.length), icon: Package, accent: "#0ea5e9", href: "/operations" },
         { label: "Releases Pending", value: String(shipmentsCarrier.filter((s: any) => s.status === "ARRIVED").length), icon: ShieldCheck, accent: "#fbbf24", href: "/operations" },
         { label: "B/L Issued", value: String(shipmentsCarrier.length), icon: FileText, accent: "#a78bfa", href: "/operations" },
-        { label: "Schedules", value: "—", icon: Clock, accent: "#6b7280", href: "/operations" },
-        { label: "Vessels", value: "—", icon: Ship, accent: "#0d6efd", href: "/network" },
+        // DYNAMIC — schedules = shipments with a booked ETD; vessels = distinct
+        // vessel names actually under this carrier (previously "—" placeholders).
+        { label: "Schedules", value: String(shipmentsCarrier.filter((s: any) => s.etd).length), sub: "departures booked", icon: Clock, accent: "#6b7280", href: "/operations" },
+        { label: "Vessels", value: String(new Set(shipmentsCarrier.map((s: any) => s.vesselName).filter(Boolean)).size), sub: "vessels in service", icon: Ship, accent: "#0d6efd", href: "/network" },
       ];
     case "LAB":
       return [
         { label: "Test Requests", value: String(labTests.length), icon: FlaskConical, accent: "#16a34a", href: "/operations" },
         { label: "In Testing", value: String(labTests.filter((l: any) => l.status === "TESTING" || l.status === "SAMPLING").length), icon: Cpu, accent: "#fbbf24", href: "/operations" },
         { label: "Reports Issued", value: String(labTests.filter((l: any) => l.status === "COMPLETED").length), icon: FileText, accent: "#10b981", href: "/operations" },
-        { label: "Pass Rate", value: "94%", icon: CheckCircle2, accent: "#a78bfa", trend: "+2%" },
+        { label: "Pass Rate", value: labPassRate === null ? "—" : `${labPassRate}%`, sub: labPassRate === null ? "Awaiting results" : `${labPassed.length}/${labTerminal.length} tests passed`, icon: CheckCircle2, accent: "#a78bfa" },
       ];
     case "QC":
       return [
         { label: "Inspections", value: String(qcInspections.length), icon: ShieldCheck, accent: "#9333ea", href: "/operations" },
         { label: "Scheduled", value: String(qcInspections.filter((q: any) => q.status === "SCHEDULED").length), icon: Clock, accent: "#fbbf24", href: "/operations" },
         { label: "Field Reports", value: String(qcInspections.filter((q: any) => q.status === "COMPLETED").length), icon: FileText, accent: "#10b981", href: "/operations" },
-        { label: "Pass Rate", value: "94%", icon: CheckCircle2, accent: "#a78bfa" },
+        // DYNAMIC — pass rate computed from completed inspections with a
+        // verdict (replaces the hardcoded "94%").
+        {
+          label: "Pass Rate",
+          value: qcPassRate === null ? "—" : `${qcPassRate}%`,
+          sub: qcPassRate === null ? "Awaiting verdicts" : `${qcPassed.length}/${qcTerminal.length} inspections passed`,
+          icon: CheckCircle2,
+          accent: "#a78bfa",
+        },
       ];
     case "CBR":
       return [
         { label: "Declarations", value: String(customsDecls.length), icon: Landmark, accent: "#ca8a04", href: "/operations" },
-        { label: "Certificates", value: "—", icon: FileText, accent: "#10b981", href: "/operations" },
-        { label: "Clearance Rate", value: "—", icon: CheckCircle2, accent: "#a78bfa" },
+        // DYNAMIC — certificates = declarations with an issued declaration
+        // number; clearance rate = share of declarations CLEARED/RELEASED
+        // (both previously "—" placeholders).
+        { label: "Certificates", value: String(customsDecls.filter((d: any) => d.declarationNo).length), sub: "declaration numbers issued", icon: FileText, accent: "#10b981", href: "/operations" },
+        {
+          label: "Clearance Rate",
+          value: customsDecls.length === 0 ? "—" : `${Math.round((customsDecls.filter((d: any) => ["CLEARED", "RELEASED"].includes(d.status)).length / customsDecls.length) * 100)}%`,
+          sub: customsDecls.length === 0 ? "no declarations" : "cleared / total",
+          icon: CheckCircle2,
+          accent: "#a78bfa",
+        },
         { label: "Pending", value: String(customsDecls.filter((d: any) => d.status === "PENDING").length), icon: Clock, accent: "#fbbf24", href: "/operations" },
       ];
     case "BANK":
@@ -367,7 +543,7 @@ function deriveExecCards(tenantType: string, data: DashboardData | undefined, al
         { label: "Exposure", value: fmtMoney(financingBids.reduce((s: number, b: any) => s + (b.amountOffered || 0), 0), "USD"), icon: DollarSign, accent: "#fbbf24" },
         { label: "Active Loans", value: String(financingBids.filter((b: any) => b.status === "ACCEPTED").length), icon: Activity, accent: "#0ea5e9", href: "/money" },
         { label: "Margin Calls", value: String(financingBids.filter((b: any) => b.status === "MARGIN_CALL").length), icon: Scale, accent: "#f87171", href: "/money" },
-        { label: "Repayments Due", value: "—", sub: "next 7 days", icon: RefreshCw, accent: "#fb923c", href: "/money" },
+        repaymentsCard,
       ];
     case "GOV":
       return [
@@ -376,22 +552,42 @@ function deriveExecCards(tenantType: string, data: DashboardData | undefined, al
         { label: "Customs Pending", value: String(inbox.filter((i: any) => i.category === "NEEDS_APPROVAL").length), icon: Landmark, accent: "#ca8a04", href: "/operations" },
         { label: "FX Alerts", value: String(inbox.filter((i: any) => i.category === "COMPLIANCE").length), icon: AlertTriangle, accent: "#f87171", href: "/money" },
         { label: "Pending Clearances", value: String(inbox.filter((i: any) => i.category === "CUSTOMS_PENDING").length), sub: "awaiting decision", icon: Clock, accent: "#fbbf24", href: "/operations" },
-        { label: "Multi-Agency", value: "—", sub: "inter-agency", icon: Users, accent: "#9333ea", href: "/operations" },
+        { label: "Multi-Agency", value: govAgencyCategories.size > 0 ? String(govAgencyCategories.size) : "—", sub: govAgencyCategories.size > 0 ? "distinct categories" : "no agency items", icon: Users, accent: "#9333ea", href: "/operations" },
       ];
-    case "ADM":
+    case "ADM": {
+      // DYNAMIC — admin cards from GET /api/sgtx/admin/metrics (the same feed
+      // AdminCommandCenter polls). Replaces "Total Tenants —" and the
+      // hardcoded "Loom Verified 100%".
+      const m = extras?.adminMetrics;
+      const totalTenants = m?.platform?.tenants ?? null;
+      const realActiveTrades = m?.platform?.activeTrades ?? null;
+      const openIncidents = m?.security?.openIncidents ?? null;
+      const governorDecisions = m?.platform?.recentDecisions ?? null;
       return [
-        { label: "Total Tenants", value: "—", icon: Users, accent: "#6b7280", href: "/admin" },
-        { label: "Active Trades", value: String(allTrades.length), icon: Activity, accent: "#10b981", href: "/admin" },
-        { label: "Loom Verified", value: "100%", icon: ShieldCheck, accent: "#a78bfa", href: "/admin" },
-        { label: "Governor Gates", value: "G1–G7", icon: Scale, accent: "#fbbf24", href: "/admin" },
+        { label: "Total Tenants", value: totalTenants === null ? "—" : String(totalTenants), sub: extras?.adminLoading ? "loading" : extras?.adminError ? "unavailable" : "onboarded", icon: Users, accent: "#6b7280", href: "/admin" },
+        { label: "Active Trades", value: realActiveTrades === null ? String(allTrades.length) : String(realActiveTrades), sub: "platform-wide", icon: Activity, accent: "#10b981", href: "/admin" },
+        { label: "Open Incidents", value: openIncidents === null ? "—" : String(openIncidents), sub: (openIncidents ?? 0) > 0 ? "investigating" : "none open", icon: ShieldCheck, accent: "#f87171", href: "/admin" },
+        { label: "Governor Decisions", value: governorDecisions === null ? "—" : String(governorDecisions), sub: "recorded", icon: Scale, accent: "#fbbf24", href: "/admin" },
       ];
-    case "MP":
+    }
+    case "MP": {
+      // DYNAMIC — marketplace-partner cards from the live partner feeds
+      // (/api/sgtx/marketplace/{leads,webhooks,revenue,api-keys}). All four
+      // were "—" placeholders.
+      const mp = extras?.mp;
+      const leadsTotal = mp?.leadsSummary?.total ?? null;
+      const leadsPending = mp?.leadsSummary?.pending ?? 0;
+      const webhooksRegistered = mp?.webhooks?.partner?.registeredWebhooks?.length ?? 0;
+      const deliveryRate = mp?.webhooks?.summary?.deliveryRate ?? null;
+      const revenueUsd = mp?.revenue?.totalRevenue ?? mp?.revenue?.revenue ?? null;
+      const apiKeyActive = !!mp?.apiKey?.apiKey?.masked;
       return [
-        { label: "Leads", value: "—", icon: Users, accent: "#10b981", href: "/operations" },
-        { label: "Webhooks", value: "—", icon: Activity, accent: "#0ea5e9", href: "/operations" },
-        { label: "Revenue", value: "—", icon: DollarSign, accent: "#fbbf24", href: "/money" },
-        { label: "API Keys", value: "—", icon: Settings, accent: "#a78bfa", href: "/admin" },
+        { label: "Leads", value: leadsTotal === null ? "—" : String(leadsTotal), sub: leadsTotal ? `${leadsPending} pending` : "none yet", icon: Users, accent: "#10b981", href: "/operations" },
+        { label: "Webhooks", value: String(webhooksRegistered), sub: deliveryRate === null ? "no deliveries yet" : `${deliveryRate}% delivered`, icon: Activity, accent: "#0ea5e9", href: "/operations" },
+        { label: "Revenue", value: revenueUsd === null ? "—" : fmtMoney(revenueUsd, "USD"), sub: "attributed share", icon: DollarSign, accent: "#fbbf24", href: "/money" },
+        { label: "API Keys", value: apiKeyActive ? "Active" : "—", sub: apiKeyActive ? "rotate in portal" : "not issued", icon: Settings, accent: "#a78bfa", href: "/admin" },
       ];
+    }
     default:
       return [];
   }

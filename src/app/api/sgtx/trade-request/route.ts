@@ -5,6 +5,10 @@ import { db } from "@/lib/db";
 import { eventBus } from "@/lib/sgtx/brain-os";
 import { withIdempotency, getIdempotencyKey } from "@/lib/sgtx/idempotency-middleware";
 import { normalizeCountryCode, validateEquipmentForMode, HIGH_RISK_DESTINATIONS } from "@/lib/sgtx/validation/countries";
+// EVENT-SPINE GENESIS (2026-11-18 innovation cycle, R4 finding: TRADE_CREATED
+// was never appended — the event-spine chain started mid-trade). Every new
+// trade now records its genesis CanonicalEvent on the immutable hash chain.
+import { appendEvent } from "@/lib/sgtx/event-spine";
 
 export const dynamic = "force-dynamic";
 
@@ -391,6 +395,26 @@ export async function POST(req: NextRequest) {
       },
       include: { containers: true, documentRequirements: true },
     });
+
+    // ── EVENT-SPINE GENESIS (2026-11-18) ───────────────────────────────
+    // Append the TRADE_CREATED CanonicalEvent so the immutable chain starts
+    // at trade birth instead of mid-lifecycle. §III mints the canonical USTN
+    // at contract lock, so the genesis event carries the pre-mint reference
+    // USTN + the trade id (sourceReference) for lineage. Idempotent via key.
+    try {
+      await appendEvent({
+        ustn: trade.ustn,
+        eventType: "TRADE_CREATED",
+        eventTypeCategory: "ASSERTION",
+        sourceSystem: "SGTX",
+        actor: buyerGtid,
+        sourceReference: trade.id,
+        idempotencyKey: `trade-created:${trade.id}`,
+        notes: `Trade request created by ${buyerGtid} for seller ${sellerGtid} — commodity ${sanitizedCommodity}, value ${estValue} USD. Genesis event (pre-mint reference USTN; canonical USTN minted at contract lock).`,
+      });
+    } catch (genesisErr: any) {
+      logger.warn("[trade-request] TRADE_CREATED spine append failed (non-blocking)", { error: genesisErr?.message });
+    }
 
     // ── Create shipments (multi-shipment or single) ────────────
     const shipmentList = multiShipment && shipments.length ? shipments : [{ deliveryDate: null, port: first.port || "Unknown", containers: containers.length }];
