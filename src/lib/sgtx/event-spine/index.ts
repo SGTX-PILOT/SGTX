@@ -430,7 +430,14 @@ export async function appendEvent(
   // §18 Idempotency check
   if (input.idempotencyKey) {
     try {
-      const existing = await db.canonicalEvent.findUnique({
+      // L6 FIX (2026-11-18): `idempotencyKey` is NOT a unique column in the
+      // CanonicalEvent model — it carries only `@@index([idempotencyKey])` —
+      // so the previous `findUnique({ where: { idempotencyKey } })` threw a
+      // PrismaClientValidationError on EVERY call. The throw was swallowed by
+      // the catch below, which silently disabled §18 dedup (duplicates were
+      // appended and the hash chain gained spurious links). findFirst over the
+      // indexed column is the correct lookup and is what we use now.
+      const existing = await db.canonicalEvent.findFirst({
         where: { idempotencyKey: input.idempotencyKey },
       });
       if (existing) {
@@ -538,7 +545,10 @@ export async function appendEvent(
     // Race: same idempotencyKey inserted concurrently
     if (input.idempotencyKey) {
       try {
-        const existing = await db.canonicalEvent.findUnique({
+        // L6 FIX (2026-11-18): same findUnique-on-non-unique-column bug as the
+        // §18 pre-check above — switched to findFirst so the post-race
+        // recovery actually finds the winning row instead of throwing.
+        const existing = await db.canonicalEvent.findFirst({
           where: { idempotencyKey: input.idempotencyKey },
         });
         if (existing) return existing as CanonicalEventRow;

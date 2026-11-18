@@ -52,6 +52,22 @@ import {
   EsgCarbonScreen,
   AisLiveScreen,
 } from "@/components/sgtx/consensus-screens";
+// 2026-11-18 INNOVATION CYCLE 2 — N1–N10 engine surfaces: trust-weighted
+// quorum lanes, financing auction, BPO finality, saga compensation, credit
+// insurance, doc compliance, early pay, agri traceability, eBL rulebook and
+// the reputation vector. Same module as the Cycle-1 screens, appended below.
+import {
+  TrustQuorumScreen,
+  FinancingAuctionScreen,
+  BpoFinalityScreen,
+  SagaScreen,
+  CreditInsuranceScreen,
+  DocComplianceScreen,
+  EarlyPayScreen,
+  AgriTraceScreen,
+  EblRulebookScreen,
+  ReputationScreen,
+} from "@/components/sgtx/consensus-screens";
 // SESSION — fetchWithAuth attaches the Bearer JWT + X-CSRF-Token header for
 // mutations. The wizard previously used plain fetch() which the middleware
 // CSRF wall rejects with 403 "CSRF token missing or invalid" on every POST
@@ -10699,6 +10715,19 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   if (tab === "fraud-radar") return <FraudRadarScreen />;
   if (tab === "esg") return <EsgCarbonScreen tenantGtid={portal.defaultTenantGtid} />;
   if (tab === "ais-live") return <AisLiveScreen />;
+
+  // ── 2026-11-18 INNOVATION CYCLE 2 — N1–N10 engine surfaces (universal
+  // branches; the tabs are registered per-portal in portal-config.ts).
+  if (tab === "trust-quorum") return <TrustQuorumScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "financing-auction") return <FinancingAuctionScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "bpo") return <BpoFinalityScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "saga") return <SagaScreen />;
+  if (tab === "credit-insurance") return <CreditInsuranceScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "doc-compliance") return <DocComplianceScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "early-pay") return <EarlyPayScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "agri-trace") return <AgriTraceScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "ebl-rulebook") return <EblRulebookScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "reputation") return <ReputationScreen tenantGtid={portal.defaultTenantGtid} />;
 
   // ── Trade UI (TRADE-UI task) — VGM/DG/Seals, L/C+UCP600, COO, Reefer, Lots
   // The dispatcher derives an active USTN + tradeId from the dashboard's

@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
+import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 
 export const dynamic = "force-dynamic";
 
@@ -87,6 +88,28 @@ export async function POST(req: NextRequest) {
     try {
       await freshDb.activity.create({ data: { action: "FINANCING_REQUEST_SUBMITTED", type: "INFO", description: `Financing request for USTN ${ustn} by borrower ${borrowerGtid} (${financingType}, principal $${principalUsd} ${currency}, tenor ${tenorDays} days, CFR ${cfrId || "none"})`, actorGtid: borrowerGtid } });
     } catch (e: any) { logger.warn("[v1/financing/request] activity log failed (non-fatal):", { error: e?.message }); }
+
+    // L6 (2026-11-18) — event-spine wiring: opening a financing request is a
+    // canonical FINANCING_REQUESTED event. Fire-and-forget; idempotent per
+    // request_id (each POST creates a distinct request row).
+    fireSpineEvent({
+      ustn,
+      eventType: "FINANCING_REQUESTED",
+      eventTypeCategory: "ASSERTION",
+      sourceSystem: "SGTX",
+      actor: borrowerGtid,
+      sourceReference: requestId,
+      evidenceReference: [requestId],
+      authorizationContext: {
+        financing_type: financingType,
+        principal_usd: principalUsd,
+        currency,
+        tenor_days: tenorDays,
+        cfr_id: cfrId ?? null,
+      },
+      idempotencyKey: `financing-requested:${requestId}`,
+      notes: `Financing request ${requestId} (${financingType}, principal ${principalUsd} ${currency}, tenor ${tenorDays}d) opened by borrower ${borrowerGtid} for USTN ${ustn}.`,
+    }, "[v1/financing/request]");
 
     return NextResponse.json({
       request_id: requestId,

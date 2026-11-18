@@ -19,6 +19,11 @@ import {
   Plane,
   // FEE-PORTAL-DEMO — AlertCircle for the broker Additional Charges tab (§16).
   AlertCircle,
+  // 2026-11-18 INNOVATION CYCLE 2 — icons for the N1–N10 engine tabs
+  // (trust-quorum lanes, BPO finality, saga, doc compliance, early pay,
+  // agri traceability, reputation). Gavel/ScrollText/ShieldCheck/Scale/
+  // Layers are already imported above and reused.
+  Route, Vault, Rewind, FileCheck, HandCoins, Sprout, Star,
 } from "lucide-react";
 
 export interface PortalTab {
@@ -120,6 +125,19 @@ export const PORTALS: PortalConfig[] = [
       { id: "org-graph", label: "Org Graph", icon: Building2, group: "Admin" },
       { id: "chat", label: "GTID Chat", icon: MessagesSquare, group: "Admin" },
       { id: "admin", label: "Company Admin", icon: Users, group: "Admin" },
+      // 2026-11-18 INNOVATION CYCLE 2 — N1–N10 engine surfaces for the buyer:
+      // trust-quorum lanes (N1), the financing-auction request side (N2), BPO
+      // finality (N3), credit insurance (N5), doc compliance (N6), early pay
+      // (N7), agri traceability (N8), eBL rulebook (N9) and reputation (N10).
+      { id: "trust-quorum", label: "Trust Quorum Lanes", icon: Route, group: "Governance" },
+      { id: "financing-auction", label: "Financing Auction", icon: Gavel, group: "Finance" },
+      { id: "bpo", label: "BPO Finality", icon: Vault, group: "Finance" },
+      { id: "credit-insurance", label: "Credit Insurance", icon: ShieldCheck, group: "Finance" },
+      { id: "doc-compliance", label: "Doc Compliance", icon: FileCheck, group: "Trade" },
+      { id: "early-pay", label: "Early Pay Market", icon: HandCoins, group: "Finance" },
+      { id: "agri-trace", label: "Agri Traceability", icon: Sprout, group: "Trade" },
+      { id: "ebl-rulebook", label: "eBL Rulebook", icon: ScrollText, group: "Trade" },
+      { id: "reputation", label: "Reputation", icon: Star, group: "Governance" },
     ],
   },
   {
@@ -176,6 +194,15 @@ export const PORTALS: PortalConfig[] = [
       { id: "esg", label: "Carbon & ESG", icon: Globe2, group: "Governance" },
       { id: "chat", label: "GTID Chat", icon: MessagesSquare, group: "Admin" },
       { id: "admin", label: "Company Admin", icon: Users, group: "Admin" },
+      // 2026-11-18 INNOVATION CYCLE 2 — seller-side N1–N10 surfaces: credit
+      // insurance (N5), doc compliance (N6), early pay (N7), agri traceability
+      // (N8), eBL rulebook (N9) and reputation (N10).
+      { id: "credit-insurance", label: "Credit Insurance", icon: ShieldCheck, group: "Finance" },
+      { id: "doc-compliance", label: "Doc Compliance", icon: FileCheck, group: "Trade" },
+      { id: "early-pay", label: "Early Pay Market", icon: HandCoins, group: "Finance" },
+      { id: "agri-trace", label: "Agri Traceability", icon: Sprout, group: "Trade" },
+      { id: "ebl-rulebook", label: "eBL Rulebook", icon: ScrollText, group: "Trade" },
+      { id: "reputation", label: "Reputation", icon: Star, group: "Governance" },
     ],
   },
   {
@@ -215,6 +242,10 @@ export const PORTALS: PortalConfig[] = [
       { id: "performance", label: "Provider Performance", icon: BarChart3, group: "Performance" },
       { id: "invoices", label: "Invoices", icon: Banknote, group: "Finance" },
       { id: "audit", label: "Audit Trail", icon: ShieldCheck, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE 2 — the LSP sees which quorum lane each
+      // trade rides (N1): FAST lanes pool principal signoffs but keep the
+      // logistics bucket's original k.
+      { id: "trust-quorum", label: "Trust Quorum Lanes", icon: Route, group: "Operations" },
     ],
   },
   {
@@ -260,6 +291,9 @@ export const PORTALS: PortalConfig[] = [
       { id: "performance", label: "Carrier Performance", icon: BarChart3, group: "Performance" },
       { id: "invoices", label: "Invoices", icon: Banknote, group: "Finance" },
       { id: "audit", label: "Audit Trail", icon: ShieldCheck, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE 2 — carrier-side agri traceability (N8):
+      // PORT/EBL stage events are recorded by the carrier on agri corridors.
+      { id: "agri-trace", label: "Agri Traceability", icon: Sprout, group: "Operations" },
     ],
   },
   {
@@ -383,6 +417,15 @@ export const PORTALS: PortalConfig[] = [
       { id: "settlement", label: "FX & Settlement", icon: Landmark, group: "Operations" },
       { id: "compliance", label: "Portfolio Compliance", icon: ShieldCheck, group: "Risk" },
       { id: "audit", label: "Audit Trail", icon: ShieldCheck, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE 2 — bank-side N1–N10 surfaces: financing
+      // auction bidding (N2), BPO finality (N3), early-pay funding (N7), plus
+      // doc compliance (N6) and the eBL rulebook (N9) under Oversight next to
+      // the other financed-trade document views.
+      { id: "financing-auction", label: "Financing Auction", icon: Gavel, group: "Finance" },
+      { id: "bpo", label: "BPO Finality", icon: Vault, group: "Finance" },
+      { id: "early-pay", label: "Early Pay Market", icon: HandCoins, group: "Finance" },
+      { id: "doc-compliance", label: "Doc Compliance", icon: FileCheck, group: "Oversight" },
+      { id: "ebl-rulebook", label: "eBL Rulebook", icon: ScrollText, group: "Oversight" },
     ],
   },
   {
@@ -412,6 +455,10 @@ export const PORTALS: PortalConfig[] = [
       { id: "preferences", label: "RFQ Preferences", icon: Settings, group: "Finance" },
       { id: "compliance", label: "Portfolio Compliance", icon: ShieldCheck, group: "Risk" },
       { id: "audit", label: "Audit Trail", icon: ShieldCheck, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE 2 — private-financier surfaces: financing
+      // auction bidding (N2) + early-pay funding (N7).
+      { id: "financing-auction", label: "Financing Auction", icon: Gavel, group: "Finance" },
+      { id: "early-pay", label: "Early Pay Market", icon: HandCoins, group: "Finance" },
     ],
   },
   {
@@ -482,6 +529,13 @@ export const PORTALS: PortalConfig[] = [
       { id: "grir", label: "GRiRE Engine", icon: Globe2, group: "Governance" },
       { id: "force-majeure", label: "Force Majeure", icon: AlertTriangle, group: "Governance" },
       { id: "compliance-calendar", label: "Compliance Calendar", icon: CalendarClock, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE 2 — regulator surfaces: saga compensation
+      // oversight (N4) and agri traceability / food-chain visibility (N8) sit
+      // under Oversight next to Food Safety; the reputation vector (N10) sits
+      // under Governance with the other network-trust tools.
+      { id: "saga", label: "Saga Compensations", icon: Rewind, group: "Oversight" },
+      { id: "agri-trace", label: "Agri Traceability", icon: Sprout, group: "Oversight" },
+      { id: "reputation", label: "Reputation", icon: Star, group: "Governance" },
     ],
   },
   {
@@ -526,6 +580,11 @@ export const PORTALS: PortalConfig[] = [
       { id: "integrations", label: "Integrations", icon: Network, group: "Platform" },
       { id: "sla", label: "SLA & Status", icon: Gauge, group: "Monitoring" },
       { id: "audit", label: "Governor Audit", icon: ScrollText, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE 2 — platform-governance surfaces: the saga
+      // compensation engine (N4) under Platform with the other engines, and
+      // the reputation vector (N10) under Governance.
+      { id: "saga", label: "Saga Compensations", icon: Rewind, group: "Platform" },
+      { id: "reputation", label: "Reputation", icon: Star, group: "Governance" },
     ],
   },
   {

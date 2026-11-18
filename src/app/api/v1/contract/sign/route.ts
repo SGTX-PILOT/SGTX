@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
+import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 
 export const dynamic = "force-dynamic";
 
@@ -129,6 +130,30 @@ export async function POST(req: NextRequest) {
     try {
       await freshDb.activity.create({ data: { action: "CONTRACT_SIGNED", type: "INFO", description: `Contract ${contractId} for USTN ${ustn} signed by ${signerRole} ${signerGtid}`, actorGtid: signerGtid } });
     } catch (e: any) { logger.warn("[v1/contract/sign] activity log failed (non-fatal):", { error: e?.message }); }
+
+    // L6 (2026-11-18) — event-spine wiring: contract signing is a canonical
+    // CONTRACT_SIGNED event (replay switches legal/counterparty to COMPLETED).
+    // Fire-and-forget; idempotent per (contract, signer) so a re-submit of the
+    // same signature does not double-append.
+    fireSpineEvent({
+      ustn,
+      eventType: "CONTRACT_SIGNED",
+      eventTypeCategory: "ASSERTION",
+      sourceSystem: "SGTX",
+      actor: signerGtid,
+      sourceReference: contractId,
+      evidenceReference: [contractId, contractHash],
+      effectiveTime: new Date(),
+      authorizationContext: {
+        contract_id: contractId,
+        signer_role: signerRole,
+        signer_gtid: signerGtid,
+        contract_hash_sha256: contractHash,
+        qes_request_id: qesRequestId ?? null,
+      },
+      idempotencyKey: `contract-signed:${contractId}:${signerGtid}`,
+      notes: `Contract ${contractId} for USTN ${ustn} signed by ${signerRole} ${signerGtid} (G1U23) — hash ${contractHash.slice(0, 16)}.`,
+    }, "[v1/contract/sign]");
 
     return NextResponse.json({
       contract_id: contractId,

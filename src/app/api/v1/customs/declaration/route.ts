@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
+import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +85,31 @@ export async function POST(req: NextRequest) {
     try {
       await freshDb.activity.create({ data: { action: "CUSTOMS_DECLARATION_SUBMITTED", type: "INFO", description: `Customs ${declarationType} declaration for USTN ${ustn} by broker ${brokerGtid} (HS ${hsCode}, $${declaredValueUsd} ${currency}, ${originCountry}→${destCountry}) via ${customsAuthority}`, actorGtid: brokerGtid } });
     } catch (e: any) { logger.warn("[v1/customs/declaration] activity log failed (non-fatal):", { error: e?.message }); }
+
+    // L6 (2026-11-18) — event-spine wiring: filing a customs declaration is a
+    // canonical CUSTOMS_DECLARATION_FILED event (distinct from the
+    // customs-gateway subsystem's CUSTOMS_DECLARATION_CREATED lifecycle, so
+    // no double-append). Fire-and-forget; idempotent per declaration_id.
+    fireSpineEvent({
+      ustn,
+      eventType: "CUSTOMS_DECLARATION_FILED",
+      eventTypeCategory: "ASSERTION",
+      sourceSystem: "SGTX",
+      actor: brokerGtid,
+      sourceReference: declarationId,
+      evidenceReference: [declarationId],
+      authorizationContext: {
+        declaration_type: declarationType,
+        hs_code: hsCode,
+        declared_value_usd: declaredValueUsd,
+        currency,
+        origin_country: originCountry,
+        dest_country: destCountry,
+        customs_authority: customsAuthority ?? null,
+      },
+      idempotencyKey: `customs-declaration-filed:${declarationId}`,
+      notes: `Customs ${declarationType} declaration ${declarationId} filed for USTN ${ustn} by broker ${brokerGtid} (HS ${hsCode}, ${declaredValueUsd} ${currency}, ${originCountry}→${destCountry})${customsAuthority ? ` via ${customsAuthority}` : ""}.`,
+    }, "[v1/customs/declaration]");
 
     return NextResponse.json({
       declaration_id: declarationId,

@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
+import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 import { createHash } from "crypto";
 export const dynamic = "force-dynamic";
 // POST /api/v1/settlement/confirm — Bank settlement confirmation (v18 §13.1.1 Stage 4)
@@ -73,6 +74,33 @@ export async function POST(req: NextRequest) {
     // Update trade status to SETTLED
     let tradeUpdated = false;
     try { await freshDb.trade.update({ where: { ustn }, data: { status: "SETTLED" } }); tradeUpdated = true; } catch (e: any) { logger.warn("[v1/settlement/confirm] trade update failed:", { error: e?.message }); }
+    // L6 (2026-11-18) — event-spine wiring: bank settlement confirmation is a
+    // canonical PAYMENT_SETTLED event (replay switches financial→SETTLED,
+    // reconciliation→MATCHED). Fire-and-forget; idempotent per (ustn, manifest)
+    // so a re-confirmation of the same manifest does not double-append.
+    fireSpineEvent({
+      ustn,
+      eventType: "PAYMENT_SETTLED",
+      eventTypeCategory: "CONFIRMATION",
+      sourceSystem: "BANK",
+      authority: "BANK",
+      actor: bankGtid,
+      sourceReference: confirmationId,
+      evidenceReference: [manifestId, confirmationHash],
+      authorizationContext: {
+        manifest_id: manifestId,
+        end_to_end_id: endToEndId ?? null,
+        amount,
+        currency,
+        bank_gtid: bankGtid,
+        gpi_uetr: gpiUetr ?? null,
+        pain_002_status: pain002Status ?? null,
+        confirmation_hash_sha256: confirmationHash,
+      },
+      idempotencyKey: `payment-settled:${ustn}:${manifestId}`,
+      notes: `Bank ${bankGtid} confirmed settlement of ${amount} ${currency} for USTN ${ustn} (manifest ${manifestId}, EndToEndId ${endToEndId || "N/A"}) — trade status → SETTLED (G1U39).`,
+    }, "[v1/settlement/confirm]");
+
     return NextResponse.json({
       confirmation_id: confirmationId,
       ustn, manifest_id: manifestId, end_to_end_id: endToEndId || null,

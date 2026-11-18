@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
+import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 
 export const dynamic = "force-dynamic";
 
@@ -104,6 +105,28 @@ export async function POST(req: NextRequest) {
     try {
       await freshDb.activity.create({ data: { action: `MILESTONE_${milestone}`, type: "INFO", description: `Milestone ${milestone} confirmed for USTN ${ustn} by ${confirmerGtid} (${confirmationMethod})${containerNo ? ` container=${containerNo}` : ""}${palletSscc ? ` pallet=${palletSscc}` : ""}`, actorGtid: confirmerGtid } });
     } catch (e: any) { logger.warn("[v1/shipment/milestone] activity log failed (non-fatal):", { error: e?.message }); }
+
+    // L6 (2026-11-18) — event-spine wiring: every milestone confirmation is a
+    // trade-status transition on the immutable spine (status in payload).
+    // Fire-and-forget; idempotent per (ustn, milestone).
+    fireSpineEvent({
+      ustn,
+      eventType: "TRADE_STATUS_CHANGED",
+      eventTypeCategory: "ASSERTION",
+      sourceSystem: "SGTX",
+      actor: confirmerGtid,
+      sourceReference: milestoneId,
+      evidenceReference: [milestoneId],
+      authorizationContext: {
+        status: milestone,
+        previous_status: trade.status ?? null,
+        confirmation_method: confirmationMethod,
+        container_no: containerNo ?? null,
+        pallet_sscc: palletSscc ?? null,
+      },
+      idempotencyKey: `trade-status:${ustn}:${milestone}`,
+      notes: `Milestone ${milestone} confirmed for USTN ${ustn} by ${confirmerGtid} (${confirmationMethod}) — trade status ${trade.status ?? "?"} → ${milestone}.`,
+    }, "[v1/shipment/milestone]");
 
     return NextResponse.json({
       milestone_id: milestoneId,
