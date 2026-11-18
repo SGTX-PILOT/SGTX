@@ -206,6 +206,61 @@ decision — the 5-provider consensus chain is the platform's AI layer).
 
 ---
 
+## 7. Cycle 2 (2026-11-18, later) — "implement all recommended": EXECUTED
+
+User directive: implement all consensus-ranked recommendations with the newly provided
+credentials (AIS key, Turso token, Neon, Inngest, Vercel, GitHub PAT).
+
+**Implemented this cycle (commit `16ba166a`):**
+
+| # | Feature | Status | Evidence |
+|---|---|---|---|
+| N1 | Trust-weighted quorum lanes | ✅ engine+API+UI | 3 lanes verified on real dyads (FAST 62→1-of-2 pooling; LOW 38→+QC corroboration); buyer/LSP/bank tabs |
+| N2 | Cargo-state-aware financing auction | ✅ | FQA-20261118-001: state-adjust −30bps from REAL QC+lab+customs state; 2 real financier bids; composite awarding; fraud-scored eligibility (403 on CRITICAL finding) |
+| N3 | BPO/DVP settlement finality | ✅ | BPO-001: vector snapshot → evaluate (honest 0.2 MISMATCHED) → 5 real signoffs → MATCHED 1.0 → OBLIGATED → PAID; 409s on invalid transitions; SIMULATION-labeled |
+| N4 | Saga compensating actions | ✅ | 3 sagas with REAL state mutations: shipments IN_TRANSIT→DEPARTED (rollback), PFI inbox notify, spine append; idempotent re-runs (SKIPPED) |
+| N5 | Embedded per-shipment TCI | ✅ | 7 quotes across 4 bands from real cargo+trust state; UNINSURABLE on service-hold parties (correct — real signal) |
+| N6 | AI doc compliance checker | ✅ | 13→22 persisted checks; REAL findings (0.50% INV deviation, overdue service invoices, UPLOADED-not-VERIFIED BL); consensus adjudication wired but skipped (no AI keys in sandbox — honest) |
+| N7 | Early-pay marketplace | ✅ | EPD offers on REAL invoices; TRI-priced curve (+3%/+6% premiums); settle mutated paidAmountUsd 0→104542.97→PAID |
+| N8 | First-mile agri traceability | ✅ | 2 chains on real agri trades (anchor=real shipment etd); evidence PLATFORM refs (SHIP:/DOC-BL:/DECL:); 21 MENA→EU trades mapped |
+| N9 | MLETR/DSUA rulebook mapping | ✅ | 15 jurisdictions + 8-row provision map; custody SIMULATION chain OPEN→TRANSFER→SURRENDER with per-event citations; eBL gate stays BLOCKED (labeled) |
+| N10 | EigenTrust-lite reputation | ✅ | 9 votes on 3 real settled trades → deterministic propagation (convergence 0.092@10 iters → 0.0003@50); negative-edge pair correctly drains to 0 |
+| L6 | Event-spine domain wiring | ✅ | 9 v1 domains append canonical events; §18 idempotency bug FIXED (findUnique→findFirst); hash chain INDEPENDENTLY re-verified |
+
+**AIS LIVE FEED (the §6.1 user decision — resolved):** operator-provided key verified;
+**protocol bug root-caused** (old `Apikey`/`ShipMmsis` fields silently ignored — correct
+schema is `APIKey`+`BoundingBoxes`+`FiltersShipMMSI`); mini-service rewritten as an
+**always-on corridor radar** (4 DE↔EG boxes) — **~500–2000 live vessels cached, SHIP
+portal shows real vessel names/positions, VLM-verified.**
+
+**External integrations (this cycle):**
+- **Turso prod:** schema 490→496 tables (additive, zero destructive); full data sync
+  (3 passes + surgical backfill of FK-blocked legacy tables — tenants 55, quotations
+  1164/1164, financing chain, documents 12/12, disputes+arbitration).
+- **Neon Postgres analytics replica:** schema pushed (405→419 tables) + 219 feature
+  rows + tenant/trade context via `scripts/neon-sync-analytics.ts` (additive).
+- **Inngest:** signkey-prod configured; 5 real crons verified (`real:true`); cloud
+  delivery requires a public URL (sandbox-local execution path remains).
+- **GitHub:** pushed `16ba166a` to SGTX-PILOT/SGTX main (secrets-scan clean).
+- **Vercel:** token verified working (project read access); deployment creation
+  **BLOCKED at account level** — "Team exceeded our fair use limits" (the standing
+  blocker; unchanged from §6.2 — business decision required).
+
+**Incident + fix (root-caused):** `.env` Turso vars briefly flipped the dev server to
+the production DB (split-brain). Fixed by moving Turso credentials out of `.env`
+entirely (CLI-only usage) — the CERT-32 dev-isolation policy now holds by construction.
+
+**Cycle 2 backlog (next):** N-level items still open — BPO disbursement rails, saga
+registry expansion, MEDIUM/LOW insurance bands unexercised by demo data, doc-compliance
+consensus adjudication (needs AI keys), agri Lot-registry integration, reputation
+vector persistence (currently in-process), Vercel billing resolution.
+
+Cycle 2 executed 2026-11-18. 10 parallel engine subagents + 2 wiring subagents + UI
+sweep; lint clean; browser-verified across 8 portals (29 new tabs, zero console
+errors); Turso/Neon/GitHub synced; Vercel honestly blocked.
+
+---
+
 *Cycle executed 2026-11-18. Research corpus: 32+ web searches across R1/R2, deep codebase
 mapping across R4, implemented on commit chain following `cdf6194a`, lint-clean,
 dev.log-clean, browser-verified.*

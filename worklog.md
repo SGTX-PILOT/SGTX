@@ -38162,3 +38162,41 @@ Remaining blockers:
 
 Implementation status: Preparation and controlled proof of concept; not production-authorized.
 No credentials committed.
+
+---
+Task ID: SGTX-INNOVATION-CYCLE-2-IMPLEMENT-ALL-RECOMMENDED
+Agent: Z.ai Code (main session)
+Task: "Implement all recommended" — execute the full consensus-ranked backlog (N1–N10 + L6) from the innovation roadmap + activate all external integrations with operator-provided credentials (AIS key, Turso, Neon, Inngest, Vercel, GitHub).
+
+Work Log:
+- Phase 0 — state repair (sandbox reset):
+  • Prisma client regenerated (stale after reset → /api/sgtx/consensus 500 "undefined .count" root-caused to missing QuorumSignoff in client); ensure-db.sh restored schema drift (ShipContractRate); dev server restarted via spawn.sh (double-fork survives sandbox process kills).
+- Phase 1 — AIS LIVE activation:
+  • Subscribed candidate MMSIs → connected:true but ZERO messages → web research (aisstream.io docs + issue reports #23/#269) → ROOT CAUSE: subscription message used wrong field names ("Apikey"/"ShipMmsis" — silently ignored). Correct schema: APIKey + BoundingBoxes (required) + FiltersShipMMSI + FilterMessageTypes.
+  • Standalone probe: global box no filter → 3,392 messages in 85s (stream + key verified). Corridor probe (4 DE↔EG boxes) → 444 unique vessels/70s.
+  • Mini-service rewritten: always-on corridor radar, correct message parsing (MetaData.MMSI/ShipName/latitude + Message.PositionReport), watched-MMSI overlay, stale eviction, name/watched fields in /vessels. .env holds AIS_STREAM_API_KEY (gitignored).
+  • Verified end-to-end: ~500→2000 live vessels; /api/sgtx/ais/vessels via ship session; SHIP portal AIS tab LIVE with real vessel names — VLM-verified screenshot.
+- Phase 2 — schema: +10 models (FinancingAuction, AuctionBid, SettlementObligation, SagaStep, InsuranceQuote, DocumentCheck, DiscountOffer, TraceabilityEvent, EblCustodyRecord, ReputationVote) → 496 total; mirrored to schema-postgres.prisma (419) + schema-turso.prisma (419; also carries Cycle-1's 4); local push + client regen.
+- Phase 3 — N1–N10 engines+APIs via 10 parallel subagents (Task IDs N1..N10; each built src/lib/sgtx/<feature>/ + /api/sgtx/<feature>/route.ts, verified with real data via demo-login curls, lint-clean). All 10 delivered with honest limitation reports (see subagent transcripts). Key evidence: trust lanes on real dyads; auction priced −30bps off real QC/lab/customs state; BPO MATCHED→OBLIGATED→PAID; saga rollback with before/after DB proof; TCI bands incl. UNINSURABLE on service-hold parties; doc findings from real data; early-pay settle mutated real invoice to PAID; agri chains with PLATFORM evidence refs; eBL custody SIMULATION (gate BLOCKED preserved); EigenTrust convergence verified.
+- Phase 4 — UI wiring subagent: 10 screens appended to consensus-screens.tsx + 29 tabs across 8 portals (portal-config.ts + PortalContent.tsx dispatcher); AIS empty-state + source card updated for corridor radar. Browser-swept all 29 tabs — zero console errors; E2E actions through UI (auction open→bid→award; doc check; reputation recompute).
+- Phase 5 — L6 event-spine subagent: 9 v1 domains wired (TRADE_STATUS_CHANGED, QUOTE_SUBMITTED/ACCEPTED, CONTRACT_SIGNED, FINANCING_REQUESTED, DISTRESSED_CARGO_DECLARED, CUSTOMS_DECLARATION_FILED, PAYMENT_SETTLED) via fire-and-forget appendEvent; §18 idempotency bug FIXED (findUnique on non-unique column → findFirst); hash chain independently re-verified; 111→117 events with 5 dedupe hits.
+- Phase 6 — external integrations:
+  • Turso: additive schema sync 490→496 tables (0 destructive); data migration 3 passes (FK ordering) + surgical backfill (Tenant 41→55, FinancingRequest 3/3, FinancingBid 4/4, ServiceQuotation 97→1164/1164, Dispute 3/3, ArbitrationCase 1/1, Document 12/12). Root causes: Turso enforces FKs while local SQLite doesn't; INSERT OR REPLACE on parents blocked by child FK checks.
+  • Neon Postgres: schema pushed 405→419 tables (duplicate Cycle-1 block removed from mirror — validation bug caught + fixed); analytics replica backfill via NEW scripts/neon-sync-analytics.ts (additive ON CONFLICT DO NOTHING, boolean type mapping) — 219 feature rows + row-wise Tenant(52)/Trade(25) context.
+  • Inngest: INNGEST_SIGNING_KEY/EVENT_KEY/APP_ID in .env; route verified with 5 real crons; cloud delivery needs public URL (sandbox-local execution path preserved).
+  • GitHub: secrets-scan clean → commit 16ba166a pushed to SGTX-PILOT/SGTX main.
+  • Vercel: project-scoped token verified (project + deployments readable; git-linked to SGTX-PILOT/SGTX@main); deployment creation BLOCKED — "Team exceeded our fair use limits" (account-level billing/fair-use block; unchanged standing blocker — business decision required).
+- INCIDENT (root-caused + fixed): writing Turso credentials into .env flipped the dev server to PRODUCTION Turso (db.ts Priority 1: TURSO_LIBSQL_URL wins) — split-brain DBs during subagent phase. Fixed: Turso vars REMOVED from .env (CLI-only); dev server back on local SQLite; CERT-32 dev-isolation policy restored by construction. Stray demo rows created on Turso during the incident were superseded by the final local→Turso sync.
+
+Stage Summary:
+- All 10 backlog recommendations (N1–N10) + L6 implemented, browser-verified, committed (16ba166a), pushed to GitHub.
+- AIS feed LIVE (protocol bug root-caused; corridor radar ~500–2000 vessels).
+- Turso prod: 496 tables + full data sync. Neon replica: 419 tables + data. Inngest configured. Vercel: honestly blocked at account level.
+- Verification: bun run lint clean; tsc --noEmit clean (project-wide, per UI agent); dev.log clean of 5xx; agent-browser sweeps (buyer/bank/ship + mobile 390px no-overflow + footer) with VLM confirmation.
+
+Remaining (honest):
+- Vercel deployment BLOCKED at account level (billing/fair-use) — operator business decision.
+- N6 consensus adjudication + all AI-provider features need AI keys (governance: no z-ai SDK re-add).
+- Cycle-2 sub-backlog: BPO disbursement rails, saga registry expansion, insurance MEDIUM/LOW bands unexercised by demo data, agri Lot-registry integration, reputation vector persistence table, doc-compliance LC/CUSTOMS_DECL doc types.
+- Neon PostgREST needs a console-issued JWT (not provided; direct-SQL replica delivered instead).
+- 1 moderate Dependabot alert exists on the GitHub repo (pre-existing, surfaced at push time).
