@@ -11130,3 +11130,76 @@ model CommercialRFQ {
   @@index([status, validUntil])
   @@index([commodityHs])
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 2026-11-18 INNOVATION CYCLE — Cross-Portal Consensus, ESG Ledger, Fraud Radar
+// (research consensus: R1 competitive landscape + R2 consensus mechanisms +
+// R4 codebase gap map; see docs/strategy/INNOVATION-ROADMAP-2026-11-18.md)
+// ═══════════════════════════════════════════════════════════════════════════
+
+// R2 — k-of-n cross-portal milestone signoff ledger. One row per
+// (ustn, milestoneKey, signerGtid): an organizational portal's attestation
+// that the milestone is true. Quorum evaluation counts distinct signers
+// per required role bucket (LOGISTICS = LSP|SHIP|CBR, FINANCE = BANK|PFI).
+model QuorumSignoff {
+  id           String   @id @default(cuid())
+  ustn         String
+  milestoneKey String   // "MILESTONE:DELIVERED" | "MILESTONE:CUSTOMS_CLEARED" | "SETTLEMENT:STAGE1" | "SETTLEMENT:FINAL" | ...
+  signerGtid   String
+  signerRole   String   // BUYER | SELLER | LSP | SHIP | CBR | LAB | QC | BANK | PFI | GOV | ADMIN | MKT
+  signedAt     DateTime @default(now())
+  note         String?
+  source       String   @default("PORTAL_ACTION") // PORTAL_ACTION | MANUAL_SIGNOFF
+  @@unique([ustn, milestoneKey, signerGtid])
+  @@index([ustn, milestoneKey])
+}
+
+// ESG dark-asset light-up: persists the previously response-only
+// calculateCarbonFootprint() results per trade (SGTX-CARBON-2.0 model).
+model CarbonLedgerEntry {
+  id             String   @id @default(cuid())
+  ustn           String   @unique
+  tradeId        String?
+  transportMode  String   @default("OCEAN")
+  originCountry  String
+  destCountry    String
+  distanceKm     Float    @default(0)
+  weightTons     Float    @default(0)
+  scope1Kg       Float    @default(0)
+  scope2Kg       Float    @default(0)
+  scope3Kg       Float    @default(0)
+  transportKg    Float    @default(0)
+  productionKg   Float    @default(0)
+  cbamApplicable Boolean  @default(false)
+  cbamGood       String?
+  methodology    String   @default("SGTX-CARBON-2.0 (ISO 14083 / GLEC-aligned)")
+  computedAt     DateTime @default(now())
+  @@index([cbamApplicable])
+}
+
+// R2 graph-fraud — deterministic (zero Math.random) network scans:
+// circular trading, near-duplicate invoicing, value mismatch,
+// phantom corroboration, velocity anomalies.
+model FraudRadarScan {
+  id             String   @id @default(cuid())
+  scanId         String   @unique
+  riskScore      Int      @default(0) // 0 = clean, 100 = worst
+  findingsCount  Int      @default(0)
+  tradesScanned  Int      @default(0)
+  tenantsScanned Int      @default(0)
+  ranAt          DateTime @default(now())
+}
+
+model FraudRadarFinding {
+  id          String   @id @default(cuid())
+  scanId      String
+  pattern     String   // CIRCULAR_TRADE | DUAL_INVOICE | VALUE_MISMATCH | PHANTOM_CORROBORATION | VELOCITY_ANOMALY
+  severity    String   // LOW | MEDIUM | HIGH | CRITICAL
+  ustn        String?
+  subjectGtid String?
+  detail      String
+  riskPoints  Int      @default(0)
+  detectedAt  DateTime @default(now())
+  @@index([scanId])
+  @@index([pattern])
+}

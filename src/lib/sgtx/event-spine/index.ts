@@ -122,6 +122,8 @@ export const EVENT_TYPES = [
   "EXTERNAL_EVENT_RECEIVED",
   "POLICY_APPLIED",
   "POLICY_SUPERSEDED",
+  // === Cross-Portal Consensus (2026-11-18 innovation cycle) ===
+  "QUORUM_SIGNOFF_RECORDED",
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -251,7 +253,8 @@ export function deriveEventCategory(eventType: string): string {
     t === "EXCEPTION_RESOLVED" ||
     t === "DISPUTE_RESOLVED" ||
     t === "CLOSURE_GRANTED" ||
-    t === "AUTHORITY_DETERMINATION"
+    t === "AUTHORITY_DETERMINATION" ||
+    t === "QUORUM_SIGNOFF_RECORDED"
   ) {
     return "CONFIRMATION";
   }

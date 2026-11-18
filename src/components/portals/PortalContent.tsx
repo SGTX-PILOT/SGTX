@@ -42,6 +42,16 @@ import {
   GrirPanel,
   ForceMajeurePanel,
 } from "@/components/sgtx/AddOnsHubScreen";
+// 2026-11-18 INNOVATION CYCLE — consensus research surfaces: Trust Network
+// (dark-asset light-up), Cross-Portal Consensus Quorum protocol, deterministic
+// TBML Fraud Radar, ESG Carbon Ledger, and live AIS vessel tracking.
+import {
+  TrustNetworkScreen,
+  ConsensusQuorumScreen,
+  FraudRadarScreen,
+  EsgCarbonScreen,
+  AisLiveScreen,
+} from "@/components/sgtx/consensus-screens";
 // SESSION — fetchWithAuth attaches the Bearer JWT + X-CSRF-Token header for
 // mutations. The wizard previously used plain fetch() which the middleware
 // CSRF wall rejects with 403 "CSRF token missing or invalid" on every POST
@@ -10682,6 +10692,13 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   if (tab === "org-graph") return <OrgGraphScreen tenantGtid={portal.defaultTenantGtid} />;
   if (tab === "passport") return <TrustPassportScreen tenantGtid={portal.defaultTenantGtid} />;
   if (tab === "chat") return <GtidChatScreen tenantGtid={portal.defaultTenantGtid} />;
+  // ── 2026-11-18 INNOVATION CYCLE — consensus research surfaces (universal
+  // branches; the tabs are registered per-portal in portal-config.ts).
+  if (tab === "trust-network") return <TrustNetworkScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "consensus") return <ConsensusQuorumScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "fraud-radar") return <FraudRadarScreen />;
+  if (tab === "esg") return <EsgCarbonScreen tenantGtid={portal.defaultTenantGtid} />;
+  if (tab === "ais-live") return <AisLiveScreen />;
 
   // ── Trade UI (TRADE-UI task) — VGM/DG/Seals, L/C+UCP600, COO, Reefer, Lots
   // The dispatcher derives an active USTN + tradeId from the dashboard's

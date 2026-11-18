@@ -100,6 +100,12 @@ export const PORTALS: PortalConfig[] = [
       // position 22 — between lifecycle (Governance) and chat (Admin) — which
       // broke the visual grouping.
       { id: "passport", label: "Trust Passport", icon: ShieldCheck, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE — Trust Network (lights up the three dark
+      // trust engines: flywheel + party-standing + TRI leaderboard), the
+      // Cross-Portal Consensus Quorum protocol panel, and the ESG carbon ledger.
+      { id: "trust-network", label: "Trust Network", icon: Network, group: "Governance" },
+      { id: "consensus", label: "Consensus Quorum", icon: CheckCircle2, group: "Governance" },
+      { id: "esg", label: "Carbon & ESG", icon: Globe2, group: "Governance" },
       { id: "readiness", label: "Trade Readiness", icon: ShieldCheck, group: "Governance" },
       // ADDON-UI — Compliance Calendar (Add-On 18) is per-tenant regulatory
       // deadline tracking; sits naturally under Governance for the buyer.
@@ -165,6 +171,9 @@ export const PORTALS: PortalConfig[] = [
       { id: "lifecycle", label: "Tenant Lifecycle", icon: ShieldCheck, group: "Governance" },
       { id: "org-graph", label: "Org Graph", icon: Building2, group: "Admin" },
       { id: "passport", label: "Trust Passport", icon: ShieldCheck, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE — seller-side Trust Network + ESG ledger.
+      { id: "trust-network", label: "Trust Network", icon: Network, group: "Governance" },
+      { id: "esg", label: "Carbon & ESG", icon: Globe2, group: "Governance" },
       { id: "chat", label: "GTID Chat", icon: MessagesSquare, group: "Admin" },
       { id: "admin", label: "Company Admin", icon: Users, group: "Admin" },
     ],
@@ -188,6 +197,9 @@ export const PORTALS: PortalConfig[] = [
       { id: "dispatch-planner", label: "Dispatch Planner", icon: ClipboardList, group: "Operations" },
       { id: "warehouse", label: "Warehouse", icon: Warehouse, group: "Operations" },
       { id: "milestones", label: "Milestone Confirmation", icon: ShieldCheck, group: "Operations" },
+      // 2026-11-18 INNOVATION CYCLE — the LSP is a quorum signatory for every
+      // logistics milestone; this panel shows the k-of-n consensus state.
+      { id: "consensus", label: "Consensus Quorum", icon: CheckCircle2, group: "Operations" },
       { id: "addenda", label: "Logistics Addenda", icon: ShieldCheck, group: "Operations" },
       // RAIL-ENGINE (Article 54) — rail booking, train, wagon, terminal,
       // consignment (CIM/SMGS), transit, tracking, delivery. Surfaced under
@@ -225,6 +237,11 @@ export const PORTALS: PortalConfig[] = [
       { id: "booking-requests", label: "Booking Requests", icon: PackageCheck, group: "Operations" },
       { id: "bl", label: "Bill of Lading", icon: ShieldCheck, group: "Documents" },
       { id: "schedules", label: "Schedules & AIS", icon: Ship, group: "Operations" },
+      // 2026-11-18 INNOVATION CYCLE — live AIS positions from the :3006
+      // mini-service (wss://stream.aisstream.io) + ESG carbon ledger for the
+      // carrier's fleet movements.
+      { id: "ais-live", label: "AIS Live Tracking", icon: Gauge, group: "Operations" },
+      { id: "esg", label: "Carbon & ESG", icon: Globe2, group: "Governance" },
       { id: "reefer-telemetry", label: "Reefer Monitoring", icon: Thermometer, group: "Operations" },
       // DCSA — Digital Container Shipping Association compliance dashboard.
       // Implements 8 DCSA standards: eBL, Track & Trace, JIT Port Call,
@@ -359,6 +376,10 @@ export const PORTALS: PortalConfig[] = [
       { id: "milestones", label: "Milestone Monitor", icon: PackageCheck, group: "Oversight" },
       { id: "documents", label: "Trade Documents", icon: FileText, group: "Oversight" },
       { id: "collateral", label: "Collateral & Margin Calls", icon: ShieldCheck, group: "Risk" },
+      // 2026-11-18 INNOVATION CYCLE — bank-side risk surfaces: the deterministic
+      // TBML Fraud Radar + settlement quorum visibility for financed trades.
+      { id: "fraud-radar", label: "Fraud Radar", icon: AlertTriangle, group: "Risk" },
+      { id: "consensus", label: "Consensus Quorum", icon: CheckCircle2, group: "Risk" },
       { id: "settlement", label: "FX & Settlement", icon: Landmark, group: "Operations" },
       { id: "compliance", label: "Portfolio Compliance", icon: ShieldCheck, group: "Risk" },
       { id: "audit", label: "Audit Trail", icon: ShieldCheck, group: "Governance" },
@@ -430,6 +451,10 @@ export const PORTALS: PortalConfig[] = [
       { id: "evidence", label: "Court Evidence", icon: FileText, group: "Governance" },
       { id: "compliance-screen", label: "Compliance Screening", icon: ShieldCheck, group: "Governance" },
       { id: "sar", label: "Suspicious Activity Reports", icon: Gavel, group: "Governance" },
+      // 2026-11-18 INNOVATION CYCLE — deterministic TBML graph radar for the
+      // regulator: circular trades, dual invoicing, value mismatch, phantom
+      // corroboration, velocity anomalies — zero-random scoring.
+      { id: "fraud-radar", label: "Fraud Radar", icon: AlertTriangle, group: "Oversight" },
       { id: "ustn", label: "USTN Master Object", icon: FileText, group: "Governance" },
       { id: "journey", label: "Role Journey Maps", icon: Users, group: "Governance" },
       { id: "audit", label: "Audit Trail", icon: ShieldCheck, group: "Governance" },
@@ -478,6 +503,9 @@ export const PORTALS: PortalConfig[] = [
       { id: "metrics", label: "Metrics & Health", icon: Activity, group: "Monitoring" },
       { id: "incidents", label: "Incidents", icon: AlertTriangle, group: "Security" },
       { id: "threats", label: "Threat Findings", icon: ShieldCheck, group: "Security" },
+      // 2026-11-18 INNOVATION CYCLE — platform-wide TBML fraud radar for the
+      // governance authority (same engine as the gov/bank portals).
+      { id: "fraud-radar", label: "Fraud Radar", icon: AlertTriangle, group: "Security" },
       { id: "multisig", label: "Multisig Approvals", icon: Lock, group: "Governance" },
       // PORTAL-REGISTRATION — cross-tenant onboarding approval queue. Closes
       // the audit finding "PortalRegistration admin loop missing": tenants
