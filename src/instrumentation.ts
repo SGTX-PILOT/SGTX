@@ -63,6 +63,22 @@ export async function register() {
     return;
   }
   
+  // ── GOVERNOR JURISDICTION CACHE PRE-WARM (2026-11-18 root-cause fix) ────────
+  // The jurisdiction_matrix.wasm constitutional module has a 50ms hard timeout
+  // but does real DB I/O. On a cold cache the first Governor decision hydrates
+  // the cache inside the timeout window → spurious DENY. Pre-warm at boot so
+  // every Governor call finds a hot in-memory Map (<1ms). Fire-and-forget.
+  if (process.env.SGTX_DISABLE_GOVERNOR_WARM !== "1") {
+    try {
+      const { warmJurisdictionCache } = await import("@/lib/sgtx/governor");
+      warmJurisdictionCache().then((n) => {
+        if (n > 0) console.log(`[governor] jurisdiction cache pre-warmed (${n} countries)`);
+      }).catch(() => {});
+    } catch {
+      // non-fatal
+    }
+  }
+
   // Dev-only: full Brain OS initialization
   try {
     const brainMod = await import("@/lib/sgtx/brain-os");

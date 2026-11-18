@@ -1,15 +1,14 @@
 {
-  "startedAt": "2026-11-18T03:50:16.076Z",
-  "tablesProcessed": 496,
-  "tablesMigrated": 159,
-  "tablesEmpty": 333,
-  "totalRowsMigrated": 80279,
-  "totalRowsOnTurso": 81308,
+  "startedAt": "2026-11-18T15:14:56.270Z",
+  "tablesProcessed": 486,
+  "tablesMigrated": 141,
+  "tablesEmpty": 342,
+  "totalRowsMigrated": 81208,
+  "totalRowsOnTurso": 81203,
   "errors": [
-    "[ArbitrationCase] FAILED: SQLITE_CONSTRAINT: SQLite error: FOREIGN KEY constraint failed",
-    "[FinancingBid] FAILED: SQLITE_CONSTRAINT: SQLite error: FOREIGN KEY constraint failed",
-    "[ServiceQuotation] FAILED: SQLITE_CONSTRAINT: SQLite error: FOREIGN KEY constraint failed",
-    "[Tenant] FAILED: SQLITE_CONSTRAINT: SQLite error: FOREIGN KEY constraint failed"
+    "[CustomsOperation] FAILED: SQLITE_CONSTRAINT: SQLITE_CONSTRAINT: FOREIGN KEY constraint failed",
+    "[Tenant] FAILED: SQLITE_CONSTRAINT: SQLITE_CONSTRAINT: FOREIGN KEY constraint failed",
+    "[Trade] FAILED: SQLITE_CONSTRAINT: SQLITE_CONSTRAINT: FOREIGN KEY constraint failed"
   ],
   "verifications": [
     {
@@ -20,9 +19,9 @@
     },
     {
       "table": "Activity",
-      "localRows": 96,
-      "tursoRows": 122,
-      "match": false
+      "localRows": 66,
+      "tursoRows": 66,
+      "match": true
     },
     {
       "table": "AddonActivation",
@@ -158,8 +157,8 @@
     },
     {
       "table": "AirWaybill",
-      "localRows": 2,
-      "tursoRows": 2,
+      "localRows": 0,
+      "tursoRows": 0,
       "match": true
     },
     {
@@ -175,8 +174,8 @@
       "match": true
     },
     {
-      "table": "AuctionBid",
-      "localRows": 5,
+      "table": "ArbitrationCase",
+      "localRows": 1,
       "tursoRows": 0,
       "match": false
     },
@@ -314,9 +313,9 @@
     },
     {
       "table": "CanonicalEvent",
-      "localRows": 120,
-      "tursoRows": 139,
-      "match": false
+      "localRows": 52,
+      "tursoRows": 52,
+      "match": true
     },
     {
       "table": "CarbonLedgerEntry",
@@ -375,8 +374,8 @@
     {
       "table": "ClassificationRule",
       "localRows": 0,
-      "tursoRows": 8,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "ClosurePolicy",
@@ -410,8 +409,8 @@
     },
     {
       "table": "ColdChainAlert",
-      "localRows": 2,
-      "tursoRows": 2,
+      "localRows": 0,
+      "tursoRows": 0,
       "match": true
     },
     {
@@ -447,8 +446,8 @@
     {
       "table": "CommodityPackingDefault",
       "localRows": 0,
-      "tursoRows": 6,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "ComplianceCalendarEvent",
@@ -459,20 +458,20 @@
     {
       "table": "ComplianceConnector",
       "localRows": 0,
-      "tursoRows": 18,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "ComplianceScreening",
       "localRows": 155,
-      "tursoRows": 160,
-      "match": false
+      "tursoRows": 155,
+      "match": true
     },
     {
       "table": "ConfigurationHistory",
       "localRows": 62,
-      "tursoRows": 79,
-      "match": false
+      "tursoRows": 62,
+      "match": true
     },
     {
       "table": "ConnectorHealth",
@@ -483,8 +482,8 @@
     {
       "table": "ConsentRecord",
       "localRows": 0,
-      "tursoRows": 92,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "ContainerEvent",
@@ -507,8 +506,8 @@
     {
       "table": "ControlledGoodsControl",
       "localRows": 0,
-      "tursoRows": 4,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "CorridorActivation",
@@ -519,14 +518,14 @@
     {
       "table": "CorridorAnalytics",
       "localRows": 6,
-      "tursoRows": 12,
-      "match": false
+      "tursoRows": 6,
+      "match": true
     },
     {
       "table": "CorridorComplianceGate",
       "localRows": 4,
-      "tursoRows": 8,
-      "match": false
+      "tursoRows": 4,
+      "match": true
     },
     {
       "table": "CorridorRelation",
@@ -555,8 +554,8 @@
     {
       "table": "CountryMrl",
       "localRows": 0,
-      "tursoRows": 15,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "CountryPhysicalDocumentRequirement",
@@ -567,8 +566,8 @@
     {
       "table": "CountryReadiness",
       "localRows": 150,
-      "tursoRows": 330,
-      "match": false
+      "tursoRows": 150,
+      "match": true
     },
     {
       "table": "CountryRegulatoryProfile",
@@ -627,20 +626,14 @@
     {
       "table": "CustomsDeclaration",
       "localRows": 13,
-      "tursoRows": 0,
-      "match": false
-    },
-    {
-      "table": "CustomsOperation",
-      "localRows": 1,
-      "tursoRows": 1,
+      "tursoRows": 13,
       "match": true
     },
     {
       "table": "CustomsOperationV2",
       "localRows": 0,
-      "tursoRows": 5,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "CustomsValuation",
@@ -757,12 +750,6 @@
       "match": true
     },
     {
-      "table": "DiscountOffer",
-      "localRows": 5,
-      "tursoRows": 5,
-      "match": true
-    },
-    {
       "table": "DispatchConsolidationProposal",
       "localRows": 6,
       "tursoRows": 6,
@@ -771,14 +758,14 @@
     {
       "table": "Dispute",
       "localRows": 3,
-      "tursoRows": 0,
-      "match": false
+      "tursoRows": 3,
+      "match": true
     },
     {
       "table": "DisputeEvidence",
-      "localRows": 1,
+      "localRows": 0,
       "tursoRows": 0,
-      "match": false
+      "match": true
     },
     {
       "table": "DisputeExpert",
@@ -819,13 +806,7 @@
     {
       "table": "Document",
       "localRows": 12,
-      "tursoRows": 0,
-      "match": false
-    },
-    {
-      "table": "DocumentCheck",
-      "localRows": 22,
-      "tursoRows": 22,
+      "tursoRows": 12,
       "match": true
     },
     {
@@ -837,8 +818,8 @@
     {
       "table": "DocumentRequirement",
       "localRows": 77,
-      "tursoRows": 0,
-      "match": false
+      "tursoRows": 77,
+      "match": true
     },
     {
       "table": "DocumentaryMatch",
@@ -861,13 +842,7 @@
     {
       "table": "E2ETradeGraphValidation",
       "localRows": 25,
-      "tursoRows": 29,
-      "match": false
-    },
-    {
-      "table": "EblCustodyRecord",
-      "localRows": 2,
-      "tursoRows": 2,
+      "tursoRows": 25,
       "match": true
     },
     {
@@ -1015,10 +990,10 @@
       "match": true
     },
     {
-      "table": "FinancingAuction",
-      "localRows": 3,
-      "tursoRows": 3,
-      "match": true
+      "table": "FinancingBid",
+      "localRows": 4,
+      "tursoRows": 0,
+      "match": false
     },
     {
       "table": "FinancingPreClearanceRequest",
@@ -1041,14 +1016,14 @@
     {
       "table": "FinancingRequest",
       "localRows": 3,
-      "tursoRows": 0,
-      "match": false
+      "tursoRows": 3,
+      "match": true
     },
     {
       "table": "FinancingRfqLog",
-      "localRows": 4,
+      "localRows": 0,
       "tursoRows": 0,
-      "match": false
+      "match": true
     },
     {
       "table": "FineTuningExample",
@@ -1149,14 +1124,14 @@
     {
       "table": "GovConnector",
       "localRows": 0,
-      "tursoRows": 11,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "GovGatewayCall",
       "localRows": 0,
-      "tursoRows": 4,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "GovOperationJournal",
@@ -1185,8 +1160,8 @@
     {
       "table": "GovernmentNode",
       "localRows": 12,
-      "tursoRows": 24,
-      "match": false
+      "tursoRows": 12,
+      "match": true
     },
     {
       "table": "GovernmentReconciliationEvent",
@@ -1203,14 +1178,14 @@
     {
       "table": "GovernmentSubmission",
       "localRows": 0,
-      "tursoRows": 3,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "GovernorDecision",
       "localRows": 216,
-      "tursoRows": 632,
-      "match": false
+      "tursoRows": 216,
+      "match": true
     },
     {
       "table": "GrireSource",
@@ -1268,9 +1243,9 @@
     },
     {
       "table": "InboxItem",
-      "localRows": 113,
-      "tursoRows": 28,
-      "match": false
+      "localRows": 109,
+      "tursoRows": 109,
+      "match": true
     },
     {
       "table": "Incident",
@@ -1333,12 +1308,6 @@
       "match": true
     },
     {
-      "table": "InsuranceQuote",
-      "localRows": 7,
-      "tursoRows": 7,
-      "match": true
-    },
-    {
       "table": "IntegrationAlert",
       "localRows": 5,
       "tursoRows": 5,
@@ -1353,8 +1322,8 @@
     {
       "table": "IntegrationConnectorLog",
       "localRows": 2,
-      "tursoRows": 18,
-      "match": false
+      "tursoRows": 2,
+      "match": true
     },
     {
       "table": "IntegrationGapRecord",
@@ -1383,8 +1352,8 @@
     {
       "table": "Invoice",
       "localRows": 8,
-      "tursoRows": 0,
-      "match": false
+      "tursoRows": 8,
+      "match": true
     },
     {
       "table": "Jurisdiction",
@@ -1407,8 +1376,8 @@
     {
       "table": "JurisdictionFabric",
       "localRows": 0,
-      "tursoRows": 197,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "JurisdictionPack",
@@ -1418,9 +1387,9 @@
     },
     {
       "table": "LabTest",
-      "localRows": 7,
-      "tursoRows": 0,
-      "match": false
+      "localRows": 6,
+      "tursoRows": 6,
+      "match": true
     },
     {
       "table": "LandedCostBreakdown",
@@ -1592,8 +1561,8 @@
     },
     {
       "table": "Milestone",
-      "localRows": 7,
-      "tursoRows": 7,
+      "localRows": 6,
+      "tursoRows": 6,
       "match": true
     },
     {
@@ -1611,8 +1580,8 @@
     {
       "table": "MultiAgencyWorkflow",
       "localRows": 0,
-      "tursoRows": 2,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "MultisigRequest",
@@ -1683,8 +1652,8 @@
     {
       "table": "OriginRule",
       "localRows": 0,
-      "tursoRows": 9,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "PackingList",
@@ -1725,8 +1694,8 @@
     {
       "table": "PaymentAggregator",
       "localRows": 0,
-      "tursoRows": 4,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "PaymentAttempt",
@@ -1761,14 +1730,14 @@
     {
       "table": "PlatformFeatureToggle",
       "localRows": 0,
-      "tursoRows": 27,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "Port",
       "localRows": 0,
-      "tursoRows": 12,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "PortCongestionPrediction",
@@ -1797,8 +1766,8 @@
     {
       "table": "PortSpecialRule",
       "localRows": 0,
-      "tursoRows": 11,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "PortalRegistration",
@@ -1827,8 +1796,8 @@
     {
       "table": "ProductRegulatoryProfile",
       "localRows": 0,
-      "tursoRows": 7,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "ProductTariffRule",
@@ -1929,8 +1898,8 @@
     {
       "table": "QcInspection",
       "localRows": 3,
-      "tursoRows": 0,
-      "match": false
+      "tursoRows": 3,
+      "match": true
     },
     {
       "table": "QcOverrideFlag",
@@ -1958,9 +1927,9 @@
     },
     {
       "table": "QuorumSignoff",
-      "localRows": 12,
-      "tursoRows": 21,
-      "match": false
+      "localRows": 7,
+      "tursoRows": 7,
+      "match": true
     },
     {
       "table": "Quote",
@@ -2012,8 +1981,8 @@
     },
     {
       "table": "ReInspectionRequest",
-      "localRows": 1,
-      "tursoRows": 1,
+      "localRows": 0,
+      "tursoRows": 0,
       "match": true
     },
     {
@@ -2067,8 +2036,8 @@
     {
       "table": "RegulatoryCertificate",
       "localRows": 0,
-      "tursoRows": 4,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "RegulatoryChangeLog",
@@ -2085,14 +2054,14 @@
     {
       "table": "RegulatoryProductResult",
       "localRows": 0,
-      "tursoRows": 2,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "RegulatorySnapshot",
       "localRows": 0,
-      "tursoRows": 1,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "RegulatorySnapshotVersion",
@@ -2103,19 +2072,13 @@
     {
       "table": "RegulatorySource",
       "localRows": 0,
-      "tursoRows": 8,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "ReleaseOverride",
       "localRows": 0,
       "tursoRows": 0,
-      "match": true
-    },
-    {
-      "table": "ReputationVote",
-      "localRows": 9,
-      "tursoRows": 9,
       "match": true
     },
     {
@@ -2240,14 +2203,14 @@
     },
     {
       "table": "RoadLeg",
-      "localRows": 2,
-      "tursoRows": 2,
+      "localRows": 0,
+      "tursoRows": 0,
       "match": true
     },
     {
       "table": "RoadShipment",
-      "localRows": 1,
-      "tursoRows": 1,
+      "localRows": 0,
+      "tursoRows": 0,
       "match": true
     },
     {
@@ -2269,12 +2232,6 @@
       "match": true
     },
     {
-      "table": "SagaStep",
-      "localRows": 11,
-      "tursoRows": 11,
-      "match": true
-    },
-    {
       "table": "SalesOrder",
       "localRows": 0,
       "tursoRows": 0,
@@ -2283,8 +2240,8 @@
     {
       "table": "SanctionsScreening",
       "localRows": 0,
-      "tursoRows": 19,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "SavedContact",
@@ -2302,6 +2259,12 @@
       "table": "ServiceCapabilityDefinition",
       "localRows": 40,
       "tursoRows": 40,
+      "match": true
+    },
+    {
+      "table": "ServiceQuotation",
+      "localRows": 1164,
+      "tursoRows": 1164,
       "match": true
     },
     {
@@ -2329,12 +2292,6 @@
       "match": true
     },
     {
-      "table": "SettlementObligation",
-      "localRows": 4,
-      "tursoRows": 4,
-      "match": true
-    },
-    {
       "table": "SettlementProposal",
       "localRows": 0,
       "tursoRows": 0,
@@ -2343,8 +2300,8 @@
     {
       "table": "SgtxFeeDispute",
       "localRows": 0,
-      "tursoRows": 2,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "ShipContractRate",
@@ -2366,9 +2323,9 @@
     },
     {
       "table": "Shipment",
-      "localRows": 33,
-      "tursoRows": 0,
-      "match": false
+      "localRows": 31,
+      "tursoRows": 31,
+      "match": true
     },
     {
       "table": "ShipmentHold",
@@ -2409,14 +2366,14 @@
     {
       "table": "SingleWindowMapping",
       "localRows": 0,
-      "tursoRows": 17,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "SlaMetric",
       "localRows": 0,
-      "tursoRows": 48,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "SmartInboxScore",
@@ -2433,8 +2390,8 @@
     {
       "table": "SpsRequirement",
       "localRows": 0,
-      "tursoRows": 3,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "StablecoinStatus",
@@ -2463,8 +2420,8 @@
     {
       "table": "TariffRule",
       "localRows": 0,
-      "tursoRows": 11,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "Task",
@@ -2475,8 +2432,8 @@
     {
       "table": "TbtRequirement",
       "localRows": 0,
-      "tursoRows": 3,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "TcnAnalytics",
@@ -2583,26 +2540,14 @@
     {
       "table": "TimelineEvent",
       "localRows": 18,
-      "tursoRows": 0,
-      "match": false
-    },
-    {
-      "table": "TraceabilityEvent",
-      "localRows": 14,
-      "tursoRows": 14,
-      "match": true
-    },
-    {
-      "table": "Trade",
-      "localRows": 25,
-      "tursoRows": 25,
+      "tursoRows": 18,
       "match": true
     },
     {
       "table": "TradeAgreement",
       "localRows": 0,
-      "tursoRows": 4,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "TradeClaim",
@@ -2655,8 +2600,8 @@
     {
       "table": "TradeDraft",
       "localRows": 22,
-      "tursoRows": 23,
-      "match": false
+      "tursoRows": 22,
+      "match": true
     },
     {
       "table": "TradeEvent",
@@ -2685,8 +2630,8 @@
     {
       "table": "TradeLanePassport",
       "localRows": 3,
-      "tursoRows": 6,
-      "match": false
+      "tursoRows": 3,
+      "match": true
     },
     {
       "table": "TradeLaneReadiness",
@@ -2697,14 +2642,14 @@
     {
       "table": "TradeLicense",
       "localRows": 0,
-      "tursoRows": 3,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "TradeMemoryEvent",
       "localRows": 30,
-      "tursoRows": 31,
-      "match": false
+      "tursoRows": 30,
+      "match": true
     },
     {
       "table": "TradeMessage",
@@ -2727,8 +2672,8 @@
     {
       "table": "TradePermit",
       "localRows": 0,
-      "tursoRows": 3,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "TradeQcRequirement",
@@ -2786,8 +2731,8 @@
     },
     {
       "table": "TransportLeg",
-      "localRows": 7,
-      "tursoRows": 7,
+      "localRows": 0,
+      "tursoRows": 0,
       "match": true
     },
     {
@@ -2799,8 +2744,8 @@
     {
       "table": "TreatmentRequirement",
       "localRows": 0,
-      "tursoRows": 7,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "TriDispute",
@@ -2811,8 +2756,8 @@
     {
       "table": "TriHistory",
       "localRows": 0,
-      "tursoRows": 1,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "Trip",
@@ -2846,8 +2791,8 @@
     },
     {
       "table": "UldAssignment",
-      "localRows": 1,
-      "tursoRows": 1,
+      "localRows": 0,
+      "tursoRows": 0,
       "match": true
     },
     {
@@ -2925,14 +2870,14 @@
     {
       "table": "WebhookDeliveryLog",
       "localRows": 0,
-      "tursoRows": 1,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "WorkflowStep",
       "localRows": 0,
-      "tursoRows": 10,
-      "match": false
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "WorldBankPrice",
