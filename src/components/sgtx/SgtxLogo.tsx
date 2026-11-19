@@ -31,6 +31,60 @@ interface SgtxLogoProps {
   variant?: "icon" | "full-light" | "full-dark" | "mixed" | "mark" | "full";
 }
 
+interface SgtxWordmarkProps {
+  className?: string;
+  /** aria-label override */
+  label?: string;
+}
+
+// ── Compact horizontal wordmark lockup: "SGT" (theme ink) + gradient "X" ──
+// Used in headers next to the mark (e.g. <SgtxWordmark className="h-5" />).
+// Ink uses currentColor so it adapts to light/dark themes automatically;
+// the X keeps the brand ramp gradient in both themes.
+export function SgtxWordmark({ className, label = "SGTX" }: SgtxWordmarkProps) {
+  const wordmarkGradientId = "sgtx-wordmark-ramp";
+  return (
+    <svg
+      viewBox="0 0 118 34"
+      fill="none"
+      role="img"
+      aria-label={label}
+      className={cn("inline-block h-5 w-auto", className)}
+    >
+      <defs>
+        <linearGradient id={wordmarkGradientId} x1="6%" y1="16%" x2="94%" y2="88%">
+          <stop offset="0%" stopColor="#4FC3E8" />
+          <stop offset="38%" stopColor="#2E8BE8" />
+          <stop offset="72%" stopColor="#7A3BF0" />
+          <stop offset="100%" stopColor="#A048D8" />
+        </linearGradient>
+      </defs>
+      <text
+        x="0"
+        y="26"
+        fontFamily="var(--font-display, Poppins, sans-serif)"
+        fontWeight="800"
+        fontSize="30"
+        letterSpacing="0.5"
+        fill="currentColor"
+      >
+        SGT
+      </text>
+      <text
+        x="78"
+        y="26"
+        fontFamily="var(--font-display, Poppins, sans-serif)"
+        fontWeight="800"
+        fontSize="30"
+        letterSpacing="0.5"
+        fill={`url(#${wordmarkGradientId})`}
+      >
+        X
+      </text>
+    </svg>
+  );
+}
+
 export function SgtxLogo({
   size = 96,
   animated = true,
