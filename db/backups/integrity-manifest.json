@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-11-18T15:14:50.676Z",
+  "checkedAt": "2026-11-19T14:49:37.023Z",
   "tables": {
     "Tenant": 52,
     "Employee": 34,
@@ -485,7 +485,17 @@
     "QuorumSignoff": 7,
     "CarbonLedgerEntry": 3,
     "FraudRadarScan": 1,
-    "FraudRadarFinding": 1
+    "FraudRadarFinding": 1,
+    "FinancingAuction": 0,
+    "AuctionBid": 0,
+    "SettlementObligation": 0,
+    "SagaStep": 0,
+    "InsuranceQuote": 0,
+    "DocumentCheck": 0,
+    "DiscountOffer": 0,
+    "TraceabilityEvent": 0,
+    "EblCustodyRecord": 0,
+    "ReputationVote": 0
   },
   "total": 81281
 }

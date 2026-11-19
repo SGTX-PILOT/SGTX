@@ -116,16 +116,49 @@ function constitutionalRules(input: any): { verdict: Verdict; conditions: Govern
 // cache it in-memory with a 5-minute TTL. First call hydrates the cache in a
 // single findMany; subsequent calls are O(1) Map lookups (<1ms), keeping the
 // module safely within the constitutional 50ms budget.
+//
+// DEEPER ROOT CAUSE (2026-11-19): module-level `let` state is NOT shared
+// across Next.js dev (Turbopack) route bundles — each compiled route gets its
+// own module instance, so the instrumentation-hook pre-warm populated a
+// different cache than the one the route reads → the route's FIRST call still
+// hydrated inside the 50ms window → spurious DENY on first request only.
+// FIX: store the cache on `globalThis` (the same singleton pattern used for
+// the Prisma client in src/lib/db.ts) so every module instance — the
+// instrumentation hook, every API route, and the dev proxy — shares ONE cache.
 const JUR_CACHE_TTL_MS = 5 * 60 * 1000;
-let jurCache: Map<string, { tier: string }> | null = null;
-let jurCacheAt = 0;
-async function getJurisdictionCache(): Promise<Map<string, { tier: string }>> {
-  const now = Date.now();
-  if (jurCache && now - jurCacheAt < JUR_CACHE_TTL_MS) return jurCache;
+const globalForJur = globalThis as unknown as {
+  __sgtxJurCache?: Map<string, { tier: string }> | null;
+  __sgtxJurCacheAt?: number;
+  __sgtxJurCacheRefresh?: Promise<void> | null;
+};
+async function hydrateJurisdictionCache(): Promise<Map<string, { tier: string }>> {
   const rows = await db.jurisdiction.findMany({ select: { countryCode: true, tier: true } });
-  jurCache = new Map(rows.map((r) => [r.countryCode, { tier: r.tier }]));
-  jurCacheAt = now;
-  return jurCache;
+  const map = new Map(rows.map((r) => [r.countryCode, { tier: r.tier }]));
+  globalForJur.__sgtxJurCache = map;
+  globalForJur.__sgtxJurCacheAt = Date.now();
+  return map;
+}
+/**
+ * Stale-while-revalidate cache read. After the boot pre-warm this NEVER blocks
+ * on DB inside the 50ms constitutional window:
+ *  - hot  → returned immediately (O(1)).
+ *  - stale→ returned immediately; refresh kicked off in the background.
+ *  - cold → synchronous hydrate (only possible if the boot pre-warm failed).
+ */
+async function getJurisdictionCache(): Promise<Map<string, { tier: string }>> {
+  const cached = globalForJur.__sgtxJurCache;
+  if (cached) {
+    const age = Date.now() - (globalForJur.__sgtxJurCacheAt || 0);
+    if (age >= JUR_CACHE_TTL_MS && !globalForJur.__sgtxJurCacheRefresh) {
+      globalForJur.__sgtxJurCacheRefresh = hydrateJurisdictionCache()
+        .catch(() => {})
+        .finally(() => {
+          globalForJur.__sgtxJurCacheRefresh = null;
+        });
+    }
+    return cached;
+  }
+  return hydrateJurisdictionCache();
 }
 /** Pre-warm the jurisdiction cache at server boot so the first Governor call
  *  does not hydrate inside the 50ms constitutional timeout. Fire-and-forget. */

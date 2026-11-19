@@ -1,8 +1,8 @@
 {
-  "startedAt": "2026-11-18T15:14:56.270Z",
-  "tablesProcessed": 486,
+  "startedAt": "2026-11-19T14:49:43.246Z",
+  "tablesProcessed": 496,
   "tablesMigrated": 141,
-  "tablesEmpty": 342,
+  "tablesEmpty": 352,
   "totalRowsMigrated": 81208,
   "totalRowsOnTurso": 81203,
   "errors": [
@@ -178,6 +178,12 @@
       "localRows": 1,
       "tursoRows": 0,
       "match": false
+    },
+    {
+      "table": "AuctionBid",
+      "localRows": 0,
+      "tursoRows": 0,
+      "match": true
     },
     {
       "table": "BackToBackLc",
@@ -750,6 +756,12 @@
       "match": true
     },
     {
+      "table": "DiscountOffer",
+      "localRows": 0,
+      "tursoRows": 0,
+      "match": true
+    },
+    {
       "table": "DispatchConsolidationProposal",
       "localRows": 6,
       "tursoRows": 6,
@@ -810,6 +822,12 @@
       "match": true
     },
     {
+      "table": "DocumentCheck",
+      "localRows": 0,
+      "tursoRows": 0,
+      "match": true
+    },
+    {
       "table": "DocumentCourierTracking",
       "localRows": 0,
       "tursoRows": 0,
@@ -843,6 +861,12 @@
       "table": "E2ETradeGraphValidation",
       "localRows": 25,
       "tursoRows": 25,
+      "match": true
+    },
+    {
+      "table": "EblCustodyRecord",
+      "localRows": 0,
+      "tursoRows": 0,
       "match": true
     },
     {
@@ -985,6 +1009,12 @@
     },
     {
       "table": "FinancingAgreementAnnex",
+      "localRows": 0,
+      "tursoRows": 0,
+      "match": true
+    },
+    {
+      "table": "FinancingAuction",
       "localRows": 0,
       "tursoRows": 0,
       "match": true
@@ -1303,6 +1333,12 @@
     },
     {
       "table": "InsuranceProvider",
+      "localRows": 0,
+      "tursoRows": 0,
+      "match": true
+    },
+    {
+      "table": "InsuranceQuote",
       "localRows": 0,
       "tursoRows": 0,
       "match": true
@@ -2082,6 +2118,12 @@
       "match": true
     },
     {
+      "table": "ReputationVote",
+      "localRows": 0,
+      "tursoRows": 0,
+      "match": true
+    },
+    {
       "table": "ReturnRecord",
       "localRows": 2,
       "tursoRows": 2,
@@ -2232,6 +2274,12 @@
       "match": true
     },
     {
+      "table": "SagaStep",
+      "localRows": 0,
+      "tursoRows": 0,
+      "match": true
+    },
+    {
       "table": "SalesOrder",
       "localRows": 0,
       "tursoRows": 0,
@@ -2289,6 +2337,12 @@
       "table": "SettlementInstruction",
       "localRows": 19,
       "tursoRows": 19,
+      "match": true
+    },
+    {
+      "table": "SettlementObligation",
+      "localRows": 0,
+      "tursoRows": 0,
       "match": true
     },
     {
@@ -2541,6 +2595,12 @@
       "table": "TimelineEvent",
       "localRows": 18,
       "tursoRows": 18,
+      "match": true
+    },
+    {
+      "table": "TraceabilityEvent",
+      "localRows": 0,
+      "tursoRows": 0,
       "match": true
     },
     {
