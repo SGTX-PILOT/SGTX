@@ -1,7 +1,7 @@
 {
-  "checkedAt": "2026-11-19T14:49:37.023Z",
+  "checkedAt": "2026-11-19T15:37:01.841Z",
   "tables": {
-    "Tenant": 52,
+    "Tenant": 55,
     "Employee": 34,
     "BuyerSubmission": 0,
     "TradeContract": 0,
@@ -477,7 +477,7 @@
     "PtiCertificate": 0,
     "RoRoCargoItem": 0,
     "RoRoCargoManifest": 0,
-    "Trade": 22,
+    "Trade": 25,
     "TransportDocument": 0,
     "VehicleJurisdictionPermission": 0,
     "CommercialRFQ": 2,
@@ -497,5 +497,5 @@
     "EblCustodyRecord": 0,
     "ReputationVote": 0
   },
-  "total": 81281
+  "total": 81287
 }
