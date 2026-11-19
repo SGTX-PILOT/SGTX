@@ -141,8 +141,8 @@ export async function autoHydrateIfEmpty(): Promise<HydrateResult> {
   // wholesale. This is the case the OLD probe bailed on with
   // "tenant-table-missing", leaving the app serving against a wiped DB.
   let preFileRestored = false;
-  const snapExists = existsSync(SNAP_PATH);
-  const localMissing = !existsSync(LOCAL_PATH);
+  const snapExists = existsSync(/*turbopackIgnore: true*/ SNAP_PATH);
+  const localMissing = !existsSync(/*turbopackIgnore: true*/ LOCAL_PATH);
 
   if (snapExists) {
     let needsFileRestore = localMissing;

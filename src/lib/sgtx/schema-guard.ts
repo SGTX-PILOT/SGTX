@@ -65,7 +65,7 @@ export async function runSchemaGuard(): Promise<SchemaGuardResult> {
   };
 
   try {
-    if (!existsSync(SCHEMA_PATH)) {
+    if (!existsSync(/*turbopackIgnore: true*/ SCHEMA_PATH)) {
       return {
         ...base,
         ok: false,
@@ -80,7 +80,7 @@ export async function runSchemaGuard(): Promise<SchemaGuardResult> {
         durationMs: Date.now() - t0,
       };
     }
-    if (!existsSync(DB_PATH)) {
+    if (!existsSync(/*turbopackIgnore: true*/ DB_PATH)) {
       return {
         ...base,
         ok: false,
@@ -96,7 +96,7 @@ export async function runSchemaGuard(): Promise<SchemaGuardResult> {
       };
     }
 
-    const schemaText = readFileSync(SCHEMA_PATH, "utf-8");
+    const schemaText = readFileSync(/*turbopackIgnore: true*/ SCHEMA_PATH, "utf-8");
     const expected = extractExpectedModels(schemaText);
 
     const client = createClient({ url: `file:${DB_PATH}` });

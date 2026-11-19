@@ -73,8 +73,8 @@ function loadVesselDb(): void {
   if (vesselDbLoaded) return;
   vesselDbLoaded = true;
   try {
-    const file = path.join(process.cwd(), VESSEL_DB_PATH);
-    const raw = JSON.parse(fs.readFileSync(file, "utf-8")) as { entries?: VesselDbEntry[] };
+    const file = path.join(/*turbopackIgnore: true*/ process.cwd(), VESSEL_DB_PATH);
+    const raw = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8")) as { entries?: VesselDbEntry[] };
     for (const e of raw.entries ?? []) {
       if (!e?.mmsi || !e?.imo) continue;
       imoToMmsi.set(String(e.imo), e.mmsi);

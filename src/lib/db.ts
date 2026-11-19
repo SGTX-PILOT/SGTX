@@ -130,7 +130,7 @@ function resolveDbConfig(): DbConfig {
 // set until the dev server fully restarts (new models appear as `undefined`
 // on `db`). A runtime `require` through `createRequire` always reads the
 // CURRENT generated client from node_modules/.prisma/client.
-const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'))
+const nodeRequire = createRequire(path.join(/*turbopackIgnore: true*/ process.cwd(), 'package.json'))
 
 function loadDiskPrismaClient(): any | null {
   if (process.env.NODE_ENV === 'production') return null // bundled copy is correct in prod
@@ -206,7 +206,7 @@ function createPrismaClient(): PrismaClient {
 function generatedClientSchemaMtime(): number {
   try {
     return fs.statSync(
-      path.join(process.cwd(), 'node_modules', '.prisma', 'client', 'schema.prisma'),
+      path.join(/*turbopackIgnore: true*/ process.cwd(), 'node_modules', '.prisma', 'client', 'schema.prisma'),
     ).mtimeMs
   } catch {
     return 0 // custom output dir / not generated yet — skip the mtime signal

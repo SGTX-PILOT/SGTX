@@ -82,12 +82,12 @@ function resolveVerifierSharedSecret(): string {
   // 2. Read from the verifier mini-service's .env (committed, durable)
   try {
     const envPath = join(
-      process.cwd(),
+      /*turbopackIgnore: true*/ process.cwd(),
       "mini-services",
       "tradetrust-verifier",
       ".env",
     );
-    const contents = readFileSync(envPath, "utf-8");
+    const contents = readFileSync(/*turbopackIgnore: true*/ envPath, "utf-8");
     const match = contents.match(
       /^SGTX_TRADETRUST_VERIFIER_SHARED_SECRET=([a-f0-9]{64})$/m,
     );

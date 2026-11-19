@@ -2835,8 +2835,8 @@ async function readMiddleware(): Promise<string | null> {
   try {
     const fs = await import("fs/promises");
     const path = await import("path");
-    const p = path.join(process.cwd(), "src", "middleware.ts");
-    return await fs.readFile(p, "utf-8");
+    const p = path.join(/*turbopackIgnore: true*/ process.cwd(), "src", "middleware.ts");
+    return await fs.readFile(/*turbopackIgnore: true*/ p, "utf-8");
   } catch {
     return null;
   }

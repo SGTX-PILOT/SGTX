@@ -99,7 +99,7 @@ const SUBSYSTEM_REGISTRY: { subsystem: string; owner: string; libPath: string; a
 
 async function pathExists(p: string): Promise<boolean> {
   try {
-    await fs.access(p);
+    await fs.access(/*turbopackIgnore: true*/ p);
     return true;
   } catch {
     return false;
@@ -108,19 +108,24 @@ async function pathExists(p: string): Promise<boolean> {
 
 async function dirHasFiles(dir: string): Promise<boolean> {
   try {
-    const entries = await fs.readdir(dir);
+    const entries = await fs.readdir(/*turbopackIgnore: true*/ dir);
     return entries.length > 0;
   } catch {
     return false;
   }
 }
 
-const PROJECT_ROOT = path.resolve(process.cwd() || ".");
+// TURBOPACK TRACING FIX (2026-11-24): every dynamic path/fs site below carries
+// /*turbopackIgnore: true*/ so Turbopack does NOT trace the whole project into
+// the serverless output. This module is a local/dev introspection tool — on
+// serverless runtimes the probed paths do not exist and evaluators degrade
+// gracefully ("NO"/"PARTIAL" cells), so excluding them is semantically correct.
+const PROJECT_ROOT = path.resolve(/*turbopackIgnore: true*/ process.cwd() || ".");
 
 // ============ §137 Column Evaluators ============
 
 async function evalImplemented(libPath: string): Promise<CellValue> {
-  const p = path.join(PROJECT_ROOT, "src/lib/sgtx", libPath);
+  const p = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "src/lib/sgtx", libPath);
   if (await dirHasFiles(p)) return "YES";
   return "NO";
 }
@@ -128,7 +133,7 @@ async function evalImplemented(libPath: string): Promise<CellValue> {
 async function evalDatabase(libPath: string): Promise<{ v: CellValue; e: string }> {
   // Check prisma schema for model with name derived from subsystem path
   try {
-    const schemaPath = path.join(PROJECT_ROOT, "prisma/schema.prisma");
+    const schemaPath = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "prisma/schema.prisma");
     const exists = await pathExists(schemaPath);
     if (!exists) return { v: "NO", e: "prisma/schema.prisma not found" };
     // Best-effort: we treat presence of any model name in the schema as evidence.
@@ -139,22 +144,22 @@ async function evalDatabase(libPath: string): Promise<{ v: CellValue; e: string 
 }
 
 async function evalMigration(): Promise<{ v: CellValue; e: string }> {
-  const dir = path.join(PROJECT_ROOT, "prisma/migrations");
+  const dir = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "prisma/migrations");
   if (await dirHasFiles(dir)) return { v: "YES", e: "prisma/migrations/" };
   return { v: "PARTIAL", e: "db:push only (no migration files)" };
 }
 
 async function evalApi(apiPath: string): Promise<{ v: CellValue; e: string }> {
-  const dir = path.join(PROJECT_ROOT, "src/app/api/sgtx", apiPath);
+  const dir = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "src/app/api/sgtx", apiPath);
   if (await dirHasFiles(dir)) return { v: "YES", e: `src/app/api/sgtx/${apiPath}/route.ts` };
   // Try as a single route.ts directly
-  const single = path.join(PROJECT_ROOT, `src/app/api/sgtx/${apiPath}/route.ts`);
+  const single = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, `src/app/api/sgtx/${apiPath}/route.ts`);
   if (await pathExists(single)) return { v: "YES", e: single };
   return { v: "NO", e: "" };
 }
 
 async function evalOpenApi(): Promise<{ v: CellValue; e: string }> {
-  const p = path.join(PROJECT_ROOT, "src/app/api/sgtx/openapi/route.ts");
+  const p = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "src/app/api/sgtx/openapi/route.ts");
   if (await pathExists(p)) return { v: "YES", e: p };
   return { v: "NO", e: "" };
 }
@@ -162,8 +167,8 @@ async function evalOpenApi(): Promise<{ v: CellValue; e: string }> {
 async function evalUi(libPath: string): Promise<{ v: CellValue; e: string }> {
   // Look for any component file referencing the subsystem
   const candidates = [
-    path.join(PROJECT_ROOT, "src/components/sgtx", libPath.split("/")[0]),
-    path.join(PROJECT_ROOT, "src/app/page.tsx"),
+    path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "src/components/sgtx", libPath.split("/")[0]),
+    path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "src/app/page.tsx"),
   ];
   for (const c of candidates) {
     if (await pathExists(c)) return { v: "PARTIAL", e: c };
@@ -172,25 +177,25 @@ async function evalUi(libPath: string): Promise<{ v: CellValue; e: string }> {
 }
 
 async function evalGovernor(): Promise<{ v: CellValue; e: string }> {
-  const dir = path.join(PROJECT_ROOT, "src/lib/sgtx/governor");
+  const dir = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "src/lib/sgtx/governor");
   if (await dirHasFiles(dir)) return { v: "YES", e: "src/lib/sgtx/governor/" };
   return { v: "NO", e: "" };
 }
 
 async function evalOPA(): Promise<{ v: CellValue; e: string }> {
-  const dir = path.join(PROJECT_ROOT, "src/lib/sgtx/governor/policies.ts");
+  const dir = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "src/lib/sgtx/governor/policies.ts");
   if (await pathExists(dir)) return { v: "YES", e: dir };
   return { v: "NO", e: "" };
 }
 
 async function evalWasm(): Promise<{ v: CellValue; e: string }> {
-  const p = path.join(PROJECT_ROOT, "src/lib/sgtx/governor/wasm-modules.ts");
+  const p = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "src/lib/sgtx/governor/wasm-modules.ts");
   if (await pathExists(p)) return { v: "YES", e: p };
   return { v: "NO", e: "" };
 }
 
 async function evalLoom(): Promise<{ v: CellValue; e: string }> {
-  const p = path.join(PROJECT_ROOT, "src/lib/sgtx/governor/loom-verifier.ts");
+  const p = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "src/lib/sgtx/governor/loom-verifier.ts");
   if (await pathExists(p)) return { v: "YES", e: p };
   return { v: "NO", e: "" };
 }
@@ -202,29 +207,29 @@ async function evalTests(kind: "unit" | "integration" | "e2e"): Promise<{ v: Cel
     e2e: ["tests/e2e", "e2e", "src/__tests__/e2e"],
   } as const;
   for (const d of dirs[kind]) {
-    if (await dirHasFiles(path.join(PROJECT_ROOT, d))) return { v: "PARTIAL", e: d };
+    if (await dirHasFiles(path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, d))) return { v: "PARTIAL", e: d };
   }
   return { v: "NO", e: "" };
 }
 
 async function evalSandbox(): Promise<{ v: CellValue; e: string }> {
-  const p = path.join(PROJECT_ROOT, "src/lib/sgtx/gov-sandbox");
+  const p = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "src/lib/sgtx/gov-sandbox");
   if (await dirHasFiles(p)) return { v: "YES", e: p };
   return { v: "PARTIAL", e: "gov-sandbox folder" };
 }
 
 async function evalProduction(): Promise<{ v: CellValue; e: string }> {
   // Treat any deployed config as production evidence
-  const p = path.join(PROJECT_ROOT, "Caddyfile");
+  const p = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "Caddyfile");
   if (await pathExists(p)) return { v: "YES", e: "Caddyfile + Next.js prod build" };
   return { v: "PARTIAL", e: "dev only" };
 }
 
 async function evalFallback(libPath: string): Promise<{ v: CellValue; e: string }> {
   // Heuristic: if lib folder exists and has >1 file, fallback layer likely present
-  const p = path.join(PROJECT_ROOT, "src/lib/sgtx", libPath);
+  const p = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "src/lib/sgtx", libPath);
   try {
-    const entries = await fs.readdir(p);
+    const entries = await fs.readdir(/*turbopackIgnore: true*/ p);
     if (entries.length > 1) return { v: "PARTIAL", e: `${p} (${entries.length} files)` };
     return { v: "NO", e: "" };
   } catch {
@@ -233,13 +238,13 @@ async function evalFallback(libPath: string): Promise<{ v: CellValue; e: string 
 }
 
 async function evalAdminVisible(): Promise<{ v: CellValue; e: string }> {
-  const dir = path.join(PROJECT_ROOT, "src/app/api/sgtx/admin");
+  const dir = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "src/app/api/sgtx/admin");
   if (await dirHasFiles(dir)) return { v: "YES", e: "src/app/api/sgtx/admin/" };
   return { v: "NO", e: "" };
 }
 
 async function evalDocumentation(): Promise<{ v: CellValue; e: string }> {
-  const p = path.join(PROJECT_ROOT, "worklog.md");
+  const p = path.join(/*turbopackIgnore: true*/ PROJECT_ROOT, "worklog.md");
   if (await pathExists(p)) return { v: "PARTIAL", e: "worklog.md" };
   return { v: "NO", e: "" };
 }
