@@ -38200,3 +38200,24 @@ Remaining (honest):
 - Cycle-2 sub-backlog: BPO disbursement rails, saga registry expansion, insurance MEDIUM/LOW bands unexercised by demo data, agri Lot-registry integration, reputation vector persistence table, doc-compliance LC/CUSTOMS_DECL doc types.
 - Neon PostgREST needs a console-issued JWT (not provided; direct-SQL replica delivered instead).
 - 1 moderate Dependabot alert exists on the GitHub repo (pre-existing, surfaced at push time).
+
+---
+Task ID: SGTX-INDEX-RESTORATION-SECURITY-HARDENING-CYCLE
+Agent: Z.ai Code (main session)
+Task: Workspace reconciliation + missing-index root-cause fix + e2e reactivation + security hardening + integration revival (2026-11-21)
+
+Work Log:
+- Phase 0 — reconciliation: local main had a junk-UUID commit (1b2d1d58) + 14 uncommitted files duplicating remote fixes → verified working tree ≡ origin/main source (only 2 stale docs differed) → reset to origin/main 6bb3b229; restored db/custom.db from refreshed snapshot (496 tables, 81287 rows).
+- Phase 1 — ROOT CAUSE (index-stripping incident): dynamic retest failed on `inboxItem.create()` with SQLITE "foreign key mismatch — InboxItem referencing Tenant". Diagnosis: local DB + git-committed safety-snapshot had ZERO user-defined secondary indexes (495 autoindexes only) — every unique constraint (Tenant.gtid, Trade.ustn, Employee.email, +244 more) and FK lookup index missing. Regression window: snapshot healthy at cdf6194a (1109 indexes) → stripped at 76804ff8 → stripped at 6bb3b229 (2026-11-19 Turso-reconcile rebuilt local DB table-DDL-only). Turso production itself HEALTHY (1511 indexes).
+- Fix: wrote scripts/restore-indexes-from-turso.ts (read-only Turso → local CREATE INDEX IF NOT EXISTS, canary verification) → 1511/1511 indexes created, 0 failures. Distressed-declare, inbox/notify, seller-inbox counter/extension linkage all verified GREEN after fix.
+- Hardening (prevent recurrence): schema-guard.ts now extracts expected unique indexes from prisma schema (single-field + composite @unique) and flags index drift (ok=false, missingIndexes[]); instrumentation boot log shows uniqueIdx=2006/247; admin endpoint auto-inherits fields. Safety-snapshot refreshed WITH indexes (1511) + integrity manifest; backup-db.sh verified.
+- Phase 2 — e2e reactivation: 12 golden-flow tests were hard-skipped (stale 6-step wizard assertions). Rewrote to the v17 canonical 13-section wizard (ground truth captured via agent-browser), viewport-aware step-rail matching (mobile "1 1" vs desktop "1 Seller"), mobile nav-drawer expansion, case-insensitive accessible-name matching, rate-limit-resilient demo-login retry (demo-login 429 on full-suite runs — root-caused to 12/min/IP limiter). 12/12 pass desktop+mobile.
+- Phase 3 — security hardening (P1): buyer session could read /api/sgtx/admin/{schema-guard,metrics,integration-status,config-history,impersonation-log,cra-monitoring} (telemetry only, no tenant data — but blueprint requires server-side role enforcement). proxy.ts now gates the /api/sgtx/admin/* family (except explicitly-public control-panel) on PLATFORM_ADMIN/ADMIN role. Verified matrix: unauth 401 / buyer 403 / admin 200 / control-panel 200 / buyer-own-dashboard 200. Admin portal dashboard renders live metrics unchanged.
+- Phase 4 — Neon replica: sync script root-caused (multi-row INSERT validates NOT NULL for conflict-skipped rows → wholesale batch failure) → pre-filter to genuinely-new rows via id set. 3 demo CBR tenants synced → Neon now 55 tenants = local = Turso. 419 tables, connectivity verified.
+- Phase 5 — AIS revival: sandbox host reaps orphaned background processes between tool sessions (probes proved bun AND node orphans die in <60s) while the port-3000 dev-server tree survives → wrote src/lib/sgtx/ais-service-spawn.ts (idempotent /health probe + detached child spawn from instrumentation boot, dev/preview only, SGTX_DISABLE_AIS_SERVICE=1 opt-out). AIS key restored to .env (gitignored). Service connected: 4 corridor boxes, 400+ live vessels, SHIP portal /api/sgtx/ais/vessels serving real names.
+- Verification: lint clean; vitest 145 passed/0 failed; e2e 12/12; dynamic retest all sections green (LSP milestone DENY is the correct Governor gate); 12-portal browser sweep — each portal lands on its OWN dashboard identity (h1 company name) with clean console; admin endpoint security matrix verified.
+
+Stage Summary:
+- All 3 databases available and consistent: local SQLite (496 tables / 81360 rows / 1511 indexes / integrity ok), Turso prod (497 tables / 55 tenants), Neon replica (419 tables / 55 tenants).
+- Evidence: docs/audit/evidence/2026-11-21/screenshots/ (12 portal dashboards).
+- Remaining (honest): Vercel deployment still blocked at account level (fair-use/billing — unchanged standing blocker, business decision); Inngest cloud delivery needs public URL (sandbox-local path preserved); Neon PostgREST needs console-issued JWT (direct-SQL replica delivered instead).
