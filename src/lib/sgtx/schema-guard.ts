@@ -28,6 +28,14 @@ export type SchemaGuardResult = {
   extraCount: number;
   missing: string[];
   extra: string[];
+  // ── INDEX-DRIFT (2026-11-21 incident hardening) ────────────────────────────
+  // Every `field @unique` / `@@unique([...])` in the Prisma schema must exist as
+  // a `{Model}_{fields}_key` UNIQUE index in SQLite. A missing unique index breaks
+  // FK parent keys (foreign key mismatch) and duplicate-row protection. Detected
+  // after the 2026-11-19 snapshot refresh rebuilt the DB table-DDL-only.
+  expectedUniqueIndexes: string[];
+  missingIndexes: string[];
+  actualIndexCount: number;
   integrity: string;
   totalRows: number;
   durationMs: number;
@@ -54,6 +62,44 @@ function extractExpectedModels(schemaText: string): Set<string> {
 }
 
 /**
+ * Extract expected UNIQUE index names from the Prisma schema.
+ * Prisma physical naming: single-field `@unique` → "{Model}_{field}_key";
+ * composite `@@unique([a, b])` → "{Model}_a_b_key". Fields with an explicit
+ * map ("@unique(map: …)") are skipped — custom physical names can't be derived.
+ */
+function extractExpectedUniqueIndexes(schemaText: string): Set<string> {
+  const names = new Set<string>();
+  const blockRe = /^[ \t]*model[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\{([\s\S]*?)\n\}/gm;
+  let m;
+  while ((m = blockRe.exec(schemaText)) !== null) {
+    const model = m[1];
+    const body = m[2];
+    // Single-field uniques: `  gtid String @unique`
+    const fieldRe = /^[ \t]*(\w+)[ \t]+\w+[^\n]*@unique(?![\w(])/gm;
+    let fm;
+    while ((fm = fieldRe.exec(body)) !== null) {
+      // Skip explicit map variants
+      const line = fm[0];
+      if (/@unique\s*\(\s*map\s*:/i.test(line)) continue;
+      names.add(`${model}_${fm[1]}_key`);
+    }
+    // Composite uniques: `@@unique([a, b])`
+    const compRe = /@@unique\(\s*\[([^\]]+)\]/g;
+    let cm;
+    while ((cm = compRe.exec(body)) !== null) {
+      const fields = cm[1]
+        .split(",")
+        .map((s) => s.trim().split(/\s+/)[0])
+        .filter((s) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(s));
+      if (fields.length > 0) {
+        names.add(`${model}_${fields.join("_")}_key`);
+      }
+    }
+  }
+  return names;
+}
+
+/**
  * Run the schema guard in-process. Never throws — returns ok:false on error.
  * Safe to call at boot (instrumentation) and per-request (HTTP endpoint).
  */
@@ -63,11 +109,17 @@ export async function runSchemaGuard(): Promise<SchemaGuardResult> {
     schemaPath: SCHEMA_PATH,
     dbPath: DB_PATH,
   };
+  const indexBase = {
+    expectedUniqueIndexes: [] as string[],
+    missingIndexes: [] as string[],
+    actualIndexCount: 0,
+  };
 
   try {
     if (!existsSync(/*turbopackIgnore: true*/ SCHEMA_PATH)) {
       return {
         ...base,
+        ...indexBase,
         ok: false,
         expectedCount: 0,
         actualCount: 0,
@@ -83,6 +135,7 @@ export async function runSchemaGuard(): Promise<SchemaGuardResult> {
     if (!existsSync(/*turbopackIgnore: true*/ DB_PATH)) {
       return {
         ...base,
+        ...indexBase,
         ok: false,
         expectedCount: 0,
         actualCount: 0,
@@ -98,6 +151,7 @@ export async function runSchemaGuard(): Promise<SchemaGuardResult> {
 
     const schemaText = readFileSync(/*turbopackIgnore: true*/ SCHEMA_PATH, "utf-8");
     const expected = extractExpectedModels(schemaText);
+    const expectedUniqueIndexes = extractExpectedUniqueIndexes(schemaText);
 
     const client = createClient({ url: `file:${DB_PATH}` });
     try {
@@ -105,6 +159,15 @@ export async function runSchemaGuard(): Promise<SchemaGuardResult> {
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_prisma_%' ORDER BY name"
       );
       const actual = new Set(tablesRes.rows.map((r) => String(r.name)));
+
+      // ── INDEX-DRIFT CHECK ──────────────────────────────────────────────
+      const indexesRes = await client.execute(
+        "SELECT name FROM sqlite_master WHERE type='index'"
+      );
+      const actualIndexNames = new Set(indexesRes.rows.map((r) => String(r.name)));
+      const missingIndexes = [...expectedUniqueIndexes]
+        .filter((n) => !actualIndexNames.has(n))
+        .sort();
 
       let totalRows = 0;
       for (const r of tablesRes.rows) {
@@ -128,7 +191,14 @@ export async function runSchemaGuard(): Promise<SchemaGuardResult> {
 
       return {
         ...base,
-        ok: missing.length === 0 && integrity === "ok",
+        ...indexBase,
+        expectedUniqueIndexes: [...expectedUniqueIndexes].sort(),
+        missingIndexes,
+        actualIndexCount: actualIndexNames.size,
+        ok:
+          missing.length === 0 &&
+          missingIndexes.length === 0 &&
+          integrity === "ok",
         expectedCount: expected.size,
         actualCount: actual.size,
         missingCount: missing.length,
@@ -145,6 +215,7 @@ export async function runSchemaGuard(): Promise<SchemaGuardResult> {
   } catch (e) {
     return {
       ...base,
+      ...indexBase,
       ok: false,
       expectedCount: 0,
       actualCount: 0,
