@@ -8,7 +8,7 @@
   },
   "scripts": {
     "predev": "bash scripts/ensure-db.sh || true",
-    "dev": "next dev -p 3000 2>&1 | tee dev.log",
+    "dev": "next dev -p 3000 2>&1 | tee /tmp/sgtx-dev.log",
     "build": "next build",
     "postinstall": "prisma generate || true",
     "start": "NODE_ENV=production bun .next/standalone/server.js 2>&1 | tee server.log",
