@@ -40,6 +40,7 @@ async fn main() -> anyhow::Result<()> {
             return Err(e.into());
         }
     };
+    let brain = Arc::new(brain);
 
     // 4. Start the HTTP API server (health, metrics, brain-os control plane)
     let app = api::build_router(brain.clone());

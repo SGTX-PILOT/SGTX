@@ -58,7 +58,7 @@ redis = { version = "0.27", features = ["tokio-comp", "connection-manager"] }
 async-nats = "0.38"
 
 # Observability
-prometheus = "0.13"
+prometheus = "0.14"
 opentelemetry = "0.26"
 opentelemetry-otlp = "0.26"
 opentelemetry_sdk = { version = "0.26", features = ["rt-tokio"] }
