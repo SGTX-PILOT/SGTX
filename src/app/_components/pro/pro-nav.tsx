@@ -1,10 +1,10 @@
 "use client";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// SGTX — PRO NAVIGATION (sovereign navy theme · polished)
+// SGTX — PRO NAVIGATION (SGTX brand 2026 light theme · polished)
 // ═══════════════════════════════════════════════════════════════════════════════
-// Professional sticky header:
-//   • SGTX brand icon wordmark with the Sovereign Trade mono label
+// Professional sticky header (light brand theme — token-driven):
+//   • Official SGTX logo mark + wordmark with the Sovereign Trade mono label
 //   • Quiet text links with a refined underline-reveal hover
 //   • ⌘K / Ctrl+K command palette badge
 //   • Two-tier CTA: ghost "Explore Portals" + electric-blue "Request Access"
@@ -15,6 +15,7 @@
 import { useState, useEffect, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Command, ArrowRight } from "lucide-react";
+import { SgtxLogo, SgtxWordmark } from "@/components/sgtx/SgtxLogo";
 
 interface ProNavProps {
   onExplorePortals: () => void;
@@ -93,29 +94,22 @@ export function ProNav({ onExplorePortals, onNavigate }: ProNavProps) {
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter,box-shadow] duration-300 ${
           scrolled
-            ? "border-b border-white/10 bg-[#04060F]/85 backdrop-blur-xl shadow-[0_8px_24px_-12px_rgba(0,0,0,0.6)]"
-            : "border-b border-transparent bg-[#04060F]/40 backdrop-blur-md"
+            ? "border-b border-border bg-card/85 backdrop-blur-xl shadow-sm"
+            : "border-b border-transparent bg-card/40 backdrop-blur-md"
         }`}
       >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 lg:px-8">
           {/* Wordmark — SGTX brand icon + wordmark + mono label */}
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="pro-focus group flex items-center gap-2.5 rounded-lg"
+            className="pro-focus group flex items-center gap-2.5 rounded-lg text-foreground"
             aria-label="SGTX — back to top"
           >
-            <img
-              src="/brand/sgtx-icon-dark.png"
-              alt=""
-              aria-hidden
-              className="h-9 w-9 object-contain"
-            />
-            <span className="text-[16px] font-semibold tracking-[0.02em] text-white">
-              SGTX
-            </span>
+            <SgtxLogo variant="icon" size={36} glow={false} />
+            <SgtxWordmark className="h-6" />
             <span
               aria-hidden
-              className="hidden font-mono text-[9px] font-medium uppercase tracking-[0.22em] text-[#7A8CA6] sm:inline"
+              className="hidden font-mono text-[9px] font-medium uppercase tracking-[0.22em] text-muted-foreground sm:inline"
             >
               Sovereign Trade
             </span>
@@ -127,7 +121,7 @@ export function ProNav({ onExplorePortals, onNavigate }: ProNavProps) {
               <button
                 key={link.target}
                 onClick={() => scrollTo(link.target)}
-                className="pro-link pro-focus rounded-sm text-[13.5px] font-medium text-[#9FB0C0] transition-colors hover:text-white"
+                className="pro-link pro-focus rounded-sm text-[13.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
                 {link.label}
               </button>
@@ -142,7 +136,7 @@ export function ProNav({ onExplorePortals, onNavigate }: ProNavProps) {
               onClick={openCommandPalette}
               aria-label={ariaLabel}
               title={isMac ? "Open command palette (Cmd+K)" : "Open command palette (Ctrl+K)"}
-              className="pro-focus hidden h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.03] px-2.5 text-[#7A8CA6] transition-all hover:border-[#5FCBFF]/40 hover:text-[#9FB0C0] md:inline-flex"
+              className="pro-focus hidden h-8 items-center gap-1.5 rounded-lg border border-border bg-muted/50 px-2.5 text-muted-foreground transition-all hover:border-primary/40 hover:text-foreground md:inline-flex"
             >
               {isMac ? (
                 <Command className="h-3.5 w-3.5" aria-hidden="true" />
@@ -159,14 +153,14 @@ export function ProNav({ onExplorePortals, onNavigate }: ProNavProps) {
 
             <button
               onClick={onExplorePortals}
-              className="pro-focus hidden items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.03] px-4 py-2 text-[13.5px] font-medium text-slate-200 transition-all hover:border-[#5FCBFF]/40 hover:bg-white/[0.06] sm:inline-flex"
+              className="pro-focus hidden items-center gap-1.5 rounded-lg border border-border bg-card/60 px-4 py-2 text-[13.5px] font-medium text-foreground transition-all hover:border-primary/40 hover:bg-muted/60 sm:inline-flex"
             >
               Explore Portals
             </button>
 
             <button
               onClick={() => onNavigate("/join")}
-              className="pro-focus group inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#1E5BD6] to-[#3FA9FF] px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_0_24px_rgba(63,169,255,0.35)] transition-all hover:to-[#5FCBFF] hover:shadow-[0_0_24px_rgba(63,169,255,0.4)]"
+              className="pro-focus group inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-[13.5px] font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90"
             >
               Request Access
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -174,7 +168,7 @@ export function ProNav({ onExplorePortals, onNavigate }: ProNavProps) {
 
             <button
               onClick={() => setMobileOpen(true)}
-              className="pro-focus rounded-lg p-2 text-slate-200 transition-colors hover:bg-white/10 md:hidden"
+              className="pro-focus rounded-lg p-2 text-foreground transition-colors hover:bg-muted md:hidden"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
@@ -183,7 +177,7 @@ export function ProNav({ onExplorePortals, onNavigate }: ProNavProps) {
         </div>
       </motion.header>
 
-      {/* Mobile drawer — full-screen navy, slide-in */}
+      {/* Mobile drawer — full-screen light brand, slide-in */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
@@ -191,36 +185,29 @@ export function ProNav({ onExplorePortals, onNavigate }: ProNavProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-[60] flex flex-col bg-[#04060F] md:hidden"
+            className="fixed inset-0 z-[60] flex flex-col bg-background md:hidden"
           >
             <motion.div
               initial={{ y: -16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: -16, opacity: 0 }}
               transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="flex h-16 items-center justify-between border-b border-white/10 px-6"
+              className="flex h-16 items-center justify-between border-b border-border px-6 text-foreground"
             >
               <div className="flex items-center gap-2.5">
-                <img
-                  src="/brand/sgtx-icon-dark.png"
-                  alt=""
-                  aria-hidden
-                  className="h-8 w-8 object-contain"
-                />
-                <span className="text-[16px] font-semibold tracking-[0.02em] text-white">
-                  SGTX
-                </span>
+                <SgtxLogo variant="icon" size={32} glow={false} />
+                <SgtxWordmark className="h-5" />
               </div>
               <button
                 onClick={() => setMobileOpen(false)}
-                className="pro-focus rounded-lg p-2 text-[#9FB0C0] transition-colors hover:bg-white/10"
+                className="pro-focus rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted"
                 aria-label="Close menu"
               >
                 <X className="h-5 w-5" />
               </button>
             </motion.div>
             <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-6" aria-label="Mobile navigation">
-              <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#5A6B85]">
+              <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
                 Sections
               </div>
               {NAV_LINKS.map((link, i) => (
@@ -230,16 +217,16 @@ export function ProNav({ onExplorePortals, onNavigate }: ProNavProps) {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.05 + i * 0.04, duration: 0.3 }}
                   onClick={() => scrollTo(link.target)}
-                  className="flex items-center justify-between rounded-lg px-4 py-3.5 text-left text-[17px] font-medium text-slate-100 transition-colors hover:bg-white/[0.06]"
+                  className="flex items-center justify-between rounded-lg px-4 py-3.5 text-left text-[17px] font-medium text-foreground transition-colors hover:bg-muted/60"
                 >
                   <span>{link.label}</span>
-                  <span className="font-mono text-[11px] text-[#47566E]">
+                  <span className="font-mono text-[11px] text-muted-foreground">
                     0{i + 1}
                   </span>
                 </motion.button>
               ))}
 
-              <div className="mt-6 font-mono text-[10px] uppercase tracking-[0.22em] text-[#5A6B85]">
+              <div className="mt-6 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
                 Quick actions
               </div>
               <button
@@ -247,10 +234,10 @@ export function ProNav({ onExplorePortals, onNavigate }: ProNavProps) {
                   openCommandPalette();
                   setMobileOpen(false);
                 }}
-                className="mt-1 flex items-center justify-between rounded-lg border border-white/10 px-4 py-3.5 text-left text-[17px] font-medium text-slate-100 transition-colors hover:bg-white/[0.06]"
+                className="mt-1 flex items-center justify-between rounded-lg border border-border px-4 py-3.5 text-left text-[17px] font-medium text-foreground transition-colors hover:bg-muted/60"
               >
                 <span>Command Palette</span>
-                <span className="font-mono text-xs text-[#7A8CA6]">
+                <span className="font-mono text-xs text-muted-foreground">
                   {isMac ? "⌘K" : "Ctrl K"}
                 </span>
               </button>
@@ -259,17 +246,17 @@ export function ProNav({ onExplorePortals, onNavigate }: ProNavProps) {
                   onExplorePortals();
                   setMobileOpen(false);
                 }}
-                className="mt-2 flex items-center justify-between rounded-lg border border-white/10 px-4 py-3.5 text-left text-[17px] font-medium text-slate-100 transition-colors hover:bg-white/[0.06]"
+                className="mt-2 flex items-center justify-between rounded-lg border border-border px-4 py-3.5 text-left text-[17px] font-medium text-foreground transition-colors hover:bg-muted/60"
               >
                 <span>Explore Portals</span>
-                <ArrowRight className="h-4 w-4 text-[#5A6B85]" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </button>
               <button
                 onClick={() => {
                   onNavigate("/join");
                   setMobileOpen(false);
                 }}
-                className="pro-focus mt-2 flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#1E5BD6] to-[#3FA9FF] px-4 py-3.5 text-center text-[17px] font-semibold text-white shadow-[0_0_24px_rgba(63,169,255,0.35)] transition-all hover:to-[#5FCBFF] hover:shadow-[0_0_28px_rgba(63,169,255,0.45)]"
+                className="pro-focus mt-2 flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3.5 text-center text-[17px] font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90"
               >
                 Request Access
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

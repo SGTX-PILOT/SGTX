@@ -1,7 +1,7 @@
 "use client";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// SGTX — PRO HERO (sovereign navy theme · polished)
+// SGTX — PRO HERO (SGTX brand 2026 light theme · polished)
 // ═══════════════════════════════════════════════════════════════════════════════
 // Pure-typography hero with a "settlement terminal" card:
 //   • Slogan + dual CTA
@@ -57,7 +57,7 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
   }, [reduceMotion]);
 
   return (
-    <section className="relative bg-[#04060F]" aria-label="Introduction">
+    <section className="relative" aria-label="Introduction">
       {/* Dot-grid texture — barely-there structural cue, fades out downward */}
       <div aria-hidden className="pro-dot-grid pointer-events-none absolute inset-0 h-[520px]" />
 
@@ -69,13 +69,13 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
               initial={{ opacity: 0, y: reduceMotion ? 0 : 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5"
+              className="inline-flex items-center gap-2.5 rounded-full border border-border bg-card/60 px-3.5 py-1.5"
             >
               <span
                 aria-hidden
-                className="pro-status h-1.5 w-1.5 rounded-full bg-[#5FCBFF]"
+                className="pro-status h-1.5 w-1.5 rounded-full bg-primary"
               />
-              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#7A8CA6]">
+              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
                 Sovereign settlement infrastructure
               </span>
             </motion.div>
@@ -84,20 +84,20 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
               initial={{ opacity: 0, y: reduceMotion ? 0 : 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-7 text-[38px] font-semibold leading-[1.05] tracking-[-0.035em] text-white sm:text-5xl lg:text-[62px]"
+              className="mt-7 text-[38px] font-semibold leading-[1.05] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[62px]"
             >
               Trade without counterparties.{" "}
               <br />
               Settle without custody.{" "}
               <br />
-              <span className="text-[#5FCBFF]">Govern without doubt.</span>
+              <span className="bg-gradient-to-r from-[#4FC3E8] via-[#2E8BE8] to-[#7A3BF0] bg-clip-text text-transparent">Govern without doubt.</span>
             </motion.h1>
 
             <motion.p
               initial={{ opacity: 0, y: reduceMotion ? 0 : 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-6 max-w-xl text-[16.5px] leading-relaxed text-[#9FB0C0]"
+              className="mt-6 max-w-xl text-[16.5px] leading-relaxed text-muted-foreground"
             >
               SGTX is the constitutional operating system for global trade. One
               GTID, one USTN, twelve purpose-built portals — every step executed
@@ -113,17 +113,17 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
             >
               <button
                 onClick={() => onNavigate("/join")}
-                className="pro-focus group inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#1E5BD6] to-[#3FA9FF] px-6 py-3 text-[14.5px] font-semibold text-white shadow-[0_0_24px_rgba(63,169,255,0.35)] transition-all hover:to-[#5FCBFF] hover:shadow-[0_0_28px_rgba(63,169,255,0.4)]"
+                className="pro-focus group inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-[14.5px] font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90"
               >
                 Request Access
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </button>
               <button
                 onClick={onExplorePortals}
-                className="pro-focus group inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.03] px-6 py-3 text-[14.5px] font-semibold text-slate-100 transition-all hover:border-[#5FCBFF]/40 hover:bg-white/[0.06]"
+                className="pro-focus group inline-flex items-center gap-2 rounded-lg border border-border bg-card/60 px-6 py-3 text-[14.5px] font-semibold text-foreground transition-all hover:border-primary/40 hover:bg-muted/60"
               >
                 Explore the 12 Portals
-                <ArrowRight className="h-4 w-4 text-[#5A6B85] transition-all group-hover:translate-x-0.5 group-hover:text-slate-200" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden="true" />
               </button>
             </motion.div>
 
@@ -131,16 +131,16 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6, delay: 0.36 }}
-              className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[#7A8CA6]"
+              className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground"
             >
               <span>ISO 20022</span>
-              <span aria-hidden className="text-[#47566E]">·</span>
+              <span aria-hidden className="text-muted-foreground/60">·</span>
               <span>SWIFT gpi</span>
-              <span aria-hidden className="text-[#47566E]">·</span>
+              <span aria-hidden className="text-muted-foreground/60">·</span>
               <span>QES · eIDAS</span>
-              <span aria-hidden className="text-[#47566E]">·</span>
+              <span aria-hidden className="text-muted-foreground/60">·</span>
               <span>OPA</span>
-              <span aria-hidden className="text-[#47566E]">·</span>
+              <span aria-hidden className="text-muted-foreground/60">·</span>
               <span>WasmEdge</span>
             </motion.p>
           </div>
@@ -152,30 +152,30 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
             transition={{ duration: 0.7, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className="relative"
           >
-            {/* Subtle electric-blue glow behind the card — the only decorative light */}
+            {/* Subtle azure glow behind the card — the only decorative light */}
             <div
               aria-hidden
               className="pointer-events-none absolute -inset-4 -z-10 rounded-2xl opacity-60 blur-2xl"
               style={{
                 background:
-                  "radial-gradient(60% 50% at 60% 30%, rgba(30,91,214,0.10), transparent 70%)",
+                  "radial-gradient(60% 50% at 60% 30%, rgba(46,139,232,0.10), transparent 70%)",
               }}
             />
-            <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0A1428]/90 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.5),0_24px_48px_-24px_rgba(0,0,0,0.4)] backdrop-blur">
+            <div className="overflow-hidden rounded-xl border border-border bg-card/90 shadow-[0_12px_32px_-12px_rgba(15,42,82,0.15),0_24px_48px_-24px_rgba(15,42,82,0.10)] backdrop-blur">
               {/* Card header */}
-              <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
+              <div className="flex items-center justify-between border-b border-border/60 px-5 py-3.5">
                 <div className="flex items-center gap-3">
                   <div className="flex gap-1.5" aria-hidden>
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-muted" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-muted" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-muted" />
                   </div>
-                  <span className="font-mono text-[11.5px] text-[#7A8CA6]">
+                  <span className="font-mono text-[11.5px] text-muted-foreground">
                     settlement · USTN-8F3A2C
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded border border-[#5FCBFF]/30 bg-[#1E5BD6]/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#5FCBFF]">
-                  <span className="pro-status h-1 w-1 rounded-full bg-[#5FCBFF]" aria-hidden />
+                <span className="inline-flex items-center gap-1.5 rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-primary">
+                  <span className="pro-status h-1 w-1 rounded-full bg-primary" aria-hidden />
                   Settled
                 </span>
               </div>
@@ -188,16 +188,16 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
                     <div
                       key={row.gate}
                       role="row"
-                      className={`flex items-center justify-between gap-4 border-b border-white/[0.06] px-5 py-3.5 transition-colors duration-300 last:border-b-0 ${
-                        revealed ? "bg-white/[0.04]" : "bg-white/[0.02]"
+                      className={`flex items-center justify-between gap-4 border-b border-border/60 px-5 py-3.5 transition-colors duration-300 last:border-b-0 ${
+                        revealed ? "bg-muted/60" : "bg-muted/20"
                       }`}
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <span
                           className={`flex h-5 w-6 items-center justify-center rounded font-mono text-[9.5px] font-semibold transition-colors duration-300 ${
                             revealed
-                              ? "bg-[#1E5BD6]/10 text-[#5FCBFF]"
-                              : "bg-white/[0.06] text-[#47566E]"
+                              ? "bg-primary/10 text-primary"
+                              : "bg-muted text-muted-foreground"
                           }`}
                           aria-hidden
                         >
@@ -205,7 +205,7 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
                         </span>
                         <span
                           className={`truncate text-[13.5px] font-medium transition-colors duration-300 ${
-                            revealed ? "text-slate-100" : "text-[#5A6B85]"
+                            revealed ? "text-foreground" : "text-muted-foreground"
                           }`}
                         >
                           {row.label}
@@ -214,19 +214,19 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
                       <div className="flex shrink-0 items-center gap-2.5">
                         <span
                           className={`font-mono text-[11.5px] transition-colors duration-300 ${
-                            revealed ? "text-[#9FB0C0]" : "text-[#47566E]"
+                            revealed ? "text-muted-foreground" : "text-muted-foreground/70"
                           }`}
                         >
                           {row.detail}
                         </span>
                         {revealed ? (
                           <Check
-                            className="pro-check h-3.5 w-3.5 text-[#5FCBFF]"
+                            className="pro-check h-3.5 w-3.5 text-primary"
                             aria-label={`${row.label} verified`}
                           />
                         ) : (
                           <span
-                            className="h-3.5 w-3.5 rounded-full border border-white/10"
+                            className="h-3.5 w-3.5 rounded-full border border-border"
                             aria-hidden
                           />
                         )}
@@ -239,35 +239,30 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
               {/* Live progress bar */}
               <div className="px-5 pb-3 pt-2">
                 <div className="mb-1.5 flex items-center justify-between">
-                  <span className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#5A6B85]">
+                  <span className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted-foreground">
                     Settlement progress
                   </span>
-                  <span className="pro-tnum font-mono text-[9.5px] font-semibold tabular-nums text-[#5FCBFF]">
+                  <span className="pro-tnum font-mono text-[9.5px] font-semibold tabular-nums text-primary">
                     {progress}%
                   </span>
                 </div>
-                <div className="pro-progress-track h-1 w-full overflow-hidden rounded-full">
+                <div className="pro-progress-track h-1 w-full overflow-hidden rounded-full bg-muted!">
                   <div
-                    className="pro-progress-fill h-full rounded-full"
-                    style={{
-                      width: `${progress}%`,
-                      background:
-                        "linear-gradient(90deg, #1E5BD6 0%, #3FA9FF 50%, #5FCBFF 100%)",
-                      boxShadow: "0 0 12px rgba(63,169,255,0.35)",
-                    }}
+                    className="pro-progress-fill h-full rounded-full bg-primary"
+                    style={{ width: `${progress}%` }}
                   />
                 </div>
               </div>
 
               {/* Card footer */}
-              <div className="flex items-center justify-between border-t border-white/[0.06] bg-white/[0.03] px-5 py-3">
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5A6B85]">
+              <div className="flex items-center justify-between border-t border-border/60 bg-muted/40 px-5 py-3">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                   Non-custodial
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5A6B85]">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                   Fee 0.144%
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5FCBFF]">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-primary">
                   T+0
                 </span>
               </div>
@@ -277,7 +272,7 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
       </div>
 
       {/* ── Stats strip — refined with hairline dividers ──────────────────── */}
-      <div className="border-t border-white/[0.06]">
+      <div className="border-t border-border/60">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <div className="grid grid-cols-2 md:grid-cols-4">
             {HERO_STATS.map((s, i) => (
@@ -285,32 +280,32 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
                 key={s.label}
                 type="button"
                 onClick={() => setStatsOpen(true)}
-                className={`pro-focus group relative bg-transparent px-6 py-8 text-left transition-colors hover:bg-white/[0.03] md:text-left ${
-                  i < HERO_STATS.length - 1 ? "md:border-r md:border-white/[0.06]" : ""
-                } ${i < 2 ? "border-b border-white/[0.06] md:border-b-0" : ""}`}
+                className={`pro-focus group relative bg-transparent px-6 py-8 text-left transition-colors hover:bg-muted/40 md:text-left ${
+                  i < HERO_STATS.length - 1 ? "md:border-r md:border-border/60" : ""
+                } ${i < 2 ? "border-b border-border/60 md:border-b-0" : ""}`}
                 aria-label={`View metric: ${s.label}`}
               >
                 <div
                   className={`pro-stat-num text-[28px] font-semibold md:text-[32px] ${
-                    s.accent ? "text-[#5FCBFF]" : "text-white"
+                    s.accent ? "text-primary" : "text-foreground"
                   }`}
                 >
                   {s.value}
                 </div>
-                <div className="mt-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#7A8CA6]">
+                <div className="mt-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
                   {s.label}
                 </div>
                 {/* Hover affordance — reveals this stat is clickable */}
                 <span
                   aria-hidden
-                  className="absolute bottom-3 right-4 font-mono text-[8.5px] uppercase tracking-[0.18em] text-[#47566E] opacity-0 transition-opacity group-hover:opacity-100"
+                  className="absolute bottom-3 right-4 font-mono text-[8.5px] uppercase tracking-[0.18em] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
                 >
                   details →
                 </span>
                 {s.accent && (
                   <span
                     aria-hidden
-                    className="absolute right-4 top-4 hidden h-1.5 w-1.5 rounded-full bg-[#5FCBFF] md:block"
+                    className="absolute right-4 top-4 hidden h-1.5 w-1.5 rounded-full bg-primary md:block"
                   />
                 )}
               </button>
@@ -323,7 +318,7 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
       <div className="hidden justify-center pb-6 pt-2 sm:flex">
         <button
           onClick={() => document.getElementById("why")?.scrollIntoView({ behavior: "smooth" })}
-          className="pro-focus group flex flex-col items-center gap-1 text-[#5A6B85] transition-colors hover:text-[#9FB0C0]"
+          className="pro-focus group flex flex-col items-center gap-1 text-muted-foreground transition-colors hover:text-foreground"
           aria-label="Scroll to next section"
         >
           <span className="font-mono text-[9px] uppercase tracking-[0.22em]">Scroll</span>

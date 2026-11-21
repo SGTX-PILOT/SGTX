@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SgtxLogo, SgtxWordmark } from "@/components/sgtx/SgtxLogo";
 import { toast } from "sonner";
 
 const NAV_ITEMS = [
@@ -96,34 +97,28 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
   const inboxItems = inboxQuery.data?.items || [];
 
   return (
-    <div dir={dir} className="relative min-h-screen flex">
-      {/* DARK CINEMATIC BACKGROUND LAYERS (DESIGN-SYSTEM) */}
-      {/* .bg-space (fixed inset-0 -z-20): navy/black base with radial
-          blue+purple gradients (defined in globals.css DARK CINEMATIC
-          SOVEREIGN THEME block). Sits above body's bg-background, behind
-          the grid overlay and all cockpit content. */}
-      <div className="fixed inset-0 bg-space -z-20" aria-hidden="true" />
-      {/* .grid-overlay (fixed inset-0 -z-10): 56px white-hairline grid masked
-          by a center radial (via .grid-overlay-fade). Behind content. */}
-      <div className="fixed inset-0 grid-overlay grid-overlay-fade pointer-events-none -z-10" aria-hidden="true" />
+    // UNIFIED THEME CANVAS: the .bg-space + .grid-overlay backdrop now
+    // renders once at the ROOT layout (src/app/layout.tsx) so every route
+    // in the app shares the identical canvas. Route-level duplicates were
+    // removed here on 2026-11-21 (theme-unification fix).
+    // MOBILE-FIX (2026-11-21): flex-col below md — the row layout squeezed
+    // <main> to ~133px beside the mobile header on phones (overflow +13px).
+    <div dir={dir} className="relative min-h-screen flex flex-col md:flex-row">
       {/* Trader-portal left sidebar — dark glass, 288px (w-72), 64px logo header */}
       <aside className="glass-sidebar sidebar-top-accent hidden md:flex flex-col w-72 border-r border-sidebar-border flex-shrink-0">
-        {/* Logo — hex-shaped gradient mark (EXACT: #2E8BE8 → #4FC3E8) */}
+        {/* Logo — UNIFIED OFFICIAL BRAND MARK (SgtxLogo infinity loop +
+            SgtxWordmark lockup) so the cockpit, portal, login, and landing
+            all show the identical brand mark (theme-unification fix). */}
         <div className="h-16 flex items-center px-4 border-b border-sidebar-border">
           <Link href="/home" className="flex items-center gap-2.5">
-            <span
-              className="inline-flex items-center justify-center w-8 h-8 font-bold text-sm text-white"
-              style={{
-                background: "linear-gradient(135deg, #2E8BE8, #4FC3E8)",
-                clipPath: "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)",
-                boxShadow: "0 0 18px -2px rgba(59, 130, 246, 0.6)",
-              }}
-              aria-hidden="true"
-            >S</span>
-            <span className="text-base font-semibold tracking-tight text-white">SGTX</span>
+            <SgtxLogo size={32} variant="icon" />
+            <SgtxWordmark className="h-5" />
           </Link>
         </div>
-        {/* Nav items — EXACT active state: 3px blue left border + blue tint bg + #7DD3FC text */}
+        {/* Nav items — UNIFIED THEME (2026-11-21): token-based styling identical
+            to the portal sidebar (flat rows + 3px azure left border on active)
+            — replaces dark-era hardcoded hex colors that were washed-out on the
+            light glass sidebar (text-[#7DD3FC] / hover rgba(30,41,59,…)). */}
         <nav className="flex-1 py-2 px-2 space-y-1">
           {items.map((item) => {
             const active = pathname === item.href || pathname.startsWith(item.href + "/");
@@ -133,10 +128,10 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "glass-card-hover nav-item-premium flex items-center gap-2.5 px-3 h-10 rounded-md text-sm font-medium border border-[rgba(56,189,248,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors",
+                  "nav-item-premium flex items-center gap-2.5 px-3 h-10 rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors",
                   active
-                    ? "border-l-[3px] border-l-[#2E8BE8] bg-[rgba(46,139,232,0.1)] text-[#7DD3FC]"
-                    : "text-[#94a3b8] hover:bg-[rgba(30,41,59,0.5)] hover:text-white",
+                    ? "border-l-[3px] border-l-primary bg-sidebar-accent text-sidebar-accent-foreground"
+                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                 )}
               >
                 <item.icon className="w-4 h-4" aria-hidden="true" />
@@ -234,19 +229,12 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
       </aside>
 
       {/* Mobile header (only on small screens) — 64px height per spec */}
-      <header className="md:hidden sticky top-0 z-40 backdrop-blur-xl bg-background/80 border-b border-[rgba(56,189,248,0.2)]">
+      <header className="md:hidden sticky top-0 z-40 backdrop-blur-xl bg-background/80 border-b border-border">
         <div className="px-4 h-16 flex items-center justify-between gap-4">
           <Link href="/home" className="flex items-center gap-2.5 flex-shrink-0" aria-label="SGTX home">
-            <span
-              className="inline-flex items-center justify-center w-8 h-8 font-bold text-sm text-white"
-              style={{
-                background: "linear-gradient(135deg, #2E8BE8, #4FC3E8)",
-                clipPath: "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)",
-                boxShadow: "0 0 18px -2px rgba(59, 130, 246, 0.6)",
-              }}
-              aria-hidden="true"
-            >S</span>
-            <span className="text-base font-semibold">SGTX</span>
+            {/* UNIFIED THEME: official brand mark (matches the sidebar + all routes) */}
+            <SgtxLogo size={32} variant="icon" />
+            <SgtxWordmark className="h-4" />
           </Link>
           <div className="flex items-center gap-1">
             <button
@@ -279,7 +267,7 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
           </div>
         </div>
         {mobileOpen && (
-          <nav className="border-t border-[rgba(56,189,248,0.2)] bg-background px-4 py-2 space-y-1" aria-label="Mobile navigation">
+          <nav className="border-t border-border bg-background px-4 py-2 space-y-1" aria-label="Mobile navigation">
             {items.map((item) => {
               const active = pathname === item.href || pathname.startsWith(item.href + "/");
               return (
@@ -289,10 +277,10 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
                   onClick={() => setMobileOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2 px-3 h-11 rounded-md text-sm font-medium border border-[rgba(56,189,248,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors",
+                    "flex items-center gap-2 px-3 h-11 rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors",
                     active
-                      ? "bg-[rgba(46,139,232,0.1)] text-[#7DD3FC] border-l-[3px] border-l-[#2E8BE8]"
-                      : "text-[#94a3b8] hover:bg-[rgba(30,41,59,0.5)] hover:text-white",
+                      ? "border-l-[3px] border-l-primary bg-sidebar-accent text-sidebar-accent-foreground"
+                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                   )}
                 >
                   <item.icon className="w-4 h-4" aria-hidden="true" />
@@ -309,7 +297,7 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
         <main className="page-enter flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-6">
           {children}
         </main>
-        <footer className="glass-panel border-t border-white/5 mt-auto">
+        <footer className="glass-panel border-t border-border mt-auto">
           <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between text-xs text-muted-foreground">
             <span>SGTX · Sovereign Governed Trade Execution</span>
             <span className="hidden sm:inline">{t("footer.nonCustodial")} · {t("footer.aiGoverned")} · {t("footer.sovereign")}</span>

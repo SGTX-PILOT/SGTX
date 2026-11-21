@@ -543,7 +543,11 @@ export function PortalShell({ portal, children }: { portal: PortalConfig; childr
   });
 
   return (
-    <div className={cn("min-h-screen bg-background flex", regulatorMode && "regulator-mode")}>
+    // UNIFIED THEME (2026-11-21): transparent root — the shared .bg-space +
+    // .grid-overlay canvas renders at the root layout, so this shell must not
+    // paint an opaque bg-background over it. Headers below keep their
+    // bg-background/80 backdrop-blur (glass over the shared canvas).
+    <div className={cn("min-h-screen flex", regulatorMode && "regulator-mode")}>
       {/* Skip to content — accessibility */}
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-primary-foreground focus:text-sm focus:font-medium">
         Skip to content

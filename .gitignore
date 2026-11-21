@@ -125,3 +125,4 @@ audit-results/
 # playwright e2e artifacts
 test-results/
 playwright-report/
+CREDENTIALS.vault.md

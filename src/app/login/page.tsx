@@ -1,14 +1,15 @@
 "use client";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// /login route — SGTX Authentication (Cinematic Dark Theme)
+// /login route — SGTX Authentication (SGTX BRAND 2026 — azure/navy token theme)
 // ═════════════════════════════════════════════════════════════════════════════════
 //
-// Matches the uploaded "SGTX AUTHENTICATION UI" design:
-//   - Deep space (#020617) background + grid overlay
+// Re-skinned to the unified brand token system: the .bg-space canvas + hairline
+// grid are painted once by the root layout; ink = text-foreground, CTA = azure
+// bg-primary, secondary surfaces = bg-card/border-border. Auth flow untouched.
 //   - Left column: marketing copy + 4 feature items
 //   - Right column: glass-panel login card with 3 tabs (Email/GTID, SSO, API Access)
-//   - Email/GTID input + Password input with eye toggle + "Sign In" gradient button
+//   - Email/GTID input + Password input with eye toggle + azure "Sign In" button
 //   - "Sign in with Passkey" secondary button (fingerprint icon)
 //   - Security banner + footer with trust badges (Ed25519, WasmEdge+OPA, Loom, 24/7)
 //
@@ -26,6 +27,7 @@ import {
   AlertTriangle, Loader2, Mail, Lock, Eye, EyeOff, ArrowRight,
   Fingerprint, ShieldCheck, CheckCircle2, ChevronRight, KeyRound, Code2,
 } from "lucide-react";
+import { SgtxLogo, SgtxWordmark } from "@/components/sgtx/SgtxLogo";
 
 // Demo portals — used by the demo-login endpoint for non-production pilots.
 const DEMO_PORTALS = [
@@ -43,12 +45,13 @@ const DEMO_PORTALS = [
   { id: "marketplace-partner", label: "Marketplace Partner", desc: "Marketplace Partner" },
 ];
 
-// Left-column feature items
+// Left-column feature items — icon tiles run the brand ramp (azure → cyan →
+// violet → neutral) using theme tokens only (primary / chart-5 / chart-2 / muted).
 const LEFT_FEATURES = [
-  { icon: ShieldCheck, label: "Sovereign Governed", desc: "Every action signed with Ed25519, validated by OPA + WasmEdge.", color: "#047857" },
-  { icon: Lock,        label: "Non-Custodial by Design", desc: "We never hold funds, documents, or your private keys.", color: "#0891b2" },
-  { icon: KeyRound,    label: "AI-Powered Intelligence", desc: "Multi-provider LLM with zero vendor lock-in.", color: "#d97706" },
-  { icon: Code2,       label: "Zero-Cost Stack", desc: "Open standards only — no per-seat or per-API fees.", color: "#78716c" },
+  { icon: ShieldCheck, label: "Sovereign Governed", desc: "Every action signed with Ed25519, validated by OPA + WasmEdge.", tile: "bg-primary/10 border-primary/25", ink: "text-primary" },
+  { icon: Lock,        label: "Non-Custodial by Design", desc: "We never hold funds, documents, or your private keys.", tile: "bg-chart-5/10 border-chart-5/25", ink: "text-chart-5" },
+  { icon: KeyRound,    label: "AI-Powered Intelligence", desc: "Multi-provider LLM with zero vendor lock-in.", tile: "bg-chart-2/10 border-chart-2/25", ink: "text-chart-2" },
+  { icon: Code2,       label: "Zero-Cost Stack", desc: "Open standards only — no per-seat or per-API fees.", tile: "bg-muted border-border", ink: "text-muted-foreground" },
 ];
 
 // Footer trust badges
@@ -167,37 +170,23 @@ export default function LoginPage() {
   }
 
   return (
-    <div dir={dir} className="relative min-h-screen bg-space text-stone-900 overflow-y-auto">
-      {/* Background grid overlay */}
-      <div className="fixed inset-0 grid-overlay grid-overlay-fade pointer-events-none" aria-hidden />
-      {/* Ambient gradient washes — sovereign emerald, barely-there */}
-      <div className="fixed inset-0 pointer-events-none" aria-hidden>
-        <div
-          className="absolute top-0 left-0 w-[60%] h-[60%]"
-          style={{ background: "radial-gradient(ellipse, rgba(4,120,87,0.06), transparent 60%)" }}
-        />
-        <div
-          className="absolute bottom-0 right-0 w-[60%] h-[60%]"
-          style={{ background: "radial-gradient(ellipse, rgba(5,150,105,0.04), transparent 60%)" }}
-        />
-      </div>
+    <div dir={dir} className="relative min-h-screen text-foreground overflow-y-auto">
+      {/* Backdrop (.bg-space blue-tinted canvas + .grid-overlay hairline grid) is
+          painted once by the root layout for every route — no route-level layers. */}
 
       <div className="relative min-h-screen flex flex-col z-10">
         {/* Top mini-nav */}
         <header className="px-4 sm:px-6 pt-6">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <span className="sovereign-emblem" aria-hidden />
-              <div className="flex flex-col leading-none">
-                <span className="text-base font-bold tracking-tight text-stone-900">SGTX</span>
-                <span className="text-[9px] tracking-[0.18em] text-stone-500 uppercase">Sovereign Governed Trading Execution</span>
-              </div>
+              <SgtxLogo size={36} animated={false} />
+              <SgtxWordmark className="h-5" />
             </Link>
             <Link
               href="/join"
-              className="text-[12px] text-stone-600 hover:text-stone-900 transition inline-flex items-center gap-1.5"
+              className="text-[12px] text-muted-foreground hover:text-foreground transition inline-flex items-center gap-1.5"
             >
-              New to SGTX? <span className="text-emerald-700 font-medium">Create an account</span>
+              New to SGTX? <span className="text-primary font-medium">Create an account</span>
               <ChevronRight className="w-3 h-3" aria-hidden />
             </Link>
           </div>
@@ -208,16 +197,16 @@ export default function LoginPage() {
           <div className="w-full max-w-7xl grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
             {/* ═══ Left column — marketing copy ═══ */}
             <div className="animate-fade-up max-w-xl">
-              <div className="pill-dark mb-5">
+              <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] bg-secondary/60 border border-border text-muted-foreground backdrop-blur-sm mb-5">
                 <span className="status-dot" aria-hidden />
                 Sovereign Authentication · Ed25519 · Zero Custody
               </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.1] text-stone-900">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.1] text-foreground">
                 Access the{" "}
-                <span className="text-gradient-blue">Sovereign</span>{" "}
+                <span className="text-primary">Sovereign</span>{" "}
                 Operating System for Global Trade Execution
               </h1>
-              <p className="mt-5 text-sm sm:text-base text-stone-600 leading-relaxed">
+              <p className="mt-5 text-sm sm:text-base text-muted-foreground leading-relaxed">
                 One identity. Twelve institutional roles. Every login signed, every
                 session governed, every jurisdiction respected.
               </p>
@@ -226,23 +215,20 @@ export default function LoginPage() {
                 {LEFT_FEATURES.map((f) => (
                   <div
                     key={f.label}
-                    className="glass-card glass-card-hover p-4 flex items-start gap-3"
+                    className="bg-card border border-border rounded-xl shadow-sm p-4 flex items-start gap-3 transition-all duration-300 hover:border-primary/30 hover:shadow-md hover:-translate-y-0.5"
                   >
-                    <div
-                      className="shrink-0 w-9 h-9 rounded-lg flex items-center justify-center"
-                      style={{ background: `${f.color}18`, border: `1px solid ${f.color}33` }}
-                    >
-                      <f.icon className="w-4 h-4" style={{ color: f.color }} aria-hidden />
+                    <div className={`shrink-0 w-9 h-9 rounded-lg flex items-center justify-center border ${f.tile}`}>
+                      <f.icon className={`w-4 h-4 ${f.ink}`} aria-hidden />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[12px] font-semibold text-stone-900">{f.label}</div>
-                      <div className="text-[11px] text-stone-500 mt-0.5 leading-snug">{f.desc}</div>
+                      <div className="text-[12px] font-semibold text-foreground">{f.label}</div>
+                      <div className="text-[11px] text-muted-foreground mt-0.5 leading-snug">{f.desc}</div>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-6 flex items-center gap-3 text-[11px] text-stone-500">
+              <div className="mt-6 flex items-center gap-3 text-[11px] text-muted-foreground">
                 <Lock className="w-3.5 h-3.5" aria-hidden />
                 <span>Non-custodial · We never hold your funds, documents, or keys.</span>
               </div>
@@ -253,27 +239,39 @@ export default function LoginPage() {
               <div className="glass-panel rounded-2xl p-6 sm:p-8 max-w-md mx-auto">
                 {/* Heading */}
                 <div className="mb-5">
-                  <h2 className="text-2xl font-bold text-stone-900">Welcome Back</h2>
-                  <p className="text-[12px] text-stone-500 mt-1">Sign in securely to your sovereign workspace.</p>
+                  <h2 className="text-2xl font-bold text-foreground">Welcome Back</h2>
+                  <p className="text-[12px] text-muted-foreground mt-1">Sign in securely to your sovereign workspace.</p>
                 </div>
 
                 {/* Tabs */}
-                <div className="flex items-center gap-1 p-1 rounded-lg bg-stone-100 border border-stone-200 mb-5">
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-muted border border-border mb-5">
                   <button
                     onClick={() => setTab("email")}
-                    className={`auth-tab flex-1 ${tab === "email" ? "active" : ""}`}
+                    className={`flex-1 py-2 px-3.5 rounded-lg text-[13px] font-medium cursor-pointer border transition ${
+                      tab === "email"
+                        ? "bg-primary/10 border-primary/30 text-primary"
+                        : "border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary/70"
+                    }`}
                   >
                     Email / GTID
                   </button>
                   <button
                     onClick={() => setTab("sso")}
-                    className={`auth-tab flex-1 ${tab === "sso" ? "active" : ""}`}
+                    className={`flex-1 py-2 px-3.5 rounded-lg text-[13px] font-medium cursor-pointer border transition ${
+                      tab === "sso"
+                        ? "bg-primary/10 border-primary/30 text-primary"
+                        : "border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary/70"
+                    }`}
                   >
                     SSO Login
                   </button>
                   <button
                     onClick={() => setTab("api")}
-                    className={`auth-tab flex-1 ${tab === "api" ? "active" : ""}`}
+                    className={`flex-1 py-2 px-3.5 rounded-lg text-[13px] font-medium cursor-pointer border transition ${
+                      tab === "api"
+                        ? "bg-primary/10 border-primary/30 text-primary"
+                        : "border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary/70"
+                    }`}
                   >
                     API Access
                   </button>
@@ -283,11 +281,11 @@ export default function LoginPage() {
                 {tab === "email" && (
                   <form onSubmit={submit} className="space-y-4">
                     <div>
-                      <label htmlFor="email" className="block text-[11px] font-medium text-stone-600 mb-1.5">
+                      <label htmlFor="email" className="block text-[11px] font-medium text-foreground/80 mb-1.5">
                         Email or GTID
                       </label>
                       <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" aria-hidden />
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden />
                         <input
                           id="email"
                           type="text"
@@ -296,27 +294,27 @@ export default function LoginPage() {
                           placeholder="you@company.com or SGTX-EG-TRD-..."
                           autoComplete="email"
                           disabled={loading}
-                          className="glass-input w-full h-11 pl-10 pr-3 rounded-lg text-sm outline-none"
+                          className="w-full h-11 pl-10 pr-3 rounded-lg text-sm outline-none bg-card border border-input text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-ring transition"
                         />
                       </div>
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <label htmlFor="password" className="block text-[11px] font-medium text-stone-600">
+                        <label htmlFor="password" className="block text-[11px] font-medium text-foreground/80">
                           Password
                         </label>
                         <button
                           type="button"
                           onClick={forgotPassword}
                           disabled={recoveryLoading}
-                          className="text-[11px] text-emerald-700 hover:text-emerald-600 transition disabled:opacity-50"
+                          className="text-[11px] text-primary hover:text-primary/80 transition disabled:opacity-50"
                         >
                           {recoveryLoading ? "Sending…" : "Forgot Password?"}
                         </button>
                       </div>
                       <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" aria-hidden />
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden />
                         <input
                           id="password"
                           type={showPassword ? "text" : "password"}
@@ -325,12 +323,12 @@ export default function LoginPage() {
                           placeholder="••••••••"
                           autoComplete="current-password"
                           disabled={loading}
-                          className="glass-input w-full h-11 pl-10 pr-10 rounded-lg text-sm outline-none"
+                          className="w-full h-11 pl-10 pr-10 rounded-lg text-sm outline-none bg-card border border-input text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-ring transition"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword((s) => !s)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground/80 transition"
                           aria-label={showPassword ? "Hide password" : "Show password"}
                         >
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -352,7 +350,7 @@ export default function LoginPage() {
                       type="submit"
                       disabled={loading}
                       aria-busy={loading}
-                      className="btn-gradient w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold"
+                      className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       {loading ? (
                         <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
@@ -368,23 +366,23 @@ export default function LoginPage() {
 
                     {/* Divider */}
                     <div className="flex items-center gap-3 py-1">
-                      <div className="flex-1 h-px bg-stone-200" />
-                      <span className="text-[10px] text-stone-400 uppercase tracking-wider">or</span>
-                      <div className="flex-1 h-px bg-stone-200" />
+                      <div className="flex-1 h-px bg-border" />
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider">or</span>
+                      <div className="flex-1 h-px bg-border" />
                     </div>
 
                     {/* Passkey */}
                     <button
                       type="button"
-                      className="btn-secondary-dark w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium"
+                      className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium bg-card border border-border text-foreground hover:border-primary/50 hover:bg-secondary/60 transition shadow-sm"
                     >
-                      <Fingerprint className="w-4 h-4 text-emerald-400" aria-hidden />
+                      <Fingerprint className="w-4 h-4 text-primary" aria-hidden />
                       Sign in with Passkey
                     </button>
 
-                    <p className="text-center text-[11px] text-stone-500 pt-1">
+                    <p className="text-center text-[11px] text-muted-foreground pt-1">
                       New to SGTX?{" "}
-                      <Link href="/join" className="text-emerald-700 hover:text-emerald-600 font-medium">
+                      <Link href="/join" className="text-primary hover:text-primary/80 font-medium">
                         Create an account
                       </Link>
                     </p>
@@ -394,22 +392,22 @@ export default function LoginPage() {
                 {/* ── SSO tab ── */}
                 {tab === "sso" && (
                   <div className="space-y-3">
-                    <p className="text-[12px] text-stone-500 mb-2">
+                    <p className="text-[12px] text-muted-foreground mb-2">
                       Federated single sign-on for enterprise tenants.
                     </p>
                     {["Microsoft Entra ID", "Okta Workforce", "Google Workspace", "SAML 2.0 Custom"].map((p) => (
                       <button
                         key={p}
-                        className="btn-secondary-dark w-full h-11 inline-flex items-center justify-between gap-2 rounded-lg text-sm font-medium px-4"
+                        className="w-full h-11 inline-flex items-center justify-between gap-2 rounded-lg text-sm font-medium px-4 bg-card border border-border text-foreground hover:border-primary/50 hover:bg-secondary/60 transition shadow-sm"
                       >
                         <span className="flex items-center gap-2">
-                          <KeyRound className="w-4 h-4 text-stone-400" aria-hidden />
+                          <KeyRound className="w-4 h-4 text-muted-foreground" aria-hidden />
                           {p}
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-stone-400" aria-hidden />
+                        <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" aria-hidden />
                       </button>
                     ))}
-                    <p className="text-[11px] text-stone-400 pt-2 text-center">
+                    <p className="text-[11px] text-muted-foreground pt-2 text-center">
                       Contact your SGTX administrator to configure SSO.
                     </p>
                   </div>
@@ -418,58 +416,58 @@ export default function LoginPage() {
                 {/* ── API Access tab ── */}
                 {tab === "api" && (
                   <div className="space-y-4">
-                    <p className="text-[12px] text-stone-500 mb-2">
+                    <p className="text-[12px] text-muted-foreground mb-2">
                       Generate or rotate API keys for headless integrations.
                     </p>
                     <div>
-                      <label htmlFor="apikey" className="block text-[11px] font-medium text-stone-600 mb-1.5">
+                      <label htmlFor="apikey" className="block text-[11px] font-medium text-foreground/80 mb-1.5">
                         API Key
                       </label>
                       <div className="relative">
-                        <Code2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" aria-hidden />
+                        <Code2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden />
                         <input
                           id="apikey"
                           type="password"
                           placeholder="sk_live_sgtx_..."
-                          className="glass-input w-full h-11 pl-10 pr-3 rounded-lg text-sm outline-none font-mono"
+                          className="w-full h-11 pl-10 pr-3 rounded-lg text-sm outline-none bg-card border border-input text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-ring transition font-mono"
                         />
                       </div>
                     </div>
                     <button
                       type="button"
-                      className="btn-gradient w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold"
+                      className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       Authenticate
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden />
                     </button>
-                    <p className="text-[11px] text-stone-400 text-center">
+                    <p className="text-[11px] text-muted-foreground text-center">
                       Keys are scoped per tenant and signed with Ed25519.
                     </p>
                   </div>
                 )}
 
                 {/* Security banner */}
-                <div className="mt-6 p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+                <div className="mt-6 p-3 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden />
+                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0" aria-hidden />
                     <div className="min-w-0">
-                      <div className="text-[12px] font-semibold text-emerald-800">Secure. Private. Governed.</div>
-                      <div className="text-[10px] text-emerald-700/70 truncate">
+                      <div className="text-[12px] font-semibold text-foreground">Secure. Private. Governed.</div>
+                      <div className="text-[10px] text-muted-foreground truncate">
                         Every login signed · every session audited
                       </div>
                     </div>
                   </div>
-                  <Link href="/verify" className="text-[11px] text-emerald-700 hover:text-emerald-600 shrink-0">
+                  <Link href="/verify" className="text-[11px] text-primary hover:text-primary/80 shrink-0">
                     View Details →
                   </Link>
                 </div>
 
                 {/* Demo logins toggle */}
-                <div className="mt-5 border-t border-stone-200 pt-4">
+                <div className="mt-5 border-t border-border pt-4">
                   <button
                     type="button"
                     onClick={() => setShowDemo((s) => !s)}
-                    className="w-full text-[11px] text-stone-500 hover:text-stone-700 transition inline-flex items-center justify-between"
+                    className="w-full text-[11px] text-muted-foreground hover:text-foreground transition inline-flex items-center justify-between"
                   >
                     <span className="uppercase tracking-wider font-semibold">
                       Demo Portals {showDemo ? "(hide)" : "(show)"}
@@ -487,17 +485,17 @@ export default function LoginPage() {
                           onClick={() => demoLogin(p.id)}
                           disabled={!!demoLoading}
                           aria-label={`${p.label} — ${p.desc}`}
-                          className="btn-secondary-dark text-start p-2.5 rounded-md disabled:opacity-50 min-h-[44px]"
+                          className="text-start p-2.5 rounded-md bg-card border border-border text-muted-foreground shadow-sm transition hover:border-primary/40 hover:bg-secondary/60 disabled:opacity-50 min-h-[44px]"
                         >
-                          <div className="text-[12px] font-medium text-stone-900">{p.label}</div>
-                          <div className="text-[10px] text-stone-500 mt-0.5 truncate">{p.desc}</div>
+                          <div className="text-[12px] font-medium text-foreground">{p.label}</div>
+                          <div className="text-[10px] text-muted-foreground mt-0.5 truncate">{p.desc}</div>
                         </button>
                       ))}
                     </div>
                   )}
                   {demoLoading && (
                     <p
-                      className="mt-3 text-[11px] text-stone-500 flex items-center gap-2"
+                      className="mt-3 text-[11px] text-muted-foreground flex items-center gap-2"
                       role="status"
                       aria-live="polite"
                     >
@@ -513,24 +511,24 @@ export default function LoginPage() {
         {/* ═══ Footer ═══ */}
         <footer className="px-4 sm:px-6 pb-6 pt-4 mt-auto">
           <div className="max-w-7xl mx-auto">
-            <div className="hairline-gradient mb-4" />
+            <div className="h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent mb-4" />
             {/* Trust badges */}
             <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
               {TRUST_BADGES.map((b) => (
-                <span key={b.label} className="pill-dark text-[10px] py-1.5 px-3">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" aria-hidden />
-                  <span className="font-semibold text-stone-700">{b.label}</span>
-                  <span className="text-stone-400">· {b.sub}</span>
+                <span key={b.label} className="inline-flex flex-wrap max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] bg-secondary/60 border border-border text-muted-foreground backdrop-blur-sm">
+                  <CheckCircle2 className="w-3 h-3 text-primary" aria-hidden />
+                  <span className="font-semibold text-foreground/80">{b.label}</span>
+                  <span className="text-muted-foreground">· {b.sub}</span>
                 </span>
               ))}
             </div>
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] text-stone-400">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] text-muted-foreground">
               <span>SGTX · Sovereign Governed Trade Execution · {t("footer.nonCustodial")}</span>
               <div className="flex items-center gap-3">
-                <span className="pill-dark text-[10px] py-1 px-2">ISO 27001</span>
-                <span className="pill-dark text-[10px] py-1 px-2">GDPR Ready</span>
-                <span className="pill-dark text-[10px] py-1 px-2">FATF Aligned</span>
-                <span className="pill-dark text-[10px] py-1 px-2">Privacy by Design</span>
+                <span className="inline-flex items-center rounded-full px-2 py-1 text-[10px] bg-secondary/60 border border-border text-muted-foreground backdrop-blur-sm whitespace-nowrap">ISO 27001</span>
+                <span className="inline-flex items-center rounded-full px-2 py-1 text-[10px] bg-secondary/60 border border-border text-muted-foreground backdrop-blur-sm whitespace-nowrap">GDPR Ready</span>
+                <span className="inline-flex items-center rounded-full px-2 py-1 text-[10px] bg-secondary/60 border border-border text-muted-foreground backdrop-blur-sm whitespace-nowrap">FATF Aligned</span>
+                <span className="inline-flex items-center rounded-full px-2 py-1 text-[10px] bg-secondary/60 border border-border text-muted-foreground backdrop-blur-sm whitespace-nowrap">Privacy by Design</span>
               </div>
             </div>
           </div>

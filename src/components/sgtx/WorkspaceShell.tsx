@@ -333,7 +333,11 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
 
   // ── Render ─────────────────────────────────────────────────────────────
   return (
-    <div className={cn("min-h-screen bg-background flex flex-col", regulatorMode && "regulator-mode")}>
+    // UNIFIED THEME (2026-11-21): transparent root — the shared .bg-space +
+    // .grid-overlay canvas renders at the root layout, so this shell must not
+    // paint an opaque bg-background over it. Headers below keep their
+    // bg-background/80 backdrop-blur (glass over the shared canvas).
+    <div className={cn("min-h-screen flex flex-col", regulatorMode && "regulator-mode")}>
       {/* Skip to content */}
       <a
         href="#main-content"

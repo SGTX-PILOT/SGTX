@@ -96,7 +96,7 @@ export default async function CertificateVerificationPage({
 
   if (!cert) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-background px-4">
+      <div className="min-h-screen w-full flex items-center justify-center px-4">
         <div
           aria-hidden
           className="pointer-events-none fixed inset-0 opacity-60"
@@ -141,7 +141,7 @@ export default async function CertificateVerificationPage({
   const hashShort = truncateHash(cert.documentHash);
 
   return (
-    <div className="min-h-screen w-full bg-background text-foreground">
+    <div className="min-h-screen w-full text-foreground">
       {/* Subtle gold radial wash */}
       <div
         aria-hidden

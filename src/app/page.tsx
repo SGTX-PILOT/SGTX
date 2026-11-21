@@ -1,18 +1,19 @@
 "use client";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// SGTX — PROFESSIONAL LANDING PAGE (v5 — sovereign navy brand)
+// SGTX — PROFESSIONAL LANDING PAGE (v5 — SGTX BRAND 2026 light)
 // ═══════════════════════════════════════════════════════════════════════════════
 // Simple, professional, billion-dollar-grade: typographic hero with a
-// settlement-terminal data card, clean sovereign navy design system, zero
-// WebGL/aurora/carousel graphics. Data IS the design.
+// settlement-terminal data card, clean brand design system (light theme,
+// token-driven — see globals.css :root), zero WebGL/aurora/carousel
+// graphics. Data IS the design.
 //
 // Sections:
 //   1. HERO      — slogan + settlement terminal card + stats strip
 //   2. WHY       — 4 pain points → 4 SGTX advantages (stat cards)
 //   3. HOW       — 3-step governed flow + platform stat strip
 //   4. PORTALS   — 12 clickable portal tiles → Portal Launcher
-//   5. ACCESS    — dark sovereign CTA band + final metrics
+//   5. ACCESS    — tinted CTA band + final metrics
 //
 // All deeper features (12 portals, 5 freight modes, cinematic surfaces,
 // canonical architecture) remain accessible via:
@@ -96,7 +97,7 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#04060F] font-sans text-slate-100">
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden font-sans text-foreground">
       {/* Sticky professional nav — wordmark, section links, ⌘K, primary CTA */}
       <ProNav onExplorePortals={openLauncher} onNavigate={navigate} />
 
@@ -112,7 +113,7 @@ export default function LandingPage() {
         <ProCTA onNavigate={navigate} onOpenLauncher={openLauncher} />
       </main>
 
-      {/* Sticky footer — dark sovereign band */}
+      {/* Sticky footer — tinted brand band */}
       <ProFooter onNavigate={navigate} />
 
       {/* Portal launcher overlay (accessible via portal tiles, "Explore the

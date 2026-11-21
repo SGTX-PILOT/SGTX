@@ -48,23 +48,33 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${displaySans.variable} antialiased bg-background text-foreground`}
       >
+        {/* ── UNIFIED THEME CANVAS (2026-11-21) ──────────────────────────────
+            The app-wide backdrop layers render at the ROOT so every route
+            (landing, login, join, cockpit, portal, verify) sits on the exact
+            same canvas: .bg-space (blue-tinted #f2f6fb with azure/violet
+            radial gradients; navy under html.dark) + .grid-overlay (56px
+            navy hairline grid, radially faded). This is the single source
+            of truth for the page background — route-level canvas layers were
+            removed (CockpitShell) or made transparent (Workspace/Portal
+            shells) so no page can repaint a different backdrop. */}
+        <div className="fixed inset-0 bg-space -z-20" aria-hidden="true" />
+        <div
+          className="fixed inset-0 grid-overlay grid-overlay-fade pointer-events-none -z-10"
+          aria-hidden="true"
+        />
         <ThemeProvider>
           <QueryProvider>
             <RtlDirectionSync />
             {children}
+            {/* Theme-aware Sonner toaster — INSIDE ThemeProvider so it tracks
+                the live SGTX theme (was hardcoded theme="dark" at body level,
+                which mismatched the light app). */}
+            <SonnerToaster position="bottom-right" richColors closeButton />
           </QueryProvider>
         </ThemeProvider>
         <Toaster />
-        {/* The landing page runs the sovereign navy brand theme — render
-            Sonner toasts in the dark theme so they match the navy page.
-            `ToastFeedbackListener` mounts the global custom-event hook
-            that fires toasts on portal open / surface open / palette open. */}
-        <SonnerToaster
-          theme="dark"
-          position="bottom-right"
-          richColors
-          closeButton
-        />
+        {/* `ToastFeedbackListener` mounts the global custom-event hook that
+            fires toasts on portal open / surface open / palette open. */}
         <ToastFeedbackListener />
         {/* Global Command Palette — opens with Cmd+K / Ctrl+K or via the
             ⌘K badge in the nav. Lets users jump to any section, portal,
