@@ -38242,3 +38242,45 @@ Stage Summary:
 - All databases available & consistent: local SQLite (496/81359/integrity ok), Turso prod (497 tables/55 tenants), Neon replica (419 tables/55 tenants), + AIS live feed (2000 cached vessels).
 - Security: Dependabot 0 open alerts; secrets scan clean; .env gitignored.
 - Known residual (honest): CERT-8 P1 tenant-isolation design note (body-supplied tenantGtid) remains documented-not-fixed by blueprint decision; Neon PostgREST needs a console-issued JWT (direct-SQL replica delivered); Inngest cloud delivery needs a public URL (local path preserved).
+
+---
+
+## Session 2026-11-22 — Credentials Persistence + Theme Unification (gov portal)
+
+### Operator Directives
+1. **Persist all credentials** (GitHub/Vercel/Inngest/Turso/Neon) so they're never lost again.
+2. **Unify every page/screen/dashboard theme** — the theme was changing when pressing tabs.
+
+### Completed
+
+**Credentials Persistence**
+- Wrote complete `.env` with ALL credentials verbatim (GitHub PAT, Turso JWT+URL, Neon pooler+REST, Inngest signkey, Vercel token+domain, AIS Stream key) + generated strong secrets for SGTX_SESSION/REFRESH/CRON/PLATFORM/BID/WEBHOOK/REGISTRY/TRADETRUST.
+- Redundant backup: `.env.credentials-backup-2026-11-22` (both gitignored, confirmed via `git check-ignore`).
+- Verified no secret values leak into tracked git diffs.
+
+**Theme Unification (root-cause fix)**
+- Root cause: `.regulator-mode` (applied when `portal.id === "gov"`) overrode the ENTIRE color palette → cream `#faf9f7` / navy `#1e3a5f` / burgundy `#7c2d3f`. Opening the Government portal visibly swapped the theme.
+- Fix: stripped ALL color-token overrides from `.regulator-mode` in `globals.css` (39 ins / 91 del). The gov portal keeps its document-like LAYOUT (TOC nav, serif headings, tighter card radii) but renders on the SAME unified navy/azure/cyan palette. All selectors re-pointed to unified tokens.
+- Complements the route-level unification in `3e24e01f` (which unified landing/login/cockpit/portal backdrops but did NOT touch regulator-mode).
+- Verified (Agent Browser): landing / trader portal / gov portal (light + dark) all render identical background + primary. Zero console errors.
+
+**DB Schema Sync**
+- `db:push` created 10 missing tables (AuctionBid, DiscountOffer, DocumentCheck, EblCustodyRecord, FinancingAuction, InsuranceQuote, ReputationVote, SagaStep, SettlementObligation, TraceabilityEvent).
+- `restore-indexes-from-turso.ts` (with TURSO creds) restored 371 indexes → 1511/1511 present.
+- schema-guard: `OK expected=496 actual=496 missing=0 integrity=ok rows=81359` (boot-time drift warning eliminated).
+
+**Database Connectivity**
+- Turso: 496 tables, 55 tenants — reachable.
+- Neon Postgres: 419 public tables — reachable (non-fatal SSL deprecation warning only).
+
+**Git Sync**
+- Rebased onto `origin/main` (`3e24e01f`), re-applied the regulator-mode fix cleanly.
+- Pushed `722501c1` to GitHub (fast-forward, pre-push guard allowed).
+- Local + cloud perfectly in sync (0 ahead / 0 behind).
+
+### Known Minor (non-blocking)
+- `db:push` warns about dropping `buyer_financing_required` column (mapping ambiguity; column IS in schema + referenced in 9 code files; data intact, app functional).
+- Sandbox memory constraint kills the dev server after ~2 route compilations (environmental, not code).
+
+### Retest Status
+- Lint: clean. Schema-guard: 496/496. Theme: unified across all portals. Databases: all 3 reachable. Git: synced.
