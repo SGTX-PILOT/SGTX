@@ -94,6 +94,7 @@ import { DcsaComplianceScreen } from "@/components/sgtx/DcsaComplianceScreen";
 // PACKAGING — State-of-art packaging hierarchy (Bag → Carton → Pallet → Container)
 import { PackagingScreen } from "@/components/sgtx/PackagingScreen";
 import { MultiPackCalculator } from "@/components/sgtx/MultiPackCalculator";
+import { LogisticsIntelligencePanel } from "@/components/sgtx/LogisticsIntelligencePanel";
 import { EmployeeAccessManager } from "@/components/sgtx/EmployeeAccessManager";
 // 1-CLICK-UX — Prominent action bar at the top of every portal dashboard.
 // Per user mandate: "MAKE IT USER FRIENDLY WITH LEAST AMOUNT OF CLICKS TO
@@ -2963,6 +2964,14 @@ export function NewTradeRequestScreen() {
                 </div>
               )}
             </div>
+            {/* Logistics Intelligence — modes × incoterm, broker choice, country steps, booking data, gating */}
+            <LogisticsIntelligencePanel
+              incoterm={incoterm || "CIF"}
+              originCountry={containers[0]?.originCountry}
+              destCountry={containers[0]?.destCountry}
+              transportMode={transportMode}
+              arrangementMode={logisticsArrangement}
+            />
             {/* Delivery window */}
             <div className="p-3 rounded-lg bg-muted/20 border border-border space-y-3">
               <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase font-semibold">Delivery Window (Earliest ≤ Preferred ≤ Latest)</p>
@@ -5099,6 +5108,13 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
           </div>
         )}
         {missingMandatory.length > 0 && <div className="p-2 rounded-lg bg-destructive/10 border border-red-500/30 text-xs text-destructive flex items-center gap-2"><AlertTriangle className="w-3 h-3" /> Missing mandatory services: {missingMandatory.map(s => s.service).join(", ")}</div>}
+        {/* Logistics Intelligence — quote gate: when the seller may submit, broker rules, country steps */}
+        <LogisticsIntelligencePanel
+          incoterm={incoterm || "CIF"}
+          originCountry={selectedTrade?.originCountry || "EG"}
+          destCountry={selectedTrade?.destCountry || "DE"}
+          transportMode={selectedTrade?.transportMode}
+        />
         {/* Mode B clarification request */}
         {rfqSent && (
           <div className="p-2 rounded-lg bg-info/5 border border-info/20 text-xs">
