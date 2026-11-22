@@ -34,6 +34,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PortalShell } from "./PortalShell";
 import { PortalContent } from "@/components/portals/PortalContent";
 import { ActiveTradeContextBar } from "./ActiveTradeContextBar";
+import { CrossPortalWorkflowBar } from "./CrossPortalWorkflowBar";
 import { SmartWorklist, WorklistBellButton } from "./SmartWorklist";
 import {
   WORKSPACES, WORKSPACE_MAP, visibleWorkspaces, tabsInWorkspace,
@@ -673,6 +674,11 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
 
         {/* Active Trade Context Bar (the killer UX feature) */}
         <ActiveTradeContextBar tenantGtid={portal.defaultTenantGtid} dashboard={data} />
+
+        {/* Cross-Portal Workflow Chain — shows the trade's progress across all portals in order */}
+        {activeUstnContext && (
+          <CrossPortalWorkflowBar ustn={activeUstnContext} portalId={portal.id} />
+        )}
 
         {/* Sub-tab strip (tabs within the active workspace) */}
         {subTabs.length > 1 && (
