@@ -337,7 +337,17 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
     // .grid-overlay canvas renders at the root layout, so this shell must not
     // paint an opaque bg-background over it. Headers below keep their
     // bg-background/80 backdrop-blur (glass over the shared canvas).
-    <div className={cn("min-h-screen flex flex-col", regulatorMode && "regulator-mode")}>
+    //
+    // LAYOUT FIX (2026-11-22): root is flex-col on mobile (sidebar is a fixed
+    // overlay, main column is full-width) but md:flex-row on desktop so the
+    // sidebar (md:relative w-64) and main column (flex-1) sit SIDE-BY-SIDE.
+    // Previously the root was flex-col at every breakpoint, which stacked the
+    // sidebar ON TOP of the main content — leaving the entire right half blank
+    // and forcing the user to scroll down past the sidebar to see content.
+    // h-screen + overflow-hidden locks the viewport so the sidebar's internal
+    // ScrollArea and the main's ScrollArea each scroll independently (matches
+    // the CockpitShell sidebar+main pattern).
+    <div className={cn("h-screen overflow-hidden flex flex-col md:flex-row", regulatorMode && "regulator-mode")}>
       {/* Skip to content */}
       <a
         href="#main-content"
@@ -546,7 +556,7 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
       </aside>
 
       {/* ── Main column ───────────────────────────────────────────────── */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Topbar */}
         <header className="border-b border-border/50 bg-background/80 backdrop-blur sticky top-0 z-30 px-4 sm:px-6">
           <div className="h-16 flex items-center justify-between gap-2">
