@@ -1490,6 +1490,8 @@ export function NewTradeRequestScreen() {
   const recentProducts: any[] = (PRODUCTS_BY_TYPE[commodityType] || []).slice(0, 4).map((p: any) => ({ name: p.name, hs: p.hs }));
   const [packaging, setPackaging] = useState<string>("Cartons (12.5 kg)");
   const [coldChain, setColdChain] = useState("yes");
+  const [qcRequested, setQcRequested] = useState(false); // buyer can request third-party QC (SGS/Bureau Veritas)
+  const [qcAgency, setQcAgency] = useState("SGS"); // which third-party QC agency
 
   // ── Step 3: Containers & Cargo ──────────────────────────────────────
   // Each container has a containerSize ("40ft"|"20ft") set in Step 4 when orderBy=container
@@ -2646,6 +2648,28 @@ export function NewTradeRequestScreen() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div><Label className="text-xs">Default Packaging Type (applies to all containers)</Label><Select value={packaging} onValueChange={v => { setPackaging(v); setContainers(cs => cs.map(c => ({ ...c, commodities: c.commodities.map((com: any) => ({ ...com, packaging: v })) }))); }}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger><SelectContent>{["Cartons (12.5 kg)","Cartons (10 kg)","Boxes (5 kg)","Mesh bags","Plastic crates","Pallet wrap","Drums","Barrels","Bales","Bins","Carton bags","Jumbo bags","Other"].map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select></div>
                     <div><Label className="text-xs">Cold Chain</Label><Select value={coldChain} onValueChange={v => setColdChain(v)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="yes">Required (-18°C)</SelectItem><SelectItem value="no">Not required</SelectItem></SelectContent></Select></div>
+                  </div>
+                  {/* Third-Party QC Request — buyer can request independent quality inspection (SGS, Bureau Veritas, Intertek) */}
+                  <div className="mt-3 pt-3 border-t border-border/40">
+                    <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase font-semibold mb-2">Third-Party QC Inspection</p>
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <Label className="text-xs flex items-center gap-2">
+                        <input type="checkbox" checked={qcRequested} onChange={e => setQcRequested(e.target.checked)} className="rounded" />
+                        Request third-party QC inspection at origin
+                      </Label>
+                      {qcRequested && (
+                        <Select value={qcAgency} onValueChange={v => setQcAgency(v)}>
+                          <SelectTrigger className="h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="SGS">SGS</SelectItem>
+                            <SelectItem value="Bureau Veritas">Bureau Veritas</SelectItem>
+                            <SelectItem value="Intertek">Intertek</SelectItem>
+                            <SelectItem value="Cotecna">Cotecna</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </div>
+                    {qcRequested && <p className="text-[0.55rem] text-muted-foreground mt-1">The QC portal ({qcAgency}) will be notified to inspect the cargo after lab testing, before customs declaration.</p>}
                   </div>
                   <p className="text-[0.55rem] text-muted-foreground mt-2">Container count, per-container cargo, and commercial terms (order by / payment) are configured in Steps 3 & 4.</p>
                 </div>
