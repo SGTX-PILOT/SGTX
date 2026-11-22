@@ -93,6 +93,7 @@ import { RoRoScreen } from "@/components/sgtx/RoRoScreen";
 import { DcsaComplianceScreen } from "@/components/sgtx/DcsaComplianceScreen";
 // PACKAGING — State-of-art packaging hierarchy (Bag → Carton → Pallet → Container)
 import { PackagingScreen } from "@/components/sgtx/PackagingScreen";
+import { MultiPackCalculator } from "@/components/sgtx/MultiPackCalculator";
 // 1-CLICK-UX — Prominent action bar at the top of every portal dashboard.
 // Per user mandate: "MAKE IT USER FRIENDLY WITH LEAST AMOUNT OF CLICKS TO
 // PROCESS THE WHOLE TRADE." Each portal gets a 1-Click Trade + 1-Click
@@ -2649,6 +2650,10 @@ export function NewTradeRequestScreen() {
                 </div>
               </>
             )}
+            {/* Multi-Pack Box Calculator — choose packs per box, each pack different weight, auto-calc total */}
+            <MultiPackCalculator ustn={undefined} onCalculated={(r) => {
+              toast.success(`Packaging calculated: ${r.totalPacks} packs, ${r.totalGrossKg} kg total box weight`);
+            }} />
             <div className="flex justify-between"><Button variant="outline" onClick={() => setStep(1)}>← Back</Button><Button onClick={() => setStep(3)} disabled={!stepValid[2]} className="bg-gold-gradient text-sovereign">Continue →</Button></div>
           </div>
         )}

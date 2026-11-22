@@ -11406,3 +11406,42 @@ model ReputationVote {
   @@unique([ustn, raterGtid, rateeGtid])
   @@index([rateeGtid])
 }
+
+// ===== HS CODE REFERENCE (seeded from hs-code-database.ts — 4,479 WCO HS 2022 codes) =====
+model HsCode {
+  id              String   @id @default(cuid())
+  hs              String   @unique // 6-digit "HHHH.HH"
+  description     String
+  chapter         Int      // 1-97
+  section         Int      // 1-21
+  category        String
+  keywords        String   // JSON array
+  unit            String   // kg, m², m³, p/st, etc.
+  dutyRateGeneral Float?   // WTO MFN average %
+  createdAt       DateTime @default(now())
+
+  @@index([chapter])
+  @@index([section])
+  @@index([category])
+  @@index([hs])
+}
+
+// ===== MULTI-PACK BOX CALCULATOR (user chooses packs per box, each pack different weight) =====
+model PackConfiguration {
+  id              String   @id @default(cuid())
+  configId        String?  @unique // PC-YYYYMMDD-NNN
+  ustn            String?
+  hsCode          String?
+  commodityName   String?
+  boxType         String   @default("CORRUGATED_CARTON") // packaging type
+  tareWeightKg    Float    @default(0) // empty box weight
+  packsJson       String   // JSON: [{packNo:1, label:"Pack 1", weightKg:2.5}, ...]
+  totalPacks      Int      @default(0)
+  totalNetKg      Float    @default(0) // sum of all pack weights
+  totalGrossKg    Float    @default(0) // totalNet + tare
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([ustn])
+  @@index([hsCode])
+}

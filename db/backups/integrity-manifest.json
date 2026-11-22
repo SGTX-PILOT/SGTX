@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-11-22T16:42:46.653Z",
+  "checkedAt": "2026-11-22T18:12:15.649Z",
   "tables": {
     "Tenant": 55,
     "Employee": 34,
@@ -495,7 +495,9 @@
     "DiscountOffer": 0,
     "TraceabilityEvent": 0,
     "EblCustodyRecord": 0,
-    "ReputationVote": 0
+    "ReputationVote": 0,
+    "HsCode": 0,
+    "PackConfiguration": 0
   },
   "total": 81339
 }
