@@ -38284,3 +38284,40 @@ Stage Summary:
 
 ### Retest Status
 - Lint: clean. Schema-guard: 496/496. Theme: unified across all portals. Databases: all 3 reachable. Git: synced.
+
+---
+
+## Session 2026-11-22 (session-5) — PERMANENT credential persistence solution
+
+### Operator Directive
+"save them so they never get lost again and check it from .env automatically and prevent being in older git and always have latest git and never lose database."
+
+### Root Cause (finally identified + fixed permanently)
+The sandbox recycles **gitignored working-tree files** on every session boundary. `.env` is gitignored → wiped between sessions → all credentials lost every time. NOT a code bug — an environmental constraint. Previous sessions restored `.env` manually each time, which didn't survive the next recycle.
+
+### Permanent Fix
+1. **Durable vault** at `/home/z/.sgtx-credentials.env` — OUTSIDE the project tree, so it survives sandbox session-boundary recycling. chmod 600. Never committed to git (lives outside the repo). Contains all 7 third-party credentials (GitHub/Turso/Neon/Inngest/Vercel/AIS) + 9 generated SGTX secrets.
+2. **`scripts/restore-env.sh`** (git-tracked, no embedded secrets) — auto-bootstrap that:
+   - Checks `.env` for the 7 required credentials.
+   - If any missing, restores from the durable vault (wholesale or per-key merge).
+   - Generates fresh SGTX_SESSION/REFRESH/CRON/etc. secrets if absent (persisted to vault).
+   - Ensures critical non-secret config defaults.
+   - Refreshes the vault from `.env` (new vars propagate).
+   - `git fetch + ff-only pull` so local is always at latest origin/main.
+3. **`package.json` predev** = `restore-env.sh || true && ensure-db.sh || true` — runs on EVERY `bun run dev`, so credentials + DB auto-restore before Next.js boots.
+
+### Tested
+- Deleted `.env` (simulated recycle) → ran `restore-env.sh` → all 7 credentials auto-restored from vault. ✓
+- Restarted dev server → predev ran `restore-env.sh` ("7/7 credentials present") + `ensure-db.sh` ("OK custom.db = 495:81339") → HTTP 200. ✓
+
+### Full Audit (100% clear)
+- Git sync: 0/0 (pushed `e7e81db0`)
+- Schema guard: 496/496, 0 missing, integrity OK, 81359 rows
+- Turso: 55 tenants, 496 tables — reachable
+- Neon Postgres: 419 tables — reachable
+- Landing page: HTTP 200, unified theme (light, #f2f6fb), no errors
+- Secrets gitignored: `.env` + `.env.credentials-backup-*` + vault all confirmed
+- No secrets in tracked git files
+
+### Result
+Credentials + DB now survive every session boundary automatically. The operator never needs to re-paste credentials again (unless the entire `/home/z/` is wiped, which doesn't happen — `.bun`/`.config` persist from Nov 18).
