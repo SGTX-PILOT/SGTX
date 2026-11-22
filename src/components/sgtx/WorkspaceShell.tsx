@@ -45,7 +45,7 @@ import { PORTAL_MAP, type PortalConfig, type PortalTab } from "@/lib/sgtx/portal
 import { useAppStore } from "@/store/app-store";
 import { useSession } from "@/lib/cockpit/session";
 import { useRouter } from "next/navigation";
-import { SgtxLogo } from "./SgtxLogo";
+import { SgtxLogo, SgtxWordmark } from "./SgtxLogo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -374,24 +374,17 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
       <aside
         aria-label="Workspace navigation"
         className={cn(
-          "bg-sidebar flex flex-col transition-all duration-300 z-40 shadow-sm",
-          "fixed inset-y-0 left-0 w-64 border-r border-border/60 md:relative md:translate-x-0",
+          "glass-sidebar sidebar-top-accent flex flex-col transition-all duration-300 z-40 shadow-sm",
+          "fixed inset-y-0 left-0 w-72 border-r border-sidebar-border md:relative md:translate-x-0",
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
           collapsed && "md:w-16",
-          !collapsed && "md:w-64",
+          !collapsed && "md:w-72",
         )}
       >
-        {/* Logo */}
-        <div className="h-16 flex items-center gap-2.5 px-4 border-b border-border/50">
+        {/* Logo — UNIFIED with CockpitShell (SgtxLogo + SgtxWordmark lockup) */}
+        <div className="h-16 flex items-center gap-2.5 px-4 border-b border-sidebar-border">
           <SgtxLogo size={32} animated={false} />
-          {!collapsed && (
-            <div className="min-w-0 flex-1">
-              <p className="font-display font-bold text-sm leading-none tracking-tight truncate">
-                <span className="text-foreground">SGT</span><span className="text-primary">X</span>
-              </p>
-              <p className="text-[0.55rem] tracking-[0.28em] text-muted-foreground/80 uppercase truncate">Workspace OS</p>
-            </div>
-          )}
+          {!collapsed && <SgtxWordmark className="h-5" />}
           <button
             onClick={() => setMobileSidebarOpen(false)}
             className="ml-auto md:hidden p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
