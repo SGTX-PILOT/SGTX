@@ -11445,3 +11445,20 @@ model PackConfiguration {
   @@index([ustn])
   @@index([hsCode])
 }
+
+// ===== EMPLOYEE PORTAL ACCESS CONTROL (admin controls what each employee sees) =====
+model EmployeePortalAccess {
+  id           String   @id @default(cuid())
+  employeeId   String
+  tenantGtid   String
+  portalId     String   // e.g. "trader-buyer", "lsp", "gov"
+  allowedTabs  String   @default("[]") // JSON array of tab IDs the employee can see
+  deniedTabs   String   @default("[]") // JSON array of tab IDs explicitly hidden
+  restrictMode String   @default("ALL") // ALL | ALLOWLIST | DENYLIST
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([employeeId, portalId])
+  @@index([tenantGtid])
+  @@index([portalId])
+}

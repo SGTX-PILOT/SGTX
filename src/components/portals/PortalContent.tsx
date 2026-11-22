@@ -94,6 +94,7 @@ import { DcsaComplianceScreen } from "@/components/sgtx/DcsaComplianceScreen";
 // PACKAGING — State-of-art packaging hierarchy (Bag → Carton → Pallet → Container)
 import { PackagingScreen } from "@/components/sgtx/PackagingScreen";
 import { MultiPackCalculator } from "@/components/sgtx/MultiPackCalculator";
+import { EmployeeAccessManager } from "@/components/sgtx/EmployeeAccessManager";
 // 1-CLICK-UX — Prominent action bar at the top of every portal dashboard.
 // Per user mandate: "MAKE IT USER FRIENDLY WITH LEAST AMOUNT OF CLICKS TO
 // PROCESS THE WHOLE TRADE." Each portal gets a 1-Click Trade + 1-Click
@@ -10703,7 +10704,12 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   if (tab === "milestones" && portal.id !== "lsp") return <ShipmentsMilestoneScreen data={data} />;
   if (tab === "settlement") return <SettlementScreen data={data} />;
   if (tab === "audit" && portal.id !== "admin") return <AuditScreen data={data} />;
-  if (tab === "admin") return <CompanyAdminScreen data={data} />;
+  if (tab === "admin") return (
+    <div className="space-y-4">
+      <CompanyAdminScreen data={data} />
+      <EmployeeAccessManager tenantGtid={portal.defaultTenantGtid} />
+    </div>
+  );
   if (tab === "compliance") return <ComplianceScreen data={data} />;
   if (tab === "disputes") return <DisputesScreen data={data} />;
   if (tab === "distressed") return <DistressedCargoScreen data={data} />;

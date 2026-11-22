@@ -42,6 +42,7 @@ import {
   type WorkspaceId,
 } from "@/lib/sgtx/workspace-config";
 import { PORTAL_MAP, type PortalConfig, type PortalTab } from "@/lib/sgtx/portal-config";
+import { useEmployeeAccess } from "@/hooks/use-employee-access";
 import { useAppStore } from "@/store/app-store";
 import { useSession } from "@/lib/cockpit/session";
 import { useRouter } from "next/navigation";
@@ -162,6 +163,11 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
   const { payload: sessionPayload } = useSession();
   const effectiveTenantGtid =
     (sessionPayload as any)?.tenantGtid || portal.defaultTenantGtid;
+  const employeeId = (sessionPayload as any)?.sub || null;
+  // ── Employee access control ────────────────────────────────────────────
+  // Admin controls what each invited employee can see within this portal.
+  // restrictMode: ALL (see everything) | ALLOWLIST (only allowedTabs) | DENYLIST (all except deniedTabs)
+  const { filterTabs: filterEmployeeTabs, access: employeeAccess } = useEmployeeAccess(employeeId, portal.id);
   const { data, isLoading } = useQuery<DashboardData>({
     queryKey: ["dashboard", portal.id, effectiveTenantGtid],
     queryFn: async () => {
@@ -195,7 +201,14 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
   // ── Resolve the active tab ─────────────────────────────────────────────
   // Priority: explicit sub-tab → first tab in active workspace → first tab overall
   const visible = visibleWorkspaces(portal.id);
-  const wsTabs = tabsInWorkspace(portal.id, activeWorkspace);
+  // ── Apply employee access filtering ───────────────────────────────────
+  // Each workspace's tabs are filtered through the employee's permission config.
+  // Workspaces with zero accessible tabs are hidden from the sidebar.
+  const visibleWithAccess = visible.filter(ws => {
+    const tabs = tabsInWorkspace(portal.id, ws.id);
+    return filterEmployeeTabs(tabs).length > 0;
+  });
+  const wsTabs = filterEmployeeTabs(tabsInWorkspace(portal.id, activeWorkspace));
   const effectiveTab: string =
     activeSubTab && wsTabs.includes(activeSubTab)
       ? activeSubTab
@@ -217,10 +230,10 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
   // Auto-switch workspace if the current one has no tabs for this portal
   useEffect(() => {
     if (expertMode) return;
-    if (wsTabs.length === 0 && visible.length > 0) {
-      setWorkspace(visible[0].id);
+    if (wsTabs.length === 0 && visibleWithAccess.length > 0) {
+      setWorkspace(visibleWithAccess[0].id);
     }
-  }, [wsTabs.length, visible.length, setWorkspace, expertMode]);
+  }, [wsTabs.length, visibleWithAccess.length, setWorkspace, expertMode]);
 
   // ── Build the sub-tab strip (tabs in the active workspace) ─────────────
   const subTabs: PortalTab[] = useMemo(() => {
@@ -429,9 +442,9 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
         {/* Workspace nav */}
         <ScrollArea className="flex-1 py-3">
           <nav className="px-2 space-y-1" aria-label="Workspaces">
-            {visible.map((ws) => {
+            {visibleWithAccess.map((ws) => {
               const isActive = activeWorkspace === ws.id;
-              const tabs = tabsInWorkspace(portal.id, ws.id);
+              const tabs = filterEmployeeTabs(tabsInWorkspace(portal.id, ws.id));
               const count = tabs.length;
               const Icon = ws.icon;
               const label = workspaceLabelForPortal(portal.id, ws.id);
