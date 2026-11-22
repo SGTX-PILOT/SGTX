@@ -16,6 +16,7 @@
 
 import { Fragment, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -484,6 +485,8 @@ function DeliveriesTab() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [conditionFilter, setConditionFilter] = useState("ALL");
   const [expanded, setExpanded] = useState<string | null>(null);
+  // TASK 4-B — buyer POD acceptance action state (row id currently being accepted).
+  const [accepting, setAccepting] = useState<string | null>(null);
 
   const qs = new URLSearchParams();
   if (statusFilter !== "ALL") qs.set("status", statusFilter);
@@ -493,6 +496,45 @@ function DeliveriesTab() {
     queryKey: ["sgtx-completion-deliveries", statusFilter],
     queryFn: () => fetchJson(url),
   });
+
+  // TASK 4-B — buyer's proof-of-delivery acceptance: DELIVERED → ACCEPTED
+  // (§1 state machine). The accept API also bridges the canonical
+  // TRADE_COMPLETED (G7) workflow event. Minimal default acceptance: the
+  // delivered quantity is accepted as-is (fallback 1 when the row carries
+  // no quantity) and a POD reference is generated when the row has none.
+  const handleAcceptPod = async (d: any) => {
+    const id = String(d?.id || "");
+    if (!id || accepting) return;
+    setAccepting(id);
+    try {
+      const quantityDelivered = Number(d?.quantityDelivered);
+      const res = await postJson(`/api/sgtx/completion/deliveries/${id}/accept`, {
+        receiverGtid: d?.receiverGtid || undefined,
+        receiverName: d?.receiverName || undefined,
+        quantityAccepted:
+          Number.isFinite(quantityDelivered) && quantityDelivered > 0 ? quantityDelivered : 1,
+        quantityUnit: d?.quantityUnit || undefined,
+        condition: d?.condition || "GOOD",
+        quality: d?.quality || "ACCEPTABLE",
+        podReference:
+          d?.podReference || `POD-${String(d?.ustn || id).slice(-12).toUpperCase()}-${Date.now()}`,
+        acceptanceTimestamp: new Date().toISOString(),
+      });
+      const newStatus = String(res?.delivery?.status || "").toUpperCase();
+      if (newStatus === "ACCEPTED") {
+        toast.success(
+          `Delivery accepted — POD signed for ${shortUstn(d?.ustn)} (trade completed)`,
+        );
+        refetch();
+      } else {
+        toast.error(`Delivery not accepted — status: ${newStatus || "unknown"}`);
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Delivery acceptance failed");
+    } finally {
+      setAccepting(null);
+    }
+  };
 
   const allDeliveries = asArray(data?.deliveries);
   // Client-side condition filter (server-side filter set is a single filter
@@ -562,6 +604,7 @@ function DeliveriesTab() {
                 <Th small>Status</Th>
                 <Th small>Accepted At</Th>
                 <Th small>Temp OK</Th>
+                <Th small>Actions</Th>
                 <Th small></Th>
               </tr>
             </thead>
@@ -626,6 +669,34 @@ function DeliveriesTab() {
                         )}
                       </Td>
                       <Td small>
+                        {/* TASK 4-B — buyer POD acceptance action. Only rows in the
+                            pending state (status DELIVERED) with acceptable goods
+                            (not DAMAGED / not quality-REJECTED) can be accepted —
+                            those must go through reject/partial instead. */}
+                        {status === "DELIVERED" &&
+                        condition !== "DAMAGED" &&
+                        quality !== "REJECTED" ? (
+                          <Button
+                            size="sm"
+                            className="h-6 px-2 text-[0.6rem] whitespace-nowrap"
+                            disabled={accepting === id}
+                            onClick={(e) => {
+                              e.stopPropagation(); // row click toggles the detail pane
+                              handleAcceptPod(d);
+                            }}
+                          >
+                            {accepting === id ? (
+                              <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                            ) : (
+                              <PackageCheck className="w-3 h-3 mr-1" />
+                            )}
+                            Accept POD
+                          </Button>
+                        ) : (
+                          <span className="text-muted-foreground text-[0.6rem]">—</span>
+                        )}
+                      </Td>
+                      <Td small>
                         {isOpen ? (
                           <ChevronDown className="w-3 h-3 text-muted-foreground" />
                         ) : (
@@ -635,7 +706,7 @@ function DeliveriesTab() {
                     </tr>
                     {isOpen && (
                       <tr className="bg-muted/20">
-                        <td colSpan={9} className="p-3">
+                        <td colSpan={10} className="p-3">
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[0.65rem]">
                             <div>
                               <p className="font-semibold uppercase tracking-widest text-muted-foreground text-[0.55rem] mb-1">

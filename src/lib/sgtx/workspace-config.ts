@@ -100,7 +100,7 @@ export const WORKSPACE_MAP: Record<string, WorkspaceDef> = Object.fromEntries(
 export const PORTAL_WORKSPACES: Record<string, Partial<Record<WorkspaceId, string[]>>> = {
   "trader-buyer": {
     home: ["command"],
-    trades: ["new-trade", "active-trades", "drafts", "history", "quotes", "negotiations", "purchase-orders", "proforma-invoices", "contract"],
+    trades: ["new-trade", "active-trades", "drafts", "history", "quotes", "negotiations", "purchase-orders", "proforma-invoices", "contract", "completion"],
     ops: ["shipments", "container-compliance", "milestones", "reefer-telemetry", "documents", "distressed", "demurrage", "cold-chain", "routes-reference"],
     money: ["financing", "invoices", "settlement", "customs-fees"],
     trust: ["disputes", "compliance", "audit", "fee-disputes-trader", "compliance-calendar", "passport", "readiness", "lifecycle", "org-graph", "network"],

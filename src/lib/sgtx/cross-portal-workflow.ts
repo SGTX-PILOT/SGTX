@@ -24,6 +24,44 @@ export interface WorkflowStep {
   optional?: boolean;   // step can be skipped (e.g. lab if no testing needed)
 }
 
+// ── Optional-step skipping (Task 4-A) ───────────────────────────────────
+// An optional step that is NOT applicable to a trade (e.g. G2B_FINANCING
+// when buyerFinancingRequired=false) is not "done" — it is explicitly
+// SKIPPED. The skip is recorded on the TradeEvent hash chain as a marker
+// event: `${step.eventType}${STEP_SKIPPED_SUFFIX}` (e.g. FINANCING_APPROVED_SKIPPED).
+// computeWorkflowStatus treats the marker as DONE-equivalent for chain
+// progression but surfaces the step as "SKIPPED" so portals/UIs can
+// distinguish a real completion from an explicit skip.
+export const STEP_SKIPPED_SUFFIX = "_SKIPPED";
+
+export function skipMarkerEventFor(step: WorkflowStep): string {
+  return `${step.eventType}${STEP_SKIPPED_SUFFIX}`;
+}
+
+// ── Portal → tenant-type binding map (Task 4-A) ──────────────────────────
+// Which Tenant.type values may execute steps owned by each portal.
+// trader-buyer  → TRD with traderMode BUY|DUAL (checked at the call site,
+//                and always satisfied when callerGtid === trade.buyerGtid)
+// trader-seller → TRD with traderMode SELL|DUAL (same note, seller side)
+// lsp → LSP, ship → SHIP, lab → LAB, qc → QC, cbr → CBR,
+// bank → BANK|PFI, gov → GOV (gov owns no step; ADM/GOV may supervise any).
+const PORTAL_TENANT_TYPES: Record<WorkflowPortalId, string[]> = {
+  "trader-buyer": ["TRD"],
+  "trader-seller": ["TRD"],
+  lsp: ["LSP"],
+  ship: ["SHIP"],
+  lab: ["LAB"],
+  qc: ["QC"],
+  cbr: ["CBR"],
+  bank: ["BANK", "PFI"],
+  gov: ["GOV"],
+};
+
+export function portalTenantTypes(portalId: string): string[] {
+  const key = portalId as WorkflowPortalId;
+  return PORTAL_TENANT_TYPES[key] ?? [];
+}
+
 // ── The canonical workflow chain (9 steps, G0→G7) ──────────────────────
 export const WORKFLOW_CHAIN: WorkflowStep[] = [
   {
@@ -144,7 +182,11 @@ export function getFirstStep(): WorkflowStep {
   return WORKFLOW_CHAIN[0];
 }
 
-// Given a list of completed TradeEvent types, compute the status of each step
+// Given a list of completed TradeEvent types, compute the status of each step.
+// Task 4-A: a `${eventType}_SKIPPED` marker event is DONE-equivalent for chain
+// progression (successor steps become ACTIVE) but reports as "SKIPPED" so the
+// step is never shown as falsely completed. This is the ONLY behavioral change
+// to this function — existing callers read `.status` and treat "DONE" as before.
 export function computeWorkflowStatus(completedEvents: string[]): {
   step: WorkflowStep;
   status: StepStatus;
@@ -153,10 +195,15 @@ export function computeWorkflowStatus(completedEvents: string[]): {
     if (completedEvents.includes(step.eventType)) {
       return { step, status: "DONE" as StepStatus };
     }
-    // Check if all previous steps are done
+    if (completedEvents.includes(skipMarkerEventFor(step))) {
+      return { step, status: "SKIPPED" as StepStatus };
+    }
+    // Check if all previous steps are done (or skipped, or optional)
     const prevSteps = WORKFLOW_CHAIN.slice(0, WORKFLOW_CHAIN.indexOf(step));
     const allPrevDone = prevSteps.every(s =>
-      completedEvents.includes(s.eventType) || s.optional
+      completedEvents.includes(s.eventType) ||
+      completedEvents.includes(skipMarkerEventFor(s)) ||
+      s.optional
     );
     return {
       step,

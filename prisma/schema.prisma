@@ -230,8 +230,11 @@ model Trade {
   // Mode B/C logistics provider GTID assignment — JSON of
   // { serviceName: { gtids: string[], mode: "B"|"C", status: "PENDING_RFQ"|"RESPONDED"|"LOCKED", rfqAll: boolean, rfqId? } }
   logisticsModeGtids String?
+  // BUYER's chosen logistics arrangement mode: A | B | C
+  // (A=seller arranges, B=LSP arranges, C=ship line arranges)
+  logisticsArrangement String?
   // Mode B/C RFQ summary — JSON of
-  // { pendingCount, respondedCount, lockedCount, fullQuotePending: boolean }
+  // { pendingCount, respondedCount, lockedCount, fullQuotePending: boolean, gatingAdvisory?: string }
   logisticsRfqSummary String?
 
   // Part 3.13 — Post-Contract Customs Broker Assignment
@@ -889,6 +892,7 @@ model ServiceQuotation {
   acceptedAt    DateTime?
   invoiceId     String?  // linked CommercialInvoice
   paymentStage  String?  // STAGE1 | STAGE2
+  bookingPackage String? // JSON booking data package (LSP_BOOKING_PACKAGE_FIELDS) built at RFQ creation
   createdAt     DateTime @default(now())
 }
 

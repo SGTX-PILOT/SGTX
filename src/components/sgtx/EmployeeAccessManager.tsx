@@ -141,11 +141,18 @@ function EmployeeRow({ emp, expanded, onToggle, onSave, saving }: {
   const [allowedTabs, setAllowedTabs] = useState<string[]>(allowed);
   const [deniedTabs, setDeniedTabs] = useState<string[]>(denied);
 
-  useEffect(() => {
+  // AUDIT-FIX (react-hooks/set-state-in-effect): reset local editor state when
+  // the underlying employee/access row changes — React's documented
+  // "adjust state during render" pattern (setState guarded by a prop-signature
+  // check) instead of a setState-in-effect violation.
+  const accessSignature = `${emp.id}|${mode}|${JSON.stringify(allowed)}|${JSON.stringify(denied)}`;
+  const [prevSignature, setPrevSignature] = useState(accessSignature);
+  if (prevSignature !== accessSignature) {
+    setPrevSignature(accessSignature);
     setRestrictMode(mode);
     setAllowedTabs(allowed);
     setDeniedTabs(denied);
-  }, [emp.id, mode, JSON.stringify(allowed), JSON.stringify(denied)]);
+  }
 
   const toggleTab = (tabId: string, list: "allowed" | "denied") => {
     if (list === "allowed") {

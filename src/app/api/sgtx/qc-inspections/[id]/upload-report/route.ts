@@ -4,6 +4,10 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { freshDb as db } from "@/lib/db-fresh";
 import { freezeFeeLock } from "@/lib/sgtx/payment/fealock";
 import { logger } from "@/lib/sgtx/logger";
+// DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) — a PASSING QC inspection must also
+// write the canonical QC_INSPECTION_PASSED (G4B) TradeEvent so the 11-step
+// workflow (computed from TradeEvent rows) reflects real domain state.
+import { bridgeDomainEvent } from "@/lib/sgtx/workflow/domain-event-bridge";
 
 // POST /api/sgtx/qc-inspections/[id]/upload-report
 // Body: { result, defectCount, notes, actionPlan, defectsJson }
@@ -65,6 +69,35 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         hashSha256: `qc-${id}-${Date.now()}`,
       },
     }).catch(() => null);
+
+    // ── DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) ─────────────────────────
+    // The QcInspection row (status COMPLETED, result persisted) is the
+    // primary write — it succeeded above. On a strict PASS (CONDITIONAL_PASS
+    // is NOT a pass — a PENDING conditional pass blocks container release),
+    // also write the canonical G4B QC_INSPECTION_PASSED event. Idempotent +
+    // never throws — a bridge failure NEVER fails the report upload.
+    const isPass = String(result || "").toUpperCase() === "PASS";
+    if (isPass && ustn) {
+      try {
+        await bridgeDomainEvent({
+          ustn,
+          eventType: "QC_INSPECTION_PASSED",
+          description: "Third-party QC inspection passed — report uploaded",
+          actorGtid: inspection.qcGtid,
+          source: "QC",
+          metadata: {
+            qcInspectionId: id,
+            inspectionType: inspection.inspectionType,
+            defectCount: defectCount || 0,
+          },
+        });
+      } catch (bridgeErr: any) {
+        logger.warn("[qc-inspections/upload-report] domain-event bridge failed (non-blocking)", {
+          qcInspectionId: id,
+          error: bridgeErr?.message || String(bridgeErr),
+        });
+      }
+    }
 
     // (CG-8 c) — build the inbox message body. For FAIL, the message is
     // enhanced to mention the FeeLock freeze + release revocation.

@@ -88,7 +88,22 @@ export async function GET(req: NextRequest) {
     // kept as a fallback for trade rows where every component is missing.
     const healthScore = calculateHealthScore(trade);
 
-    return NextResponse.json({ ...trade, healthScore });
+    // AUDIT-FIX (context-bar crash): calculateHealthScore returns a breakdown
+    // OBJECT ({score, components...}), and consumers (ActiveTradeContextBar
+    // renders `{trade.healthScore}` inside a span) expect the legacy NUMBER.
+    // Returning the object directly crashed the portal with "Objects are not
+    // valid as a React child". Keep the number under the legacy key and expose
+    // the breakdown under its own field.
+    const healthScoreNumber =
+      typeof healthScore === "number"
+        ? healthScore
+        : Number((healthScore as any)?.score ?? trade.healthScore ?? 70);
+
+    return NextResponse.json({
+      ...trade,
+      healthScore: healthScoreNumber,
+      healthBreakdown: typeof healthScore === "number" ? null : healthScore,
+    });
   } catch (e: any) {
     logger.error("[trade GET] error:", e);
     const __mapped = mapDomainError(e);

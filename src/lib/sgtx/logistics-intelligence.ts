@@ -306,3 +306,218 @@ export function quoteGatingFor(incoterm: string): QuoteGatingRule | null {
       "OCEAN/RoRo: freight quote must include THC both ends where the incoterm allocates it. AIR: chargeable weight drives the quote (volumetric). RAIL: CIM/SMGS consignment note + wagon availability. TRUCK: CMR + ADR if DG. MULTIMODAL: single through-quote or per-leg chain.",
   };
 }
+
+// ─── 6. BOOKING PACKAGE BUILDER (Task 4-d) ─────────────────────────────────
+// Constructs the concrete data package LSPs / shipping lines need to BOOK the
+// shipment (the "booking" tab of LSP_BOOKING_PACKAGE_FIELDS made real from the
+// persisted Trade row). Used by the quote/submit route at RFQ creation so each
+// fanned-out ServiceQuotation carries the full booking package as JSON.
+//
+// NOTE ON THE db CLIENT (IMPORTANT deviation from the task spec): this module
+// is ALSO statically imported by the client-side LogisticsIntelligencePanel
+// ("use client"), rendered inside the buyer wizard. ANY bundler-resolvable
+// reference to "@/lib/db" from here — static OR dynamic `await import()` —
+// makes Turbopack resolve Prisma + node built-ins (fs/path) into the CLIENT
+// bundle and hard-breaks /portal with "Module not found: fs" (verified).
+// The db client is therefore INJECTED: server callers pass their Prisma client
+// explicitly (buildBookingPackage(ustn, db)); when omitted the dev-mode global
+// singleton (globalThis.prisma, set by src/lib/db.ts in non-production) is
+// used. This keeps the module pure from the bundler's perspective.
+
+/** Fields that must be present for a booking package to be actionable.
+ *  The required subset of LSP_BOOKING_PACKAGE_FIELDS: ustn, incoterm, origin,
+ *  destination, commodity/HS, weights, equipment. */
+export const BOOKING_PACKAGE_REQUIRED_FIELDS = [
+  "ustn", "incoterm", "origin", "destination", "commodity", "weights", "equipment",
+] as const;
+
+export interface BookingPackageCompleteness {
+  complete: boolean;
+  missingFields: string[];
+}
+
+/** Completeness check against the required subset above. Pure + synchronous —
+ *  mirrors the client-side check in PortalContent's LspRfqRow (kept inline
+ *  there so the client component carries no server-adjacent imports). */
+export function bookingPackageCompleteness(pkg: Record<string, any> | null | undefined): BookingPackageCompleteness {
+  const all = [...BOOKING_PACKAGE_REQUIRED_FIELDS];
+  if (!pkg || typeof pkg !== "object") return { complete: false, missingFields: [...all] };
+  const missing: string[] = [];
+  if (!pkg.ustn) missing.push("ustn");
+  if (!pkg.incoterm) missing.push("incoterm");
+  const origin = pkg.origin;
+  if (!origin || !(origin.country || origin.port || origin.namedPlace)) missing.push("origin");
+  const destination = pkg.destination;
+  if (!destination || !(destination.country || destination.port || destination.namedPlace)) missing.push("destination");
+  const commodity = pkg.commodity;
+  if (!commodity || (!(commodity.hsCode ?? commodity.hs) && !commodity.name)) missing.push("commodity");
+  const weights = pkg.weights;
+  if (!weights || (weights.grossWeightKg == null && weights.netWeightKg == null)) missing.push("weights");
+  const equipment = pkg.equipment;
+  if (!equipment || (equipment.type == null && equipment.count == null)) missing.push("equipment");
+  return { complete: missing.length === 0, missingFields: missing };
+}
+
+function uniqCompact(values: (string | null | undefined)[]): string[] {
+  return Array.from(new Set(values.filter((v): v is string => typeof v === "string" && v.length > 0)));
+}
+
+/**
+ * Build the LSP booking data package for a trade, keyed by USTN.
+ *
+ * Maps every LSP_BOOKING_PACKAGE_FIELDS entry to the data actually available
+ * on the Trade (+ TradeContainer / DocumentRequirement / Shipment rows);
+ * unavailable fields are null so providers can see what is missing.
+ * Returns null when the trade cannot be read (missing ustn / db failure) —
+ * callers must treat null as "no package available" and never hard-block.
+ *
+ * @param ustn      trade USTN
+ * @param dbClient  OPTIONAL injected Prisma client — pass it from server
+ *                  callers (the quote/submit route passes its own `db`).
+ *                  Omitted → falls back to the dev-mode global singleton
+ *                  (globalThis.prisma). See the module note above for why the
+ *                  db client is never imported here directly.
+ */
+export async function buildBookingPackage(
+  ustn: string,
+  dbClient?: any,
+): Promise<Record<string, any> | null> {
+  try {
+    if (!ustn || typeof ustn !== "string") return null;
+    const db = dbClient ?? (globalThis as any).prisma;
+    if (!db || typeof db?.trade?.findUnique !== "function") {
+      // No injected client and no global singleton (e.g. production without
+      // an explicit pass) — treat as "package unavailable", never throw.
+      return null;
+    }
+    const trade = await db.trade.findUnique({
+      where: { ustn },
+      include: { containers: true, documentRequirements: true, shipments: true },
+    });
+    if (!trade) return null;
+
+    const containers: any[] = Array.isArray(trade.containers) ? trade.containers : [];
+    const docReqs: any[] = Array.isArray(trade.documentRequirements) ? trade.documentRequirements : [];
+    const shipments: any[] = Array.isArray(trade.shipments) ? trade.shipments : [];
+
+    // Dangerous goods — aggregated from the per-container DG flags.
+    const dgContainers = containers.filter(c => c?.isDangerous === true);
+    const dangerousGoods = dgContainers.length > 0
+      ? {
+          present: true,
+          imdgClasses: uniqCompact(dgContainers.map(c => c.imdgClass)),
+          unNumbers: uniqCompact(dgContainers.map(c => c.unNumber)),
+          packingGroups: uniqCompact(dgContainers.map(c => c.packingGroup)),
+        }
+      : { present: false, imdgClasses: [], unNumbers: [], packingGroups: [] };
+
+    // Per-container packaging detail (commodities is a JSON string per row).
+    const packagingContainers = containers.map(c => {
+      let commodityLines: any[] = [];
+      try {
+        const parsed = typeof c.commodities === "string" ? JSON.parse(c.commodities) : (c.commodities || []);
+        commodityLines = Array.isArray(parsed) ? parsed : [];
+      } catch { commodityLines = []; }
+      return {
+        sequence: c.sequence ?? null,
+        containerSize: c.containerSize ?? null,
+        portOfDischarge: c.port ?? null,
+        palletized: c.palletized ?? null,
+        palletSize: c.palletSize ?? null,
+        vgmKg: c.vgmKg ?? null,
+        commodities: commodityLines.map(com => ({
+          product: com?.product ?? null,
+          hs: com?.hs ?? null,
+          packaging: com?.packaging ?? null,
+          pallets: com?.pallets ?? null,
+          netWeight: com?.netWeight ?? null,
+          grossWeight: com?.grossWeight ?? null,
+        })),
+      };
+    });
+
+    // Cold chain — set point lives on the Shipment schedule (−18 default at
+    // creation); surfaced here when configured.
+    const reeferTemp = shipments.map(s => s?.coldChainTemp).find(t => typeof t === "number") ?? null;
+
+    const r = getIncotermResponsibility(trade.incoterm);
+    const brokerRules = brokerSelectionRules(trade.incoterm);
+
+    const pkg: Record<string, any> = {
+      ustn: trade.ustn ?? ustn,
+      mode: {
+        transportMode: trade.transportMode ?? null,
+        arrangementMode: trade.logisticsArrangement ?? null, // buyer's A/B/C choice (Task 4-d)
+        sellerAssignedProviders: trade.logisticsModeGtids ?? null,
+      },
+      incoterm: trade.incoterm ?? null,
+      origin: {
+        country: trade.originCountry ?? null,
+        port: trade.originPort ?? null, // named place at origin
+      },
+      destination: {
+        country: trade.destCountry ?? null,
+        port: trade.destPort ?? null, // named place of destination (DAP/DPU/DDP)
+        namedPlace: trade.destPort ?? null,
+      },
+      commodity: {
+        name: trade.commodity ?? null,
+        hsCode: trade.commodityHs ?? null,
+        dangerousGoods,
+      },
+      weights: {
+        grossWeightKg: trade.grossWeightKg ?? null,
+        netWeightKg: trade.netWeightKg ?? null,
+        perContainerVgmKg: containers.map(c => (typeof c?.vgmKg === "number" ? c.vgmKg : null)),
+      },
+      packaging: {
+        packaging: trade.packaging ?? null,
+        containers: packagingContainers,
+      },
+      volume: null, // package dimensions are not captured on Trade/TradeContainer yet
+      equipment: {
+        type: trade.equipmentType ?? null, // STANDARD | REEFER | HC | OPEN_TOP | FLAT_RACK | TANK | …
+        count: trade.equipmentCount ?? trade.containerCount ?? null,
+        containerCount: trade.containerCount ?? containers.length ?? null,
+        containerSizes: packagingContainers.map(c => c.containerSize).filter(Boolean),
+      },
+      reefer: trade.coldChain
+        ? { required: true, temperatureC: reeferTemp, note: reeferTemp == null ? "Set point not yet configured — confirm with the booking party" : null }
+        : null,
+      readyDate: {
+        earliest: trade.earliestDeliveryDate ?? null,
+        preferred: trade.preferredDeliveryDate ?? null,
+        latest: trade.latestDeliveryDate ?? null,
+        transitTimeDays: trade.transitTimeDays ?? null,
+      },
+      vesselCutoff: null, // auto-populated at booking confirmation by the carrier/line
+      hsCertificates: docReqs.length > 0
+        ? docReqs.map(d => ({ docType: d.docType ?? null, docName: d.docName ?? null, mandatory: d.mandatory === true }))
+        : null,
+      brokerAssignment: {
+        export: trade.sellerCustomsBrokerGtid ?? null,
+        import: trade.buyerCustomsBrokerGtid ?? null,
+        brokerCanBeLsp: brokerRules?.brokerCanBeLsp ?? null,
+        separationRule: brokerRules?.separationRequired ?? null,
+      },
+      paymentTerms: {
+        freightPayer: r ? (r.sellerFreight ? "SELLER" : "BUYER") : null, // who pays main carriage per incoterm
+        insuranceRequired: r ? r.insuranceRequired : null,
+        commercialTerms: trade.paymentTerms ?? null, // TT | CAD | LC
+        currency: trade.currency ?? "USD",
+      },
+      builtAt: new Date().toISOString(),
+    };
+    return pkg;
+  } catch (err: any) {
+    // Never throw to callers — a booking-package build failure must not break
+    // quote submission (the RFQ is still created without the package).
+    // console.error (not the logger import) keeps this module free of ANY
+    // bundler-resolvable server-only imports (see the module note above).
+    console.error(
+      "[logistics-intelligence] buildBookingPackage failed:",
+      err?.message || err,
+    );
+    return null;
+  }
+}

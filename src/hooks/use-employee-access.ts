@@ -16,15 +16,16 @@ export function useEmployeeAccess(employeeId: string | null, portalId: string) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!employeeId) { setLoading(false); return; }
-    setLoading(true);
+    if (!employeeId) return;
+    let cancelled = false;
     fetchWithAuth(`/api/sgtx/employee-access?employeeId=${employeeId}&portalId=${portalId}`)
       .then(r => r.json())
       .then(d => {
-        if (!d.error) setAccess(d);
+        if (!cancelled && !d.error) setAccess(d);
       })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [employeeId, portalId]);
 
   // Filter function: given a list of tab IDs, return only those the employee can see
@@ -39,5 +40,5 @@ export function useEmployeeAccess(employeeId: string | null, portalId: string) {
     return tabs;
   }, [access]);
 
-  return { access, filterTabs, loading };
+  return { access, filterTabs, loading: loading && !!employeeId };
 }

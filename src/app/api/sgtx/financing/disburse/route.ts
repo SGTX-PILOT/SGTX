@@ -6,6 +6,10 @@ import { logger } from "@/lib/sgtx/logger";
 import { governorDecide } from "@/lib/sgtx/governor";
 import { db } from "@/lib/db";
 import { computeFinancingFee, generatePspSplitReference } from "@/lib/sgtx/financing";
+// DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) — a successful disbursement must also
+// write the canonical FINANCING_APPROVED (G2B) TradeEvent so the 11-step
+// workflow (computed from TradeEvent rows) reflects real domain state.
+import { bridgeDomainEvent } from "@/lib/sgtx/workflow/domain-event-bridge";
 
 export async function POST(req: NextRequest) {
   try {
@@ -76,6 +80,45 @@ export async function POST(req: NextRequest) {
           description: `Net proceeds after 0.25% SGTX fee ($${annex.feeUsd.toFixed(2)}) deposited to your account. PSP reference: ${pspReference}. Repayment schedule active.`,
           ctaLabel: "View Repayment Schedule",
         },
+      });
+    }
+
+    // ── DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) ──────────────────────────
+    // The primary writes succeeded above (annex DISBURSED + financing request
+    // ACTIVE; agreement DISBURSED when the last annex cleared). Mirror the
+    // disbursement into the canonical workflow chain as FINANCING_APPROVED
+    // (G2B). Idempotent + never throws — a bridge failure NEVER fails the
+    // disbursement the DB already persisted.
+    try {
+      const bridgeUstn =
+        annex.agreement?.request?.ustn ||
+        ((await db.trade.findUnique({
+          where: { id: annex.agreement?.request?.tradeId || "" },
+          select: { ustn: true },
+        }))?.ustn) ||
+        null;
+      if (bridgeUstn) {
+        await bridgeDomainEvent({
+          ustn: bridgeUstn,
+          eventType: "FINANCING_APPROVED",
+          description: "Trade financing approved and disbursed",
+          actorGtid: financierGtid,
+          source: "BANK",
+          metadata: {
+            annexId,
+            pspReference,
+            amountFinanced: annex.amountFinanced,
+            borrowerNetProceeds: annex.borrowerNetProceeds,
+            allDisbursed,
+          },
+        });
+      } else {
+        logger.warn("[financing/disburse] could not resolve USTN for workflow bridge (skipped)", { annexId });
+      }
+    } catch (bridgeErr: any) {
+      logger.warn("[financing/disburse] domain-event bridge failed (non-blocking)", {
+        annexId,
+        error: bridgeErr?.message || String(bridgeErr),
       });
     }
 

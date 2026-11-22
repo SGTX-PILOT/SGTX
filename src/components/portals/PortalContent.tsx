@@ -1175,6 +1175,7 @@ function TradeRequestSummary({
   transportMode,
   equipmentType,
   equipmentCount,
+  logisticsArrangement,
   earliestDeliveryDate,
   preferredDeliveryDate,
   latestDeliveryDate,
@@ -1207,6 +1208,10 @@ function TradeRequestSummary({
   transportMode: string;
   equipmentType: string;
   equipmentCount: number;
+  // Task 4-d — buyer's logistics arrangement mode ("A"|"B"|"C"). Previously
+  // the summary row referenced an unbound identifier (ReferenceError risk);
+  // now wired through as an explicit prop from the wizard's Step-5 state.
+  logisticsArrangement: string;
   earliestDeliveryDate: string;
   preferredDeliveryDate: string;
   latestDeliveryDate: string;
@@ -2166,6 +2171,10 @@ export function NewTradeRequestScreen() {
           transportMode,
           equipmentType,
           equipmentCount,
+          // Task 4-d — buyer's logistics arrangement choice (Step 5 picker).
+          // Persisted to Trade.logisticsArrangement by the trade-request route;
+          // enforced against the incoterm by the quote/submit gates.
+          logisticsArrangement: logisticsArrangement || "B",
           alternativePorts: altPorts ? altPorts.split(",").map((p: string) => p.trim()).filter(Boolean) : null,
           earliestDeliveryDate: earliestDeliveryDate || null,
           preferredDeliveryDate: preferredDeliveryDate || null,
@@ -4128,6 +4137,7 @@ export function NewTradeRequestScreen() {
               transportMode={transportMode}
               equipmentType={equipmentType}
               equipmentCount={equipmentCount}
+              logisticsArrangement={logisticsArrangement}
               earliestDeliveryDate={earliestDeliveryDate}
               preferredDeliveryDate={preferredDeliveryDate}
               latestDeliveryDate={latestDeliveryDate}
@@ -8124,25 +8134,49 @@ export function SettlementScreen({ data }: { data: Data }) {
     }
   };
 
-  // Quick-test via the convenience workflow/advance endpoint
+  // AUDIT-FIX (broken call): previously POSTed {action:"APPROVE_SETTLEMENT"} —
+  // a shape /api/sgtx/workflow/advance never accepted (400 on every click).
+  // Now: GET workflow/status for this USTN, and if the ACTIVE step belongs to
+  // the bank, advance it with the correct {ustn, portalId, stepId} shape.
+  // If it is another portal's turn, surface whose turn it is (harmony fix).
   const advanceWorkflow = async () => {
-    if (!selectedUstn || !tenantGtid) return;
+    if (!selectedUstn) return;
     setApproving("WORKFLOW");
     try {
+      const statusRes = await fetch(
+        `/api/sgtx/workflow/status?ustn=${encodeURIComponent(selectedUstn)}`,
+      );
+      const sd = await statusRes.json();
+      if (!statusRes.ok) throw new Error(sd.error || "Could not read workflow status");
+      const active = (sd.steps || []).find((s: any) => s.status === "ACTIVE");
+      if (!active) {
+        toast.info("Workflow complete", {
+          description: `All steps done for ${selectedUstn}.`,
+        });
+        return;
+      }
+      if (active.portal !== "bank") {
+        toast.info(`Step "${active.label}" is with ${active.portal}`, {
+          description: "Only the responsible portal can advance this step. You will be notified when it is the bank's turn.",
+        });
+        return;
+      }
       const res = await fetch("/api/sgtx/workflow/advance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ustn: selectedUstn,
-          action: "APPROVE_SETTLEMENT",
-          approverGtid: tenantGtid,
-          stage: "STAGE2",
+          portalId: "bank",
+          stepId: active.id,
         }),
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || "Workflow advance failed");
       toast.success("Workflow advanced", {
-        description: d.message || `Trade status: ${d.tradeStatus}`,
+        description:
+          d.nextStep
+            ? `Completed: ${d.completedStep?.label}. Next: ${d.nextStep.label} (${d.nextStep.portal}).`
+            : `Completed: ${d.completedStep?.label}. Workflow complete.`,
       });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     } catch (e: any) {
@@ -8218,7 +8252,7 @@ export function SettlementScreen({ data }: { data: Data }) {
 
           <div className="p-3 rounded-lg bg-gold/5 border border-gold/20">
             <p className="text-[0.65rem] text-gold uppercase font-semibold mb-1">One-click Workflow Advance</p>
-            <p className="text-[0.65rem] text-muted-foreground mb-2">Calls <code className="font-mono">POST /api/sgtx/workflow/advance</code> with <code>APPROVE_SETTLEMENT</code> action.</p>
+            <p className="text-[0.65rem] text-muted-foreground mb-2">Reads <code className="font-mono">GET /api/sgtx/workflow/status</code> — advances the workflow only when the active step belongs to the bank, otherwise reports whose turn it is.</p>
             <Button
               size="sm"
               variant="outline"
@@ -10162,9 +10196,59 @@ function LspAssignmentRow({ s, tab, tenantGtid }: { s: any; tab: string; tenantG
 // date, and notes. On submit the form POSTs to /api/sgtx/providers/quote
 // (providerType: "LSP") which creates a ServiceQuotation + Smart-Inboxes the
 // seller with an "Accept Quote" CTA.
+//
+// Task 4-d — the row also surfaces the BOOKING DATA PACKAGE the seller's quote
+// submit attached to the RFQ (ServiceQuotation.bookingPackage): the HS code,
+// weights, equipment, DG/reefer flags, named places and brokers an LSP needs to
+// actually book the shipment. NOTE: the completeness check is INLINED here —
+// logistics-intelligence is also imported by client panels, so PortalContent
+// keeps zero server-adjacent imports and duplicates the tiny required-subset
+// check client-side (kept in sync with bookingPackageCompleteness).
+
+/** Parse the RFQ's bookingPackage (JSON string or pre-parsed object). */
+function parseBookingPackage(raw: any): Record<string, any> | null {
+  if (raw == null) return null;
+  if (typeof raw === "object") return raw;
+  if (typeof raw !== "string") return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Client-side mirror of bookingPackageCompleteness (logistics-intelligence
+ *  imports db — server-only — so the required-subset check is inlined here).
+ *  Required subset: ustn, incoterm, origin, destination, commodity/HS,
+ *  weights, equipment. */
+function bookingPkgMissingFields(pkg: Record<string, any> | null): string[] {
+  if (!pkg || typeof pkg !== "object") {
+    return ["ustn", "incoterm", "origin", "destination", "commodity", "weights", "equipment"];
+  }
+  const missing: string[] = [];
+  if (!pkg.ustn) missing.push("ustn");
+  if (!pkg.incoterm) missing.push("incoterm");
+  const origin = pkg.origin;
+  if (!origin || !(origin.country || origin.port || origin.namedPlace)) missing.push("origin");
+  const destination = pkg.destination;
+  if (!destination || !(destination.country || destination.port || destination.namedPlace)) missing.push("destination");
+  const commodity = pkg.commodity;
+  if (!commodity || (!(commodity.hsCode ?? commodity.hs) && !commodity.name)) missing.push("commodity/HS");
+  const weights = pkg.weights;
+  if (!weights || (weights.grossWeightKg == null && weights.netWeightKg == null)) missing.push("weights");
+  const equipment = pkg.equipment;
+  if (!equipment || (equipment.type == null && equipment.count == null)) missing.push("equipment");
+  return missing;
+}
+
 function LspRfqRow({ q, tenantGtid }: { q: any; tenantGtid: string }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  // Task 4-d — booking data package detail (expandable under the RFQ row).
+  const [pkgOpen, setPkgOpen] = useState(false);
+  const pkg = useMemo(() => parseBookingPackage(q?.bookingPackage), [q?.bookingPackage]);
+  const pkgMissing = useMemo(() => bookingPkgMissingFields(pkg), [pkg]);
   const [freightRateUsd, setFreightRateUsd] = useState<string>("");
   const [transitDays, setTransitDays] = useState<string>("");
   const [validityDate, setValidityDate] = useState<string>("");
@@ -10250,12 +10334,121 @@ function LspRfqRow({ q, tenantGtid }: { q: any; tenantGtid: string }) {
         </Badge>
         <Button
           size="sm"
+          variant="outline"
+          className="h-7 text-[0.65rem]"
+          onClick={() => setPkgOpen(!pkgOpen)}
+          aria-expanded={pkgOpen}
+          title="Booking data package — HS code, weights, equipment, DG/reefer, brokers"
+        >
+          {pkgOpen
+            ? <><ChevronUp className="w-3 h-3 mr-1" /> Booking Data</>
+            : <><Package className="w-3 h-3 mr-1" /> Booking Data</>}
+        </Button>
+        <Button
+          size="sm"
           className="bg-gold-gradient text-sovereign h-7 text-xs"
           onClick={() => setOpen(!open)}
         >
           {open ? "Cancel" : <><Send className="w-3 h-3 mr-1" /> Send Quote</>}
         </Button>
       </div>
+      {/* Task 4-d — expandable booking data package: everything the LSP needs to
+          BOOK the shipment (built by buildBookingPackage at RFQ creation). */}
+      {pkgOpen && (
+        <div className="mt-2 p-3 rounded-lg bg-muted/20 border border-border space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Package className="w-3.5 h-3.5 text-gold" />
+            <p className="text-[0.65rem] font-semibold">Booking Data Package</p>
+            {pkg ? (
+              pkgMissing.length === 0 ? (
+                <Badge variant="outline" className="text-[0.55rem] text-success border-emerald-500/30">
+                  <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" /> Complete
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="text-[0.55rem] text-warning border-amber-500/30">
+                  <AlertTriangle className="w-2.5 h-2.5 mr-0.5" /> Missing: {pkgMissing.join(", ")}
+                </Badge>
+              )
+            ) : (
+              <Badge variant="outline" className="text-[0.55rem] text-muted-foreground">No package attached</Badge>
+            )}
+          </div>
+          {pkg ? (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1.5 text-[0.6rem]">
+              <div>
+                <p className="text-muted-foreground">Incoterm</p>
+                <p className="font-semibold">{pkg.incoterm || "—"}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Arrangement</p>
+                <p className="font-semibold">
+                  {pkg.mode?.arrangementMode ? `Mode ${pkg.mode.arrangementMode}` : "—"}
+                  {pkg.mode?.transportMode ? ` · ${pkg.mode.transportMode}` : ""}
+                </p>
+              </div>
+              <div className="col-span-2">
+                <p className="text-muted-foreground">Route (origin → named destination)</p>
+                <p className="font-mono">{pkg.origin?.country || "?"}/{pkg.origin?.port || "?"} → {pkg.destination?.country || "?"}/{pkg.destination?.port || pkg.destination?.namedPlace || "?"}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">HS code</p>
+                <p className="font-mono">{pkg.commodity?.hsCode || "—"}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Weights</p>
+                <p>{fmtKg(pkg.weights?.grossWeightKg)} gross · {fmtKg(pkg.weights?.netWeightKg)} net</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Equipment</p>
+                <p>
+                  {pkg.equipment?.type || "—"} × {pkg.equipment?.count ?? pkg.equipment?.containerCount ?? "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Reefer</p>
+                <p>
+                  {pkg.reefer?.required
+                    ? pkg.reefer.temperatureC != null
+                      ? `${pkg.reefer.temperatureC}°C set point`
+                      : "Required — set point TBD"
+                    : "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Dangerous goods</p>
+                <p className={pkg.commodity?.dangerousGoods?.present ? "text-warning font-semibold" : ""}>
+                  {pkg.commodity?.dangerousGoods?.present
+                    ? `DG — IMDG ${(pkg.commodity.dangerousGoods.imdgClasses || []).join("/") || "class n/a"}${(pkg.commodity.dangerousGoods.unNumbers || []).length ? ` · UN ${(pkg.commodity.dangerousGoods.unNumbers).join(", ")}` : ""}`
+                    : "Non-DG"}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Ready window</p>
+                <p>{fmtDate(pkg.readyDate?.earliest)} → {fmtDate(pkg.readyDate?.latest)}</p>
+              </div>
+              <div className="col-span-2">
+                <p className="text-muted-foreground">Customs brokers (export / import)</p>
+                <p>
+                  Export: {pkg.brokerAssignment?.export || "not assigned"} · Import: {pkg.brokerAssignment?.import || "not assigned"}
+                </p>
+              </div>
+              <div className="col-span-2">
+                <p className="text-muted-foreground">Freight payer / commercial terms</p>
+                <p>
+                  {pkg.paymentTerms?.freightPayer || "—"}
+                  {pkg.paymentTerms?.commercialTerms ? ` · ${pkg.paymentTerms.commercialTerms}` : ""}
+                  {pkg.paymentTerms?.insuranceRequired ? " · insurance mandatory" : ""}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-[0.6rem] text-muted-foreground">
+              No booking package was attached to this RFQ (created before Task 4-d, or the package build
+              failed). Request the full booking data from the seller before booking with the carrier.
+            </p>
+          )}
+        </div>
+      )}
       {open && (
         <div className="mt-2 p-3 rounded-lg bg-gold/5 border border-gold/20 space-y-2">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -10886,6 +11079,12 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   // Trader-buyer specific
   if (portal.id === "trader-buyer") {
     if (tab === "new-trade") return <NewTradeRequestScreen />;
+    // TASK 4-B — buyer's G7 delivery-acceptance (POD) surface. The completion
+    // screen is portal-agnostic (no props, fetches its own data) — the same
+    // component the gov portal mounts; its Delivery Acceptance sub-tab gives
+    // the buyer the pending (DELIVERED-state) acceptance rows seeded by the
+    // domain-event bridge, plus the Accept-POD action.
+    if (tab === "completion") return <PostTradeCompletionScreen />;
     // P7 fix — dedicated lifecycle views for the buyer's trades.
     if (tab === "active-trades") return <BuyerActiveTradesScreen data={data} />;
     if (tab === "drafts") return <BuyerDraftsScreen data={data} />;

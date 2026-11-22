@@ -71,6 +71,41 @@ export const dynamic = "force-dynamic";
 
 const GTID_REGEX = /^SGTX-([A-Z]{2})-([A-Z]{3})-(\d{6})-([A-F0-9]{4})$/i;
 
+// ============ Task 4-c — structural validation (tolerant legacy mode) ============
+// ISO 3166-1 alpha-2 country codes. "ZZ" is additionally accepted: it is the
+// platform-internal pseudo-country used by the seeded admin/marketplace
+// tenants (SGTX-ZZ-ADM-…, SGTX-ZZ-MKT-…).
+const KNOWN_COUNTRIES = new Set(
+  ("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ " +
+   "BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ " +
+   "CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ " +
+   "DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR " +
+   "GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY " +
+   "HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP " +
+   "KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY " +
+   "MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ " +
+   "NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA " +
+   "RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ " +
+   "TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ " +
+   "VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW ZZ").split(" "),
+);
+
+// 3-letter GTID type segments (the format itself requires [A-Z]{3}). Covers
+// the canonical codes (3-letter form — SHP for shipping lines, matching the
+// existing tenant base) plus the legacy segments still present in the DB.
+const KNOWN_ENTITY_TYPES = new Set([
+  "TRD", "LSP", "SHP", "LAB", "CBR", "FIN", "GOV", // canonical
+  "BNK", "PFI", "ADM", "MKT", // legacy segments in the tenant base
+]);
+
+function isKnownCountry(code: string): boolean {
+  return KNOWN_COUNTRIES.has(code.toUpperCase());
+}
+
+function isKnownEntityType(code: string): boolean {
+  return KNOWN_ENTITY_TYPES.has(code.toUpperCase());
+}
+
 interface ParsedGtid {
   prefix: string;
   countryCode: string;
@@ -234,6 +269,9 @@ function deriveSubtype(tenantType: string, tenantRow: any): string | null {
 }
 
 // ============ Resolution audit log (best-effort) ============
+// GtidResolutionLog columns are exactly { id, resolvedGtid, requesterGtid,
+// requesterIp, resolvedAt } — outcome / includeVerifiedIds / userAgent have no
+// columns, so they are emitted to the structured logger instead of the DB.
 
 async function logGtidResolution(params: {
   requesterGtid?: string | null;
@@ -243,15 +281,20 @@ async function logGtidResolution(params: {
   ipAddress?: string | null;
   userAgent?: string | null;
 }) {
+  logger.info("[v1/gtid/resolve] resolution", {
+    resolvedGtid: params.resolvedGtid,
+    requesterGtid: params.requesterGtid || null,
+    outcome: params.outcome,
+    includeVerifiedIds: params.includeVerifiedIds || false,
+    ipAddress: params.ipAddress || null,
+    userAgent: params.userAgent || null,
+  });
   try {
     await db.gtidResolutionLog.create({
       data: {
-        requesterGtid: params.requesterGtid || null,
         resolvedGtid: params.resolvedGtid,
-        includeVerifiedIds: params.includeVerifiedIds || false,
-        outcome: params.outcome,
-        ipAddress: params.ipAddress || null,
-        userAgent: params.userAgent || null,
+        requesterGtid: params.requesterGtid || null,
+        requesterIp: params.ipAddress || null,
       },
     });
   } catch (e: any) {
@@ -276,6 +319,13 @@ async function isGtidRevoked(gtid: string): Promise<boolean> {
 }
 
 // ============ Canonical resolver ============
+// strict=true keeps the hard CHECKSUM_MISMATCH rejection (previous default).
+// strict=false (the new DEFAULT — tolerant legacy mode) validates STRUCTURE
+// (regex + ISO country + known entity type) and lets checksum-invalid legacy
+// GTIDs through, flagging them with checksumValid:false / legacy:true in the
+// response instead of rejecting them. The canonical CRC32 minting path only
+// landed with task 4-c, so every seeded tenant carries a non-canonical
+// checksum — they are referenced everywhere; we flag, not break.
 
 async function resolveGtid(
   gtid: string,
@@ -283,6 +333,7 @@ async function resolveGtid(
   caller: CallerPayload | null,
   ip: string,
   userAgent: string,
+  strict: boolean,
 ): Promise<NextResponse> {
   const upper = gtid.toUpperCase();
   // ── Step 1: format validation ──
@@ -306,27 +357,57 @@ async function resolveGtid(
     );
   }
 
-  // ── Step 2: checksum verification ──
-  const calculated = calculateChecksum(parsed.countryCode, parsed.entityType, parsed.sequence);
-  if (calculated !== parsed.checksum) {
+  // ── Step 1b: structural validation (both modes) ──
+  // ISO 3166-1 alpha-2 country + known entity type. Structural failures are
+  // still hard 400s even in tolerant mode — only CHECKSUM mismatches are
+  // tolerated (legacy tenants), not malformed GTIDs.
+  if (!isKnownCountry(parsed.countryCode) || !isKnownEntityType(parsed.entityType)) {
     await logGtidResolution({
       requesterGtid: caller?.tenantGtid || null,
       resolvedGtid: upper,
       includeVerifiedIds,
-      outcome: "CHECKSUM_MISMATCH",
+      outcome: "INVALID_FORMAT",
       ipAddress: ip,
       userAgent,
     });
     return NextResponse.json(
       {
-        error: "CHECKSUM_MISMATCH",
-        message: "GTID checksum verification failed",
+        error: "INVALID_GTID_FORMAT",
+        message: `Invalid GTID structure — unknown country code or entity type (${parsed.countryCode}/${parsed.entityType})`,
         gtid: upper,
-        expected_checksum: calculated,
-        provided_checksum: parsed.checksum,
       },
       { status: 400, headers: { "X-SGTX-Version": "v18.0" } },
     );
+  }
+
+  // ── Step 2: checksum verification ──
+  // Tolerant default (task 4-c): a mismatch no longer rejects the request —
+  // the response reports checksumValid:false / legacy:true instead, and the
+  // legacy tenant resolves normally. ?strict=1 preserves the old hard fail.
+  const calculated = calculateChecksum(parsed.countryCode, parsed.entityType, parsed.sequence);
+  const checksumValid = calculated === parsed.checksum;
+  if (!checksumValid) {
+    await logGtidResolution({
+      requesterGtid: caller?.tenantGtid || null,
+      resolvedGtid: upper,
+      includeVerifiedIds,
+      outcome: strict ? "CHECKSUM_MISMATCH" : "CHECKSUM_MISMATCH_TOLERATED",
+      ipAddress: ip,
+      userAgent,
+    });
+    if (strict) {
+      return NextResponse.json(
+        {
+          error: "CHECKSUM_MISMATCH",
+          message: "GTID checksum verification failed",
+          gtid: upper,
+          expected_checksum: calculated,
+          provided_checksum: parsed.checksum,
+        },
+        { status: 400, headers: { "X-SGTX-Version": "v18.0" } },
+      );
+    }
+    // tolerant mode — fall through and resolve, flagged as legacy
   }
 
   // ── Step 3: load tenant from DB ──
@@ -440,7 +521,11 @@ async function resolveGtid(
     trust_confidence: tenant.trustConfidence,
     tri_status: deriveTriStatus(tenant.trustScore),
     lifecycle_state: tenant.lifecycleState,
-    // Caller-specific (enriched in step 6)
+    // Task 4-c — checksum status flags (tolerant legacy mode):
+    // checksumValid=false + legacy=true means the GTID is structurally valid
+    // but predates the canonical CRC32 minting path.
+    checksumValid: checksumValid,
+    legacy: !checksumValid,
     is_saved_contact: false,
     is_blocked: false,
     relationship_type: null,
@@ -527,6 +612,10 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const gtid = sp.get("gtid");
   const includeVerifiedIds = sp.get("include_verified_ids") === "true";
+  // Task 4-c — strict mode (?strict=1) preserves the old hard CHECKSUM_MISMATCH
+  // rejection; the default (tolerant) resolves legacy GTIDs with
+  // checksumValid:false / legacy:true.
+  const strict = sp.get("strict") === "1" || sp.get("strict") === "true";
 
   if (!gtid) {
     return NextResponse.json(
@@ -578,7 +667,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return resolveGtid(gtid, includeVerifiedIds, caller, ip, userAgent);
+  return resolveGtid(gtid, includeVerifiedIds, caller, ip, userAgent, strict);
 }
 
 // POST /api/v1/gtid/resolve — same payload via JSON body for programmatic clients.
@@ -596,6 +685,13 @@ export async function POST(req: NextRequest) {
   }
   const gtid = body?.gtid;
   const includeVerifiedIds = body?.include_verified_ids === true;
+  // Task 4-c — strict mode (?strict=1 or body.strict) preserves the old hard
+  // CHECKSUM_MISMATCH rejection; the default (tolerant) resolves legacy GTIDs
+  // with checksumValid:false / legacy:true.
+  const strict =
+    req.nextUrl.searchParams.get("strict") === "1" ||
+    req.nextUrl.searchParams.get("strict") === "true" ||
+    body?.strict === true;
   if (!gtid) {
     return NextResponse.json(
       { error: "INVALID_GTID_FORMAT", message: "gtid required" },
@@ -646,5 +742,5 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return resolveGtid(gtid, includeVerifiedIds, caller, ip, userAgent);
+  return resolveGtid(gtid, includeVerifiedIds, caller, ip, userAgent, strict);
 }

@@ -8,6 +8,10 @@ import { acceptDelivery } from "@/lib/sgtx/delivery-acceptance";
 import { logger } from "@/lib/sgtx/logger";
 
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
+// DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) — the buyer's POD acceptance closes
+// the canonical chain: TRADE_COMPLETED (G7). Without this bridge the workflow's
+// final gate could never be satisfied by a real domain action.
+import { bridgeDomainEvent } from "@/lib/sgtx/workflow/domain-event-bridge";
 export const dynamic = "force-dynamic";
 
 export async function POST(
@@ -51,6 +55,36 @@ export async function POST(
       );
     }
     const delivery = await acceptDelivery(id, body);
+
+    // ── DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) ──────────────────────────
+    // acceptDelivery persisted the DELIVERED → ACCEPTED transition (the
+    // primary write — it succeeded above). Mirror it into the canonical chain
+    // as TRADE_COMPLETED (G7). Idempotent + never throws — a bridge failure
+    // NEVER fails the acceptance the DB already persisted.
+    try {
+      const deliveryRow: any = delivery;
+      if (String(deliveryRow?.status || "").toUpperCase() === "ACCEPTED" && deliveryRow?.ustn) {
+        await bridgeDomainEvent({
+          ustn: deliveryRow.ustn,
+          eventType: "TRADE_COMPLETED",
+          description: "Delivery accepted (POD) — trade completed",
+          actorGtid: deliveryRow.receiverGtid || body?.receiverGtid || null,
+          source: "DELIVERY",
+          metadata: {
+            deliveryAcceptanceId: id,
+            podReference: deliveryRow.podReference || null,
+            quantityAccepted: deliveryRow.quantityAccepted ?? null,
+            quantityUnit: deliveryRow.quantityUnit || null,
+          },
+        });
+      }
+    } catch (bridgeErr: any) {
+      logger.warn("[api/completion/deliveries/[id]/accept] domain-event bridge failed (non-blocking)", {
+        deliveryAcceptanceId: id,
+        error: bridgeErr?.message || String(bridgeErr),
+      });
+    }
+
     return NextResponse.json({ delivery });
   } catch (err: any) {
     logger.error("[api/completion/deliveries/[id]/accept] POST failed", {

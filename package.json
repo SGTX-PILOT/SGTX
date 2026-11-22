@@ -22,6 +22,7 @@
     "db:migrate-postgres": "prisma migrate dev --schema prisma/schema-postgres.prisma",
     "db:reset-postgres": "prisma migrate reset --schema prisma/schema-postgres.prisma",
     "db:validate-postgres": "DATABASE_URL=postgresql://user:pass@localhost:5432/sgtx?schema=public prisma validate --schema prisma/schema-postgres.prisma",
+    "audit:gtid": "bun scripts/audit-gtid-integrity.ts",
     "test": "vitest run",
     "test:ci": "vitest run --reporter=verbose",
     "test:watch": "vitest",

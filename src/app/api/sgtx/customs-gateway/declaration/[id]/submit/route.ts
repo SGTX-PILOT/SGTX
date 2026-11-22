@@ -21,6 +21,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { submitDeclaration, getDeclaration } from "@/lib/sgtx/customs-gateway";
 import { canSubmit, preconditionsForSubmit } from "@/lib/sgtx/customs-gateway/declaration-lifecycle";
 import { logger } from "@/lib/sgtx/logger";
+// DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) — a successfully submitted customs
+// declaration must also write the canonical CUSTOMS_FILED (G4 customs) TradeEvent
+// so the 11-step workflow (computed from TradeEvent rows) reflects real domain
+// state instead of a manual workflow button.
+import { bridgeDomainEvent } from "@/lib/sgtx/workflow/domain-event-bridge";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +53,44 @@ export async function POST(
     }
 
     const result = await submitDeclaration(id);
+
+    // ── DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) ─────────────────────────
+    // submitDeclaration persisted the submission (declaration ACKNOWLEDGED +
+    // idempotency record). On success, ALSO write the canonical G4-customs
+    // CUSTOMS_FILED event. Idempotent + never throws — a bridge failure NEVER
+    // fails the submission the adapter already accepted.
+    if (result?.ok) {
+      const bridgeUstn = result.ustn || declaration?.ustn || "";
+      if (bridgeUstn) {
+        try {
+          await bridgeDomainEvent({
+            ustn: bridgeUstn,
+            eventType: "CUSTOMS_FILED",
+            description: "Customs declaration submitted through gateway",
+            actorGtid: declaration?.brokerGtid || null,
+            source: "CBR_GATEWAY",
+            metadata: {
+              declarationId: id,
+              declarationNo: result.externalReference || result.governmentReference || null,
+              adapterId: result.adapterId,
+              submissionStatus: result.status,
+              jurisdiction: declaration?.jurisdiction || null,
+              idempotencyKey: result.idempotencyKey || null,
+            },
+          });
+        } catch (bridgeErr: any) {
+          logger.warn("[api/customs-gateway/declaration/[id]/submit] domain-event bridge failed (non-blocking)", {
+            declarationId: id,
+            error: bridgeErr?.message || String(bridgeErr),
+          });
+        }
+      } else {
+        logger.warn("[api/customs-gateway/declaration/[id]/submit] no USTN on declaration — workflow bridge skipped", {
+          declarationId: id,
+        });
+      }
+    }
+
     const status = result.ok ? 200 : (result.status === "MANUAL_FALLBACK" ? 502 : 409);
     return NextResponse.json({ ok: result.ok, result }, { status });
   } catch (err: any) {

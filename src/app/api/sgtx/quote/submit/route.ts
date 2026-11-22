@@ -5,6 +5,14 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { eventBus } from "@/lib/sgtx/brain-os";
 import { withIdempotency, getIdempotencyKey } from "@/lib/sgtx/idempotency-middleware";
+// Task 4-d — logistics intelligence gates + booking package construction.
+import {
+  buildBookingPackage,
+  bookingPackageCompleteness,
+  modeCompatibilityForIncoterm,
+  quoteGatingFor,
+} from "@/lib/sgtx/logistics-intelligence";
+import { validateIncotermModeCompatibility } from "@/lib/sgtx/incoterm-engine/mode-integration";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +87,92 @@ export async function POST(req: NextRequest) {
       return { body: { error: `Trade already ${trade.status} — cannot submit quote` }, status: 409 };
     }
 
+    // ── Task 4-d — server-side logistics gates BEFORE any mutation ──────
+    // Closes the logistics gaps: (1) incoterm × arrangement-mode compatibility
+    // is now enforced server-side (the buyer's Step-5 choice used to be advisory
+    // only — the seller could submit any mode); (2) quote-gating under seller-
+    // freight incoterms is surfaced as a persisted advisory; (3) the LSP booking
+    // package is constructed and attached to every fanned-out RFQ.
+
+    // (1) Mode resolution — the BUYER's persisted choice (Trade.logisticsArrangement,
+    // set at trade-request time) wins; legacy trades fall back to the body value
+    // (older sellers' payloads) and finally to the "B" default (LSP arranges).
+    const normalizeMode = (m: unknown): "A" | "B" | "C" | null => {
+      if (m === undefined || m === null) return null;
+      const s = String(m).trim().toUpperCase();
+      return s === "A" || s === "B" || s === "C" ? s : null;
+    };
+    const effectiveMode: "A" | "B" | "C" =
+      normalizeMode((trade as any).logisticsArrangement) || normalizeMode(body?.logisticsArrangement) || "B";
+
+    // Hard gate A — binary compatibility (unknown incoterm/mode, Mode C with
+    // non-ocean transport, sea-only incoterm with non-sea transport).
+    // validateIncotermModeCompatibility accepts "OCEAN" as equivalent to "SEA"
+    // (the buyer wizard surfaces OCEAN); trade.transportMode defaults to SEA.
+    const transportModeForGate = trade.transportMode || "SEA";
+    const modeCheck = validateIncotermModeCompatibility(trade.incoterm, effectiveMode, transportModeForGate);
+    if (modeCheck && modeCheck.compatible === false) {
+      return { body: {
+        error: `Mode ${effectiveMode} is incompatible with incoterm ${trade.incoterm}: ${modeCheck.reason || "not permitted under Incoterms 2020"}`,
+        code: "INCOMPATIBLE_INCOTERM_MODE",
+        incoterm: trade.incoterm,
+        mode: effectiveMode,
+      }, status: 422 };
+    }
+
+    // Hard gate B — commercial-sense verdicts from the logistics intelligence
+    // engine. "NO" (not "LIMITED", which is advisory) means the arrangement
+    // mode makes no sense under the incoterm (e.g. Mode A under EXW where the
+    // seller arranges nothing). Anything YES / PREFERRED / LIMITED passes.
+    const compat = modeCompatibilityForIncoterm(trade.incoterm);
+    const verdict = compat.modes.find((m) => m.mode === effectiveMode);
+    if (verdict && verdict.allowed === "NO") {
+      return { body: {
+        error: `Mode ${effectiveMode} is incompatible with incoterm ${trade.incoterm}: ${verdict.rationale}`,
+        code: "INCOMPATIBLE_INCOTERM_MODE",
+        incoterm: trade.incoterm,
+        mode: effectiveMode,
+      }, status: 422 };
+    }
+
+    // (2) Quote gating — ADVISORY ONLY at this endpoint. This route performs
+    // RFQ INITIATION (the ServiceQuotation fan-out below is HOW providers are
+    // asked to quote), so a missing full quote must NOT hard-block the seller;
+    // instead the advisory + fullQuotePending flag ride the persisted
+    // logisticsRfqSummary so both portals surface "seller quote pending
+    // provider quotes". Under origin-only incoterms (EXW/FCA/FOB) the advisory
+    // is skipped — origin-side Mode A costs alone are acceptable there.
+    const gating = quoteGatingFor(trade.incoterm);
+    const hasRfqFanOut = !!(logisticsModeGtids && typeof logisticsModeGtids === "object" && Object.keys(logisticsModeGtids).length > 0);
+    const rfqSummary: Record<string, any> = (logisticsRfqSummary && typeof logisticsRfqSummary === "object")
+      ? { ...(logisticsRfqSummary as Record<string, any>) }
+      : { pendingCount: 0, respondedCount: 0, lockedCount: 0, fullQuotePending: false };
+    if (gating && hasRfqFanOut && !gating.originOnlyAcceptable) {
+      rfqSummary.fullQuotePending = true;
+      rfqSummary.gatingAdvisory = `${gating.explanation} ${gating.shippingTypeNotes}`.trim();
+    }
+
+    // (3) Booking package — the full data payload (HS code, weights, equipment,
+    // DG flags, reefer set-point, named places, brokers) every LSP / ship line
+    // needs to BOOK the shipment. Built from the committed trade row BEFORE the
+    // transaction; the seller's loading port/country (quote form) supersede the
+    // Phase-1 origin fields. A null package never blocks the RFQ fan-out — the
+    // quotations are still created, minus the package (warning logged).
+    // NOTE: db is injected because logistics-intelligence is client-imported
+    // (LogisticsIntelligencePanel) and must not resolve the db client.
+    const bookingPkg = await buildBookingPackage(ustn, db);
+    if (bookingPkg) {
+      if (loadingPort) bookingPkg.origin = { ...(bookingPkg.origin ?? {}), port: loadingPort };
+      if (loadingCountry) bookingPkg.origin = { ...(bookingPkg.origin ?? {}), country: loadingCountry };
+      const completeness = bookingPackageCompleteness(bookingPkg);
+      if (!completeness.complete) {
+        logger.warn("[quote/submit] booking package incomplete", { ustn, missingFields: completeness.missingFields });
+      }
+    } else {
+      logger.warn("[quote/submit] booking package could not be built — RFQs will be created without it", { ustn });
+    }
+    const bookingPkgJson = bookingPkg ? JSON.stringify(bookingPkg) : null;
+
     const quoteId = `SQ-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(16).slice(2, 6).toUpperCase()}`;
 
     // ── FIX-CRITICAL / Bug 1 — Atomic $transaction (audit Finding F-1) ──
@@ -112,13 +206,13 @@ export async function POST(req: NextRequest) {
             selectedQuotes: body.selectedQuotes || [],
             loadingPort, loadingCountry,
             quotedAt: new Date().toISOString(),
-            // Mode B/C GTID assignments + RFQ pending summary
+            // Mode B/C GTID assignments + RFQ pending summary (Task 4-d: gatingAdvisory + fullQuotePending)
             logisticsModeGtids: logisticsModeGtids || {},
-            logisticsRfqSummary: logisticsRfqSummary || { pendingCount: 0, respondedCount: 0, lockedCount: 0, fullQuotePending: false },
+            logisticsRfqSummary: rfqSummary,
           }),
           // Persist Mode B/C GTID assignments at trade level (for quick lookup by LSP/ship-line portals)
           logisticsModeGtids: logisticsModeGtids ? JSON.stringify(logisticsModeGtids) : null,
-          logisticsRfqSummary: logisticsRfqSummary ? JSON.stringify(logisticsRfqSummary) : null,
+          logisticsRfqSummary: JSON.stringify(rfqSummary),
         },
       });
 
@@ -201,6 +295,10 @@ export async function POST(req: NextRequest) {
                 status: "PENDING",
                 description: `Mode ${a.mode} RFQ — ${serviceName} for ${trade.commodity} (${incoterm} ${loadingPort})${broadcastNote}`,
                 notes: `Mode ${a.mode} RFQ from seller ${sellerGtid}. Origin: ${loadingPort}. Incoterm: ${incoterm}. Buyer: ${trade.buyerGtid}.${broadcastNote}`,
+                // Task 4-d — full booking data package (HS, weights, equipment,
+                // DG, reefer, named places, brokers) so the provider can book.
+                // null when the package could not be built (warning logged above).
+                bookingPackage: bookingPkgJson,
               },
             });
             seq++;

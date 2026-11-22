@@ -246,7 +246,8 @@ export async function createReturn(input: CreateReturnInput): Promise<ReturnReco
         }
       }
       if (buyerGtid && sellerGtid) {
-        childUstn = generateUSTN(buyerGtid, sellerGtid);
+        // generateUSTN is async since task 4-c (DB-backed uniqueness retry).
+        childUstn = await generateUSTN(buyerGtid, sellerGtid);
       } else {
         // Last-resort fallback — a pseudo-USTN that includes the parent USTN
         // so it's at least traceable. Will fail strict format validation
