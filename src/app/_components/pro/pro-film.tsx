@@ -190,12 +190,12 @@ export function ProFilm() {
                       ? "شغّل فيلم إس جي تي إكس"
                       : "Play the SGTX brand film"
                   }
-                  className="absolute inset-0 flex items-center justify-center bg-[#050B1A]/35 transition-colors hover:bg-[#050B1A]/20"
+                  className="absolute inset-0 flex items-center justify-center bg-black/35 transition-colors hover:bg-black/20"
                 >
                   <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform duration-300 group-hover:scale-105 sm:h-24 sm:w-24">
                     <Play className="ml-1 h-8 w-8 sm:h-9 sm:w-9" aria-hidden />
                   </span>
-                  <span className="absolute bottom-5 flex items-center gap-2 rounded-full bg-[#050B1A]/80 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-white/85 backdrop-blur">
+                  <span className="absolute bottom-5 flex items-center gap-2 rounded-full bg-black/80 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-white/85 backdrop-blur">
                     <Film className="h-3.5 w-3.5" aria-hidden />
                     {lang === "ar" ? "شغّل الفيلم · 2:02" : "Play the film · 2:02"}
                   </span>
