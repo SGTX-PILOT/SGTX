@@ -374,27 +374,27 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
       <aside
         aria-label="Workspace navigation"
         className={cn(
-          "bg-sidebar flex flex-col transition-all duration-300 z-40",
-          "fixed inset-y-0 left-0 w-64 border-r border-border/50 md:relative md:translate-x-0",
+          "bg-sidebar flex flex-col transition-all duration-300 z-40 shadow-sm",
+          "fixed inset-y-0 left-0 w-64 border-r border-border/60 md:relative md:translate-x-0",
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
           collapsed && "md:w-16",
           !collapsed && "md:w-64",
         )}
       >
         {/* Logo */}
-        <div className="h-16 flex items-center gap-2 px-4 border-b border-border/50">
+        <div className="h-16 flex items-center gap-2.5 px-4 border-b border-border/50">
           <SgtxLogo size={32} animated={false} />
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="font-display font-bold text-sm leading-none truncate">
-                <span className="text-silver-gradient">SGT</span><span className="text-gold-gradient">X</span>
+              <p className="font-display font-bold text-sm leading-none tracking-tight truncate">
+                <span className="text-foreground">SGT</span><span className="text-primary">X</span>
               </p>
-              <p className="text-[0.55rem] tracking-[0.25em] text-muted-foreground uppercase truncate">Workspace OS</p>
+              <p className="text-[0.55rem] tracking-[0.28em] text-muted-foreground/80 uppercase truncate">Workspace OS</p>
             </div>
           )}
           <button
             onClick={() => setMobileSidebarOpen(false)}
-            className="ml-auto md:hidden p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50"
+            className="ml-auto md:hidden p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             aria-label="Close navigation"
           >
             <X className="w-4 h-4" />
@@ -404,11 +404,11 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
         {/* Portal identity */}
         {!collapsed && (
           <div className="px-4 py-3 border-b border-border/40">
-            <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase">Active Portal</p>
-            <p className="text-sm font-semibold text-foreground mt-0.5 leading-tight">{portal.shortName}</p>
-            <p className="text-[0.65rem] text-muted-foreground mt-0.5">{portal.role}</p>
+            <p className="text-[0.6rem] tracking-[0.18em] font-semibold text-muted-foreground/80 uppercase">Active Portal</p>
+            <p className="text-sm font-semibold text-foreground mt-1 leading-tight">{portal.shortName}</p>
+            <p className="text-[0.65rem] text-muted-foreground mt-0.5 leading-snug">{portal.role}</p>
             {portal.dualMode && (
-              <div className="mt-2 flex items-center bg-muted/50 rounded-full p-0.5 border border-border">
+              <div className="mt-2.5 flex items-center bg-muted/50 rounded-full p-0.5 border border-border/60">
                 {(["BUY", "SELL"] as const).map((m) => (
                   <button
                     key={m}
@@ -421,8 +421,8 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
                       }
                     }}
                     className={cn(
-                      "flex-1 px-2 py-1 rounded-full text-[0.65rem] font-medium transition-all",
-                      traderMode === m ? "bg-gold-gradient text-sovereign" : "text-muted-foreground hover:text-foreground"
+                      "flex-1 px-2 py-1 rounded-full text-[0.65rem] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+                      traderMode === m ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {m === "BUY" ? "Buyer" : "Seller"}
@@ -452,14 +452,14 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
                           setMobileSidebarOpen(false);
                         }}
                         className={cn(
-                          "w-full flex items-center justify-center px-2 py-2.5 rounded-lg transition-all relative",
-                          isActive ? "bg-gold/10 text-gold" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                          "w-full flex items-center justify-center px-2 py-2.5 rounded-lg transition-all relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                          isActive ? "bg-primary/10 text-primary font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                         )}
-                        style={isActive ? { boxShadow: "inset 2px 0 0 #4FC3E8" } : undefined}
+                        style={isActive ? { boxShadow: "inset 2px 0 0 var(--primary)" } : undefined}
                       >
-                        <Icon className="w-4 h-4 flex-shrink-0" style={isActive ? { color: "#4FC3E8" } : undefined} />
+                        <Icon className="w-4 h-4 flex-shrink-0" style={isActive ? { color: "var(--primary)" } : undefined} />
                         {count > 0 && (
-                          <span className="absolute -top-0.5 -right-0.5 min-w-3.5 h-3.5 px-1 rounded-full bg-muted text-[0.55rem] font-bold flex items-center justify-center text-muted-foreground">
+                          <span className="absolute -top-0.5 -right-0.5 min-w-3.5 h-3.5 px-1 rounded-full bg-muted text-[0.55rem] font-bold flex items-center justify-center text-muted-foreground tabular-nums ring-1 ring-border/60">
                             {count}
                           </span>
                         )}
@@ -477,21 +477,21 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
                     setMobileSidebarOpen(false);
                   }}
                   className={cn(
-                    "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-all relative group",
-                    isActive ? "bg-gold/10 text-gold" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-all relative group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                    isActive ? "bg-primary/10 text-primary font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                   )}
-                  style={isActive ? { boxShadow: "inset 2px 0 0 #4FC3E8" } : undefined}
+                  style={isActive ? { boxShadow: "inset 2px 0 0 var(--primary)" } : undefined}
                 >
                   <Icon
                     className="w-4 h-4 flex-shrink-0"
-                    style={isActive ? { color: "#4FC3E8" } : undefined}
+                    style={isActive ? { color: "var(--primary)" } : undefined}
                   />
                   <span className="truncate flex-1 text-left">{label}</span>
                   {count > 0 && (
                     <span
                       className={cn(
-                        "text-[0.6rem] font-semibold px-1.5 py-0 rounded-full",
-                        isActive ? "bg-gold/20 text-gold" : "bg-muted text-muted-foreground"
+                        "text-[0.6rem] font-semibold px-1.5 py-0 rounded-full tabular-nums",
+                        isActive ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
                       )}
                     >
                       {count}
@@ -510,7 +510,7 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
               page"). Now it's a discreet, collapsed affordance tucked under
               the workspaces — labelled simply "Advanced" without the tab
               count, and only expands its full description on hover. */}
-          <div className="px-2 mt-2">
+          <div className="px-2 mt-1">
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -519,7 +519,7 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
                     toast.info("Advanced view on", { description: "All tabs visible" });
                   }}
                   className={cn(
-                    "w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-muted-foreground/70 hover:text-muted-foreground hover:bg-muted/40 transition-colors",
+                    "w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[0.7rem] text-muted-foreground/70 hover:text-muted-foreground hover:bg-muted/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
                     collapsed && "justify-center"
                   )}
                   aria-label="Switch to the advanced flat-sidebar view (all tabs visible)"
@@ -540,14 +540,14 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
           <button
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="w-full hidden md:flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+            className="w-full hidden md:flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
           >
             {collapsed ? <PanelLeft className="w-4 h-4" /> : <><PanelLeftClose className="w-4 h-4" /> Collapse</>}
           </button>
           <button
             onClick={() => router.push("/home")}
             aria-label="Back to dashboard"
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:text-red-400 hover:bg-red-500/5 transition-colors"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:text-red-500 dark:hover:text-red-400 hover:bg-red-500/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
           >
             <LogOut className="w-4 h-4" />
             {!collapsed && "Back to Dashboard"}
@@ -558,24 +558,24 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
       {/* ── Main column ───────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Topbar */}
-        <header className="border-b border-border/50 bg-background/80 backdrop-blur sticky top-0 z-30 px-4 sm:px-6">
-          <div className="h-16 flex items-center justify-between gap-2">
+        <header className="border-b border-border/60 bg-background/85 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-6 shadow-[0_1px_0_0_rgba(15,23,42,0.04)]">
+          <div className="h-16 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
               <button
                 onClick={() => setMobileSidebarOpen(true)}
-                className="md:hidden p-2 -ml-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                className="md:hidden p-2 -ml-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 aria-label="Open navigation menu"
               >
                 <Menu className="w-5 h-5" />
               </button>
 
               {/* Workspace indicator */}
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                  className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ring-1 ring-inset ring-border/40"
                   style={{
-                    background: `${WORKSPACE_MAP[activeWorkspace].accent}1a`,
-                    border: `1px solid ${WORKSPACE_MAP[activeWorkspace].accent}44`,
+                    background: `${WORKSPACE_MAP[activeWorkspace].accent}14`,
+                    border: `1px solid ${WORKSPACE_MAP[activeWorkspace].accent}33`,
                   }}
                 >
                   {(() => {
@@ -584,22 +584,22 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
                   })()}
                 </div>
                 <div className="min-w-0">
-                  <h1 className="font-semibold text-foreground truncate text-sm sm:text-base">
+                  <h1 className="font-semibold text-foreground truncate text-sm sm:text-base leading-tight tracking-tight">
                     {workspaceLabelForPortal(portal.id, activeWorkspace)}
                   </h1>
-                  <p className="text-[0.65rem] text-muted-foreground truncate hidden sm:block">
+                  <p className="text-[0.65rem] text-muted-foreground/90 truncate hidden sm:block leading-tight mt-0.5">
                     {workspaceDescriptionForPortal(portal.id, activeWorkspace)}
                   </p>
                 </div>
               </div>
 
               {/* Trust badges */}
-              <div className="hidden md:flex items-center gap-1.5 ml-2">
+              <div className="hidden md:flex items-center gap-1.5 ml-2 pl-3 border-l border-border/40">
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Badge
                       variant="outline"
-                      className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[0.6rem] px-1.5 py-0 h-5 cursor-help font-medium"
+                      className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[0.6rem] px-2 py-0 h-5 rounded-full cursor-help font-medium"
                     >
                       <Lock className="w-2.5 h-2.5" aria-hidden />
                       Non-Custodial
@@ -611,7 +611,7 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
                   <TooltipTrigger asChild>
                     <Badge
                       variant="outline"
-                      className="gap-1 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-[0.6rem] px-1.5 py-0 h-5 cursor-help font-medium"
+                      className="gap-1 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-[0.6rem] px-2 py-0 h-5 rounded-full cursor-help font-medium"
                     >
                       <Scale className="w-2.5 h-2.5" aria-hidden />
                       Sovereign
@@ -622,8 +622,8 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
               </div>
             </div>
 
-            <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-              <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground" title="Voice command" aria-label="Voice command" onClick={() => setShowVoiceModal(true)}>
+            <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+              <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:bg-muted/60" title="Voice command" aria-label="Voice command" onClick={() => setShowVoiceModal(true)}>
                 <Mic className="w-4 h-4" />
               </Button>
               <FocusModeButton />
@@ -631,30 +631,30 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-9 w-9 text-muted-foreground"
+                className="h-9 w-9 text-muted-foreground hover:bg-muted/60"
                 title={`Switch to ${theme === "dark" ? "light" : "dark"} theme (Alt+T)`}
                 aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
                 onClick={toggleTheme}
               >
                 {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </Button>
-              <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground" title="Search (⌘K)" aria-label="Search (Command K)" onClick={() => setShowSearch(true)}>
+              <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:bg-muted/60" title="Search (⌘K)" aria-label="Search (Command K)" onClick={() => setShowSearch(true)}>
                 <Search className="w-4 h-4" />
               </Button>
-              <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground" title="Help (⌘H)" aria-label="Help" onClick={() => setShowHelp(true)}>
+              <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:bg-muted/60" title="Help (⌘H)" aria-label="Help" onClick={() => setShowHelp(true)}>
                 <HelpCircle className="w-4 h-4" />
               </Button>
               <WorklistBellButton tenantGtid={portal.defaultTenantGtid} />
 
               {/* Tenant identity */}
               {data?.tenant && (
-                <div className="flex items-center gap-2 pl-2 ml-1 border-l border-border/50">
-                  <div className="hidden md:block text-right">
-                    <p className="text-xs font-medium text-foreground truncate max-w-[160px]">{data.tenant.legalName}</p>
-                    <p className="text-[0.6rem] text-muted-foreground font-mono">{data.tenant.gtid}</p>
+                <div className="flex items-center gap-2 pl-2 ml-1 sm:ml-2 border-l border-border/50 self-stretch">
+                  <div className="hidden md:block text-right leading-tight">
+                    <p className="text-xs font-semibold text-foreground truncate max-w-[160px]">{data.tenant.legalName}</p>
+                    <p className="text-[0.6rem] text-muted-foreground font-mono tracking-tight">{data.tenant.gtid}</p>
                   </div>
                   <div
-                    className="w-9 h-9 rounded-lg flex items-center justify-center text-white text-sm font-bold"
+                    className="w-9 h-9 rounded-lg flex items-center justify-center text-white text-sm font-bold ring-1 ring-white/10 shadow-sm flex-shrink-0"
                     style={{ background: data.tenant.logoColor || portal.accent }}
                   >
                     {data.tenant.legalName?.charAt(0)}
@@ -670,9 +670,9 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
 
         {/* Sub-tab strip (tabs within the active workspace) */}
         {subTabs.length > 1 && (
-          <div className="border-b border-border/40 bg-background/60 backdrop-blur sticky top-16 z-20">
+          <div className="border-b border-border/60 bg-background/70 backdrop-blur-md sticky top-16 z-20">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
-              <div className="flex items-center gap-1 overflow-x-auto py-2 scrollbar-thin">
+              <div className="flex items-center gap-1.5 overflow-x-auto py-2 scrollbar-thin">
                 {subTabs.map((t) => {
                   const isActive = effectiveTab === t.id;
                   const Icon = t.icon;
@@ -681,10 +681,10 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
                       key={t.id}
                       onClick={() => setSubTab(t.id)}
                       className={cn(
-                        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all",
+                        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                         isActive
-                          ? "bg-gold/15 text-gold border border-gold/30"
-                          : "text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-transparent"
+                          ? "bg-primary/10 text-primary border border-primary/30 shadow-sm"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted/60 border border-transparent"
                       )}
                     >
                       <Icon className="w-3.5 h-3.5 flex-shrink-0" />
@@ -700,20 +700,20 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
         {/* Main content */}
         <main id="main-content" role="main" className="flex-1 overflow-hidden">
           {isLoading || !data ? (
-            <div className="p-6 max-w-7xl mx-auto">
-              <div className="animate-pulse space-y-4">
-                <div className="h-8 bg-muted/40 rounded w-1/3" />
-                <div className="h-32 bg-muted/30 rounded" />
+            <div className="p-6 sm:p-8 max-w-7xl mx-auto">
+              <div className="animate-pulse space-y-5">
+                <div className="h-7 bg-muted/50 rounded-md w-1/3" />
+                <div className="h-32 bg-muted/40 rounded-xl" />
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="h-40 bg-muted/30 rounded" />
-                  <div className="h-40 bg-muted/30 rounded" />
-                  <div className="h-40 bg-muted/30 rounded" />
+                  <div className="h-40 bg-muted/40 rounded-xl" />
+                  <div className="h-40 bg-muted/40 rounded-xl" />
+                  <div className="h-40 bg-muted/40 rounded-xl" />
                 </div>
               </div>
             </div>
           ) : (
             <ScrollArea className="h-full scroll-gold">
-              <div className="p-4 sm:p-6">
+              <div className="p-4 sm:p-6 lg:p-8">
                 <WorkspaceErrorBoundary>
                   <div className="animate-fade-in max-w-7xl mx-auto">
                     <PortalContent
@@ -728,20 +728,24 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
         </main>
 
         {/* Sticky footer */}
-        <footer className="border-t border-border/50 bg-background/80 backdrop-blur px-4 sm:px-6 py-3 mt-auto">
-          <div className="max-w-7xl mx-auto flex items-center justify-between text-[0.65rem] text-muted-foreground">
-            <div className="flex items-center gap-3">
-              <span className="flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-gold/70" />
-                <span className="hidden sm:inline">Workspace Mode ·</span>
-                <span>{workspaceLabelForPortal(portal.id, activeWorkspace)}</span>
+        <footer className="border-t border-border/60 bg-background/85 backdrop-blur-md px-4 sm:px-6 py-2.5 mt-auto">
+          <div className="max-w-7xl mx-auto flex items-center justify-between text-[0.65rem] text-muted-foreground gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="w-3 h-3 text-primary/70" />
+                <span className="hidden sm:inline text-muted-foreground/80">Workspace Mode</span>
+                <span className="hidden sm:inline text-muted-foreground/50">·</span>
+                <span className="font-medium text-muted-foreground">{workspaceLabelForPortal(portal.id, activeWorkspace)}</span>
               </span>
-              <span className="hidden md:inline">·</span>
-              <span className="hidden md:inline">{WORKSPACE_ACTION_HINTS[activeWorkspace]}</span>
+              <span className="hidden md:inline text-muted-foreground/50">·</span>
+              <span className="hidden md:inline truncate">{WORKSPACE_ACTION_HINTS[activeWorkspace]}</span>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-shrink-0">
               {activeUstnContext && (
-                <span className="font-mono text-[0.6rem] truncate max-w-[200px]">
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted/60 border border-border/50 font-mono text-[0.6rem] truncate max-w-[220px]"
+                  title={activeUstnContext}
+                >
                   {activeUstnContext}
                 </span>
               )}
@@ -757,13 +761,13 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
                 href="https://wedjat.ai"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
+                className="flex items-center gap-1.5 hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded-md"
                 title="Technology operated by WEDJAT AI — Digital Identity Solutions"
               >
                 <img
                   src="/wedjat-ai-logo.png"
                   alt="WEDJAT AI"
-                  className="h-8 w-auto object-contain"
+                  className="h-7 w-auto object-contain"
                 />
               </a>
             </div>
@@ -836,15 +840,15 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
 // ── Expert Mode banner (shown above the legacy PortalShell) ──────────────
 function ExpertModeBanner({ onExit }: { onExit: () => void }) {
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 bg-gold/10 border-b border-gold/30 backdrop-blur px-4 py-1.5 flex items-center justify-between text-xs">
-      <div className="flex items-center gap-2 text-gold">
+    <div className="fixed top-0 left-0 right-0 z-50 bg-primary/10 border-b border-primary/30 backdrop-blur-md px-4 py-1.5 flex items-center justify-between text-xs">
+      <div className="flex items-center gap-2 text-primary">
         <Layers className="w-3.5 h-3.5" />
         <span className="font-semibold">Expert Mode</span>
         <span className="text-muted-foreground hidden sm:inline">— legacy 190-tab sidebar</span>
       </div>
       <button
         onClick={onExit}
-        className="text-gold hover:underline font-medium inline-flex items-center gap-1"
+        className="text-primary hover:underline font-medium inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded"
       >
         Back to Workspace <ChevronRight className="w-3 h-3" />
       </button>
@@ -898,7 +902,7 @@ function AssistantDrawerSimple({ onClose, tenant }: { onClose: () => void; tenan
       >
         <div className="h-16 flex items-center justify-between px-5 border-b border-border">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-gold" />
+            <Sparkles className="w-5 h-5 text-primary" />
             <div>
               <h3 className="font-semibold text-sm">AI Operations Assistant</h3>
               <p className="text-[0.65rem] text-muted-foreground">A1 advisory · z-ai glm-4-plus</p>
@@ -911,18 +915,18 @@ function AssistantDrawerSimple({ onClose, tenant }: { onClose: () => void; tenan
         <div className="flex-1 overflow-y-auto p-4 space-y-3 scroll-gold">
           {messages.map((m, i) => (
             <div key={i} className={`flex gap-2 ${m.role === "user" ? "flex-row-reverse" : ""}`}>
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${m.role === "ai" ? "bg-gold-gradient" : "bg-muted"}`}>
-                {m.role === "ai" ? <Sparkles className="w-3.5 h-3.5 text-sovereign" /> : <span className="text-[0.6rem] font-bold text-foreground">You</span>}
+              <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${m.role === "ai" ? "bg-primary" : "bg-muted"}`}>
+                {m.role === "ai" ? <Sparkles className="w-3.5 h-3.5 text-primary-foreground" /> : <span className="text-[0.6rem] font-bold text-foreground">You</span>}
               </div>
-              <div className={`p-3 rounded-2xl text-sm max-w-[80%] ${m.role === "ai" ? "rounded-tl-sm bg-muted/50 text-foreground" : "rounded-tr-sm bg-gold-gradient text-sovereign"}`}>
+              <div className={`p-3 rounded-2xl text-sm max-w-[80%] ${m.role === "ai" ? "rounded-tl-sm bg-muted/50 text-foreground" : "rounded-tr-sm bg-primary text-primary-foreground"}`}>
                 {m.content}
               </div>
             </div>
           ))}
           {loading && (
             <div className="flex gap-2">
-              <div className="w-7 h-7 rounded-full bg-gold-gradient flex items-center justify-center flex-shrink-0">
-                <Sparkles className="w-3.5 h-3.5 text-sovereign" />
+              <div className="w-7 h-7 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+                <Sparkles className="w-3.5 h-3.5 text-primary-foreground" />
               </div>
               <div className="p-3 rounded-2xl rounded-tl-sm bg-muted/50 text-sm">thinking…</div>
             </div>
@@ -938,7 +942,7 @@ function AssistantDrawerSimple({ onClose, tenant }: { onClose: () => void; tenan
               className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               disabled={loading}
             />
-            <button onClick={() => send()} disabled={loading || !input.trim()} aria-label="Send" className="text-gold disabled:opacity-40">
+            <button onClick={() => send()} disabled={loading || !input.trim()} aria-label="Send" className="text-primary disabled:opacity-40 transition-opacity hover:enabled:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -965,7 +969,7 @@ function VoiceModalSimple({ onClose }: { onClose: () => void }) {
       >
         <div className="h-16 flex items-center justify-between px-5 border-b border-border">
           <div className="flex items-center gap-2">
-            <Mic className="w-5 h-5 text-gold" />
+            <Mic className="w-5 h-5 text-primary" />
             <h3 className="font-semibold text-sm">Voice Command</h3>
           </div>
           <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose} className="h-8 w-8">
@@ -974,8 +978,8 @@ function VoiceModalSimple({ onClose }: { onClose: () => void }) {
         </div>
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           <div className="flex flex-col items-center gap-3 py-4">
-            <button className="w-20 h-20 rounded-full flex items-center justify-center bg-gold/15 hover:bg-gold/25 transition-all">
-              <Mic className="w-8 h-8 text-gold" />
+            <button className="w-20 h-20 rounded-full flex items-center justify-center bg-primary/15 hover:bg-primary/25 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
+              <Mic className="w-8 h-8 text-primary" />
             </button>
             <p className="text-xs text-muted-foreground">Click microphone to speak</p>
           </div>
