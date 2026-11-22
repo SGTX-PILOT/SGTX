@@ -1270,6 +1270,7 @@ function TradeRequestSummary({
         {/* P5 fix — Transport/equipment/delivery → Step 5, Multi-shipment → Step 9. */}
         <SummarySection title="Logistics" onEdit={() => onEditStep(5)} editStepLabel="Step 5 (Transport)">
           <SummaryRowWithEdit label="Transport mode" value={transportMode} onEditStep={onEditStep} stepNum={5} />
+          <SummaryRowWithEdit label="Logistics arrangement" value={logisticsArrangement === "A" ? "Mode A — Seller arranges" : logisticsArrangement === "B" ? "Mode B — LSP arranges" : logisticsArrangement === "C" ? "Mode C — Ship line arranges" : null} onEditStep={onEditStep} stepNum={5} />
           <SummaryRowWithEdit label="Equipment" value={equipmentType ? `${equipmentType} × ${equipmentCount}` : null} onEditStep={onEditStep} stepNum={5} />
           <SummaryRowWithEdit label="Origin → Dest" value={containers[0] ? `${containers[0].originCountry} → ${containers[0].destCountry}` : null} onEditStep={onEditStep} stepNum={3} />
           <SummaryRowWithEdit label="Port of discharge" value={containers[0]?.port} onEditStep={onEditStep} stepNum={3} />
@@ -1555,6 +1556,11 @@ export function NewTradeRequestScreen() {
   const [transportMode, setTransportMode] = useState<string>("OCEAN");
   const [equipmentType, setEquipmentType] = useState<string>("");
   const [equipmentCount, setEquipmentCount] = useState<number>(1);
+  // Logistics Arrangement Mode (A/B/C) — buyer requests how logistics should be organized
+  // Mode A: Seller arranges (seller handles inland + port + loading, buyer pays quoted price)
+  // Mode B: LSP arranges (buyer/seller assigns a Logistics Service Provider for transport)
+  // Mode C: Ship line arranges (shipping line handles door-to-door or port-to-port)
+  const [logisticsArrangement, setLogisticsArrangement] = useState<string>("B"); // default LSP
   const [altPorts, setAltPorts] = useState<string>("");
   const [earliestDeliveryDate, setEarliestDeliveryDate] = useState<string>("");
   const [preferredDeliveryDate, setPreferredDeliveryDate] = useState<string>("");
@@ -2924,6 +2930,38 @@ export function NewTradeRequestScreen() {
                   <Input value={altPorts} onChange={e => setAltPorts(e.target.value)} placeholder="e.g., DEBRV, NLRTM" className="h-8 text-xs" />
                 </div>
               </div>
+            </div>
+            {/* Logistics Arrangement Mode (A/B/C) — buyer requests how logistics is organized */}
+            <div className="p-3 rounded-lg bg-muted/20 border border-border space-y-3">
+              <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase font-semibold flex items-center gap-1">Logistics Arrangement Mode<WhyAskingTooltip fieldKey="logisticsArrangement" /></p>
+              <p className="text-[0.55rem] text-muted-foreground">Who should arrange the logistics? This tells the seller how to quote the logistics portion.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {[
+                  { v: "A", label: "Mode A — Seller Arranges", desc: "Seller handles inland transport, port fees, loading. Buyer pays seller's quoted logistics cost.", icon: "🏪" },
+                  { v: "B", label: "Mode B — LSP Arranges", desc: "A Logistics Service Provider is assigned to handle transport. LSP quotes separately.", icon: "🚛" },
+                  { v: "C", label: "Mode C — Ship Line Arranges", desc: "The shipping line handles door-to-door or port-to-port logistics directly.", icon: "🚢" },
+                ].map(o => (
+                  <button key={o.v} onClick={() => setLogisticsArrangement(o.v)} className={`p-3 rounded-lg border text-left transition-colors ${logisticsArrangement === o.v ? "bg-primary/10 border-primary text-foreground" : "bg-background/40 border-border hover:bg-muted/30"}`}>
+                    <p className="text-xs font-semibold">{o.icon} {o.label}</p>
+                    <p className="text-[0.6rem] text-muted-foreground mt-1 leading-tight">{o.desc}</p>
+                  </button>
+                ))}
+              </div>
+              {logisticsArrangement === "A" && (
+                <div className="p-2 rounded-md bg-primary/5 border border-primary/20">
+                  <p className="text-[0.6rem] text-primary font-medium">📌 Mode A selected — the seller will include logistics costs in their quote (EXW + inland + port + loading). No separate LSP/ship RFQ needed.</p>
+                </div>
+              )}
+              {logisticsArrangement === "B" && (
+                <div className="p-2 rounded-md bg-primary/5 border border-primary/20">
+                  <p className="text-[0.6rem] text-primary font-medium">📌 Mode B selected — after the seller quotes, the LSP portal will receive an RFQ for transport services. The seller assigns the LSP GTIDs.</p>
+                </div>
+              )}
+              {logisticsArrangement === "C" && (
+                <div className="p-2 rounded-md bg-primary/5 border border-primary/20">
+                  <p className="text-[0.6rem] text-primary font-medium">📌 Mode C selected — the ship line portal will receive a booking request directly. The seller assigns the ship line GTIDs.</p>
+                </div>
+              )}
             </div>
             {/* Delivery window */}
             <div className="p-3 rounded-lg bg-muted/20 border border-border space-y-3">
