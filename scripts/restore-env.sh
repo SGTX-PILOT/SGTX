@@ -32,7 +32,23 @@ set -uo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_FILE="$PROJECT_DIR/.env"
-VAULT_FILE="/home/z/.sgtx-credentials.env"
+# Vault locations checked in order — the FIRST that exists wins.
+# ~/.config/ is a preserved XDG directory that survives sandbox session
+# recycling (verified: .config persists across sessions). /home/z/ root
+# and the project tree itself do NOT reliably survive recycling.
+VAULT_FILE=""
+for candidate in "$HOME/.config/sgtx-credentials.env" "/home/z/.sgtx-credentials.env"; do
+  if [ -f "$candidate" ]; then
+    VAULT_FILE="$candidate"
+    break
+  fi
+done
+# If no vault exists yet, default to the ~/.config/ location (preserved XDG dir)
+# so newly-generated secrets + restored credentials are written somewhere durable.
+if [ -z "$VAULT_FILE" ]; then
+  mkdir -p "$HOME/.config"
+  VAULT_FILE="$HOME/.config/sgtx-credentials.env"
+fi
 
 # ── The 6 third-party credentials that MUST be present ──────────────────────
 REQUIRED_CREDS=(
