@@ -1710,10 +1710,17 @@ export async function proxy(req: NextRequest) {
   //     walkthrough is the entire point of a demo login)
   //   * Vercel production              → demo mutations BLOCKED (read-only
   //     showcase; full login required to touch real data)
+  //
+  // 2026-11-22 AMENDMENT: when SGTX_ENABLE_DEMO_LOGIN=true is explicitly set
+  // on production, demo mutations are ALLOWED — the operator enabled demo
+  // login specifically to walk through the full end-to-end workflow. Setting
+  // SGTX_ENABLE_DEMO_LOGIN=false on go-live blocks both demo login AND demo
+  // mutations (the original read-only showcase behavior).
   const isProductionDeployment =
     process.env.NODE_ENV === "production" && (process.env.VERCEL_ENV || "production") === "production";
+  const demoLoginEnabled = process.env.SGTX_ENABLE_DEMO_LOGIN === "true";
   const demoScope = (payload as any).scope;
-  if (isProductionDeployment && Array.isArray(demoScope) && demoScope.includes('demo') && isMutation) {
+  if (isProductionDeployment && !demoLoginEnabled && Array.isArray(demoScope) && demoScope.includes('demo') && isMutation) {
     return NextResponse.json(
       { error: 'Demo-scoped tokens cannot perform mutations in production. Use a full login.', code: 'DEMO_SCOPE_BLOCKED' },
       { status: 403 },
