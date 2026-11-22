@@ -17,7 +17,7 @@
 // All UI surfaces (buyer Step 5, seller QuoteBuilder, LSP RFQ screen,
 // CBR portal) read from THIS module so the rules live in ONE place.
 
-import { MATRIX, getIncotermResponsibility } from "./incoterms/responsibility-engine";
+import { getIncotermResponsibility } from "./incoterms/responsibility-engine";
 
 // ─── 1. MODE × INCOTERM COMPATIBILITY ────────────────────────────────────
 

@@ -4496,6 +4496,25 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
   const [packingLocked, setPackingLocked] = useState(false);
   const [ecoResult, setEcoResult] = useState<any>(null);
   const [ecoLoading, setEcoLoading] = useState(false);
+  // ── ROOT-CAUSE FIX (TDZ): hoisted the selectedTrade declaration block ABOVE
+  // the carbon useEffect that references it in its deps array. Previously the
+  // effect lived BEFORE the declaration → "Cannot access 'selectedTrade' before
+  // initialization" → QuoteBuilderScreen crashed on every render (pre-existing
+  // latent bug surfaced while verifying the Logistics Intelligence panel).
+  // Selected trade for quoting (from Pending Requests → "Prepare Quote" button)
+  const sellerGtid = data?.tenant?.gtid || "SGTX-EG-TRD-002139-7F3A";
+  const pendingRequests: any[] = (data?.tradesAsSeller || []).filter((t: any) => (t.status === "PENDING_SELLER_RESPONSE" || t.status === "INITIATED"));
+  const [selectedUstn, setSelectedUstn] = useState<string>("");
+  const queryClient = useQueryClient();
+  const selectedTrade = pendingRequests.find((t: any) => t.ustn === selectedUstn) || pendingRequests[0];
+
+  // Auto-select the first pending trade if none selected
+  useEffect(() => {
+    if (!selectedUstn && pendingRequests.length > 0) {
+      setSelectedUstn(pendingRequests[0].ustn);
+    }
+  }, [pendingRequests, selectedUstn]);
+
   // DYNAMIC-8: carbon footprint is now COMPUTED from the real trade inputs
   // via POST /api/sgtx/ai/carbon (was: constants 120/45/380/545 for every
   // trade). Recomputed whenever the selected trade changes.
@@ -4531,21 +4550,6 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
   // 3B.3.9 Submit Quote
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<any>(null);
-
-  // Selected trade for quoting (from Pending Requests → "Prepare Quote" button)
-  const sellerGtid = data?.tenant?.gtid || "SGTX-EG-TRD-002139-7F3A";
-  const pendingRequests: any[] = (data?.tradesAsSeller || []).filter((t: any) => (t.status === "PENDING_SELLER_RESPONSE" || t.status === "INITIATED"));
-  const [selectedUstn, setSelectedUstn] = useState<string>("");
-  const queryClient = useQueryClient();
-
-  // Auto-select the first pending trade if none selected
-  useEffect(() => {
-    if (!selectedUstn && pendingRequests.length > 0) {
-      setSelectedUstn(pendingRequests[0].ustn);
-    }
-  }, [pendingRequests, selectedUstn]);
-
-  const selectedTrade = pendingRequests.find((t: any) => t.ustn === selectedUstn) || pendingRequests[0];
 
   const handleSubmitQuote = async () => {
     if (submitting || !packingLocked || missingMandatory.length > 0) return;
