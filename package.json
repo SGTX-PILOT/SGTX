@@ -7,7 +7,7 @@
     "bun": ">=1.1.0"
   },
   "scripts": {
-    "predev": "bash scripts/ensure-db.sh || true",
+    "predev": "bash scripts/restore-env.sh || true && bash scripts/ensure-db.sh || true",
     "dev": "next dev -p 3000 2>&1 | tee /tmp/sgtx-dev.log",
     "build": "next build",
     "postinstall": "prisma generate || true",
