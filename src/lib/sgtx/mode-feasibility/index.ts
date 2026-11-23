@@ -282,6 +282,14 @@ const UN_LOCODES: Record<string, GeoPoint> = {
   ESBCN: { lat: 41.35, lng: 2.16, country: "ES" }, ESALG: { lat: 36.83, lng: -2.46, country: "ES" },
   ITGOA: { lat: 44.41, lng: 8.93, country: "IT" }, GRPIR: { lat: 37.94, lng: 23.63, country: "GR" },
   TRMER: { lat: 36.8, lng: 34.63, country: "TR" }, SAJED: { lat: 21.5, lng: 39.17, country: "SA" },
+  // Egypt corridor counterpart ports (exact port-level coordinates — avoids
+  // country-centroid fallback for PL/FR/ES/IT port queries)
+  PLGDY: { lat: 54.4, lng: 18.66, country: "PL" },
+  FRLEH: { lat: 49.49, lng: 0.11, country: "FR" },
+  ESVLC: { lat: 39.46, lng: -0.33, country: "ES" },
+  ITLIV: { lat: 43.55, lng: 10.31, country: "IT" },
+  ITTRS: { lat: 45.65, lng: 13.76, country: "IT" },
+  ITNAP: { lat: 40.85, lng: 14.28, country: "IT" },
   AEDXB: { lat: 25.27, lng: 55.3, country: "AE" }, OMSOH: { lat: 24.37, lng: 56.7, country: "OM" },
   INNSA: { lat: 18.95, lng: 72.95, country: "IN" }, INDEL: { lat: 28.6, lng: 77.2, country: "IN" },
   CNSHA: { lat: 31.22, lng: 121.48, country: "CN" }, CNNGB: { lat: 29.87, lng: 121.55, country: "CN" }, CNSZX: { lat: 22.55, lng: 114.06, country: "CN" },

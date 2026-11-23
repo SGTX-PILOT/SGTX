@@ -1,6 +1,11 @@
 /**
  * SGTX — Egypt corridor with Netherlands / United Kingdom / Italy
+ * + Germany / Poland / Greece / France / Spain (v2 extension)
  * ==================================================================
+ *
+ * Seeds the DB-side artifacts for the Egypt↔EU corridor network:
+ *   NL, GB, IT (v1) — see commit 5aeeac6a
+ *   DE, PL, GR, FR, ES (v2) — this revision
  *
  * Seeds the DB-side artifacts for the EG↔NL, EG↔GB and EG↔IT corridors:
  *
@@ -152,6 +157,107 @@ const FABRIC_ROWS = [
     legalSources: JSON.stringify(["EU Reg 952/2013 (UCC)", "D.Lgs. 174/2004", "IT DPR 633/1972 (VAT)"]),
     status: "ACTIVE",
   },
+  // ── v2: Egypt corridor counterpart sovereigns (DE / PL / GR / FR / ES) ──
+  {
+    id: "jur-fabric-DE",
+    code: "DE",
+    name: "Germany",
+    jurisdictionType: "COUNTRY",
+    parent: EU_ID,
+    customs: "Bundeszollverwaltung (Generalzolldirektion) — ATLAS",
+    tax: "Bundeszentralamt für Steuern (BZSt) — import VAT 19%",
+    sps: "BMEL / Julius Kühn-Institute (JKI) — plant health",
+    standards: "DIN",
+    exportControl: "BAFA (Federal Office for Economic Affairs and Export Control)",
+    transport: "Federal Ministry for Digital and Transport (BMDV)",
+    immigration: null,
+    ports: JSON.stringify(["DEHAM", "DEBRV"]),
+    airports: JSON.stringify(["FRA", "MUC", "BER"]),
+    customsOffices: JSON.stringify(["Hamburg HZA", "Bremerhaven Zollamt"]),
+    specialRegimes: JSON.stringify(["ICS2 ENS 24h before loading", "EORI mandatory", "EUDR due-diligence for deforestation-risk goods", "EUR.1 under EG-EU Association Agreement"]),
+    legalSources: JSON.stringify(["EU Reg 952/2013 (UCC)", "AWV (Außenwirtschaftsverordnung)", "EU Reg 2023/1115 (EUDR)"]),
+    status: "ACTIVE",
+  },
+  {
+    id: "jur-fabric-PL",
+    code: "PL",
+    name: "Poland",
+    jurisdictionType: "COUNTRY",
+    parent: EU_ID,
+    customs: "Krajowa Administracja Skarbowa (KAS) — Celina/e-Cło",
+    tax: "KAS (import VAT 23%, deferred-payment authorisation)",
+    sps: "PIORiN (State Plant Health and Seed Inspection)",
+    standards: "PKN",
+    exportControl: "Ministry of Development and Technology (EU dual-use)",
+    transport: "Ministry of Infrastructure",
+    immigration: null,
+    ports: JSON.stringify(["PLGDY"]),
+    airports: JSON.stringify(["WAW", "KRK"]),
+    customsOffices: JSON.stringify(["KAS Gdańsk"]),
+    specialRegimes: JSON.stringify(["ICS2 ENS 24h before loading", "Agencja celna licence", "EUR.1 under EG-EU Association Agreement"]),
+    legalSources: JSON.stringify(["EU Reg 952/2013 (UCC)", "PL Customs Act 2009", "PL VAT Act Art. 167"]),
+    status: "ACTIVE",
+  },
+  {
+    id: "jur-fabric-GR",
+    code: "GR",
+    name: "Greece",
+    jurisdictionType: "COUNTRY",
+    parent: EU_ID,
+    customs: "Hellenic Customs (AADE) — ICIS NET",
+    tax: "AADE (import VAT 24%, deferred authorisation)",
+    sps: "Ministry of Rural Development & Food — Benaki Phytopathological Institute",
+    standards: "ELOT",
+    exportControl: "Ministry of Foreign Affairs (EU dual-use)",
+    transport: "Ministry of Maritime Affairs & Insular Policy",
+    immigration: null,
+    ports: JSON.stringify(["GRPIR"]),
+    airports: JSON.stringify(["ATH"]),
+    customsOffices: JSON.stringify(["AADE Piraeus"]),
+    specialRegimes: JSON.stringify(["ICS2 ENS 24h before loading", "Customs representative licence (PD 185/1988)", "EUR.1 under EG-EU Association Agreement"]),
+    legalSources: JSON.stringify(["EU Reg 952/2013 (UCC)", "GR Customs Code L.1882/1990", "GR VAT Code Art. 33"]),
+    status: "ACTIVE",
+  },
+  {
+    id: "jur-fabric-FR",
+    code: "FR",
+    name: "France",
+    jurisdictionType: "COUNTRY",
+    parent: EU_ID,
+    customs: "DGDDI — DELTA (import/export national system)",
+    tax: "DGFiP (import VAT 20%, ATVA deferred authorisation)",
+    sps: "DGAL (Ministère de l'Agriculture) — border inspection posts",
+    standards: "AFNOR",
+    exportControl: "Bureau du Contrôle des Exportations (Ministère de l'Économie)",
+    transport: "Direction Générale des Infrastructures de Transport (DGITM)",
+    immigration: null,
+    ports: JSON.stringify(["FRMRS", "FRLEH"]),
+    airports: JSON.stringify(["CDG", "ORY"]),
+    customsOffices: JSON.stringify(["DGDDI Marseille Fos", "DGDDI Le Havre"]),
+    specialRegimes: JSON.stringify(["ICS2 ENS 24h before loading", "Commissionnaire en douane licence", "EUR.1 under EG-EU Association Agreement"]),
+    legalSources: JSON.stringify(["EU Reg 952/2013 (UCC)", "Code des douanes", "CGI Art. 277 A"]),
+    status: "ACTIVE",
+  },
+  {
+    id: "jur-fabric-ES",
+    code: "ES",
+    name: "Spain",
+    jurisdictionType: "COUNTRY",
+    parent: EU_ID,
+    customs: "AEAT — Customs Department (Departamento de Aduanas) — SIA/AES",
+    tax: "AEAT (import VAT 21%, deferred authorisation)",
+    sps: "Ministerio de Agricultura (SGSAN) — border inspection posts",
+    standards: "UNE",
+    exportControl: "Ministry of Economy (SECE — foreign trade control)",
+    transport: "Ministerio de Transportes, Movilidad y Agenda Urbana",
+    immigration: null,
+    ports: JSON.stringify(["ESVLC", "ESALG", "ESBCN"]),
+    airports: JSON.stringify(["MAD", "BCN"]),
+    customsOffices: JSON.stringify(["AEAT Valencia", "AEAT Algeciras", "AEAT Barcelona"]),
+    specialRegimes: JSON.stringify(["ICS2 ENS 24h before loading", "Agente de aduanas / representante aduanero licence", "EUR.1 under EG-EU Association Agreement"]),
+    legalSources: JSON.stringify(["EU Reg 952/2013 (UCC)", "RD 1169/1990", "ES Ley 37/1992 (IVA)"]),
+    status: "ACTIVE",
+  },
 ];
 
 // ── 2. CountryActivationWorkflow rows (NL / GB / IT — ACTIVATED 20/20) ──────
@@ -188,6 +294,47 @@ const ACTIVATIONS: ActivationSeed[] = [
     dbId: "caw_it_activated_eg_corridor",
     owner: "SGTX Europe Corridor Ops",
     notes: "IT activated for the EG↔IT corridors (EGY-ITA-CTNR-001 container + EGY-ITA-RORO-001 RoRo). AIDA/AES adapter ADAPTER_READY, USMAF/SANESCO phyto rules, GRiRE EG->IT lane + IT import jurisdiction steps complete. Broker production credentials remain BYOC per tenant.",
+  },
+  // ── v2 activations: DE / PL / GR / FR / ES ────────────────────────────────
+  {
+    workflowId: "CAW-20260101-00013",
+    countryCode: "DE",
+    countryName: "Germany",
+    dbId: "caw_de_activated_eg_corridor",
+    owner: "SGTX Europe Corridor Ops",
+    notes: "DE activated for the EG↔DE corridor (EGY-DEU-CTNR-001 via Hamburg/Bremerhaven). ATLAS member-state adapter ADAPTER_READY, germany-import-adapter CORE_READY, JKI phyto rules, GRiRE EG->DE lane + EUDR due-diligence rules complete. Broker production credentials remain BYOC per tenant.",
+  },
+  {
+    workflowId: "CAW-20260101-00014",
+    countryCode: "PL",
+    countryName: "Poland",
+    dbId: "caw_pl_activated_eg_corridor",
+    owner: "SGTX Europe Corridor Ops",
+    notes: "PL activated for the EG↔PL corridor (EGY-POL-CTNR-001 via Gdańsk). Celina/e-Cło member-state adapter ADAPTER_READY, PIORiN phyto rules, GRiRE EG->PL lane + PL import jurisdiction steps complete. Broker production credentials remain BYOC per tenant.",
+  },
+  {
+    workflowId: "CAW-20260101-00015",
+    countryCode: "GR",
+    countryName: "Greece",
+    dbId: "caw_gr_activated_eg_corridor",
+    owner: "SGTX Europe Corridor Ops",
+    notes: "GR activated for the EG↔GR corridors (EGY-GRC-CTNR-001 container + EGY-GRC-RORO-001 RoRo via Piraeus — the shortest EU lane at 3 days). ICIS NET member-state adapter ADAPTER_READY, Benaki Institute phyto rules, GRiRE EG->GR lane, vessel schedules + GR import jurisdiction steps complete. Broker production credentials remain BYOC per tenant.",
+  },
+  {
+    workflowId: "CAW-20260101-00016",
+    countryCode: "FR",
+    countryName: "France",
+    dbId: "caw_fr_activated_eg_corridor",
+    owner: "SGTX Europe Corridor Ops",
+    notes: "FR activated for the EG↔FR corridor (EGY-FRA-CTNR-001 via Marseille Fos / Le Havre). DELTA member-state adapter ADAPTER_READY, DGAL phyto rules, GRiRE EG->FR lane + FR import jurisdiction steps complete. Broker production credentials remain BYOC per tenant.",
+  },
+  {
+    workflowId: "CAW-20260101-00017",
+    countryCode: "ES",
+    countryName: "Spain",
+    dbId: "caw_es_activated_eg_corridor",
+    owner: "SGTX Europe Corridor Ops",
+    notes: "ES activated for the EG↔ES corridor (EGY-ESP-CTNR-001 via Valencia / Algeciras / Barcelona). SIA/AES member-state adapter ADAPTER_READY, SGSAN phyto rules, GRiRE EG->ES lane + ES import jurisdiction steps complete. Broker production credentials remain BYOC per tenant.",
   },
 ];
 
@@ -239,6 +386,35 @@ async function main() {
     process.exit(1);
   }
 
+  // ── Jurisdiction Prisma rows (ensure DE/PL/GR/FR/ES exist — GR is missing
+  // from the world-reference sync in some environments; insert-or-ignore) ──
+  console.log("[seed] 0/2 Jurisdiction Prisma rows (EG↔EU corridor countries)");
+  const JURISDICTION_ROWS = [
+    { countryCode: "DE", countryName: "Germany" },
+    { countryCode: "PL", countryName: "Poland" },
+    { countryCode: "GR", countryName: "Greece" },
+    { countryCode: "FR", countryName: "France" },
+    { countryCode: "ES", countryName: "Spain" },
+    { countryCode: "IT", countryName: "Italy" },
+    { countryCode: "NL", countryName: "Netherlands" },
+    { countryCode: "GB", countryName: "United Kingdom" },
+  ];
+  let jurisdictionRows = 0;
+  for (const j of JURISDICTION_ROWS) {
+    try {
+      await exec(
+        `INSERT INTO Jurisdiction (id, countryCode, countryName, tier, defiAllowed, updatedAt)
+         VALUES (?, ?, ?, 'STANDARD', 0, CURRENT_TIMESTAMP)
+         ON CONFLICT(countryCode) DO NOTHING`,
+        [`jur-row-${j.countryCode}`, j.countryCode, j.countryName],
+      );
+      jurisdictionRows++;
+    } catch (e: any) {
+      console.warn(`  ! Jurisdiction row ${j.countryCode}: ${e?.message || e}`);
+    }
+  }
+  console.log(`  ✓ ${jurisdictionRows} jurisdiction rows ensured (STANDARD tier)`);
+
   // ── JurisdictionFabric upserts ─────────────────────────────────────────
   console.log("[seed] 1/2 JurisdictionFabric rows (EG, EU, NL, GB, IT)");
   let fabricUpserted = 0;
@@ -275,6 +451,11 @@ async function main() {
     NL: "Douane AGS, EU ICS2, NVWA e-certification",
     GB: "HMRC CDS, HMRC GVMS, HMRC S&S Gateway, APHA ePHYTO",
     IT: "AdM AIDA/AES, EU ICS2, USMAF SANESCO",
+    DE: "Bundeszollverwaltung ATLAS, EU ICS2, JKI/BMEL e-certification",
+    PL: "KAS Celina/e-Cło, EU ICS2, PIORiN e-certification",
+    GR: "AADE ICIS NET, EU ICS2, Benaki Institute e-certification",
+    FR: "DGDDI DELTA/SOPRANO, EU ICS2, DGAL e-certification",
+    ES: "AEAT SIA/AES, EU ICS2, SGSAN e-certification",
   };
   const STEP_COLS = [
     "step1JurisdictionSelected", "step2OfficialSourcesLoaded", "step3CustomsProfileConfigured",
@@ -318,14 +499,14 @@ async function main() {
 
   // ── Summary + verification reads ───────────────────────────────────────
   const fabricCount = await client.execute(
-    "SELECT COUNT(*) AS n FROM JurisdictionFabric WHERE code IN ('EG','NL','GB','IT','EU') AND status='ACTIVE'",
+    "SELECT COUNT(*) AS n FROM JurisdictionFabric WHERE code IN ('EG','NL','GB','IT','DE','PL','GR','FR','ES','EU') AND status='ACTIVE'",
   );
   const activationCount = await client.execute(
-    "SELECT COUNT(*) AS n FROM CountryActivationWorkflow WHERE countryCode IN ('NL','GB','IT') AND status='ACTIVATED'",
+    "SELECT COUNT(*) AS n FROM CountryActivationWorkflow WHERE countryCode IN ('NL','GB','IT','DE','PL','GR','FR','ES') AND status='ACTIVATED'",
   );
   console.log("\n[seed-eg-eu-corridors] summary");
-  console.log(`  JurisdictionFabric ACTIVE (EG/EU/NL/GB/IT): ${fabricCount.rows[0]?.n}`);
-  console.log(`  CountryActivationWorkflow ACTIVATED (NL/GB/IT): ${activationCount.rows[0]?.n}`);
+  console.log(`  JurisdictionFabric ACTIVE (EG/EU/NL/GB/IT/DE/PL/GR/FR/ES): ${fabricCount.rows[0]?.n}`);
+  console.log(`  CountryActivationWorkflow ACTIVATED (NL/GB/IT/DE/PL/GR/FR/ES): ${activationCount.rows[0]?.n}`);
   console.log(`  fabric upserts: ${fabricUpserted} | activation upserts: ${activationsUpserted}`);
   console.log("[seed-eg-eu-corridors] done");
 }

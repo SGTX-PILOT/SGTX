@@ -103,7 +103,10 @@ const EMISSION_FACTORS: Record<string, { scope1: number; scope2: number; scope3:
 };
 
 const ROUTE_DISTANCES: Record<string, number> = {
-  "EG-DE": 3200, "EG-IT": 2500, "EG-SA": 1800, "EG-AE": 2800,
+  "EG-DE": 2900, "EG-IT": 2500, "EG-SA": 1800, "EG-AE": 2800,
+  // Egypt ↔ EU corridor counterpart lanes (aligned with ai/carbon DISTANCE_KM)
+  "EG-PL": 2900, "EG-GR": 900, "EG-FR": 3200, "EG-ES": 3000,
+  "EG-NL": 3200, "EG-GB": 3500,
   "VN-DE": 9500, "VN-US": 11500, "US-CN": 10500, "DE-US": 7500,
   "EG-JP": 9500, "EG-US": 8500,
 };

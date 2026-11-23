@@ -201,6 +201,46 @@ export const COUNTRY_JURISDICTIONS: CountryJurisdiction[] = [
     ],
   },
   {
+    code: "PL", name: "Poland", side: "IMPORT",
+    brokerNote: "Customs agency (agencja celna) licence REQUIRED for declarations — freight forwarders with in-house agency common; separation optional but the licence itself is mandatory (KAS).",
+    steps: [
+      { order: 1, title: "ENS (ICS2) + port arrival", detail: "ENS filed 24h before loading at origin; arrival at Gdańsk/Gdynia terminal — KAS risk analysis before arrival.", system: "EU ICS2 / Celina" },
+      { order: 2, title: "Import declaration (Celina/e-Cło)", detail: "Agencja celna files the import declaration via Celina; MRN issued; TARIC duty + 23% Polish VAT (deferred payment optional).", system: "Celina / e-Cło" },
+      { order: 3, title: "PIORiN phyto check", detail: "Plant-origin cargo: phytosanitary border inspection at PIORiN Gdańsk before release.", system: "PIORiN" },
+      { order: 4, title: "EUR.1 preference + release", detail: "EUR.1 movement certificate under the EG-EU Association Agreement unlocks preferential duty; release + Baltic rail/road hinterland to Warsaw/Central Europe.", system: "Celina" },
+    ],
+  },
+  {
+    code: "GR", name: "Greece", side: "IMPORT",
+    brokerNote: "Licensed customs representative REQUIRED for declarations (PD 185/1988) — forwarder-representatives common; separation optional. ICIS access requires eIDAS QSeal / taxisnet business identity.",
+    steps: [
+      { order: 1, title: "ENS (ICS2) + port arrival", detail: "ENS filed 24h before loading at origin; arrival at Piraeus terminal — AADE risk analysis before arrival (short 3-day East Med transit leaves little slack).", system: "EU ICS2 / ICIS NET" },
+      { order: 2, title: "Import declaration (ICIS NET)", detail: "Licensed representative files the import declaration via ICIS NET; MRN issued; TARIC duty + 24% Greek VAT.", system: "ICIS NET" },
+      { order: 3, title: "Benaki phyto check", detail: "Plant-origin cargo: phytosanitary border inspection at Benaki Institute / Piraeus BIP before release.", system: "Benaki / RPA" },
+      { order: 4, title: "EUR.1 preference + release", detail: "EUR.1 movement certificate under the EG-EU Association Agreement unlocks preferential duty; release + terminal delivery + Balkan/Central-Greece hinterland.", system: "ICIS NET" },
+    ],
+  },
+  {
+    code: "FR", name: "France", side: "IMPORT",
+    brokerNote: "French customs representative (commissionnaire en douane) licence REQUIRED — freight forwarders with licence common; separation optional (DGDDI).",
+    steps: [
+      { order: 1, title: "ENS (ICS2) + port arrival", detail: "ENS filed 24h before loading at origin; arrival at Marseille Fos (Med direct) or Le Havre (North Europe loop) terminal — DGDDI risk analysis.", system: "EU ICS2 / DELTA" },
+      { order: 2, title: "Import declaration (DELTA)", detail: "Commissionnaire en douane files the import declaration via DELTA; MRN issued; TARIC duty + 20% French VAT (ATVA deferred authorisation optional).", system: "DELTA" },
+      { order: 3, title: "DGAL phyto check", detail: "Plant-origin cargo: phytosanitary border inspection at DGAL BIP (Marseille Fos / Le Havre) before release.", system: "DGAL / SICAP" },
+      { order: 4, title: "EUR.1 preference + release", detail: "EUR.1 movement certificate under the EG-EU Association Agreement unlocks preferential duty; release + terminal delivery + French hinterland (rail/road/barge).", system: "DELTA" },
+    ],
+  },
+  {
+    code: "ES", name: "Spain", side: "IMPORT",
+    brokerNote: "Customs representative (agente de aduanas / representante aduanero under UCC) licence REQUIRED — forwarder-agents common; separation optional (AEAT).",
+    steps: [
+      { order: 1, title: "ENS (ICS2) + port arrival", detail: "ENS filed 24h before loading at origin; arrival at Valencia / Algeciras / Barcelona terminal — AEAT risk analysis before arrival.", system: "EU ICS2 / SIA" },
+      { order: 2, title: "Import declaration (SIA/AES)", detail: "Agente de aduanas files the import declaration via SIA/AES; MRN issued; TARIC duty + 21% Spanish VAT (deferred authorisation optional).", system: "SIA / AES" },
+      { order: 3, title: "SGSAN phyto check", detail: "Plant-origin cargo: phytosanitary border inspection at SGSAN BIP (Valencia — major fruit discharge port) before release.", system: "SGSAN / RPA" },
+      { order: 4, title: "EUR.1 preference + release", detail: "EUR.1 movement certificate under the EG-EU Association Agreement unlocks preferential duty; release + terminal delivery + Iberian hinterland (rail/road).", system: "SIA" },
+    ],
+  },
+  {
     code: "SA", name: "Saudi Arabia", side: "IMPORT",
     brokerNote: "FASAH/SABER ecosystem: broker must be licensed on FASAH. Separate licensed broker effectively REQUIRED for clearance.",
     steps: [

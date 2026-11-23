@@ -1137,6 +1137,7 @@ function Section3Transport({ state, setState }: { state: WizardState; setState: 
   const DEST_COUNTRIES: { value: string; label: string }[] = [
     { value: "DE", label: "Germany (DE)" }, { value: "NL", label: "Netherlands (NL)" }, { value: "IT", label: "Italy (IT)" },
     { value: "GB", label: "United Kingdom (GB)" }, { value: "FR", label: "France (FR)" }, { value: "ES", label: "Spain (ES)" },
+    { value: "PL", label: "Poland (PL)" }, { value: "GR", label: "Greece (GR)" },
     { value: "SA", label: "Saudi Arabia (SA)" }, { value: "AE", label: "UAE (AE)" },
     { value: "US", label: "United States (US)" }, { value: "CN", label: "China (CN)" },
   ];

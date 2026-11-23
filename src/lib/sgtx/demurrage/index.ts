@@ -75,6 +75,20 @@ export const PORT_FREE_TIME: Record<string, PortFreeTimeEntry> = {
   // UK (GB) — Felixstowe / Southampton
   GBFXT: { freeTimeDays: 5, extensionDays: 10, extensionPolicy: "APPROVAL_REQUIRED", country: "GB", portName: "Felixstowe" },
   GBSOU: { freeTimeDays: 5, extensionDays: 10, extensionPolicy: "APPROVAL_REQUIRED", country: "GB", portName: "Southampton" },
+  // Netherlands (NL) — Rotterdam / Amsterdam (EG↔NL corridor)
+  NLRTM: { freeTimeDays: 7, extensionDays: 7, extensionPolicy: "AUTO_APPROVE", country: "NL", portName: "Rotterdam" },
+  NLAMS: { freeTimeDays: 7, extensionDays: 7, extensionPolicy: "AUTO_APPROVE", country: "NL", portName: "Amsterdam" },
+  // Poland (PL) — Gdańsk (EG↔PL corridor, Baltic)
+  PLGDY: { freeTimeDays: 7, extensionDays: 5, extensionPolicy: "APPROVAL_REQUIRED", country: "PL", portName: "Gdańsk" },
+  // Greece (GR) — Piraeus (EG↔GR corridors, East Med)
+  GRPIR: { freeTimeDays: 5, extensionDays: 5, extensionPolicy: "APPROVAL_REQUIRED", country: "GR", portName: "Piraeus" },
+  // France (FR) — Marseille Fos / Le Havre (EG↔FR corridor)
+  FRMRS: { freeTimeDays: 5, extensionDays: 7, extensionPolicy: "APPROVAL_REQUIRED", country: "FR", portName: "Marseille (Fos-sur-Mer)" },
+  FRLEH: { freeTimeDays: 7, extensionDays: 7, extensionPolicy: "APPROVAL_REQUIRED", country: "FR", portName: "Le Havre" },
+  // Spain (ES) — Valencia / Algeciras / Barcelona (EG↔ES corridor)
+  ESVLC: { freeTimeDays: 5, extensionDays: 7, extensionPolicy: "APPROVAL_REQUIRED", country: "ES", portName: "Valencia" },
+  ESALG: { freeTimeDays: 5, extensionDays: 7, extensionPolicy: "APPROVAL_REQUIRED", country: "ES", portName: "Algeciras" },
+  ESBCN: { freeTimeDays: 5, extensionDays: 7, extensionPolicy: "APPROVAL_REQUIRED", country: "ES", portName: "Barcelona" },
 };
 
 // Default container types seeded per port (schema @@unique([portUnlocode, containerType]))

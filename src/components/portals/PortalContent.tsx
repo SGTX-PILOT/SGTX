@@ -2074,7 +2074,9 @@ export function NewTradeRequestScreen() {
     FR: ["Marseille (FRMRS)", "Le Havre (FRLEH)"],
     GB: ["Felixstowe (GBFXT)", "Southampton (GBSOU)"],
     NL: ["Rotterdam (NLRTM)", "Amsterdam (NLAMS)"],
-    ES: ["Valencia (ESVLC)", "Barcelona (ESBCN)"],
+    ES: ["Valencia (ESVLC)", "Barcelona (ESBCN)", "Algeciras (ESALG)"],
+    PL: ["Gdańsk (PLGDY)"],
+    GR: ["Piraeus (GRPIR)"],
     TR: ["Istanbul (TRIST)", "Mersin (TRMER)"],
     IN: ["Mumbai (INBOM)", "Chennai (INMAA)", "Nhava Sheva (INNSA)"],
     JP: ["Tokyo (JPTYO)", "Yokohama (JPYOK)"],
@@ -2718,7 +2720,7 @@ export function NewTradeRequestScreen() {
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold">Container {activeContainer + 1}</span>{containers.length > 1 && <button onClick={() => removeContainer(activeContainer)} className="text-[0.6rem] text-destructive hover:underline">Remove Container</button>}</div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div><Label className="text-[0.6rem]">Country of Origin</Label><Select value={containers[activeContainer].originCountry} onValueChange={v => updateContainer(activeContainer, "originCountry", v)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent>{["EG","VN","DE","US","CN","AE","SA","IT","FR","GB","NL","ES","TR","IN","JP","KR","BR","ZA","KE","NG","MA","JO","KW","QA","OM","BH","TH","ID","MY","SG","AU","CA","MX"].map(co => <SelectItem key={co} value={co}>{co}</SelectItem>)}</SelectContent></Select></div>
-                  <div><Label className="text-[0.6rem]">Destination Country<WhyAskingTooltip fieldKey="destCountry" /></Label><Select value={containers[activeContainer].destCountry} onValueChange={v => updateContainer(activeContainer, "destCountry", v)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent>{["DE","EG","US","CN","VN","AE","SA","IT","FR","GB","NL","ES","TR","IN","JP","KR","BR","ZA","KE","NG","MA","JO","KW","QA","OM","BH","TH","ID","MY","SG","AU","CA","MX"].map(co => <SelectItem key={co} value={co}>{co}</SelectItem>)}</SelectContent></Select></div>
+                  <div><Label className="text-[0.6rem]">Destination Country<WhyAskingTooltip fieldKey="destCountry" /></Label><Select value={containers[activeContainer].destCountry} onValueChange={v => updateContainer(activeContainer, "destCountry", v)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent>{["DE","EG","US","CN","VN","AE","SA","IT","FR","GB","NL","ES","PL","GR","TR","IN","JP","KR","BR","ZA","KE","NG","MA","JO","KW","QA","OM","BH","TH","ID","MY","SG","AU","CA","MX"].map(co => <SelectItem key={co} value={co}>{co}</SelectItem>)}</SelectContent></Select></div>
                   <div><Label className="text-[0.6rem]">Port of Discharge (dependent)<WhyAskingTooltip fieldKey="destPort" /></Label><Select value={containers[activeContainer].port} onValueChange={v => updateContainer(activeContainer, "port", v)} disabled={!containers[activeContainer].destCountry}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent>{(portsByCountry[containers[activeContainer].destCountry] || []).map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select></div>
                   <div><Label className="text-[0.6rem]">Palletized?</Label><Select value={containers[activeContainer].palletized ? "yes" : "no"} onValueChange={v => updateContainer(activeContainer, "palletized", v === "yes")}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="yes">Yes</SelectItem><SelectItem value="no">No</SelectItem></SelectContent></Select></div>
                   {containers[activeContainer].palletized ? <div><Label className="text-[0.6rem]">Pallet Size</Label><Select value={containers[activeContainer].palletSize} onValueChange={v => updateContainer(activeContainer, "palletSize", v)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="EUR">EUR (800x1200mm)</SelectItem><SelectItem value="ISO">ISO (1000x1200mm)</SelectItem><SelectItem value="Custom">Custom</SelectItem></SelectContent></Select></div> : null}
@@ -2876,9 +2878,10 @@ export function NewTradeRequestScreen() {
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {[
-                      { code: "EG-IT", label: "Egypt → Italy", desc: "Alexandria → Trieste" },
-                      { code: "EG-SA", label: "Egypt → Saudi Arabia", desc: "Damietta → Jeddah" },
-                      { code: "EG-AE", label: "Egypt → UAE", desc: "Alexandria → Jebel Ali" },
+                      { code: "EGY-ITA-RORO-001", label: "Egypt → Italy", desc: "Damietta → Trieste", transit: 6 },
+                      { code: "EGY-GRC-RORO-001", label: "Egypt → Greece", desc: "Alexandria → Piraeus", transit: 3 },
+                      { code: "EGY-KSA-RORO-001", label: "Egypt → Saudi Arabia", desc: "Safaga → Jeddah", transit: 3 },
+                      { code: "EGY-UAE-RORO-001", label: "Egypt → UAE", desc: "Damietta → Jebel Ali", transit: 5 },
                     ].map(c => (
                       <button
                         key={c.code}
@@ -2887,10 +2890,10 @@ export function NewTradeRequestScreen() {
                           try {
                             const res = await fetch(`/api/sgtx/tcn/corridor/${c.code}/eligibility`);
                             const d = await res.json();
-                            if (d.ok && d.eligible) {
-                              toast.success(`${c.label} corridor eligible`, { description: `Transit: ${d.transitDays || "—"} days · Vessel schedules available` });
+                            if (d.ok && !d.error && (d.compatibilityScore ?? 0) >= 50) {
+                              toast.success(`${c.label} corridor eligible`, { description: `Transit: ${c.transit} days · Compatibility score: ${Math.round(d.compatibilityScore ?? 0)} · Vessel schedules available` });
                             } else {
-                              toast.warning(`${c.label} corridor check`, { description: d.reason || "Eligibility check completed" });
+                              toast.warning(`${c.label} corridor check`, { description: d.error || (d.reasons || []).map((r: any) => r.label).join(" · ") || "Eligibility check completed" });
                             }
                           } catch {
                             toast.error("Corridor check failed");

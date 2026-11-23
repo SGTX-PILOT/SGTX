@@ -252,6 +252,7 @@ export async function seedVesselSchedules() {
     "EGY-ITA-RORO-001": { op: "EGDMT", dp: "ITTRS", td: 6 },
     "EGY-KSA-RORO-001": { op: "EGSGF", dp: "SAJED", td: 3 },
     "EGY-UAE-RORO-001": { op: "EGALX", dp: "AEJEA", td: 5 },
+    "EGY-GRC-RORO-001": { op: "EGALX", dp: "GRPIR", td: 3 },
   };
 
   const schedules: Array<{
@@ -368,6 +369,35 @@ export async function seedVesselSchedules() {
       maxLoaM: 195,
       maxBeamM: 32,
       rampCapacityT: 250,
+    },
+    // EGY-GRC — 2 vessels (Alexandria → Piraeus short-sea)
+    {
+      scheduleId: "VS-EGY-GRC-20260702-001",
+      corridorCode: "EGY-GRC-RORO-001",
+      vesselName: "MV Aegean Star",
+      vesselImo: "IMO 9382210",
+      vesselOperator: "Attica RoRo Lines",
+      etdOffset: 9,
+      trailerCapacity: 170,
+      vehicleCapacity: 110,
+      reeferCapacity: 45,
+      maxLoaM: 190,
+      maxBeamM: 30,
+      rampCapacityT: 240,
+    },
+    {
+      scheduleId: "VS-EGY-GRC-20260718-001",
+      corridorCode: "EGY-GRC-RORO-001",
+      vesselName: "MV Piraeus Voyager",
+      vesselImo: "IMO 9514836",
+      vesselOperator: "Grimaldi RoRo",
+      etdOffset: 24,
+      trailerCapacity: 210,
+      vehicleCapacity: 140,
+      reeferCapacity: 50,
+      maxLoaM: 205,
+      maxBeamM: 32,
+      rampCapacityT: 270,
     },
   ];
 

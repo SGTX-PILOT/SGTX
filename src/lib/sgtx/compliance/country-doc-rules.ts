@@ -31,6 +31,9 @@ export function getCountryDocRules(country: string): CountryDocRule | null {
     FR: EU_DOC_RULES("FR"),
     NL: EU_DOC_RULES("NL"),
     IT: EU_DOC_RULES("IT"),
+    PL: EU_DOC_RULES("PL"),
+    GR: EU_DOC_RULES("GR"),
+    ES: EU_DOC_RULES("ES"),
     // United Kingdom — post-Brexit standalone regime (NOT EU_DOC_RULES)
     GB: {
       country: "GB",
