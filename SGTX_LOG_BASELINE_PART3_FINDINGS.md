@@ -110,3 +110,16 @@ Legend: ✅ ALREADY-IMPLEMENTED · 🟡 PARTIAL · ❌ MISSING. Priorities: P0 (
 - Cargo packaging vs road equipment separation (PalletDetail/CargoPiece/packaging vs InternationalVehicle) — §13.
 - VGM (SOLAS), seal lifecycle (apply/verify/broken + photo evidence), PTI certificates, genset/plug-power tracking, reefer telemetry with excursion detection, cold-chain alerts — §14.
 - Import gate-out financial-clearance release engine (ContainerReleaseAuthorisation terminal pull API with hold reasons) — §15.
+
+
+---
+
+## CLOSURE 2026-11-23 (session fbc33391)
+The Part 3 P0 implementation queue is now FULLY IMPLEMENTED and live-verified:
+- §15 gate & custody event model + §27 dedup → `src/lib/sgtx/gate-events/` + GateCustodyEvent with business-identity idempotency (sessions 9-12 wave).
+- §10 DAP/DPU/DDP named-place validation → `src/lib/sgtx/incoterm-engine/named-place-validation.ts` (earlier wave).
+- §11 SHIPMENT_CHANGE_CONTROL_ENGINE → `src/lib/sgtx/shipment-change-control/` + `POST/PATCH /api/sgtx/shipment-change-control` — 9 triggers × 8 reassessment domains REQUIRED/ADVISORY matrix, MATERIAL/MINOR severity + requote rules, chain COMPLETE → auto APPROVED_EXECUTABLE, withdraw ≥20 chars; full lifecycle walked live (SCC-20261122-74321: 8 DONE → COMPLETE → approved).
+- §12 driver/vehicle & trip-planning hardening → `src/lib/sgtx/driver-qualification/` + `POST /api/sgtx/driver-qualification` + additive pre-gates in `checkDispatchAuthorization` (licence expiry, visas, DG cert, medical, EU 561/2006-style rest hours, reefer PTI, payment assurance Available = Limit − Outstanding; byte-compatible without inputs).
+- §16 road exception playbooks → 17 scenario playbooks in `exception-engine` (ROAD_BREAKDOWN … ROAD_DRIVER_UNREACHABLE welfare ladder 30m/2h/6h) + `GET /api/sgtx/exception-road-playbook` + raiseException EXECUTION-category hook; verified count=17, tolerant normalization.
+- §14 stuffing location taxonomy + empty pickup → `src/lib/sgtx/stuffing/` + `POST/PATCH /api/sgtx/stuffing` — FACTORY/WAREHOUSE/CFS/CY/DIRECT/DESTINATION_TERMINAL, pallet vs container trucking separation, depot workflow linked to the EIR engine, PLANNED→GATED_IN lifecycle with seal enforcement (422 SEAL_REQUIRED / 409 SEAL_MISMATCH verified).
+- §13 equipment taxonomy → `src/lib/sgtx/equipment-taxonomy/` + `GET/POST /api/sgtx/equipment-taxonomy` — 38 canonical types (containers, chassis 20/40/45, curtainsider, box-trailer, rail wagons, ULDs, vessel classes), tolerant normalizer ("40ft hc"→DRY_40HC verified), cargo matcher, mode validation.
