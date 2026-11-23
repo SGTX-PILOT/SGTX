@@ -143,7 +143,10 @@ export type PreLoadingStepKind =
   | "AEP"
   | "SISCOMEX"
   | "ICEGATE"
-  | "TEKSIG";
+  | "TEKSIG"
+  // ── United Kingdom (post-Brexit — NOT the EU ENS rule) ──
+  | "GB_SNS_ENS"
+  | "GVMS_GMR";
 
 export interface PreLoadingStep {
   /** Canonical step kind, e.g. "ACID" | "ENS" | "ISF" | "PRE_DECLARATION" |
@@ -419,6 +422,39 @@ const RULES: PreLoadingRule[] = [
     deadline: "before arrival",
     applies: (ctx) => ctx.destCountry === "TR",
     country: () => "TR",
+  },
+  // ── United Kingdom destination (post-Brexit, EG↔GB corridor) ────────────
+  // The UK is NOT in PRE_LOADING_EU_COUNTRIES — post-Brexit it runs its own
+  // S&S (Safety & Security) regime instead of EU ICS2, plus the GVMS
+  // pre-lodgement model for port movements. Both steps are mandatory for
+  // Egypt→UK maritime cargo (EGY-GBR-CTNR-001 corridor).
+  {
+    kind: "GB_SNS_ENS",
+    name: "GB Safety & Security (S&S) Declaration",
+    authority: "HMRC S&S Gateway",
+    deadline: "24h before loading (SEA)",
+    applies: (ctx) => ctx.destCountry === "GB",
+    country: () => "GB",
+    resolveDeadline: (ctx) => {
+      switch (ctx.transportMode) {
+        case "AIR":
+          return "on departure (AIR — S&S filed by carrier/filer)";
+        case "ROAD":
+        case "RAIL":
+        case "INLAND_WATER":
+          return "at entry into UK customs territory";
+        default:
+          return "24h before loading (SEA)";
+      }
+    },
+  },
+  {
+    kind: "GVMS_GMR",
+    name: "GVMS Goods Movement Reference (GMR)",
+    authority: "HMRC GVMS",
+    deadline: "before port arrival",
+    applies: (ctx) => ctx.destCountry === "GB",
+    country: () => "GB",
   },
 ];
 

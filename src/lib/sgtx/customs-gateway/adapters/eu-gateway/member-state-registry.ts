@@ -313,7 +313,11 @@ export const MEMBER_STATES: MemberStateAdapter[] = [
     testingEnvironment: "AIDA Collaudo",
     productionActivationProcess: "Agenzia delle Dogane production credential + SPID business identity",
     supportedTransactionTypes: ["IMPORT", "EXPORT", "TRANSIT", "ENS", "DECISION"],
-    status: "NOT_ACTIVE",
+    // EG↔IT corridor (EGY-ITA-CTNR-001 / EGY-ITA-RORO-001): adapter metadata
+    // complete against the documented AIDA UCC surface — status reflects
+    // SGTX-side readiness only; per-tenant legal authorisation is tracked
+    // separately via Broker BYOC + the Governor.
+    status: "ADAPTER_READY",
   },
   {
     countryCode: "LV",

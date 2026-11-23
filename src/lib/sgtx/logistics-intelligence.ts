@@ -191,6 +191,16 @@ export const COUNTRY_JURISDICTIONS: CountryJurisdiction[] = [
     ],
   },
   {
+    code: "IT", name: "Italy", side: "IMPORT",
+    brokerNote: "Licensed customs broker (spedizioniere doganale, D.Lgs. 174/2004) REQUIRED — LSPs/forwarders commonly hold the licence in-house; separation optional but the licence itself is mandatory. AIDA access requires eIDAS QSeal / SPID business identity.",
+    steps: [
+      { order: 1, title: "ENS (ICS2) + port arrival", detail: "ENS filed 24h before loading at origin (Egyptian port); arrival at Genoa/Livorno/Trieste terminal — Italian customs risk analysis before arrival.", system: "EU ICS2 / AIDA" },
+      { order: 2, title: "Import declaration (AIDA/AES)", detail: "Spedizioniere doganale files the import declaration via AIDA/AES; MRN issued; TARIC duty + 22% Italian VAT.", system: "AIDA / AES" },
+      { order: 3, title: "USMAF / SANESCO phyto check", detail: "Plant-origin cargo: phytosanitary border control at USMAF Genoa (SANESCO e-certification); inspection before release.", system: "SANESCO" },
+      { order: 4, title: "EUR.1 preference + release", detail: "EUR.1 movement certificate under the EG-EU Association Agreement unlocks preferential duty; release + terminal delivery + hinterland drayage.", system: "AIDA" },
+    ],
+  },
+  {
     code: "SA", name: "Saudi Arabia", side: "IMPORT",
     brokerNote: "FASAH/SABER ecosystem: broker must be licensed on FASAH. Separate licensed broker effectively REQUIRED for clearance.",
     steps: [
