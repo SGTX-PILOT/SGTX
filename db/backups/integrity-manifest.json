@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-11-22T23:30:44.113Z",
+  "checkedAt": "2026-11-23T00:03:41.813Z",
   "tables": {
     "Tenant": 52,
     "Employee": 34,
@@ -32,7 +32,7 @@
     "CustomsDeclaration": 13,
     "ServiceQuotation": 1164,
     "IntegrationHealth": 7,
-    "GovernorDecision": 236,
+    "GovernorDecision": 243,
     "LoomVerificationToken": 0,
     "Jurisdiction": 36,
     "SuspiciousActivityReport": 1,
@@ -229,7 +229,7 @@
     "BuyerFieldExplanation": 0,
     "BuyerRequestCompletenessState": 0,
     "BuyerTradePriority": 0,
-    "CanonicalEvent": 57,
+    "CanonicalEvent": 61,
     "CargoPiece": 0,
     "CarrierDemurrageTariff": 0,
     "CertificateOfOrigin": 0,
@@ -268,7 +268,7 @@
     "EgyptRoRoAdapter": 0,
     "ErpAdapter": 2,
     "EuSanctionsEntry": 0,
-    "ExceptionEvent": 5,
+    "ExceptionEvent": 9,
     "ExportLicense": 0,
     "ExternalIdentifier": 7,
     "FinalEvidencePackage": 4,
@@ -376,8 +376,8 @@
     "RoRoUnit": 0,
     "RoRoVoyage": 0,
     "RoRoYard": 0,
-    "RoadCorridor": 4,
-    "RoadCorridorLeg": 0,
+    "RoadCorridor": 5,
+    "RoadCorridorLeg": 2,
     "RoadIncident": 0,
     "SalesOrder": 0,
     "ServiceCapabilityDefinition": 40,
@@ -439,7 +439,7 @@
     "Trip": 0,
     "TripStop": 0,
     "CustodyTransfer": 0,
-    "EquipmentInterchangeReceipt": 1,
+    "EquipmentInterchangeReceipt": 2,
     "GateEvent": 0,
     "VesselScheduleDisruption": 0,
     "ClassificationRule": 0,
@@ -499,10 +499,10 @@
     "HsCode": 4479,
     "PackConfiguration": 0,
     "EmployeePortalAccess": 0,
-    "ModeFeasibilityAssessment": 5,
-    "ShipmentChangeControl": 6,
-    "DriverQualificationCheck": 4,
-    "StuffingOperation": 1
+    "ModeFeasibilityAssessment": 13,
+    "ShipmentChangeControl": 14,
+    "DriverQualificationCheck": 9,
+    "StuffingOperation": 5
   },
-  "total": 85843
+  "total": 85887
 }
