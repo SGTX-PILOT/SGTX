@@ -38321,3 +38321,33 @@ The sandbox recycles **gitignored working-tree files** on every session boundary
 
 ### Result
 Credentials + DB now survive every session boundary automatically. The operator never needs to re-paste credentials again (unless the entire `/home/z/` is wiped, which doesn't happen — `.bun`/`.config` persist from Nov 18).
+
+---
+
+## Session 2026-11-23 — Final LOG-BASELINE P0 residuals implemented (COO/CTO/PM directive)
+
+### Operator Directive
+"Proceed implementing all recommended" — the remaining open P0 items from the Master Logistics Baseline gap analysis (SGTX_LOG_BASELINE_PART2/3_FINDINGS), then verify databases, sync git local+cloud, harden, backup.
+
+### Context discovered on arrival
+Sessions 9–12 had already implemented most of the P0 queue (party-identity §1, custody §7, EIR §14, gate-events+dedup §15/§27, transport-orders §7, warehouse §22, logistics-sla §32, exception 9-state §31, telex §17.1, POD §35, spot-fee §2, credit-agreement §3, party-standing §4, release-states §6, taxonomy §8, named-place §10). Audit of the findings docs against live code isolated the TRUE residuals.
+
+### Implemented this session (3 parallel tracks + architect)
+1. **§9 MODE_FEASIBILITY_ENGINE** (`src/lib/sgtx/mode-feasibility/` + `/api/sgtx/mode-feasibility`) — deterministic per-mode verdicts (geography/landlocked, weight bands, DG classes, temperature, time-budget, cost-advisory, permits) with aggregate NO_FEASIBLE_MODE; persisted ModeFeasibilityAssessment rows (MFA-…).
+2. **§13 EQUIPMENT_TAXONOMY** (`src/lib/sgtx/equipment-taxonomy/` + `/api/sgtx/equipment-taxonomy`) — 38 canonical equipment types (containers, chassis 20/40/45, curtainsider/box-trailer, rail wagons, ULDs, vessel classes), tolerant normalizer, cargo→equipment matcher, mode validation.
+3. **§12 Driver/vehicle qualification** (`src/lib/sgtx/driver-qualification/` + `/api/sgtx/driver-qualification`) — licence expiry/visa/DG cert/medical/rest-hours (EU 561/2006-style)/PTI reefer gates + payment-assurance (Available = Limit − Outstanding); ADDITIVE pre-gates wired into `checkDispatchAuthorization` (backward compatible, byte-identical without inputs).
+4. **§14 Stuffing location taxonomy + empty pickup** (`src/lib/sgtx/stuffing/` + `/api/sgtx/stuffing`) — FACTORY/WAREHOUSE/CFS/CY/DIRECT/DESTINATION_TERMINAL, pallet-vs-container trucking separation, empty-pickup depot workflow linked to the EIR engine, full lifecycle PLANNED→…→GATED_IN with seal enforcement.
+5. **§11 SHIPMENT_CHANGE_CONTROL_ENGINE** (`src/lib/sgtx/shipment-change-control/` + `/api/sgtx/shipment-change-control`) — 9 triggers × 8 reassessment domains (authority/pricing/credit/insurance/customs/permits/ETA/provider-acceptance) REQUIRED/ADVISORY matrix, MATERIAL/MINOR severity + requote rules, chain COMPLETE→auto APPROVED_EXECUTABLE, withdraw ≥20 chars.
+6. **§16 ROAD exception playbooks — 17 scenarios** (exception-engine additive) — ROAD_BREAKDOWN…ROAD_DRIVER_UNREACHABLE (welfare ladder 30m/2h/6h), each with protective action/owner/authority/ETA guidance/cost/authorization/resolution-evidence; `raiseException` EXECUTION-category hook attaches the matching playbook.
+7. **employee-access route hardening** — defensive JSON.parse (malformed legacy row degrades to ALL instead of 500).
+8. **4 new Prisma models** (ModeFeasibilityAssessment, ShipmentChangeControl, DriverQualificationCheck, StuffingOperation) → 499→503 models, db:push + generate + staleness guard re-fired.
+
+### Verified
+- All six new endpoints live-tested over HTTP through the proxy with demo-login Bearer + CSRF (201/200/422/409/401 paths all correct; evidence in the track reports).
+- Full change-control lifecycle walked live: 8 DONE steps → COMPLETE → APPROVED_EXECUTABLE → approvedBy stamped.
+- Agent Browser: landing page, login + 12 demo portal buttons, LSP portal (all tabs), home dashboard — zero console errors, no hydration crashes; screenshots session-final-01/02/03.
+- Lint: clean (exit 0).
+- Live 500 defect (employee-access) root-caused to pre-restore stale state — returns 200 now + hardened.
+
+### Next (this session)
+Turso schema sync (4 new tables), git push + Vercel deploy verify, safety-snapshot refresh, harden + backup.

@@ -79,10 +79,21 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ restrictMode: "ALL", allowedTabs: [], deniedTabs: [] });
     }
 
+    // Defensive parse: a legacy row with malformed JSON must degrade to the
+    // safe default (ALL) instead of 500-ing the whole portal shell.
+    const parseTabs = (raw: string | null | undefined): string[] => {
+      try {
+        const v = JSON.parse(raw ?? "[]");
+        return Array.isArray(v) ? v.map(String) : [];
+      } catch {
+        return [];
+      }
+    };
+
     return NextResponse.json({
       restrictMode: config.restrictMode,
-      allowedTabs: JSON.parse(config.allowedTabs),
-      deniedTabs: JSON.parse(config.deniedTabs),
+      allowedTabs: parseTabs(config.allowedTabs),
+      deniedTabs: parseTabs(config.deniedTabs),
     });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });

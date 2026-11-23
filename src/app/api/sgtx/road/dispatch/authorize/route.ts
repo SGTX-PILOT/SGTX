@@ -2,8 +2,12 @@
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // POST /api/sgtx/road/dispatch/authorize
-// Body: { corridorId }
-// Runs the 12-gate dispatch authorization check (§14).
+// Body: { corridorId, driver?, paymentAssurance? }
+// Runs the 12-gate dispatch authorization check (§14). When the §12 driver
+// qualification input (driver) and/or paymentAssurance is supplied, the
+// additive pre-gates run first (§12 hardening — see
+// src/lib/sgtx/driver-qualification/index.ts); both fields are optional and
+// omitted by existing callers unchanged.
 import { NextRequest, NextResponse } from "next/server";
 import { checkDispatchAuthorization } from "@/lib/sgtx/road-corridor";
 import { logger } from "@/lib/sgtx/logger";
@@ -20,7 +24,11 @@ export async function POST(req: NextRequest) {
     if (!body?.corridorId) {
       return NextResponse.json({ error: "corridorId required" }, { status: 400 });
     }
-    const result = await checkDispatchAuthorization(body.corridorId);
+    const result = await checkDispatchAuthorization(
+      body.corridorId,
+      body.driver,
+      body.paymentAssurance,
+    );
     return NextResponse.json(result);
   } catch (err: any) {
     logger.error("[api/road/dispatch/authorize] POST failed", {

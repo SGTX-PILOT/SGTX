@@ -18,6 +18,16 @@
 
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
+import {
+  evaluateDriverQualification,
+  evaluatePaymentAssurance,
+} from "@/lib/sgtx/driver-qualification";
+import type {
+  DriverQualificationInput,
+  DriverQualificationResult,
+  PaymentAssuranceInput,
+  PaymentAssuranceResult,
+} from "@/lib/sgtx/driver-qualification";
 
 // ============ §15 Road Corridor State Machine ============
 
@@ -441,8 +451,27 @@ export interface DispatchAuthorizationResult {
     customsReadiness: boolean;
     documents: boolean;
     guarantees: boolean;
+    /** §12 additive pre-gate — present ONLY when a `driver` input was supplied. */
+    driverQualification?: boolean;
+    /** §12 additive pre-gate — present ONLY when a `paymentAssurance` input was supplied. */
+    paymentAssurance?: boolean;
   };
   issues: string[];
+  /** §12 additive pre-gate detail — present when `driver` was supplied. */
+  driverQualification?: {
+    ok: boolean;
+    code?: "DRIVER_QUALIFICATION_FAILED";
+    failures: Array<{ code: string; message: string }>;
+    warnings: string[];
+    checks: Record<string, unknown>;
+  };
+  /** §12 additive pre-gate detail — present when `paymentAssurance` was supplied. */
+  paymentAssurance?: {
+    ok: boolean;
+    code?: "PAYMENT_ASSURANCE_REQUIRED";
+    status?: string;
+    reason: string;
+  };
 }
 
 /**
@@ -451,9 +480,20 @@ export interface DispatchAuthorizationResult {
  * Verifies the 12 prerequisite gates before a loaded road corridor may
  * depart its origin. Each gate is a binary factual check (not a score).
  * `authorized` is true iff every gate passes.
+ *
+ * §12 hardening (additive, backward compatible): the optional `driver` and
+ * `paymentAssurance` arguments run the driver/vehicle qualification and
+ * payment-assurance pre-gates BEFORE the 12 corridor gates. When a pre-gate
+ * fails, the engine returns the merged rejection — `authorized: false`,
+ * the blocking issues, and the structured `driverQualification` /
+ * `paymentAssurance` detail (`{ ok: false, code: "DRIVER_QUALIFICATION_FAILED",
+ * failures }` style). Both parameters are optional: without them the 12-gate
+ * behaviour is byte-for-byte identical to the pre-§12 engine.
  */
 export async function checkDispatchAuthorization(
   corridorId: string,
+  driver?: DriverQualificationInput,
+  paymentAssurance?: PaymentAssuranceInput,
 ): Promise<DispatchAuthorizationResult> {
   const issues: string[] = [];
   const checks: DispatchAuthorizationResult["checks"] = {
@@ -472,6 +512,76 @@ export async function checkDispatchAuthorization(
   };
 
   try {
+    // ── §12 ADDITIVE PRE-GATES (driver qualification + payment assurance) ──
+    // Run BEFORE the corridor gates; a failure returns the merged rejection
+    // { authorized: false, checks, issues, driverQualification: { ok: false,
+    // code: "DRIVER_QUALIFICATION_FAILED", failures } } consistent with this
+    // function's existing return shape. Skipped entirely (no `checks` keys
+    // added) when the inputs are not supplied — fully backward compatible.
+    let dqResult: DriverQualificationResult | null = null;
+    let paResult: PaymentAssuranceResult | null = null;
+    if (driver) {
+      dqResult = evaluateDriverQualification(driver);
+      checks.driverQualification = dqResult.passed;
+    }
+    if (paymentAssurance) {
+      paResult = evaluatePaymentAssurance(paymentAssurance);
+      // NOT_APPLICABLE never blocks (the gate was not requested for this dispatch).
+      checks.paymentAssurance =
+        paResult.verdict === "VERIFIED" || paResult.verdict === "NOT_APPLICABLE";
+    }
+    if ((dqResult && !dqResult.passed) || (paResult && paResult.verdict === "REQUIRED")) {
+      if (dqResult && !dqResult.passed) {
+        for (const failure of dqResult.failuresDetailed) {
+          issues.push(`DRIVER_QUALIFICATION_FAILED ${failure.code}: ${failure.message}`);
+        }
+      }
+      if (paResult && paResult.verdict === "REQUIRED") {
+        issues.push(`PAYMENT_ASSURANCE_REQUIRED: ${paResult.reason}`);
+      }
+      logger.warn("[road-corridor] §12 pre-gate rejected dispatch", {
+        corridorId,
+        driverId: driver?.driverId,
+        driverQualification: dqResult ? dqResult.passed : null,
+        paymentAssurance: paResult ? paResult.verdict : null,
+        failures: dqResult ? dqResult.failures : [],
+      });
+      return {
+        authorized: false,
+        checks,
+        issues,
+        ...(dqResult
+          ? {
+              driverQualification: {
+                ok: dqResult.passed,
+                code: dqResult.passed ? undefined : "DRIVER_QUALIFICATION_FAILED",
+                failures: dqResult.failuresDetailed,
+                warnings: dqResult.warnings,
+                checks: dqResult.checks,
+              },
+            }
+          : {}),
+        ...(paResult
+          ? {
+              paymentAssurance: {
+                ok: paResult.verdict !== "REQUIRED",
+                code: paResult.verdict === "REQUIRED" ? "PAYMENT_ASSURANCE_REQUIRED" : undefined,
+                status: paResult.verdict,
+                availableCreditUsd: paResult.availableCreditUsd,
+                reason: paResult.reason,
+              },
+            }
+          : {}),
+      };
+    }
+    if (dqResult) {
+      logger.info("[road-corridor] §12 driver qualification pre-gate passed", {
+        corridorId,
+        driverId: driver?.driverId,
+        warnings: dqResult.warnings,
+      });
+    }
+
     const corridor = await db.roadCorridor.findUnique({
       where: { id: corridorId },
       include: { legs: true, borderCrossings: true, seals: true, customsOperations: true },

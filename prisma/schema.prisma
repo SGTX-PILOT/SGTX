@@ -11466,3 +11466,123 @@ model EmployeePortalAccess {
   @@index([tenantGtid])
   @@index([portalId])
 }
+
+// ═══ LOG-BASELINE FINAL RESIDUALS (session 2026-11-23): §9 / §11 / §12 / §14 ═══
+// The last open P0 items from SGTX_LOG_BASELINE_PART2/3_FINDINGS after the
+// sessions 9-12 engine wave (party-identity, custody, EIR, gate-events,
+// transport-orders, warehouse, logistics-sla, exception 9-state, telex,
+// spot-fee, credit, standing, release-states all shipped earlier).
+
+// §9 / register 6.9.2.3 — MODE_FEASIBILITY_ENGINE persistence.
+// Evaluates geography/corridors/borders/cargo/weight/DG/temperature/time/
+// capability/cost/customs/permits/Incoterm → per-mode verdicts, and an
+// explicit NO_FEASIBLE_MODE aggregate when every physical mode is blocked.
+model ModeFeasibilityAssessment {
+  id               String   @id @default(cuid())
+  assessmentRef    String   @unique // MFA-YYYYMMDD-NNNNN
+  ustn             String?
+  tradeRequestKey  String?  // pre-USTN trade request reference
+  inputProfile     String   // JSON: cargo/geography/corridor/incoterm/timing/DG/temperature snapshot
+  modeVerdicts     String   // JSON: [{ mode, verdict: FEASIBLE|CONDITIONAL|NOT_FEASIBLE, blockers[], conditions[], rationale }]
+  overallVerdict   String   // FEASIBLE | CONDITIONAL | NO_FEASIBLE_MODE
+  recommendedModes String?  // JSON array: ordered recommended modes
+  rationale        String?
+  engineVersion    String   @default("1.0.0")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([ustn])
+  @@index([overallVerdict])
+  @@index([createdAt])
+}
+
+// §11 / register 11.4 — SHIPMENT_CHANGE_CONTROL_ENGINE persistence.
+// Trigger set: origin, weight, temperature, equipment, mode, provider,
+// consignee, route, delivery date. Reassessment chain: authority, pricing,
+// credit, insurance, customs, permits, ETA, provider acceptance.
+model ShipmentChangeControl {
+  id                String   @id @default(cuid())
+  changeRef         String   @unique // SCC-YYYYMMDD-NNNNN
+  ustn              String
+  shipmentId        String?
+  triggerType       String   // ORIGIN | WEIGHT | TEMPERATURE | EQUIPMENT | MODE | PROVIDER | CONSIGNEE | ROUTE | DELIVERY_DATE
+  triggerDetail    String?  // JSON: { field, oldValue, newValue, source }
+  detectedAt       DateTime @default(now())
+  reassessmentChain String  // JSON: ordered [{ domain, required, status, findings }]
+  chainStatus      String   @default("PENDING") // PENDING | IN_PROGRESS | COMPLETE
+  outcome          String   @default("PENDING") // PENDING | APPROVED_EXECUTABLE | REQUOTE_REQUIRED | REJECTION_REQUIRED | WITHDRAWN
+  approvalRequired Boolean  @default(true)
+  approvedBy       String?  // actor GTID
+  approvedAt       DateTime?
+  impactSummary    String?  // JSON: cost/pricing deltas, ETA delta, authority delta
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([ustn])
+  @@index([shipmentId])
+  @@index([triggerType])
+  @@index([outcome])
+}
+
+// §12 / register 11.3 — driver/vehicle qualification compliance records.
+// Licence expiry, visas, DG certificate, medical, driving/rest-hours
+// compliance, reefer PTI readiness, payment assurance — gate for dispatch.
+model DriverQualificationCheck {
+  id                String   @id @default(cuid())
+  checkRef          String   @unique // DQC-YYYYMMDD-NNNNN
+  driverId          String   // registry driver id / licence number
+  driverName        String?
+  vehicleId         String?
+  ustn              String?
+  corridorId        String?
+  dispatchId        String?
+  licenceNumber     String?
+  licenceExpiry     DateTime?
+  checks            String   // JSON: licenceExpiryOk, visaRequired/Valid, dgCertificateRequired/Valid, medicalValid, restHoursCompliant, hoursDriven, restHoursTaken
+  passed            Boolean  @default(false)
+  failures          String?  // JSON array of failure codes
+  reeferPtiChecked  Boolean  @default(false)
+  paymentAssurance  String?  // VERIFIED | REQUIRED | NOT_APPLICABLE
+  engineVersion     String   @default("1.0.0")
+  createdAt         DateTime @default(now())
+
+  @@index([driverId])
+  @@index([ustn])
+  @@index([passed])
+  @@index([createdAt])
+}
+
+// §14 / register 11.3 — stuffing location taxonomy + empty pickup lifecycle.
+// Stuffing sites: FACTORY | WAREHOUSE | CFS | CONTAINER_YARD | DIRECT |
+// DESTINATION_TERMINAL; pallet vs container trucking legs kept separate;
+// empty-pickup depot leg wired to the EIR engine.
+model StuffingOperation {
+  id                    String   @id @default(cuid())
+  operationRef          String   @unique // STF-YYYYMMDD-NNNNN
+  ustn                  String?
+  shipmentId            String?
+  bookingId             String?
+  locationType          String   // FACTORY | WAREHOUSE | CFS | CONTAINER_YARD | DIRECT | DESTINATION_TERMINAL
+  locationRef           String?  // UN/LOCODE / address / provider GTID
+  locationName          String?
+  palletTrucking        Boolean  @default(false) // goods move palletised to stuffing site
+  containerTrucking     Boolean  @default(false) // stuffed container moves to port/CY
+  emptyPickupDepotGtid  String?
+  emptyPickupEirId      String?  // EquipmentInterchangeReceipt id
+  emptyContainerRef     String?
+  status                String   @default("PLANNED") // PLANNED | EMPTY_RELEASED | EMPTY_DELIVERED | STUFFING_IN_PROGRESS | STUFFED | SEALED | GATED_IN | CANCELLED
+  sealNumber            String?
+  stuffingStartAt       DateTime?
+  stuffingCompleteAt    DateTime?
+  emptyReleaseAt        DateTime?
+  gateInAt              DateTime?
+  evidence              String?  // JSON array of evidence refs
+  notes                 String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([ustn])
+  @@index([shipmentId])
+  @@index([locationType])
+  @@index([status])
+}
