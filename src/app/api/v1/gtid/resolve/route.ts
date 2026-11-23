@@ -336,78 +336,88 @@ async function resolveGtid(
   strict: boolean,
 ): Promise<NextResponse> {
   const upper = gtid.toUpperCase();
-  // ── Step 1: format validation ──
   const parsed = parseGtid(upper);
-  if (!parsed) {
-    await logGtidResolution({
-      requesterGtid: caller?.tenantGtid || null,
-      resolvedGtid: upper,
-      includeVerifiedIds,
-      outcome: "INVALID_FORMAT",
-      ipAddress: ip,
-      userAgent,
-    });
-    return NextResponse.json(
-      {
-        error: "INVALID_GTID_FORMAT",
-        message: "Invalid GTID format. Expected SGTX-{COUNTRY}-{TYPE}-{SEQ}-{CHECKSUM}",
-        gtid: upper,
-      },
-      { status: 400, headers: { "X-SGTX-Version": "v18.0" } },
-    );
-  }
-
-  // ── Step 1b: structural validation (both modes) ──
-  // ISO 3166-1 alpha-2 country + known entity type. Structural failures are
-  // still hard 400s even in tolerant mode — only CHECKSUM mismatches are
-  // tolerated (legacy tenants), not malformed GTIDs.
-  if (!isKnownCountry(parsed.countryCode) || !isKnownEntityType(parsed.entityType)) {
-    await logGtidResolution({
-      requesterGtid: caller?.tenantGtid || null,
-      resolvedGtid: upper,
-      includeVerifiedIds,
-      outcome: "INVALID_FORMAT",
-      ipAddress: ip,
-      userAgent,
-    });
-    return NextResponse.json(
-      {
-        error: "INVALID_GTID_FORMAT",
-        message: `Invalid GTID structure — unknown country code or entity type (${parsed.countryCode}/${parsed.entityType})`,
-        gtid: upper,
-      },
-      { status: 400, headers: { "X-SGTX-Version": "v18.0" } },
-    );
+  // ── Step 1: format validation (canonical + legacy-shape fallback) ──
+  // LEGACY-SHAPE FALLBACK (2026-11-23 GTID integrity audit — "all portals
+  // working with USTN and GTID as technically built"): 23 seeded tenants carry
+  // pre-canonical shapes — short demo forms (SGTX-LAB-001, DEMO-EG-CBR-001,
+  // SGTX-FIN-NBE-001 …) and the documented QC 2-letter contradiction
+  // (SGTX-EG-QC-000022-8A1C). They are referenced throughout the seeded
+  // trade/shipment/portal data, so a hard 400 breaks cross-portal resolution.
+  // Same posture as the checksum-tolerance precedent (task 4-c): resolve via
+  // exact DB match, flagged legacy:true / checksumValid:false — flag, never break.
+  let legacyShape = false;
+  const structureOk =
+    !!parsed &&
+    isKnownCountry(parsed!.countryCode) &&
+    isKnownEntityType(parsed!.entityType);
+  if (!structureOk) {
+    let exact: { gtid: string; lifecycleState: string } | null = null;
+    try {
+      exact = await db.tenant.findUnique({
+        where: { gtid: upper },
+        select: { gtid: true, lifecycleState: true },
+      });
+    } catch {
+      exact = null;
+    }
+    if (exact && exact.lifecycleState !== "ARCHIVED") {
+      // Registered tenant with a legacy shape — resolve, flagged.
+      legacyShape = true;
+    } else {
+      await logGtidResolution({
+        requesterGtid: caller?.tenantGtid || null,
+        resolvedGtid: upper,
+        includeVerifiedIds,
+        outcome: "INVALID_FORMAT",
+        ipAddress: ip,
+        userAgent,
+      });
+      return NextResponse.json(
+        {
+          error: "INVALID_GTID_FORMAT",
+          message: "Invalid GTID format. Expected SGTX-{COUNTRY}-{TYPE}-{SEQ}-{CHECKSUM}",
+          gtid: upper,
+        },
+        { status: 400, headers: { "X-SGTX-Version": "v18.0" } },
+      );
+    }
   }
 
   // ── Step 2: checksum verification ──
   // Tolerant default (task 4-c): a mismatch no longer rejects the request —
   // the response reports checksumValid:false / legacy:true instead, and the
   // legacy tenant resolves normally. ?strict=1 preserves the old hard fail.
-  const calculated = calculateChecksum(parsed.countryCode, parsed.entityType, parsed.sequence);
-  const checksumValid = calculated === parsed.checksum;
-  if (!checksumValid) {
-    await logGtidResolution({
-      requesterGtid: caller?.tenantGtid || null,
-      resolvedGtid: upper,
-      includeVerifiedIds,
-      outcome: strict ? "CHECKSUM_MISMATCH" : "CHECKSUM_MISMATCH_TOLERATED",
-      ipAddress: ip,
-      userAgent,
-    });
-    if (strict) {
-      return NextResponse.json(
-        {
-          error: "CHECKSUM_MISMATCH",
-          message: "GTID checksum verification failed",
-          gtid: upper,
-          expected_checksum: calculated,
-          provided_checksum: parsed.checksum,
-        },
-        { status: 400, headers: { "X-SGTX-Version": "v18.0" } },
-      );
+  // Legacy-shape GTIDs (legacyShape=true) have no parseable checksum at all —
+  // checksumValid is reported false and the comparison is skipped.
+  let checksumValid = false;
+  if (!legacyShape) {
+    const calculated = calculateChecksum(parsed!.countryCode, parsed!.entityType, parsed!.sequence);
+    checksumValid = calculated === parsed!.checksum;
+    if (!checksumValid) {
+      await logGtidResolution({
+        requesterGtid: caller?.tenantGtid || null,
+        resolvedGtid: upper,
+        includeVerifiedIds,
+        outcome: strict ? "CHECKSUM_MISMATCH" : "CHECKSUM_MISMATCH_TOLERATED",
+        ipAddress: ip,
+        userAgent,
+      });
+      if (strict) {
+        return NextResponse.json(
+          {
+            error: "CHECKSUM_MISMATCH",
+            message: "GTID checksum verification failed",
+            gtid: upper,
+            expected_checksum: calculated,
+            provided_checksum: parsed!.checksum,
+          },
+          { status: 400, headers: { "X-SGTX-Version": "v18.0" } },
+        );
+      }
+      // tolerant mode — fall through and resolve, flagged as legacy
     }
-    // tolerant mode — fall through and resolve, flagged as legacy
+    // legacyShape — no checksum comparison possible; checksumValid stays false
   }
 
   // ── Step 3: load tenant from DB ──
@@ -523,9 +533,12 @@ async function resolveGtid(
     lifecycle_state: tenant.lifecycleState,
     // Task 4-c — checksum status flags (tolerant legacy mode):
     // checksumValid=false + legacy=true means the GTID is structurally valid
-    // but predates the canonical CRC32 minting path.
+    // but predates the canonical CRC32 minting path. legacyShape additionally
+    // flags pre-canonical SHAPES (short demo forms / QC 2-letter) resolved via
+    // exact tenant match.
     checksumValid: checksumValid,
-    legacy: !checksumValid,
+    legacy: legacyShape || !checksumValid,
+    legacy_shape: legacyShape || undefined,
     is_saved_contact: false,
     is_blocked: false,
     relationship_type: null,
