@@ -38351,3 +38351,13 @@ Sessions 9–12 had already implemented most of the P0 queue (party-identity §1
 
 ### Next (this session)
 Turso schema sync (4 new tables), git push + Vercel deploy verify, safety-snapshot refresh, harden + backup.
+
+### Close-out (same session)
+- Turso prod schema synced 499→503 tables (additive-only, verified) — the 4 new engine models live in production.
+- End-to-end PRODUCTION verification: demo login → POST /api/sgtx/mode-feasibility on sgtx.vercel.app → FEASIBLE + persisted to Turso (MFA-20261123-00001).
+- Turso full production dump: NEW scripts/turso-backup.ts (remote-schema clone, FK-deferred load) → db/backups/turso-2026-11-23-00-06-.db, 503 tables / 87,723 rows, verified manifest; durable copy at ~/.config/sgtx-backups/.
+- Local snapshot custom-20261123-000337.db (503 tables / 85,907 rows) + safety-snapshot.db + integrity-manifest refreshed.
+- Credentials vault rebuilt (operator re-supplied) at ~/.config/sgtx-credentials.env (600) + .env restored 7/7 by restore-env.sh.
+- Hardening: secrets-scan clean, .env gitignored, schema-guard OK expected=503 actual=503 integrity=ok rows=85907.
+- Git: 3 commits (fbc33391 engines, 342552d8 backup, cb3cf181 docs-closure) pushed; local = origin/main (0/0); Vercel cb3cf181 READY; production landing HTTP 200.
+- LOG-BASELINE Part 2 + Part 3 findings docs closed with file:line evidence sections.
