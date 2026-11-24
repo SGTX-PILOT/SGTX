@@ -38421,3 +38421,8 @@ Local corridor-family data matches production for all seeded families (corridors
 3. **Safety-snapshot refreshed + integrity baseline REBASED (signed):** safety-snapshot.db now = production-parity state (40.5 MB); integrity-manifest rebased via integrity-rebase.cjs with deliberate reason; integrity-guard exits healthy (502 tables / 87,944 rows, high-water advanced). Future ensure-db restores preserve the corridor state.
 4. **Index drift FIXED on BOTH sides:** 3/254 unique indexes missing from the production dump (EmployeePortalAccess_employeeId_portalId_key, HsCode_hs_key, PackConfiguration_configId_key) — duplicate-checked, then CREATE UNIQUE INDEX IF NOT EXISTS applied to local AND production Turso (additive DDL, no data change). Next dev boot: schema-guard clean expected.
 5. AIS :3006 live-connected (5,000+ msgs); TradeTrust verifier :3005 listening; landing browser-verified (137 interactive elements, zero console/page errors).
+
+### Session 2026-11-24 (b) — FINAL CLOSE-OUT
+- Git three-way sync: local == origin/main == Vercel production @ 49d475c8 (READY, serving, status operational).
+- Deployment mismatch RESOLVED: d18cabd2 (BLOCKED, unlinked author) superseded by 5153da64 (READY) and 49d475c8 (READY) — both authored as the Vercel-linked identity.
+- Production API verified live: 12 corridors (EGY-DEU/ESP/FRA/GBR/GRC×2/ITA×2/KSA/NLD/POL/UAE), /api/v1/status operational (governor/database/ai/customs all up).
