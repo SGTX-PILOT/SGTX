@@ -38411,3 +38411,13 @@ Local corridor-family data matches production for all seeded families (corridors
 - d18cabd2 remains a BLOCKED deployment in Vercel history (docs-only delta); superseded by the next READY deployment of this commit.
 - NEON_API_KEY (console JWT for PostgREST) still not operator-supplied — REST variant stays fail-soft; direct-SQL pg path verified working.
 - RoRo schedule port-code nit (EGDMT/EGSGF vs EGDAM/EGSAF) and corridor/seed response message nit — documented, unchanged.
+
+---
+
+## Session 2026-11-24 (b) — ADDENDUM: root-cause fixes landed after first push
+
+1. **AIS instrumentation self-heal FIXED (was broken every dev boot):** Turbopack could not resolve `@/lib/sgtx/ais-service-spawn` in the instrumentation compile context ("Module not found" on every build — root cause: top-level `node:child_process`/`node:fs`/`node:http` imports). Fix: lazy node-builtin imports inside the function + relative import path. Verified: fresh dev boot with ZERO module warnings, Brain OS initialized, governor cache pre-warmed.
+2. **Local DB restored to PRODUCTION PARITY:** the recycled sandbox had left local pre-corridor-v2 state; ensure-db restored a stale snapshot (3 corridors / 0 fabric). Fixed by dumping production Turso (turso-backup.ts → 503 tables / 87,964 rows) into the runtime DB — local now 12 corridors / 197 fabric (worldwide) / 9 vessel schedules / 4,479 HS codes / 55 tenants.
+3. **Safety-snapshot refreshed + integrity baseline REBASED (signed):** safety-snapshot.db now = production-parity state (40.5 MB); integrity-manifest rebased via integrity-rebase.cjs with deliberate reason; integrity-guard exits healthy (502 tables / 87,944 rows, high-water advanced). Future ensure-db restores preserve the corridor state.
+4. **Index drift FIXED on BOTH sides:** 3/254 unique indexes missing from the production dump (EmployeePortalAccess_employeeId_portalId_key, HsCode_hs_key, PackConfiguration_configId_key) — duplicate-checked, then CREATE UNIQUE INDEX IF NOT EXISTS applied to local AND production Turso (additive DDL, no data change). Next dev boot: schema-guard clean expected.
+5. AIS :3006 live-connected (5,000+ msgs); TradeTrust verifier :3005 listening; landing browser-verified (137 interactive elements, zero console/page errors).

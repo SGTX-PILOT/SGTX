@@ -101,7 +101,7 @@ export async function register() {
   // only; Vercel production never reaches this block.
   if (process.env.SGTX_DISABLE_AIS_SERVICE !== "1") {
     try {
-      const { spawnAisService } = await import("@/lib/sgtx/ais-service-spawn");
+      const { spawnAisService } = await import("./lib/sgtx/ais-service-spawn");
       spawnAisService().catch(() => {});
     } catch {
       // non-fatal

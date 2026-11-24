@@ -17,17 +17,20 @@
 //     (protects against instrumentation hot-reload double-boot).
 //   - Non-fatal: any error is swallowed — the portal degrades to the
 //     "AIS mini-service unreachable" empty-state it already handles.
+// NOTE (2026-11-24 sync-session): all node: builtin imports are LAZY (inside
+// the function) — Turbopack compiles instrumentation.ts for multiple runtimes
+// and top-level node:child_process/node:fs/node:http imports made the whole
+// module unresolvable in that compile context ("Module not found:
+// '@/lib/sgtx/ais-service-spawn'" on every dev build). Lazy imports keep the
+// module edge-analyzable while resolving at call time in the node runtime.
 // ═══════════════════════════════════════════════════════════════════════════════
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import http from "node:http";
-
 const AIS_SERVICE_DIR = "/home/z/my-project/mini-services/ais-stream";
 const AIS_PORT = 3006;
 
-function aisAlive(): Promise<boolean> {
+async function aisAlive(): Promise<boolean> {
+  const http = await import("node:http");
   return new Promise((resolve) => {
-    const req = http.get(
+    const req = http.default.get(
       { host: "127.0.0.1", port: AIS_PORT, path: "/health", timeout: 1500 },
       (res) => {
         res.resume();
@@ -44,6 +47,10 @@ function aisAlive(): Promise<boolean> {
 
 export async function spawnAisService(): Promise<void> {
   if (await aisAlive()) return; // already serving (hot-reload double-boot guard)
+  const [{ existsSync }, { spawn }] = await Promise.all([
+    import("node:fs"),
+    import("node:child_process"),
+  ]);
   const bunCandidates = [
     "/home/z/.bun/bin/bun",
     "/usr/local/bin/bun",
