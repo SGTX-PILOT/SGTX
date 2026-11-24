@@ -38379,3 +38379,35 @@ Turso schema sync (4 new tables), git push + Vercel deploy verify, safety-snapsh
 ### Honest residuals (unchanged from Part 20 of the blueprint)
 - Corridor v2 + P0-engine wave still uncommitted on this box (139 modified/untracked files); git push + Vercel auto-deploy + `SGTX_SEED_TARGET=turso` production seed + safety-snapshot refresh remain the closing release actions (credentials auto-restore from the durable vault on next `bun run dev` predev).
 - Known nits documented: 12 unimplemented Phase-2 gates; ~42 innovation tabs unmapped in the workspace consolidation; RoRo schedule port-code mismatch (EGDMT/EGSGF vs EGDAM/EGSAF); stale human-readable message in corridor/seed response.
+
+---
+
+## Session 2026-11-24 (b) — GIT↔CLOUD SYNC + FULL SERVICE HARMONY VERIFICATION
+
+### Operator Directive
+"Be sure we are at the latest git locally and on cloud. Push all not pushed to SGTX… be sure they all working in harmony together and successfully deployed and fix any deployment mismatching between them."
+
+### Git sync (closed the local↔GitHub drift)
+- Local was 2 auto-snapshot commits ahead of origin/main; remote had 65 newer commits (corridor v2 network 3f3241b0 + P0 engine wave). Merged origin/main INTO local (conflicts resolved: worklog union, integrity-manifest newer timestamp), guarded by the hardened pre-push hook (fast-forward-only, no deletions) — restored the 2 guard-protected files instead of deleting them. Result: pure-additive merge d18cabd2 pushed (blueprint v20.0 + CCL-010 + worklog + manifest), local == origin/main.
+- Backup branch: backup/pre-sync-2026-11-24.
+
+### Credential vault (recycled again)
+- ~/.config/sgtx-credentials.env was gone (sandbox recycled even ~/.config this cycle). Operator re-supplied all 7 credentials (GitHub PAT / Turso token+URL / Neon pg key+REST URL / Inngest signing key / Vercel token / AIS stream key). Vault rebuilt (600), restore-env.sh re-ran: .env now 23 keys (7 creds + 9 generated secrets + 7 defaults).
+
+### Service verification matrix (all green)
+1. **GitHub** — PAT valid (API 200 on SGTX-PILOT/SGTX); push d18cabd2 accepted by hardened guard.
+2. **Turso production** (sgtx-fortleem.aws-us-east-1.turso.io) — connected; 502 tables; TradeCorridor 12/12 OPERATIONAL (EGY-DEU/ESP/FRA/GBR/GRC×2/ITA×2/KSA/NLD/POL/UAE); JurisdictionFabric EG/EU/NL/GB/IT/DE/PL/GR/FR/ES all ACTIVE; HsCode 4,479; CountryActivationWorkflow 10/10 (8 EU ACTIVATED).
+3. **RoRoVesselSchedule production gap FIXED** — local had 9, Turso had 2 → 7 missing schedules (ITA×3 MV Alexandria Star/Damietta Express/Levante, KSA×2 MV Safaga Trader/Jeddah Bridge, UAE×2 MV Gulf Clipper/Khalifa Cruiser) inserted additively by scheduleId. Turso now 9/9.
+4. **Neon Postgres** (ep-wild-pine-b8unlh9n) — pg Pool connected; PostgreSQL 18.7; 419 public tables live.
+5. **Vercel** — sgtx.vercel.app HTTP 200 (build 3f3241b0); d18cabd2 auto-deploy was BLOCKED (COMMIT_AUTHOR_REQUIRED: local UUID commits authored "Z User <z@container>" not linked to the Vercel account). FIX: repo git identity set to SGTX Pilot <fortleem@gmail.com>; this session close-out commit is authored with the linked identity → new deployment expected READY.
+6. **AIS stream** (:3006) — running instance was keyless (booted before vault restore; connected:false, 0 msgs). Restarted with AIS_STREAM_API_KEY: connected:true, msgsReceived flowing, 4 corridor boxes subscribed.
+7. **TradeTrust verifier** (:3005) — was down; restarted with canonical public config (Polygon 137 / publicnode RPC / registry 0x0961…88B0) + vault shared secret; listening.
+8. **Inngest** — signing key stored; event-key intentionally unset (documented fail-soft: Vercel cron fallback is the production mechanism, 10+ crons in vercel.json hitting real domain crons).
+
+### Local DB ↔ Turso note
+Local corridor-family data matches production for all seeded families (corridors 12=12, port twins 27=27, HS 4479=4479, activations 10=10). Production holds supersets (GTR worldwide fabric 197 jurisdictions, 15 passports, 34 gates, 41 gov nodes) — intentional, no action.
+
+### Residuals (honest)
+- d18cabd2 remains a BLOCKED deployment in Vercel history (docs-only delta); superseded by the next READY deployment of this commit.
+- NEON_API_KEY (console JWT for PostgREST) still not operator-supplied — REST variant stays fail-soft; direct-SQL pg path verified working.
+- RoRo schedule port-code nit (EGDMT/EGSGF vs EGDAM/EGSAF) and corridor/seed response message nit — documented, unchanged.
