@@ -116,7 +116,15 @@ const PUBLIC_ROUTES = new Set([
   // Part 32 — Add-On 10: Broker Liability & Insurance
   "/api/sgtx/broker-liability/list",
   "/api/sgtx/broker-liability/verify",
-  "/api/sgtx/broker-liability/performance",
+  // R1-A CLOSE-OUT (2026-11-25, CERT-8): /api/sgtx/broker-liability/performance
+  // REMOVED from public access — it returned broker performance rollups
+  // (declaration error counts, error rates, coverage totals/gaps, policy
+  // counts, ratings) for an arbitrary ?brokerGtid= value with NO
+  // authentication: an unauthenticated cross-tenant data exposure. Now a
+  // protected route: standard JWT verification below + same-tenant
+  // authorization enforced by the query-tenant-scope guard
+  // (src/lib/sgtx/governor/query-tenant-scope.ts). Verified in
+  // tests/tenant-isolation/cert8-cross-tenant.test.ts.
   // Part 32 — Add-On 11: Customs Valuation Intelligence
   "/api/sgtx/valuation/calculate",
   "/api/sgtx/valuation/market-price",
@@ -130,7 +138,15 @@ const PUBLIC_ROUTES = new Set([
   // Part 32 — Add-On 13: Inspection Agency Accreditation
   "/api/sgtx/inspection/accreditations",
   "/api/sgtx/inspection/accredit",
-  "/api/sgtx/inspection/performance",
+  // R1-A CLOSE-OUT (2026-11-25, CERT-8): /api/sgtx/inspection/performance
+  // REMOVED from public access — it returned inspection agency performance
+  // rollups (acceptance/override/dispute rates, ratings, accreditation
+  // counts) for an arbitrary ?agencyGtid= value with NO authentication: an
+  // unauthenticated cross-tenant data exposure. Now a protected route:
+  // standard JWT verification below + same-tenant authorization enforced by
+  // the query-tenant-scope guard
+  // (src/lib/sgtx/governor/query-tenant-scope.ts). Verified in
+  // tests/tenant-isolation/cert8-cross-tenant.test.ts.
   // §19 + §20 — Country Payment Profiles + Finance Approval Matrix
   // Public read endpoints: country payment rails, open banking, crypto legal
   // status, FX controls, + finance-approval checklist. Banks + PFIs query

@@ -38440,3 +38440,52 @@ Scope: safety net ONLY (no UI redesign, no portal restructuring, no API contract
 5. **Hidden defect found + fixed:** the tradetrust-remediation integration suite was ALWAYS silently skipped (describe.skipIf evaluated at collection time, before beforeAll set the reachability flag). Probe moved to module top-level (top-level await) + timeout 3s→15s (CPU contention under 21 parallel workers). Suite now genuinely runs when services are up (33/33) and still skips gracefully in CI without services.
 6. **Results:** vitest 222/222 passed (21 files, 0 skipped) — BEFORE: CERT-4 12/12 skipped + CERT-26 5/5 skipped at baseline (worktree-verified); AFTER: 14+5 passing incl. strengthened dispatcher detection (`.includes(tab)` sub-screen blocks — 100% coverage 247/247). lint PASS (0 errors). registry-validate PASS (12 portals / 247 tabs / 0 errors / 0 warnings / full workspace coverage / 0 ghosts). Dev server healthy; agent-browser verified landing + login + portal + newly-reachable tab screens with zero page errors.
 7. Residuals (honest): cross-tenant READ protection on query-param routes outside the 14 wired files remains the documented CERT-8 P1 residual (same as baseline); full-repo tsc has ~528 pre-existing errors (pre-dates R1, untouched); CI e2e/Playwright job untouched (no browsers in sandbox).
+
+## Session 2026-11-25 — R1-A close-out RECOVERY (renovation/r1-safety-net)
+
+The previously-reported completion-review commit `a578b219` was LOST: the
+renovation worktree was destroyed and the commit never existed in the remote
+object store. Remote `renovation/r1-safety-net` ended at `6dd74639`. This
+session RE-DERIVED the `a578b219` close-out delta from source + evidence on
+top of the verified `6dd74639`, producing a NEW commit (new SHA). The lost
+SHA was not reconstructed; the changes were re-derived from the live source
+and the detector's recomputed output.
+
+Re-derived changeset (7 files):
+- **src/proxy.ts**: removed `/api/sgtx/inspection/performance` +
+  `/api/sgtx/broker-liability/performance` from `PUBLIC_ROUTES` (the two
+  unauthenticated cross-tenant performance-data leaks). Now protected +
+  query-tenant-scope guarded.
+- **src/lib/sgtx/governor/query-tenant-scope.ts**: +3 registrations
+  (inspection/performance `[agencyGtid]`, broker-liability/performance
+  `[brokerGtid]`, qc-inspections `[qcGtid]`) → registry 73→76.
+- **scripts/cert/cert8-route-inventory.ts**: completed `TENANT_QUERY_PARAMS`
+  (+16 target-tenant param spellings: agencyGtid, exporterGtid, operatorGtid,
+  shipperGtid, payeeGtid, receiverGtid, qcGtid, qcProviderGtid, applicantGtid,
+  claimantGtid, respondentGtid, delegateGtid, agentGtid, counterpartyGtid,
+  partyGtid, tenant_gtid) + mirrored into `TENANT_BODY_PROPS`. This closed the
+  detector blind spot that produced the false "P1=0".
+- **scripts/cert/cert8-exemptions.json**: +19 counterparty exemptions +
+  5 review-required (the actor-declaration routes: disputes/respond,
+  force-majeure/claim, party-identity/assign, party-identity/holders,
+  party-identity/revoke — each with a requireSameTenant/requireGovernor wiring
+  recommendation, pending R1-B hardening).
+- **tests/tenant-isolation/cert8-cross-tenant.test.ts**: `REVIEW_LIST` 3→8;
+  +10 close-out scenarios (inspection/performance + broker-liability/
+  performance 401/403/200, qc-inspections 403/200, providers/performance
+  cross-tenant 200 + 401). Total 41 tests.
+- **docs/cert/cert8-route-inventory.json**: regenerated — 1,958 routes,
+  public 722 (was 724), PROTECTED-QUERY-GUARDED 76 (was 73), exemptions 79
+  (was 55), P1 residual 0 (legitimate).
+- **worklog.md**: this entry.
+
+Validation (local dev sandbox): cert8-cross-tenant 41/41 PASS (incl. the
+P1=0 gate, stale-exemption gate, review-list=8 gate); `cert:registry-validate`
+PASS; ESLint 0 errors; full vitest 254 passed | 9 failed — the 9 failures are
+ALL in `tests/integration/tradetrust-remediation.test.ts` (the isolated
+TrustVC verifier mini-service + external TradeTrust RPC are not running in
+this sandbox) — pre-existing, environment-dependent, unrelated to the
+close-out files. Full-repo `tsc` OOMs in the sandbox (exit 137, documented);
+the canonical typecheck runs in CI.
+
+No merge, no deploy. Audit trail preserved.

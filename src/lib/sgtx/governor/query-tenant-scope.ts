@@ -139,6 +139,16 @@ export const QUERY_TENANT_SCOPE: QueryTenantScopeRule[] = [
   { path: "/api/sgtx/tenant/webhook/register", params: ["tenantGtid"], reason: "GET already hardened inline; query registration keeps the boundary uniform (POST actor wired in-route)." },
   { path: "/api/sgtx/distressed/check-buyers", params: ["sellerGtid"], reason: "Buyer advisory on the seller's own distressed listing." },
   { path: "/api/sgtx/documents/broker-jobs", params: ["brokerGtid"], reason: "Broker's assigned job queue (POST actor wired in-route)." },
+  // ── R1-A CLOSE-OUT (2026-11-25): the three registrations below close the
+  //    unauthenticated cross-tenant performance leaks + the qc self-context
+  //    gap surfaced by completing the TENANT_QUERY_PARAMS vocabulary. Each
+  //    is a self-context read (the named tenant viewing its OWN data) so
+  //    same-tenant equality is the correct rule; counterparty visibility
+  //    for these rollups is a deliberate non-goal — any exception must be
+  //    an explicitly reviewed rule, not a blanket bypass.
+  { path: "/api/sgtx/inspection/performance", params: ["agencyGtid"], reason: "Inspection agency's own performance rollup (acceptance/override/dispute rates, rating, accreditation counts) — same-tenant self-context; was previously a PUBLIC_ROUTES unauthenticated leak." },
+  { path: "/api/sgtx/broker-liability/performance", params: ["brokerGtid"], reason: "Broker's own performance rollup (declaration errors, error rate, coverage totals/gaps, policy counts, rating) — same-tenant self-context; was previously a PUBLIC_ROUTES unauthenticated leak." },
+  { path: "/api/sgtx/qc-inspections", params: ["qcGtid"], reason: "QC provider's own inspections queue (the /book sub-route is the separate counterparty trader→QC booking flow and is exempted, not guarded)." },
 ];
 
 /** Platform-admin role codes that may operate across tenants (existing model). */

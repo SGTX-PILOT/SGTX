@@ -275,6 +275,20 @@ const TENANT_QUERY_PARAMS = new Set([
   "buyerGtid", "carrierGtid", "borrowerGtid", "partnerGtid", "labGtid",
   "issuerGtid", "payerGtid", "userGtid", "driverGtid", "inspectorGtid",
   "supplierGtid", "warehouseGtid", "terminalGtid", "customerGtid",
+  // R1-A CLOSE-OUT (2026-11-25): the 16 target-tenant param spellings below
+  // were MISSING from the original allowlist — a detector blind spot that
+  // produced a false "P1=0". Routes reading ?agencyGtid / ?brokerGtid (the
+  // two unauthenticated cross-tenant performance leaks closed in this same
+  // close-out) and the actor-declaration family (?claimantGtid,
+  // ?respondentGtid, ?applicantGtid, ?delegateGtid, ?agentGtid, ?partyGtid,
+  // ?counterpartyGtid) were not detected as caller-supplied-tenant surfaces.
+  // Completing the vocabulary is what surfaced the 25 real P1 routes triaged
+  // in scripts/cert/cert8-exemptions.json (+ the 3 new query-tenant-scope
+  // registrations + the 5 review-required actor-declaration routes).
+  "agencyGtid", "exporterGtid", "operatorGtid", "shipperGtid", "payeeGtid",
+  "receiverGtid", "qcGtid", "qcProviderGtid", "applicantGtid", "claimantGtid",
+  "respondentGtid", "delegateGtid", "agentGtid", "counterpartyGtid",
+  "partyGtid", "tenant_gtid",
 ]);
 
 const TENANT_BODY_PROPS = [
@@ -284,6 +298,13 @@ const TENANT_BODY_PROPS = [
   "partnerGtid", "labGtid", "issuerGtid", "payerGtid", "userGtid",
   "driverGtid", "inspectorGtid", "supplierGtid", "warehouseGtid",
   "terminalGtid", "customerGtid", "tenant",
+  // R1-A CLOSE-OUT (2026-11-25): mirror the completed query vocabulary
+  // (camelCase + snake_case tenant_gtid) into the body-prop detector so the
+  // same blind spot cannot recur on POST/PUT bodies.
+  "agencyGtid", "exporterGtid", "operatorGtid", "shipperGtid", "payeeGtid",
+  "receiverGtid", "qcGtid", "qcProviderGtid", "applicantGtid", "claimantGtid",
+  "respondentGtid", "delegateGtid", "agentGtid", "counterpartyGtid",
+  "partyGtid", "tenant_gtid",
 ];
 
 const METHODS_RE = /export\s+(?:async\s+)?function\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/g;

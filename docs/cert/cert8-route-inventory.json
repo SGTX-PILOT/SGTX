@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-24T13:13:16.243Z",
+  "generatedAt": "2026-11-24T23:08:21.177Z",
   "subject": "CERT-8 residual audit — tenant-access route inventory",
   "method": "static analysis of src/app/api/**/route.ts against the live middleware trust configuration parsed from src/proxy.ts",
   "totals": {
@@ -7,8 +7,8 @@
     "v1": 104,
     "sgtx": 1851,
     "other": 3,
-    "publicRoutes": 724,
-    "protectedRoutes": 1234
+    "publicRoutes": 722,
+    "protectedRoutes": 1236
   },
   "rows": [
     {
@@ -2287,9 +2287,11 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "shipperGtid"
+      ],
+      "classification": "PUBLIC+CALLER-TENANT",
+      "risk": "REVIEW-PUBLIC-CALLER-TENANT"
     },
     {
       "file": "src/app/api/sgtx/air/uld/breakdown/route.ts",
@@ -3620,8 +3622,8 @@
       "methods": [
         "GET"
       ],
-      "public": true,
-      "publicVia": "PUBLIC_ROUTES",
+      "public": false,
+      "publicVia": "",
       "methodAware": false,
       "identityHeaders": false,
       "jwtVerify": false,
@@ -3631,8 +3633,8 @@
         "brokerGtid"
       ],
       "callerTenantBody": [],
-      "classification": "PUBLIC+CALLER-TENANT",
-      "risk": "REVIEW-PUBLIC-CALLER-TENANT"
+      "classification": "PROTECTED-QUERY-GUARDED",
+      "risk": ""
     },
     {
       "file": "src/app/api/sgtx/broker-liability/verify/route.ts",
@@ -4524,10 +4526,12 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "claimantGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PUBLIC+CALLER-TENANT",
+      "risk": "REVIEW-PUBLIC-CALLER-TENANT"
     },
     {
       "file": "src/app/api/sgtx/completion/closure/checklist/route.ts",
@@ -4685,9 +4689,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "receiverGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Completion delivery acceptance where body.receiverGtid is the receiving trade party of the delivered consignment (shared completion object)."
     },
     {
       "file": "src/app/api/sgtx/completion/deliveries/[id]/evidence/route.ts",
@@ -4805,10 +4812,12 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "receiverGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PUBLIC+CALLER-TENANT",
+      "risk": "REVIEW-PUBLIC-CALLER-TENANT"
     },
     {
       "file": "src/app/api/sgtx/completion/evidence-packages/[id]/amend/route.ts",
@@ -5551,9 +5560,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "applicantGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Compliance certificate determination screens the named applicant (body.applicantGtid) — the trade party whose goods are being certified; cross-party evaluation by the requesting counterparty is the design."
     },
     {
       "file": "src/app/api/sgtx/compliance/certificates/route.ts",
@@ -5571,10 +5583,13 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "applicantGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Compliance certificates list filtered by ?applicantGtid — the applicant trade party being screened; counterparties (financiers, customs) evaluate the applicant by design."
     },
     {
       "file": "src/app/api/sgtx/compliance/comtrade/route.ts",
@@ -5734,9 +5749,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "applicantGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Controlled-goods determination for the named applicant (body.applicantGtid) — cross-party screening is the design."
     },
     {
       "file": "src/app/api/sgtx/compliance/controlled-goods/route.ts",
@@ -6123,9 +6141,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "applicantGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "License determination for the named applicant (body.applicantGtid) — cross-party screening."
     },
     {
       "file": "src/app/api/sgtx/compliance/licenses/route.ts",
@@ -6143,10 +6164,13 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "applicantGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Licenses list filtered by ?applicantGtid — the applicant trade party; cross-party evaluation by design."
     },
     {
       "file": "src/app/api/sgtx/compliance/list/route.ts",
@@ -6329,9 +6353,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "applicantGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Permit determination for the named applicant (body.applicantGtid) — cross-party screening."
     },
     {
       "file": "src/app/api/sgtx/compliance/permits/route.ts",
@@ -6349,10 +6376,13 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "applicantGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Permits list filtered by ?applicantGtid — the applicant trade party; cross-party evaluation by design."
     },
     {
       "file": "src/app/api/sgtx/compliance/sanctions-screen/route.ts",
@@ -6470,9 +6500,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "applicantGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Compliance subsystem screen for the named applicant (body.applicantGtid) — cross-party screening by the requesting counterparty."
     },
     {
       "file": "src/app/api/sgtx/compliance/screen/route.ts",
@@ -8912,6 +8945,7 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [
+        "agentGtid",
         "userGtid"
       ],
       "callerTenantBody": [
@@ -11258,9 +11292,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "respondentGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Actor-declaration route: POST body.respondentGtid names the acting respondent in a dispute response. The respondent identity must be the VERIFIED caller (requireSameTenant) — never a body-supplied actor. Recommended wiring: requireSameTenant(req, body.respondentGtid) before the response is recorded. Pending R1-B hardening."
     },
     {
       "file": "src/app/api/sgtx/disputes/risk/route.ts",
@@ -11298,10 +11335,13 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "respondentGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Disputes list filtered by ?respondentGtid — the respondent is a dispute party; cross-party visibility of disputes is the design (the /respond sub-route is the separate actor-declaration route in review-required)."
     },
     {
       "file": "src/app/api/sgtx/disputes/triage/route.ts",
@@ -13174,10 +13214,13 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "qcProviderGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "QC reinspection request naming the QC provider (?qcProviderGtid) — the counterparty being re-requested by the trader; cross-party workflow."
     },
     {
       "file": "src/app/api/sgtx/execution/reefer-telemetry/[shipmentId]/excursions/route.ts",
@@ -15233,9 +15276,11 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [
+        "payeeGtid",
         "payerGtid"
       ],
       "callerTenantBody": [
+        "payeeGtid",
         "payerGtid"
       ],
       "classification": "PUBLIC+CALLER-TENANT",
@@ -16293,9 +16338,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "claimantGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Actor-declaration route: POST body.claimantGtid names the acting claimant filing a force-majeure claim. The claimant must be the VERIFIED caller (requireSameTenant). Recommended wiring: requireSameTenant(req, body.claimantGtid). Pending R1-B hardening."
     },
     {
       "file": "src/app/api/sgtx/force-majeure/claims/route.ts",
@@ -16495,9 +16543,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "operatorGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Gate event recording where body.operatorGtid is the terminal facility operator party (the acting terminal records the event)."
     },
     {
       "file": "src/app/api/sgtx/gate-events/timeline/route.ts",
@@ -16857,6 +16908,7 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [
+        "counterpartyGtid",
         "tenantGtid"
       ],
       "callerTenantBody": [],
@@ -19798,10 +19850,12 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "agencyGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PUBLIC+CALLER-TENANT",
+      "risk": "REVIEW-PUBLIC-CALLER-TENANT"
     },
     {
       "file": "src/app/api/sgtx/inspection/performance/route.ts",
@@ -19811,16 +19865,18 @@
       "methods": [
         "GET"
       ],
-      "public": true,
-      "publicVia": "PUBLIC_ROUTES",
+      "public": false,
+      "publicVia": "",
       "methodAware": false,
       "identityHeaders": false,
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "agencyGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
+      "classification": "PROTECTED-QUERY-GUARDED",
       "risk": ""
     },
     {
@@ -24702,9 +24758,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "partyGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Actor-declaration route: POST body.partyGtid names the party an identity is being assigned to. Assignment is a Governor-grade action; the acting party must be verified and authorized (requireSameTenant + requireGovernor). Pending R1-B hardening."
     },
     {
       "file": "src/app/api/sgtx/party-identity/catalog/route.ts",
@@ -24762,10 +24821,15 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantQuery": [
+        "delegateGtid"
+      ],
+      "callerTenantBody": [
+        "delegateGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Delegated authority where ?delegateGtid/body.delegateGtid names the authorized representative party (cross-party delegation is the design)."
     },
     {
       "file": "src/app/api/sgtx/party-identity/holders/route.ts",
@@ -24782,10 +24846,13 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "partyGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Actor-declaration route: GET ?partyGtid lists the holders of a party identity. The requesting party must be verified against the named party (requireSameTenant) — holder enumeration is not a public lookup. Pending R1-B hardening."
     },
     {
       "file": "src/app/api/sgtx/party-identity/revoke/route.ts",
@@ -24803,9 +24870,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "partyGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Actor-declaration route: POST body.partyGtid names the party whose identity is being revoked. Revocation is a Governor-grade action; the acting party must be verified and authorized (requireSameTenant + requireGovernor). Pending R1-B hardening."
     },
     {
       "file": "src/app/api/sgtx/party-identity/verify-beneficiary/route.ts",
@@ -27482,10 +27552,13 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "qcGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "QC inspection booking where ?qcGtid names the QC provider the trader books against — counterparty booking flow (distinct from /api/sgtx/qc-inspections, the QC self-context route that IS middleware-enforced)."
     },
     {
       "file": "src/app/api/sgtx/qc-inspections/price-range/route.ts",
@@ -27542,9 +27615,11 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "qcGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
+      "classification": "PROTECTED-QUERY-GUARDED",
       "risk": ""
     },
     {
@@ -28080,10 +28155,13 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "operatorGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Rail terminal filtered by ?operatorGtid — the terminal facility operator party (shared rail-operations object)."
     },
     {
       "file": "src/app/api/sgtx/rail/train/[id]/wagon/route.ts",
@@ -28121,10 +28199,13 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "operatorGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Rail train filtered by ?operatorGtid — the operator party recorded on the train service."
     },
     {
       "file": "src/app/api/sgtx/readiness/assess/route.ts",
@@ -31357,10 +31438,15 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantQuery": [
+        "shipperGtid"
+      ],
+      "callerTenantBody": [
+        "shipperGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "RoRo shipments filtered by ?shipperGtid/body.shipperGtid — the shipper is a trade party of the shared roll-on/roll-off booking."
     },
     {
       "file": "src/app/api/sgtx/roro/unit/[id]/gate/route.ts",
@@ -32515,6 +32601,7 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [
+        "payeeGtid",
         "payerGtid"
       ],
       "callerTenantBody": [],
@@ -32729,7 +32816,8 @@
       "adminGate": false,
       "callerTenantQuery": [],
       "callerTenantBody": [
-        "carrierGtid"
+        "carrierGtid",
+        "counterpartyGtid"
       ],
       "classification": "PROTECTED-ENFORCED",
       "risk": ""
@@ -32772,9 +32860,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "exporterGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Shippers declaration creation where body.exporterGtid is the declaring exporter party (the exporter is the origin party of the declaration)."
     },
     {
       "file": "src/app/api/sgtx/shippers-declaration/list/route.ts",
@@ -32791,10 +32882,12 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "exporterGtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PUBLIC+CALLER-TENANT",
+      "risk": "REVIEW-PUBLIC-CALLER-TENANT"
     },
     {
       "file": "src/app/api/sgtx/shippers-declaration/sign/route.ts",
@@ -33421,10 +33514,12 @@
       "jwtVerify": false,
       "enforcement": false,
       "adminGate": false,
-      "callerTenantQuery": [],
+      "callerTenantQuery": [
+        "tenant_gtid"
+      ],
       "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "classification": "PUBLIC+CALLER-TENANT",
+      "risk": "REVIEW-PUBLIC-CALLER-TENANT"
     },
     {
       "file": "src/app/api/sgtx/special-rate-manager/route.ts",
@@ -36816,6 +36911,7 @@
       "adminGate": false,
       "callerTenantQuery": [],
       "callerTenantBody": [
+        "counterpartyGtid",
         "tenantGtid"
       ],
       "classification": "PROTECTED-ENFORCED",
@@ -37709,9 +37805,12 @@
       "enforcement": false,
       "adminGate": false,
       "callerTenantQuery": [],
-      "callerTenantBody": [],
-      "classification": "NO-TENANT-SIGNAL",
-      "risk": ""
+      "callerTenantBody": [
+        "operatorGtid"
+      ],
+      "classification": "PROTECTED-UNENFORCED-NO-IDENTITY",
+      "risk": "EXEMPT-DOCUMENTED",
+      "exemption": "Warehouse creation where body.operatorGtid is the warehouse facility operator party."
     },
     {
       "file": "src/app/api/sgtx/warehouse/inspect/route.ts",

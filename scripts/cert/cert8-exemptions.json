@@ -60,7 +60,26 @@
     "src/app/api/sgtx/dcsa/schedules/route.ts": "GET ?carrierGtid filters published commercial sailing schedules (shipper-side search of carrier offerings); POST carrier actor wiring is enforced in-route via requireSameTenant.",
     "src/app/api/sgtx/customs-gateway/fee-dispute/[id]/route.ts": "GET returns a shared dispute by id; PATCH broker actor wiring is enforced in-route via requireSameTenant.",
     "src/app/api/sgtx/trade-request/attribution/route.ts": "Currently an inert stub (no PartnerLeadAttribution model); checks whether a buyer+seller pair was first connected via a marketplace partner.",
-    "src/app/api/sgtx/providers/performance/route.ts": "Marketplace due-diligence data: the provider performance record (benchmark quartiles) traders use to select providers \u2014 cross-party read is the design (distinct from /api/sgtx/performance, the private self-context route that IS middleware-enforced)."
+    "src/app/api/sgtx/providers/performance/route.ts": "Marketplace due-diligence data: the provider performance record (benchmark quartiles) traders use to select providers \u2014 cross-party read is the design (distinct from /api/sgtx/performance, the private self-context route that IS middleware-enforced).",
+    "src/app/api/sgtx/completion/deliveries/[id]/accept/route.ts": "Completion delivery acceptance where body.receiverGtid is the receiving trade party of the delivered consignment (shared completion object).",
+    "src/app/api/sgtx/compliance/certificates/determine/route.ts": "Compliance certificate determination screens the named applicant (body.applicantGtid) \u2014 the trade party whose goods are being certified; cross-party evaluation by the requesting counterparty is the design.",
+    "src/app/api/sgtx/compliance/certificates/route.ts": "Compliance certificates list filtered by ?applicantGtid \u2014 the applicant trade party being screened; counterparties (financiers, customs) evaluate the applicant by design.",
+    "src/app/api/sgtx/compliance/controlled-goods/determine/route.ts": "Controlled-goods determination for the named applicant (body.applicantGtid) \u2014 cross-party screening is the design.",
+    "src/app/api/sgtx/compliance/licenses/determine/route.ts": "License determination for the named applicant (body.applicantGtid) \u2014 cross-party screening.",
+    "src/app/api/sgtx/compliance/licenses/route.ts": "Licenses list filtered by ?applicantGtid \u2014 the applicant trade party; cross-party evaluation by design.",
+    "src/app/api/sgtx/compliance/permits/determine/route.ts": "Permit determination for the named applicant (body.applicantGtid) \u2014 cross-party screening.",
+    "src/app/api/sgtx/compliance/permits/route.ts": "Permits list filtered by ?applicantGtid \u2014 the applicant trade party; cross-party evaluation by design.",
+    "src/app/api/sgtx/compliance/screen/[subsystem]/route.ts": "Compliance subsystem screen for the named applicant (body.applicantGtid) \u2014 cross-party screening by the requesting counterparty.",
+    "src/app/api/sgtx/disputes/route.ts": "Disputes list filtered by ?respondentGtid \u2014 the respondent is a dispute party; cross-party visibility of disputes is the design (the /respond sub-route is the separate actor-declaration route in review-required).",
+    "src/app/api/sgtx/execution/qc/reinspection-request/route.ts": "QC reinspection request naming the QC provider (?qcProviderGtid) \u2014 the counterparty being re-requested by the trader; cross-party workflow.",
+    "src/app/api/sgtx/gate-events/record/route.ts": "Gate event recording where body.operatorGtid is the terminal facility operator party (the acting terminal records the event).",
+    "src/app/api/sgtx/party-identity/delegated-authority/route.ts": "Delegated authority where ?delegateGtid/body.delegateGtid names the authorized representative party (cross-party delegation is the design).",
+    "src/app/api/sgtx/qc-inspections/book/route.ts": "QC inspection booking where ?qcGtid names the QC provider the trader books against \u2014 counterparty booking flow (distinct from /api/sgtx/qc-inspections, the QC self-context route that IS middleware-enforced).",
+    "src/app/api/sgtx/rail/terminal/route.ts": "Rail terminal filtered by ?operatorGtid \u2014 the terminal facility operator party (shared rail-operations object).",
+    "src/app/api/sgtx/rail/train/route.ts": "Rail train filtered by ?operatorGtid \u2014 the operator party recorded on the train service.",
+    "src/app/api/sgtx/roro/route.ts": "RoRo shipments filtered by ?shipperGtid/body.shipperGtid \u2014 the shipper is a trade party of the shared roll-on/roll-off booking.",
+    "src/app/api/sgtx/shippers-declaration/create/route.ts": "Shippers declaration creation where body.exporterGtid is the declaring exporter party (the exporter is the origin party of the declaration).",
+    "src/app/api/sgtx/warehouse/create/route.ts": "Warehouse creation where body.operatorGtid is the warehouse facility operator party."
   },
   "admin-gated": {
     "src/app/api/sgtx/admin/employees/route.ts": "The /api/sgtx/admin/* family is role-gated by the middleware (PLATFORM_ADMIN/ADMIN only, proxy L1662-1672) and the route additionally defaults ?tenant to the caller and 403s mismatches for non-ADM callers."
@@ -68,6 +87,11 @@
   "review-required": {
     "src/app/api/sgtx/government/customs-operations/route.ts": "Ambiguous intended caller: framed as GOV-dashboard tooling but not middleware role-gated; ?brokerGtid is one of six filters with no identity check. Needs an operator design decision (role-gate GOV callers vs broker self-match).",
     "src/app/api/sgtx/platform/special-rates/route.ts": "Platform-admin semantics (granting fee rates to targetGtid) but the path /api/sgtx/platform/* is NOT covered by the /api/sgtx/admin/* middleware role gate. Needs an operator decision (move under /api/sgtx/admin/* or add a role gate).",
-    "src/app/api/sgtx/customs-gateway/fee-observability/route.ts": "Header says 'platform admin & compliance surfaces' but the route is neither under /api/sgtx/admin/* nor role-gated; ?brokerGtid filters broker fee-anomaly listings. Needs an operator decision (role-gate vs session-pin)."
+    "src/app/api/sgtx/customs-gateway/fee-observability/route.ts": "Header says 'platform admin & compliance surfaces' but the route is neither under /api/sgtx/admin/* nor role-gated; ?brokerGtid filters broker fee-anomaly listings. Needs an operator decision (role-gate vs session-pin).",
+    "src/app/api/sgtx/disputes/respond/route.ts": "Actor-declaration route: POST body.respondentGtid names the acting respondent in a dispute response. The respondent identity must be the VERIFIED caller (requireSameTenant) \u2014 never a body-supplied actor. Recommended wiring: requireSameTenant(req, body.respondentGtid) before the response is recorded. Pending R1-B hardening.",
+    "src/app/api/sgtx/force-majeure/claim/route.ts": "Actor-declaration route: POST body.claimantGtid names the acting claimant filing a force-majeure claim. The claimant must be the VERIFIED caller (requireSameTenant). Recommended wiring: requireSameTenant(req, body.claimantGtid). Pending R1-B hardening.",
+    "src/app/api/sgtx/party-identity/assign/route.ts": "Actor-declaration route: POST body.partyGtid names the party an identity is being assigned to. Assignment is a Governor-grade action; the acting party must be verified and authorized (requireSameTenant + requireGovernor). Pending R1-B hardening.",
+    "src/app/api/sgtx/party-identity/holders/route.ts": "Actor-declaration route: GET ?partyGtid lists the holders of a party identity. The requesting party must be verified against the named party (requireSameTenant) \u2014 holder enumeration is not a public lookup. Pending R1-B hardening.",
+    "src/app/api/sgtx/party-identity/revoke/route.ts": "Actor-declaration route: POST body.partyGtid names the party whose identity is being revoked. Revocation is a Governor-grade action; the acting party must be verified and authorized (requireSameTenant + requireGovernor). Pending R1-B hardening."
   }
 }

@@ -162,14 +162,16 @@ function downstreamHeaders(res: Response): Record<string, string> {
   return out;
 }
 
+// Module-scope proxyFn + import so both the Part 2 trust-boundary suite and
+// the Part 2b close-out suite can invoke the real middleware.
+let proxyFn: (req: NextRequest) => Promise<Response>;
+
+beforeAll(async () => {
+  const mod = await importProxy();
+  proxyFn = (mod as unknown as { proxy: (req: NextRequest) => Promise<Response> }).proxy;
+});
+
 describe("CERT-8: middleware trust boundary (real proxy invocation)", () => {
-  let proxyFn: (req: NextRequest) => Promise<Response>;
-
-  beforeAll(async () => {
-    const mod = await importProxy();
-    proxyFn = (mod as unknown as { proxy: (req: NextRequest) => Promise<Response> }).proxy;
-  });
-
   it("scenario 1 — same-tenant query param passes through with verified identity", async () => {
     const res = await proxyFn(makeReq(`/api/sgtx/performance?role=LAB&tenantGtid=${TENANT_A}`, { authorization: `Bearer ${tokenFor(TENANT_A, "LAB")}` }));
     expect(res.status).toBe(200);
@@ -293,6 +295,73 @@ describe("CERT-8: middleware trust boundary (real proxy invocation)", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Part 2b — R1-A CLOSE-OUT (2026-11-25): performance leaks + qc self-context
+//           + provider counterparty scenarios
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("R1-A CLOSE-OUT: performance leaks + qc self-context + provider counterparty", () => {
+  it("inspection/performance — unauthenticated request is rejected with 401", async () => {
+    const res = await proxyFn(makeReq(`/api/sgtx/inspection/performance?agencyGtid=${TENANT_A}`, {}));
+    expect(res.status).toBe(401);
+  });
+
+  it("inspection/performance — cross-tenant ?agencyGtid is denied 403 TENANT_SCOPE_VIOLATION", async () => {
+    const res = await proxyFn(makeReq(`/api/sgtx/inspection/performance?agencyGtid=${TENANT_B}`, { authorization: `Bearer ${tokenFor(TENANT_A, "QC")}` }));
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.code).toBe("TENANT_SCOPE_VIOLATION");
+    expect(body.param).toBe("agencyGtid");
+    expect(body.session_gtid).toBe(TENANT_A);
+  });
+
+  it("inspection/performance — same-tenant ?agencyGtid passes the guard", async () => {
+    const res = await proxyFn(makeReq(`/api/sgtx/inspection/performance?agencyGtid=${TENANT_A}`, { authorization: `Bearer ${tokenFor(TENANT_A, "QC")}` }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("broker-liability/performance — unauthenticated request is rejected with 401", async () => {
+    const res = await proxyFn(makeReq(`/api/sgtx/broker-liability/performance?brokerGtid=${TENANT_A}`, {}));
+    expect(res.status).toBe(401);
+  });
+
+  it("broker-liability/performance — cross-tenant ?brokerGtid is denied 403 TENANT_SCOPE_VIOLATION", async () => {
+    const res = await proxyFn(makeReq(`/api/sgtx/broker-liability/performance?brokerGtid=${TENANT_B}`, { authorization: `Bearer ${tokenFor(TENANT_A, "CUSTOMS_BROKER")}` }));
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("TENANT_SCOPE_VIOLATION");
+  });
+
+  it("broker-liability/performance — same-tenant ?brokerGtid passes the guard", async () => {
+    const res = await proxyFn(makeReq(`/api/sgtx/broker-liability/performance?brokerGtid=${TENANT_A}`, { authorization: `Bearer ${tokenFor(TENANT_A, "CUSTOMS_BROKER")}` }));
+    expect(res.status).toBe(200);
+  });
+
+  it("qc-inspections — cross-tenant ?qcGtid is denied 403 TENANT_SCOPE_VIOLATION", async () => {
+    const res = await proxyFn(makeReq(`/api/sgtx/qc-inspections?qcGtid=${TENANT_B}`, { authorization: `Bearer ${tokenFor(TENANT_A, "QC")}` }));
+    expect(res.status).toBe(403);
+    expect((await res.json()).param).toBe("qcGtid");
+  });
+
+  it("qc-inspections — same-tenant ?qcGtid passes the guard", async () => {
+    const res = await proxyFn(makeReq(`/api/sgtx/qc-inspections?qcGtid=${TENANT_A}`, { authorization: `Bearer ${tokenFor(TENANT_A, "QC")}` }));
+    expect(res.status).toBe(200);
+  });
+
+  it("providers/performance — cross-tenant ?providerGtid is ALLOWED by design (counterparty due-diligence)", async () => {
+    // Distinct from the self-context performance routes: provider performance
+    // is marketplace due-diligence data traders read about a counterparty
+    // provider \u2014 cross-party read is the documented design (exempted).
+    const res = await proxyFn(makeReq(`/api/sgtx/providers/performance?providerGtid=${TENANT_B}`, { authorization: `Bearer ${tokenFor(TENANT_A, "TRADER_BUYER")}` }));
+    expect(res.status).toBe(200);
+  });
+
+  it("providers/performance — unauthenticated request is rejected with 401 (protected route)", async () => {
+    const res = await proxyFn(makeReq(`/api/sgtx/providers/performance?providerGtid=${TENANT_B}`, {}));
+    expect(res.status).toBe(401);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Part 3 — Route-level boundary: caller-supplied tenant substitution (body)
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -349,6 +418,15 @@ describe("CERT-8 CI gate: every audited tenant-route is guarded, wired, or docum
     "src/app/api/sgtx/government/customs-operations/route.ts",
     "src/app/api/sgtx/platform/special-rates/route.ts",
     "src/app/api/sgtx/customs-gateway/fee-observability/route.ts",
+    // R1-A CLOSE-OUT (2026-11-25): the five actor-declaration routes below
+    // name an acting party in the request body/query. They are NOT silently
+    // exempted — they are pinned here as reviewed changes requiring R1-B
+    // hardening (requireSameTenant / requireGovernor wiring).
+    "src/app/api/sgtx/disputes/respond/route.ts",
+    "src/app/api/sgtx/force-majeure/claim/route.ts",
+    "src/app/api/sgtx/party-identity/assign/route.ts",
+    "src/app/api/sgtx/party-identity/holders/route.ts",
+    "src/app/api/sgtx/party-identity/revoke/route.ts",
   ];
 
   it("zero PROTECTED routes read a caller-supplied tenant without a boundary (P1 = 0)", () => {
@@ -386,7 +464,7 @@ describe("CERT-8 CI gate: every audited tenant-route is guarded, wired, or docum
     expect(stale, `stale exemptions:\n  ${stale.join("\n  ")}`).toEqual([]);
   });
 
-  it("the review-required list is exactly the pinned set of three (additions are reviewed changes)", () => {
+  it("the review-required list is exactly the pinned set of eight (additions are reviewed changes)", () => {
     const exemptions = JSON.parse(readFileSync(join(ROOT, "scripts", "cert", "cert8-exemptions.json"), "utf-8"));
     const reviewFiles = Object.keys(exemptions["review-required"] || {}).sort();
     expect(reviewFiles).toEqual([...REVIEW_LIST].sort());
