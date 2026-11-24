@@ -10,27 +10,48 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# CERT-23: Certification-grade CI. Every job below is a hard gate — there
-# is no `continue-on-error: true` anywhere. A failing job fails the build.
+# ═══════════════════════════════════════════════════════════════════════════════
+# CERT-23: Certification-grade CI. There is no `continue-on-error: true`
+# anywhere — every job's own conclusion stays truthful.
 #
-# Gates (in order):
-#   1. lint        — ESLint. Fails on any error.
-#   2. typecheck   — `tsc --noEmit`. Fails on any TS error.
-#   3. build       — Next.js standalone build. Fails on build error.
-#   4. prisma      — Prisma schema validate + client generate. Fails on
-#                    schema error or generated-code mismatch.
-#   5. secrets-scan — Rejects committed credentials (P0 findings). Fails
-#                    the build if any source file contains a Turso JWT,
-#                    GitHub PAT, Vercel token, or AWS key literal.
-#   6. mock-detector — Flags `TODO`/`FIXME`/`coming soon`/`mock`/`placeholder`
-#                    in production code paths. Fails the build if a
-#                    production-path mock is detected.
-#   7. registry-validate — Validates the canonical navigation registry
-#                    (CERT-4): no duplicate IDs, no orphan tabs, no
-#                    invalid permissions.
-#   8. tests       — Vitest unit + integration tests. Fails on any failure.
-#                    (Currently a skeleton; new tests must be added under
-#                    tests/ following the CERT-24 testing stack.)
+# CI RESTRUCTURE (2026-11-25, operator directive Part C): independent-check
+# orchestration with a final blocking gate.
+#
+# PROBLEM: the previous job graph chained
+#     build              → needs [lint, typecheck]
+#     prisma / registry / tests / e2e → needs build
+# The repository carries ~528 documented PRE-EXISTING TypeScript errors
+# (legacy cinematic/landing/middleware files — see the TypeScript remediation
+# plan), so the typecheck job fails and EVERY downstream job was SKIPPED.
+# Lint, build, Prisma, registry, tests and E2E results were invisible on
+# every PR; the only visible signal was a red typecheck that predates the
+# change under review.
+#
+# NEW POLICY (nothing weakened, nothing hidden):
+#   1. Every check runs as an INDEPENDENT job (no `needs` chaining), so its
+#      own PASS/FAIL result is always visible even when other checks fail.
+#   2. A final `ci-gate` job aggregates ALL check results and FAILS the
+#      workflow when ANY check fails or is cancelled. The typecheck remains
+#      a fully blocking gate — a failing check can never be masked.
+#   3. `continue-on-error` remains forbidden: a failing check is never
+#      converted into a false green.
+#
+# Gates:
+#   1. lint             — ESLint. Fails on any error.
+#   2. typecheck        — `tsc --noEmit`. Fails on any TS error. (Currently
+#                         red on pre-existing debt; remediation tracked
+#                         separately — NOT hidden by this restructure.)
+#   3. build            — Next.js standalone build. (next.config sets
+#                         typescript.ignoreBuildErrors; the tsc job above is
+#                         the canonical type gate.)
+#   4. prisma           — Prisma schema validate + client generate.
+#   5. secrets-scan     — Rejects committed credentials (P0 findings).
+#   6. mock-detector    — Flags production-path mocks/placeholders.
+#   7. registry-validate— Validates the navigation registry (CERT-4).
+#   8. tests            — Vitest unit + integration tests.
+#   9. e2e              — Playwright golden flows (self-managed webServer).
+#  10. ci-gate          — Blocking aggregate: fails if ANY of 1–9 failed.
+# ═══════════════════════════════════════════════════════════════════════════════
 
 jobs:
   # ===========================================================================
@@ -57,8 +78,10 @@ jobs:
         run: bun run lint
 
   # ===========================================================================
-  # typecheck — tsc --noEmit. Hard gate.
+  # typecheck — tsc --noEmit. Hard gate (aggregated by ci-gate).
   # CERT-23 FIX: Removed `continue-on-error: true` — TS errors now fail CI.
+  # CI RESTRUCTURE: no longer chains build behind this job, so all other
+  # checks stay visible when this gate is red on pre-existing debt.
   # ===========================================================================
   typecheck:
     name: Type check (tsc --noEmit)
@@ -108,12 +131,12 @@ jobs:
           NODE_OPTIONS: "--max-old-space-size=4096"
 
   # ===========================================================================
-  # build — Next.js standalone. Hard gate.
+  # build — Next.js standalone. Hard gate. (Independent: runs even when
+  # typecheck is red so build regressions stay visible.)
   # ===========================================================================
   build:
     name: Build (Next.js standalone)
     runs-on: ubuntu-latest
-    needs: [lint, typecheck]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -148,12 +171,11 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
 
   # ===========================================================================
-  # prisma — schema validate + client generate. Hard gate.
+  # prisma — schema validate + client generate. Hard gate. (Independent.)
   # ===========================================================================
   prisma:
     name: Prisma validate + generate
     runs-on: ubuntu-latest
-    needs: build
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -178,9 +200,10 @@ jobs:
           DATABASE_URL: "file:./ci-test.db"
 
   # ===========================================================================
-  # secrets-scan — CERT-32. Rejects committed credentials. Hard gate.
+  # secrets_scan — CERT-32. Rejects committed credentials. Hard gate.
+  # (Independent.)
   # ===========================================================================
-  secrets-scan:
+  secrets_scan:
     name: Secrets scan (CERT-32)
     runs-on: ubuntu-latest
     steps:
@@ -213,9 +236,10 @@ jobs:
           echo "✅ CERT-32: no credential literals found in source."
 
   # ===========================================================================
-  # mock-detector — CERT-27. Flags production-path mocks. Hard gate.
+  # mock_detector — CERT-27. Flags production-path mocks. Hard gate.
+  # (Independent.)
   # ===========================================================================
-  mock-detector:
+  mock_detector:
     name: Mock / placeholder detector (CERT-27)
     runs-on: ubuntu-latest
     steps:
@@ -247,13 +271,13 @@ jobs:
           echo "✅ CERT-27: no production-path mocks detected."
 
   # ===========================================================================
-  # registry-validate — CERT-4. Validates the canonical navigation registry.
+  # registry_validate — CERT-4. Validates the canonical navigation registry.
   # Hard gate. Fails on duplicate IDs, orphan tabs, invalid permissions.
+  # (Independent.)
   # ===========================================================================
-  registry-validate:
+  registry_validate:
     name: Canonical registry validation (CERT-4)
     runs-on: ubuntu-latest
-    needs: build
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -278,13 +302,12 @@ jobs:
           DATABASE_URL: "file:./ci-test.db"
 
   # ===========================================================================
-  # tests — Vitest unit + integration tests. Hard gate.
-  # CERT-24: Currently a skeleton. New tests must be added under tests/.
+  # tests — Vitest unit + integration tests. Hard gate. (Independent: runs
+  # even when typecheck/build are red so test regressions stay visible.)
   # ===========================================================================
   tests:
     name: Tests (Vitest)
     runs-on: ubuntu-latest
-    needs: build
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -309,12 +332,12 @@ jobs:
           NODE_ENV: "test"
 
   # ===========================================================================
-  # e2e — Playwright end-to-end tests (CERT-24 golden flows).
+  # e2e — Playwright end-to-end tests (CERT-24 golden flows). Hard gate.
+  # (Independent; manages its own webServer via playwright.config.ts.)
   # ===========================================================================
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
-    needs: build
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -356,3 +379,44 @@ jobs:
           SGTX_DEV_BYPASS_AUTH: "true"
           SGTX_ENABLE_DEMO_LOGIN: "true"
           NEXT_TELEMETRY_DISABLED: "1"
+
+  # ===========================================================================
+  # ci-gate — FINAL BLOCKING GATE (CI RESTRUCTURE 2026-11-25).
+  # Runs after every check regardless of their results (`if: always()`) and
+  # fails the workflow unless EVERY required check succeeded. This is what
+  # keeps the restructure honest: independent jobs make results visible,
+  # and this gate makes them binding.
+  # ===========================================================================
+  ci_gate:
+    name: CI gate (all checks must pass)
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck, build, prisma, secrets_scan, mock_detector, registry_validate, tests, e2e]
+    if: ${{ always() }}
+    steps:
+      - name: Aggregate all check results (blocking)
+        run: |
+          set -u
+          FAILED=0
+          check() {
+            name="$1"; result="$2"
+            if [ "$result" != "success" ]; then
+              echo "::error::Required check '${name}' did not succeed (result: ${result})."
+              FAILED=1
+            else
+              echo "PASS  ${name}"
+            fi
+          }
+          check lint "${{ needs.lint.result }}"
+          check typecheck "${{ needs.typecheck.result }}"
+          check build "${{ needs.build.result }}"
+          check prisma "${{ needs.prisma.result }}"
+          check secrets_scan "${{ needs.secrets_scan.result }}"
+          check mock_detector "${{ needs.mock_detector.result }}"
+          check registry_validate "${{ needs.registry_validate.result }}"
+          check tests "${{ needs.tests.result }}"
+          check e2e "${{ needs.e2e.result }}"
+          if [ "$FAILED" -eq 1 ]; then
+            echo "CI gate: FAILED — one or more required checks did not succeed."
+            exit 1
+          fi
+          echo "CI gate: PASS — all required checks succeeded."
