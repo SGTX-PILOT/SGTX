@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyTokenEdge } from "@/lib/v1/auth-edge";
+import { checkQueryTenantScope } from "@/lib/sgtx/governor/query-tenant-scope";
 
 // ============ Edge-compatible JWT verification ============
 // SGTX Final Acceptance Corrections §1: the edge-compatible verifier is
@@ -1317,7 +1318,27 @@ export async function proxy(req: NextRequest) {
   }
 
   // 2. Security headers on all responses
-  const response = NextResponse.next();
+  //
+  // R1-A CLOSE-OUT (CERT-8 trust-boundary hardening): the BASE passthrough
+  // used by every path that does NOT verify a JWT (cron, public routes
+  // without a token, public pages, static assets) must NEVER forward
+  // client-supplied identity headers. Before this fix, a caller could reach
+  // a PUBLIC route with NO token and a spoofed `x-tenant-gtid` / `x-role`
+  // header, and any handler reading getCaller()/x-sgtx-payload would trust
+  // the forged identity. The three authenticated paths below (public-with-
+  // token, cockpit pages, protected APIs) each overwrite ALL five identity
+  // headers with verified-JWT values, so stripping them here cannot affect
+  // authenticated flows — it only removes unverified, spoofable values.
+  const TRUSTED_IDENTITY_HEADERS = [
+    "x-tenant-gtid",
+    "x-employee-id",
+    "x-role",
+    "x-mfa-verified",
+    "x-sgtx-payload",
+  ];
+  const sanitizedHeaders = new Headers(req.headers);
+  for (const h of TRUSTED_IDENTITY_HEADERS) sanitizedHeaders.delete(h);
+  const response = NextResponse.next({ request: { headers: sanitizedHeaders } });
   applySecurityHeaders(response, req);
 
   // 3. Cron routes — fail-closed CRON_SECRET verification
@@ -1764,6 +1785,28 @@ export async function proxy(req: NextRequest) {
   const tenantGtid = payload.tenantGtid || payload.sub;
   const employeeId = payload.sub;
   const role = payload.role || "USER";
+
+  // ── R1-A CLOSE-OUT (CERT-8): query-parameter tenant-scope guard ─────────
+  // The audited self-context routes (see
+  // src/lib/sgtx/governor/query-tenant-scope.ts + the CERT-8 inventory)
+  // read a tenant identifier from the query string. Enforced HERE — after
+  // JWT verification, with the registry's reviewed route list — so every
+  // registered route gets the identical boundary in one place:
+  //   same-tenant / absent param / platform-admin → unchanged behavior;
+  //   non-admin caller naming ANOTHER tenant → 403 TENANT_SCOPE_VIOLATION.
+  // Counterparty routes (buyer↔seller documents, lab/carrier/provider
+  // bookings, due-diligence lookups) are deliberately NOT registered.
+  const tenantScopeViolation = checkQueryTenantScope(
+    path,
+    req.method,
+    req.nextUrl.searchParams,
+    String(tenantGtid),
+    String(role),
+  );
+  if (tenantScopeViolation) {
+    return tenantScopeViolation;
+  }
+
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-tenant-gtid", String(tenantGtid));
   requestHeaders.set("x-employee-id", String(employeeId));

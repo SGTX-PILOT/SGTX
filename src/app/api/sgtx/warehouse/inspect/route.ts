@@ -6,6 +6,7 @@
 // If quarantineReason is set → routes to QUARANTINED (cannot put away until
 // re-inspected). Otherwise → INSPECTED → PUT_AWAY (creates inventory item).
 import { NextRequest, NextResponse } from "next/server";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { logger } from "@/lib/sgtx/logger";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { inspectAndPutAway } from "@/lib/sgtx/warehouse";
@@ -16,6 +17,7 @@ export async function POST(req: NextRequest) {
   try {
     const { data: body, error } = await safeJsonBody(req);
     if (error) return NextResponse.json({ ok: false, error: `invalid body: ${error}` }, { status: 400 });
+    const idor = requireSameTenant(req, body?.inspectorGtid); if (idor) return idor;
     const condition = String(body?.condition || "");
     if (!["GOOD", "DAMAGED", "SHORTAGE", "SURPLUS"].includes(condition)) {
       return NextResponse.json({ ok: false, error: "condition must be GOOD|DAMAGED|SHORTAGE|SURPLUS" }, { status: 400 });

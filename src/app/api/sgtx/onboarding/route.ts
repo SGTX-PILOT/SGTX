@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
@@ -111,6 +112,7 @@ export async function PUT(req: NextRequest) {
     if (_sje2) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd2 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.onboarding", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
+    const idor = requireSameTenant(req, body?.gtid); if (idor) return idor;
     const {
       gtid,
       legalName,

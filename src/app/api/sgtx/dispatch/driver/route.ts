@@ -7,6 +7,7 @@
 //      → creates a RoadDriver row (previously the planner showed a hardcoded
 //        DEMO_DRIVERS list with no persistence at all).
 import { NextRequest, NextResponse } from "next/server";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
@@ -44,6 +45,7 @@ export async function POST(req: NextRequest) {
     const { data: body, error: jsonErr } = await safeJsonBody(req);
     if (jsonErr) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const ownerGtid = String(body?.ownerGtid || "");
+    const idor = requireSameTenant(req, ownerGtid); if (idor) return idor;
     const fullName = String(body?.fullName || "").trim();
     if (!ownerGtid || !fullName) {
       return NextResponse.json({ ok: false, error: "ownerGtid and fullName required" }, { status: 400 });

@@ -2,7 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    # R1-A CLOSE-OUT: added "renovation/**" so the safety-net branch gets
+    # real CI execution (the R1-A push ran ZERO workflow jobs because the
+    # renovation branch was not in the push filter). Gate set unchanged.
+    branches: [main, master, "renovation/**"]
   pull_request:
 
 # Cancel in-flight runs for the same ref when a new commit lands.

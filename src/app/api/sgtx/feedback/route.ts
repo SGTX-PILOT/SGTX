@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { db } from "@/lib/db";
 
 // GET /api/sgtx/feedback — List feedback tickets (blueprint 12A.8)
@@ -19,6 +20,7 @@ export async function POST(req: NextRequest) {
   const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const { tenantGtid, type, subject, description, priority, url, userAgent } = _sjd1 as any;
+    const idor = requireSameTenant(req, tenantGtid); if (idor) return idor;
   if (!tenantGtid || !type || !subject) return NextResponse.json({ error: "tenantGtid, type, subject required" }, { status: 400 });
   const ticket = await db.feedbackTicket.create({
     data: {

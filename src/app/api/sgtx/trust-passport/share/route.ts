@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { db } from "@/lib/db";
@@ -10,6 +11,7 @@ export async function POST(req: NextRequest) {
   const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const { tenantGtid, sharedWithGtid, dimensions } = _sjd1 as any;
+    const idor = requireSameTenant(req, tenantGtid); if (idor) return idor;
   if (!tenantGtid) return NextResponse.json({ error: "tenantGtid required" }, { status: 400 });
   const passport = await db.trustPassport.findUnique({ where: { tenantGtid } });
   if (!passport) return NextResponse.json({ error: "generate passport first" }, { status: 404 });

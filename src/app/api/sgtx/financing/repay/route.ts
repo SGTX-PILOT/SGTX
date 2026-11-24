@@ -1,5 +1,6 @@
 // 3B.5.11 — Repayment Monitoring (zero clicks — automated)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
@@ -12,6 +13,7 @@ export async function POST(req: NextRequest) {
     const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "financing.repay", actorGtid: body.actorGtid || body.payerGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const { requestId, annexId, financierGtid, amountUsd, method, txReference, detectedVia } = body;
+    const idor = requireSameTenant(req, financierGtid); if (idor) return idor;
     if (!requestId || !financierGtid || !amountUsd) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }

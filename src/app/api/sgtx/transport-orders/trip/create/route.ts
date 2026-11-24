@@ -7,6 +7,7 @@
 //             plannedArrival?, plannedDeparture? }]
 // }
 import { NextRequest, NextResponse } from "next/server";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { logger } from "@/lib/sgtx/logger";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { createTrip } from "@/lib/sgtx/transport-orders";
@@ -17,6 +18,7 @@ export async function POST(req: NextRequest) {
   try {
     const { data: body, error } = await safeJsonBody(req);
     if (error) return NextResponse.json({ ok: false, error: `invalid body: ${error}` }, { status: 400 });
+    const idor = requireSameTenant(req, body?.carrierGtid); if (idor) return idor;
     const rawStops = Array.isArray(body?.stops) ? body.stops : [];
     const stops = rawStops
       .filter((s: any) => s && typeof s === "object")

@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 // SGTX v18 — LAB portal sampling queue workflow
 //
 // POST /api/sgtx/lab-tests/[id]/start
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const { id } = await params;
     const body = await req.json().catch(() => ({}));
+    const idor = requireSameTenant(req, body?.startedByGtid || body?.labGtid); if (idor) return idor;
     const startedByGtid = body?.startedByGtid || body?.labGtid || null;
     const startedAt = body?.startedAt ? new Date(body.startedAt) : new Date();
 

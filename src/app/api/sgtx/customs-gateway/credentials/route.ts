@@ -14,6 +14,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { logger } from "@/lib/sgtx/logger";
 import {
@@ -84,6 +85,7 @@ export async function POST(req: NextRequest) {
       );
     }
     const action = body.action || "register";
+    const idor = requireSameTenant(req, body?.brokerGtid); if (idor) return idor;
 
     if (action === "register") {
       if (!body.brokerGtid || !body.adapterId || !body.credentialType || !body.credentialReference || !body.governorDecisionId) {

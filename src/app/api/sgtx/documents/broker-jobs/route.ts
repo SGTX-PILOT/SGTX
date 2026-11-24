@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 // SGTX v18 §16.8.9 — CBR Physical Document Jobs & Storage
 //
 // GET  /api/sgtx/documents/broker-jobs?brokerGtid=<gtid>&kind=physical|storage
@@ -364,6 +365,8 @@ export async function POST(req: NextRequest) {
     const brokerGtid = String(body.brokerGtid || "");
     const reason = body.reason ? String(body.reason) : undefined;
     const scanHash = body.scanHash ? String(body.scanHash) : undefined;
+
+    const idor = requireSameTenant(req, brokerGtid); if (idor) return idor;
 
     if (!jobId || !action || !brokerGtid) {
       return NextResponse.json(

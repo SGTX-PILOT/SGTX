@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export async function POST(req: NextRequest) {
       events?: unknown;
       secret?: string;
     };
+    const idor = requireSameTenant(req, tenantGtid); if (idor) return idor;
 
     // ── Validation ─────────────────────────────────────────────────────────────
     if (!tenantGtid || typeof tenantGtid !== "string") {

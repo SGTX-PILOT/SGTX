@@ -34,6 +34,7 @@
 //   500                      — unexpected errors (mapped via mapDomainError)
 // ═══════════════════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from "next/server";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { logger } from "@/lib/sgtx/logger";
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
@@ -100,6 +101,7 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
+    const idor = requireSameTenant(req, body?.financierGtid); if (idor) return idor;
 
     const action = String(body?.action || "");
     if (!["open", "bid", "award", "cancel"].includes(action)) {

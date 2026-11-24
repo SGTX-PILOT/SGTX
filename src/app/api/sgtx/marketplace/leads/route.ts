@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
@@ -123,6 +124,7 @@ export async function GET(req: NextRequest) {
 // Called when a trade is initiated with partner attribution (Part 12C.12.3).
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({} as any));
+  const idor = requireSameTenant(req, body?.partnerGtid); if (idor) return idor;
   const partnerGtid = body.partnerGtid || DEFAULT_PARTNER_GTID;
   const { buyerGtid, sellerGtid } = body;
   if (!buyerGtid || !sellerGtid) {

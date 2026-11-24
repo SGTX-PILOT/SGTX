@@ -1,5 +1,6 @@
 // 3B.5.5 — Encrypted Bid Submission
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
@@ -20,6 +21,7 @@ export async function POST(req: NextRequest) {
     const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.financing.bid", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     const { requestId, financierGtid, amountOffered, apr, settlementMethod, collateralRequired, conditions, noteToBorrower, isDeFi, deFiProtocol, defiRiskAcknowledgedAt, borrowerPublicKey } = body;
+    const idor = requireSameTenant(req, financierGtid); if (idor) return idor;
 
     if (!requestId || !financierGtid || !amountOffered || apr === undefined) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
