@@ -193,6 +193,16 @@ export function isCbamHsCode(hsCode: string): boolean {
   return CBAM_HS_PREFIXES.some((p) => cleaned.startsWith(p));
 }
 
+/** Plant-origin HS code prefixes (Ch. 6-14 live plants, vegetables, fruit,
+ *  cereals, oilseeds...) — used by GB APHA phytosanitary milestone gating. */
+const PLANT_ORIGIN_HS_PREFIXES = ["06", "07", "08", "09", "10", "11", "12", "13", "14", "1210"];
+
+export function isPlantOriginHsCode(hsCode: string): boolean {
+  const cleaned = (hsCode || "").replace(/\D/g, "");
+  if (cleaned.length < 4) return false;
+  return PLANT_ORIGIN_HS_PREFIXES.some((p) => cleaned.startsWith(p));
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Universal milestones (present on every lane)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -416,6 +426,50 @@ const COUNTRY_MILESTONES: CountryMilestoneSpec[] = [
     authority: "ZATCA",
     position: 10,
     applies: (ctx) => ctx.dest === "SA",
+    countryFor: (ctx) => ctx.dest,
+  },
+
+  // ── United Kingdom destination (post-Brexit, EG↔GB corridor) ──────────
+  // The UK is NOT in EU_COUNTRIES — post-Brexit it runs its own S&S regime
+  // plus the GVMS pre-lodgement model. Milestones for EGY-GBR-CTNR-001.
+  {
+    code: "GB_SNS_ENS_FILED",
+    name: "S&S Declaration filed with HMRC (24h before loading)",
+    phase: "IN_TRANSIT",
+    durationHours: 1,
+    authority: "HMRC S&S Gateway",
+    position: 20,
+    applies: (ctx) => ctx.dest === "GB",
+    countryFor: (ctx) => ctx.dest,
+  },
+  {
+    code: "GB_GVMS_GMR_CREATED",
+    name: "GVMS Goods Movement Reference created",
+    phase: "PRE_ARRIVAL",
+    durationHours: 2,
+    authority: "HMRC GVMS",
+    position: 10,
+    applies: (ctx) => ctx.dest === "GB",
+    countryFor: (ctx) => ctx.dest,
+  },
+  {
+    code: "GB_CDS_DECLARATION",
+    name: "CDS import declaration lodged (pre-lodgement / temporary storage)",
+    phase: "CLEARANCE",
+    durationHours: 8,
+    authority: "HMRC (CDS)",
+    position: 10,
+    applies: (ctx) => ctx.dest === "GB",
+    countryFor: (ctx) => ctx.dest,
+  },
+  {
+    code: "GB_APHA_PHYTOSANITARY_CHECK",
+    name: "APHA phytosanitary inspection completed (plant-origin cargo)",
+    phase: "CLEARANCE",
+    durationHours: 4,
+    authority: "APHA / Border Force",
+    position: 20,
+    applies: (ctx) => ctx.dest === "GB" && isPlantOriginHsCode(ctx.hsCode),
     countryFor: (ctx) => ctx.dest,
   },
 

@@ -7,8 +7,8 @@
     "bun": ">=1.1.0"
   },
   "scripts": {
-    "predev": "bash scripts/ensure-db.sh || true",
-    "dev": "next dev -p 3000 2>&1 | tee dev.log",
+    "predev": "bash scripts/restore-env.sh || true && bash scripts/ensure-db.sh || true",
+    "dev": "next dev -p 3000 2>&1 | tee /tmp/sgtx-dev.log",
     "build": "next build",
     "postinstall": "prisma generate || true",
     "start": "NODE_ENV=production bun .next/standalone/server.js 2>&1 | tee server.log",
@@ -22,6 +22,7 @@
     "db:migrate-postgres": "prisma migrate dev --schema prisma/schema-postgres.prisma",
     "db:reset-postgres": "prisma migrate reset --schema prisma/schema-postgres.prisma",
     "db:validate-postgres": "DATABASE_URL=postgresql://user:pass@localhost:5432/sgtx?schema=public prisma validate --schema prisma/schema-postgres.prisma",
+    "audit:gtid": "bun scripts/audit-gtid-integrity.ts",
     "test": "vitest run",
     "test:ci": "vitest run --reporter=verbose",
     "test:watch": "vitest",

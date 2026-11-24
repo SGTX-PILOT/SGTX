@@ -43,6 +43,7 @@ const DISTANCE_KM: Record<string, number> = {
   "EG-PL": 2900, "EG-SE": 3800, "EG-US": 9500, "EG-CN": 8200, "EG-JP": 9100,
   "DE-EG": 2900, "NL-EG": 3200, "GB-EG": 3500, "FR-EG": 3200, "IT-EG": 2100,
   "SA-EG": 1300, "AE-EG": 2400, "TR-EG": 1000, "GR-EG": 900,
+  "PL-EG": 2900, "ES-EG": 3000,
   "US-EG": 9500, "CN-EG": 8200, "JP-EG": 9100,
 };
 

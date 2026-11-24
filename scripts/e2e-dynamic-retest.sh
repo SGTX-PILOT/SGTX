@@ -142,7 +142,12 @@ if [ -n "$SUSTN" ]; then
   BIN=$(curl -s "$B/api/sgtx/inbox?tenantGtid=$BTEN" -H "Cookie:sgtx-session=$BTOK")
   echo " buyer inbox reminder present: $(echo "$BIN" | $PY "import sys,json;d=json.load(sys.stdin);items=d if isinstance(d,list) else d.get('items',d.get('inbox',[]));print(any('E2E: addendum reminder' in str(i.get('title','')) for i in items))")"
 fi
-LAB=$(curl -s "$B/api/sgtx/lab-tests" -H "Cookie:sgtx-session=$BTOK")
+# FIX (2026-11-19): /api/sgtx/lab-tests REQUIRES ?ustn= (400 without it) —
+# querying bare returned an error object, so LID was always empty and the
+# certificate sub-check was silently skipped. Query the buyer's IN_EXECUTION
+# trade (the lab test is attached to the goods being bought).
+BUYEXEC=$(echo "$DASH" | $PY "import sys,json;d=json.load(sys.stdin);ts=[t for t in (d.get('tradesAsBuyer') or []) if t.get('status')=='IN_EXECUTION'];print(ts[0]['ustn'] if ts else '')")
+LAB=$(curl -s "$B/api/sgtx/lab-tests?ustn=${BUYEXEC}" -H "Cookie:sgtx-session=$BTOK")
 LID=$(echo "$LAB" | $PY "import sys,json
 try:
   d=json.load(sys.stdin)

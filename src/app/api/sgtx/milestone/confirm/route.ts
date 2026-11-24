@@ -18,6 +18,10 @@ import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // surfaced on the consensus panels; BINDING mode (PlatformFeatureToggle
 // "quorum_consensus" { binding: true }) blocks unmet-quorum advances with 409.
 import { TENANT_TYPE_TO_ROLE, recordSignoff, quorumGate } from "@/lib/sgtx/quorum-consensus";
+// DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) — milestone confirmations must also
+// write their canonical hash-chained TradeEvent so the 11-step workflow
+// (computed from TradeEvent rows) reflects real domain state.
+import { bridgeDomainEvent, seedDeliveryAcceptance } from "@/lib/sgtx/workflow/domain-event-bridge";
 export const dynamic = "force-dynamic";
 
 // Phase 5 - Physical Execution - Milestone Confirmation
@@ -116,6 +120,57 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // ── DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) ────────────────────────
+    // The canonical G0→G7 workflow is COMPUTED from TradeEvent rows. This
+    // bridge mirrors milestone confirmations into the canonical chain so the
+    // workflow reflects REAL domain state instead of a manual button:
+    //   DEPARTED (+ Air/Truck departed variants) → VESSEL_DEPARTED (G5)
+    //   CUSTOMS_CLEARED                          → CUSTOMS_RELEASED (G6)
+    //   DELIVERED / ROLL_OFF                     → seed the buyer's pending
+    //                                              DeliveryAcceptance row (the
+    //                                              buyer's POD accept later
+    //                                              bridges G7 TRADE_COMPLETED).
+    // Idempotent + never throws — a bridge failure NEVER fails the milestone
+    // confirmation the DB already persisted.
+    const bridgeMilestoneToWorkflow = async (milestoneType: string, actorGtid: string | null | undefined) => {
+      try {
+        if (milestoneType === "DEPARTED" || milestoneType === "FLIGHT_DEPARTED" || milestoneType === "TRUCK_DISPATCHED") {
+          await bridgeDomainEvent({
+            ustn,
+            eventType: "VESSEL_DEPARTED",
+            description: "Vessel departed — physical execution underway (from milestone DEPARTED)",
+            actorGtid: actorGtid ?? null,
+            source: "MILESTONE",
+            metadata: {
+              milestone: milestoneType,
+              shipmentStatus: MILESTONE_TO_SHIPMENT_STATUS[milestoneType],
+            },
+          });
+        } else if (milestoneType === "CUSTOMS_CLEARED") {
+          await bridgeDomainEvent({
+            ustn,
+            eventType: "CUSTOMS_RELEASED",
+            description: "Customs released the cargo (from milestone CUSTOMS_CLEARED)",
+            actorGtid: actorGtid ?? null,
+            source: "MILESTONE",
+            metadata: {
+              milestone: milestoneType,
+              shipmentStatus: MILESTONE_TO_SHIPMENT_STATUS[milestoneType],
+            },
+          });
+        } else if (milestoneType === "DELIVERED" || milestoneType === "ROLL_OFF") {
+          // The DELIVERED milestone does NOT complete the trade — the BUYER's
+          // POD acceptance does. Seed the acceptance row the buyer will sign.
+          await seedDeliveryAcceptance({ ustn, actorGtid: actorGtid ?? null });
+        }
+      } catch (bridgeErr: any) {
+        logger.warn("[milestone/confirm] domain-event bridge failed (non-blocking)", {
+          milestone: milestoneType,
+          error: bridgeErr?.message || String(bridgeErr),
+        });
+      }
+    };
+
     // ── FIX-12-FINAL / Fix 6 — Idempotency ─────────────────────────────
     // If a Milestone row already exists for this (ustn, milestone) tuple with
     // status="CONFIRMED", return the existing result without writing a
@@ -135,6 +190,11 @@ export async function POST(req: NextRequest) {
           idempotent: true,
         }, { source: "milestone.confirm", tenantGtid: confirmedByGtid })
         .catch(() => { /* event publish failure is non-blocking */ });
+
+      // DOMAIN→WORKFLOW BRIDGE on the idempotent replay path too: a retry
+      // (or a confirmation recorded before this bridge existed) backfills
+      // the canonical event. bridgeMilestoneToWorkflow is itself idempotent.
+      await bridgeMilestoneToWorkflow(milestone, existingMilestone.confirmedByGtid || confirmedByGtid);
 
       return NextResponse.json({
         ok: true,
@@ -427,6 +487,12 @@ export async function POST(req: NextRequest) {
     // Non-fatal by contract: a state-vector failure never breaks the
     // milestone confirmation the DB already persisted.
     await onMilestoneConfirmed(ustn, milestone, `Milestone ${milestone} confirmed by ${confirmerName} (${confirmedByGtid})`);
+
+    // ── DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) ─────────────────────────
+    // All primary writes (shipment + trade + Milestone + timeline + activity)
+    // have succeeded at this point. Write the canonical workflow event BEFORE
+    // the response; never fails the confirmation.
+    await bridgeMilestoneToWorkflow(milestone, confirmedByGtid);
 
     return NextResponse.json({
       ok: true,

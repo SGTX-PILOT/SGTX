@@ -3,6 +3,11 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { freshDb as db } from "@/lib/db-fresh";
 import { batchMrlCheck } from "@/lib/sgtx/compliance/eu-pesticides-capability";
 import { batchMultiSourceCheck } from "@/lib/sgtx/compliance/multi-source-pesticides";
+import { logger } from "@/lib/sgtx/logger";
+// DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) — a PASSING lab test must also write
+// the canonical COMPLIANCE_APPROVED (G4 lab) TradeEvent so the 11-step workflow
+// (computed from TradeEvent rows) reflects real domain state.
+import { bridgeDomainEvent } from "@/lib/sgtx/workflow/domain-event-bridge";
 
 // ───────────────────────────────────────────────────────────────────────────
 // POST /api/sgtx/lab-tests/[id]/upload-results
@@ -227,6 +232,42 @@ async function processUploadResults(
       ? `. EU MRL: ${mrlCompliance.overallVerdict} (${mrlCompliance.summary})`
       : "";
   const certNote = (passFail === "PASS" || passFail === "CONDITIONAL") ? ". Certificate of Analysis auto-issued." : "";
+
+  // ── DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) ────────────────────────────
+  // The lab test row (status COMPLETED) is persisted above. When the
+  // EFFECTIVE outcome is a pass — same semantics as the auto-issued Certificate
+  // of Analysis, i.e. passFail PASS/CONDITIONAL AND no MRL check downgraded the
+  // row to FAIL — also write the canonical G4-lab COMPLIANCE_APPROVED event.
+  // Idempotent + never throws — a bridge failure NEVER fails the upload.
+  const mrlNonCompliant =
+    mrlCompliance?.overallVerdict === "NON_COMPLIANT" ||
+    multiSourceCompliance?.overallVerdict === "NON_COMPLIANT";
+  const effectivePass = (passFail === "PASS" || passFail === "CONDITIONAL") && !mrlNonCompliant;
+  if (effectivePass && labTest.trade?.ustn) {
+    try {
+      await bridgeDomainEvent({
+        ustn: labTest.trade.ustn,
+        eventType: "COMPLIANCE_APPROVED",
+        description: "Lab testing passed (COMPLIANCE_APPROVED) — results uploaded",
+        actorGtid: labTest.labGtid,
+        source: "LAB",
+        metadata: {
+          labTestId: labTest.id,
+          testType: labTest.testType,
+          passFail,
+          certificateIssued: true,
+          euMrlVerdict: mrlCompliance?.overallVerdict || null,
+          multiSourceVerdict: multiSourceCompliance?.overallVerdict || null,
+        },
+      });
+    } catch (bridgeErr: any) {
+      logger.warn("[lab-tests/upload-results] domain-event bridge failed (non-blocking)", {
+        labTestId: labTest.id,
+        error: bridgeErr?.message || String(bridgeErr),
+      });
+    }
+  }
+
   await db.inboxItem.create({
     data: {
       tenantGtid: labTest.trade.buyerGtid,

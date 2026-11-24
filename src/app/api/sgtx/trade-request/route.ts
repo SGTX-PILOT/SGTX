@@ -121,6 +121,11 @@ export async function POST(req: NextRequest) {
       // CCL-004 — Buyer Priority & Trade-Off Profile (decision context only).
       // Persisted to Trade.buyerPriorityProfile as JSON string for audit trail.
       buyerPriorityProfile,
+      // Task 4-d — buyer's logistics arrangement mode choice (Step 5 picker):
+      // A = seller arranges, B = LSP arranges, C = ship line arranges.
+      // Persisted to Trade.logisticsArrangement; consumed by the quote/submit
+      // gates (incoterm × mode compatibility) and the LSP booking package.
+      logisticsArrangement,
     } = body;
 
     // ── P0 FIX (session-6, AUDIT-SHIPPING-MODES): server-side validation ──
@@ -141,6 +146,21 @@ export async function POST(req: NextRequest) {
     if (transportMode && equipmentType) {
       const eqErr = validateEquipmentForMode(transportMode, equipmentType);
       if (eqErr) return NextResponse.json({ error: "INVALID_EQUIPMENT_FOR_MODE", message: eqErr }, { status: 400 });
+    }
+
+    // ── Task 4-d — buyer's logistics arrangement mode (A/B/C) validation ──
+    // Normalize to a single uppercase char; anything other than A|B|C is a 400.
+    // undefined/null is legal (legacy payloads) and persists as null.
+    let logisticsArrangementNorm: "A" | "B" | "C" | null = null;
+    if (logisticsArrangement !== undefined && logisticsArrangement !== null) {
+      const norm = String(logisticsArrangement).trim().toUpperCase();
+      if (norm !== "A" && norm !== "B" && norm !== "C") {
+        return NextResponse.json({
+          error: "INVALID_LOGISTICS_ARRANGEMENT",
+          message: "logisticsArrangement must be 'A' (seller arranges), 'B' (LSP arranges) or 'C' (ship line arranges).",
+        }, { status: 400 });
+      }
+      logisticsArrangementNorm = norm;
     }
 
     // ── FIX-12-FINAL / Fix 9 — XSS input sanitisation ────────────
@@ -366,6 +386,9 @@ export async function POST(req: NextRequest) {
         criticalityAdjustmentReason: sanitizeInput(criticalityAdjustmentReason),
         // CCL-004 — persist the buyer's trade-off profile as JSON for audit.
         buyerPriorityProfile: buyerPriorityProfile ? (typeof buyerPriorityProfile === "string" ? buyerPriorityProfile : JSON.stringify(buyerPriorityProfile)) : null,
+        // Task 4-d — persist the buyer's logistics arrangement choice (A/B/C)
+        // so the seller's quote/submit gates + LSP booking package can read it.
+        logisticsArrangement: logisticsArrangementNorm,
         containers: {
           create: containers.map((c: any, i: number) => ({
             sequence: i + 1,

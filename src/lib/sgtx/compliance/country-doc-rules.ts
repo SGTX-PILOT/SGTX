@@ -31,6 +31,26 @@ export function getCountryDocRules(country: string): CountryDocRule | null {
     FR: EU_DOC_RULES("FR"),
     NL: EU_DOC_RULES("NL"),
     IT: EU_DOC_RULES("IT"),
+    PL: EU_DOC_RULES("PL"),
+    GR: EU_DOC_RULES("GR"),
+    ES: EU_DOC_RULES("ES"),
+    // United Kingdom — post-Brexit standalone regime (NOT EU_DOC_RULES)
+    GB: {
+      country: "GB",
+      requiredDocs: [
+        { docType: "COMMERCIAL_INVOICE", name: "Commercial Invoice", mandatory: true, authority: "Exporter" },
+        { docType: "PACKING_LIST", name: "Packing List", mandatory: true, authority: "Exporter" },
+        { docType: "BL_AWB", name: "Bill of Lading / Air Waybill", mandatory: true, authority: "Carrier" },
+        { docType: "SS_GB_ENS", name: "GB Safety & Security (S&S) Declaration", mandatory: true, authority: "HMRC S&S Gateway", notes: "24h before loading at origin port for maritime cargo (GB ENS)" },
+        { docType: "GVMS_GMR", name: "GVMS Goods Movement Reference (GMR)", mandatory: true, authority: "HMRC GVMS", notes: "Required before port arrival — temporary storage or pre-lodged CDS declaration" },
+        { docType: "CDS_DECLARATION", name: "CDS Import Declaration", mandatory: true, authority: "HMRC", notes: "Import declaration via Customs Declaration Service (CHIEF retired); UK Global Tariff + 20% import VAT" },
+        { docType: "EUR1_UK", name: "EUR.1 Movement Certificate (UK-Egypt Association Agreement)", mandatory: false, authority: "Chamber of Commerce (Egypt)", notes: "Preferential tariff under UK-Egypt AA — or approved-exporter invoice declaration" },
+        { docType: "PHYTOSANITARY", name: "Phytosanitary Certificate", mandatory: false, authority: "PPA Egypt", notes: "APHA-recognised for plant-origin cargo (ePHYTO bilateral)" },
+        { docType: "UKCA_MARK", name: "UKCA Marking + Declaration of Conformity", mandatory: false, authority: "UK Product Safety Office", notes: "Replaces CE for most regulated goods on the GB market" },
+      ],
+      prohibitedItems: ["Sanctioned Russian/Belarusian goods", "Counterfeit", "Certain controlled drugs and weapons without licence"],
+      specialRequirements: ["GVMS GMR mandatory for port movements (pre-lodgement model)", "S&S declaration 24h before loading (GB ENS)", "Postponed VAT accounting permitted at import", "UK-Egypt Association Agreement preference via EUR.1"],
+    },
     US: {
       country: "US",
       requiredDocs: [

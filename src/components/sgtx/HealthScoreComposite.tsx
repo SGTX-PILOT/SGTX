@@ -371,13 +371,15 @@ export function HealthScoreComposite() {
                 })}
               </div>
 
-              <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/60">
-                <p className="text-[0.55rem] text-muted-foreground/70">
+              {/* MOBILE-FIX (2026-11-21): stacked on <sm — the long formula +
+                  timestamp side-by-side overflowed 375px viewports by ~15px. */}
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mt-4 pt-3 border-t border-border/60">
+                <p className="text-[0.55rem] text-muted-foreground/70 leading-snug">
                   Formula: compliance·20 + docs·20 + logistics·15 + payment·15 +
                   risk·20 + timeline·10
                 </p>
                 {data?.computed_at && (
-                  <p className="text-[0.55rem] text-muted-foreground/60">
+                  <p className="text-[0.55rem] text-muted-foreground/60 leading-snug">
                     Computed {new Date(data.computed_at).toLocaleTimeString()}
                   </p>
                 )}

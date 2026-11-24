@@ -93,6 +93,9 @@ import { RoRoScreen } from "@/components/sgtx/RoRoScreen";
 import { DcsaComplianceScreen } from "@/components/sgtx/DcsaComplianceScreen";
 // PACKAGING — State-of-art packaging hierarchy (Bag → Carton → Pallet → Container)
 import { PackagingScreen } from "@/components/sgtx/PackagingScreen";
+import { MultiPackCalculator } from "@/components/sgtx/MultiPackCalculator";
+import { LogisticsIntelligencePanel } from "@/components/sgtx/LogisticsIntelligencePanel";
+import { EmployeeAccessManager } from "@/components/sgtx/EmployeeAccessManager";
 // 1-CLICK-UX — Prominent action bar at the top of every portal dashboard.
 // Per user mandate: "MAKE IT USER FRIENDLY WITH LEAST AMOUNT OF CLICKS TO
 // PROCESS THE WHOLE TRADE." Each portal gets a 1-Click Trade + 1-Click
@@ -1172,6 +1175,7 @@ function TradeRequestSummary({
   transportMode,
   equipmentType,
   equipmentCount,
+  logisticsArrangement,
   earliestDeliveryDate,
   preferredDeliveryDate,
   latestDeliveryDate,
@@ -1204,6 +1208,10 @@ function TradeRequestSummary({
   transportMode: string;
   equipmentType: string;
   equipmentCount: number;
+  // Task 4-d — buyer's logistics arrangement mode ("A"|"B"|"C"). Previously
+  // the summary row referenced an unbound identifier (ReferenceError risk);
+  // now wired through as an explicit prop from the wizard's Step-5 state.
+  logisticsArrangement: string;
   earliestDeliveryDate: string;
   preferredDeliveryDate: string;
   latestDeliveryDate: string;
@@ -1268,6 +1276,7 @@ function TradeRequestSummary({
         {/* P5 fix — Transport/equipment/delivery → Step 5, Multi-shipment → Step 9. */}
         <SummarySection title="Logistics" onEdit={() => onEditStep(5)} editStepLabel="Step 5 (Transport)">
           <SummaryRowWithEdit label="Transport mode" value={transportMode} onEditStep={onEditStep} stepNum={5} />
+          <SummaryRowWithEdit label="Logistics arrangement" value={logisticsArrangement === "A" ? "Mode A — Seller arranges" : logisticsArrangement === "B" ? "Mode B — LSP arranges" : logisticsArrangement === "C" ? "Mode C — Ship line arranges" : null} onEditStep={onEditStep} stepNum={5} />
           <SummaryRowWithEdit label="Equipment" value={equipmentType ? `${equipmentType} × ${equipmentCount}` : null} onEditStep={onEditStep} stepNum={5} />
           <SummaryRowWithEdit label="Origin → Dest" value={containers[0] ? `${containers[0].originCountry} → ${containers[0].destCountry}` : null} onEditStep={onEditStep} stepNum={3} />
           <SummaryRowWithEdit label="Port of discharge" value={containers[0]?.port} onEditStep={onEditStep} stepNum={3} />
@@ -1488,6 +1497,8 @@ export function NewTradeRequestScreen() {
   const recentProducts: any[] = (PRODUCTS_BY_TYPE[commodityType] || []).slice(0, 4).map((p: any) => ({ name: p.name, hs: p.hs }));
   const [packaging, setPackaging] = useState<string>("Cartons (12.5 kg)");
   const [coldChain, setColdChain] = useState("yes");
+  const [qcRequested, setQcRequested] = useState(false); // buyer can request third-party QC (SGS/Bureau Veritas)
+  const [qcAgency, setQcAgency] = useState("SGS"); // which third-party QC agency
 
   // ── Step 3: Containers & Cargo ──────────────────────────────────────
   // Each container has a containerSize ("40ft"|"20ft") set in Step 4 when orderBy=container
@@ -1551,6 +1562,11 @@ export function NewTradeRequestScreen() {
   const [transportMode, setTransportMode] = useState<string>("OCEAN");
   const [equipmentType, setEquipmentType] = useState<string>("");
   const [equipmentCount, setEquipmentCount] = useState<number>(1);
+  // Logistics Arrangement Mode (A/B/C) — buyer requests how logistics should be organized
+  // Mode A: Seller arranges (seller handles inland + port + loading, buyer pays quoted price)
+  // Mode B: LSP arranges (buyer/seller assigns a Logistics Service Provider for transport)
+  // Mode C: Ship line arranges (shipping line handles door-to-door or port-to-port)
+  const [logisticsArrangement, setLogisticsArrangement] = useState<string>("B"); // default LSP
   const [altPorts, setAltPorts] = useState<string>("");
   const [earliestDeliveryDate, setEarliestDeliveryDate] = useState<string>("");
   const [preferredDeliveryDate, setPreferredDeliveryDate] = useState<string>("");
@@ -2058,7 +2074,9 @@ export function NewTradeRequestScreen() {
     FR: ["Marseille (FRMRS)", "Le Havre (FRLEH)"],
     GB: ["Felixstowe (GBFXT)", "Southampton (GBSOU)"],
     NL: ["Rotterdam (NLRTM)", "Amsterdam (NLAMS)"],
-    ES: ["Valencia (ESVLC)", "Barcelona (ESBCN)"],
+    ES: ["Valencia (ESVLC)", "Barcelona (ESBCN)", "Algeciras (ESALG)"],
+    PL: ["Gdańsk (PLGDY)"],
+    GR: ["Piraeus (GRPIR)"],
     TR: ["Istanbul (TRIST)", "Mersin (TRMER)"],
     IN: ["Mumbai (INBOM)", "Chennai (INMAA)", "Nhava Sheva (INNSA)"],
     JP: ["Tokyo (JPTYO)", "Yokohama (JPYOK)"],
@@ -2155,6 +2173,10 @@ export function NewTradeRequestScreen() {
           transportMode,
           equipmentType,
           equipmentCount,
+          // Task 4-d — buyer's logistics arrangement choice (Step 5 picker).
+          // Persisted to Trade.logisticsArrangement by the trade-request route;
+          // enforced against the incoterm by the quote/submit gates.
+          logisticsArrangement: logisticsArrangement || "B",
           alternativePorts: altPorts ? altPorts.split(",").map((p: string) => p.trim()).filter(Boolean) : null,
           earliestDeliveryDate: earliestDeliveryDate || null,
           preferredDeliveryDate: preferredDeliveryDate || null,
@@ -2645,10 +2667,36 @@ export function NewTradeRequestScreen() {
                     <div><Label className="text-xs">Default Packaging Type (applies to all containers)</Label><Select value={packaging} onValueChange={v => { setPackaging(v); setContainers(cs => cs.map(c => ({ ...c, commodities: c.commodities.map((com: any) => ({ ...com, packaging: v })) }))); }}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger><SelectContent>{["Cartons (12.5 kg)","Cartons (10 kg)","Boxes (5 kg)","Mesh bags","Plastic crates","Pallet wrap","Drums","Barrels","Bales","Bins","Carton bags","Jumbo bags","Other"].map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select></div>
                     <div><Label className="text-xs">Cold Chain</Label><Select value={coldChain} onValueChange={v => setColdChain(v)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="yes">Required (-18°C)</SelectItem><SelectItem value="no">Not required</SelectItem></SelectContent></Select></div>
                   </div>
+                  {/* Third-Party QC Request — buyer can request independent quality inspection (SGS, Bureau Veritas, Intertek) */}
+                  <div className="mt-3 pt-3 border-t border-border/40">
+                    <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase font-semibold mb-2">Third-Party QC Inspection</p>
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <Label className="text-xs flex items-center gap-2">
+                        <input type="checkbox" checked={qcRequested} onChange={e => setQcRequested(e.target.checked)} className="rounded" />
+                        Request third-party QC inspection at origin
+                      </Label>
+                      {qcRequested && (
+                        <Select value={qcAgency} onValueChange={v => setQcAgency(v)}>
+                          <SelectTrigger className="h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="SGS">SGS</SelectItem>
+                            <SelectItem value="Bureau Veritas">Bureau Veritas</SelectItem>
+                            <SelectItem value="Intertek">Intertek</SelectItem>
+                            <SelectItem value="Cotecna">Cotecna</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </div>
+                    {qcRequested && <p className="text-[0.55rem] text-muted-foreground mt-1">The QC portal ({qcAgency}) will be notified to inspect the cargo after lab testing, before customs declaration.</p>}
+                  </div>
                   <p className="text-[0.55rem] text-muted-foreground mt-2">Container count, per-container cargo, and commercial terms (order by / payment) are configured in Steps 3 & 4.</p>
                 </div>
               </>
             )}
+            {/* Multi-Pack Box Calculator — choose packs per box, each pack different weight, auto-calc total */}
+            <MultiPackCalculator ustn={undefined} onCalculated={(r) => {
+              toast.success(`Packaging calculated: ${r.totalPacks} packs, ${r.totalGrossKg} kg total box weight`);
+            }} />
             <div className="flex justify-between"><Button variant="outline" onClick={() => setStep(1)}>← Back</Button><Button onClick={() => setStep(3)} disabled={!stepValid[2]} className="bg-gold-gradient text-sovereign">Continue →</Button></div>
           </div>
         )}
@@ -2672,7 +2720,7 @@ export function NewTradeRequestScreen() {
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold">Container {activeContainer + 1}</span>{containers.length > 1 && <button onClick={() => removeContainer(activeContainer)} className="text-[0.6rem] text-destructive hover:underline">Remove Container</button>}</div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div><Label className="text-[0.6rem]">Country of Origin</Label><Select value={containers[activeContainer].originCountry} onValueChange={v => updateContainer(activeContainer, "originCountry", v)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent>{["EG","VN","DE","US","CN","AE","SA","IT","FR","GB","NL","ES","TR","IN","JP","KR","BR","ZA","KE","NG","MA","JO","KW","QA","OM","BH","TH","ID","MY","SG","AU","CA","MX"].map(co => <SelectItem key={co} value={co}>{co}</SelectItem>)}</SelectContent></Select></div>
-                  <div><Label className="text-[0.6rem]">Destination Country<WhyAskingTooltip fieldKey="destCountry" /></Label><Select value={containers[activeContainer].destCountry} onValueChange={v => updateContainer(activeContainer, "destCountry", v)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent>{["DE","EG","US","CN","VN","AE","SA","IT","FR","GB","NL","ES","TR","IN","JP","KR","BR","ZA","KE","NG","MA","JO","KW","QA","OM","BH","TH","ID","MY","SG","AU","CA","MX"].map(co => <SelectItem key={co} value={co}>{co}</SelectItem>)}</SelectContent></Select></div>
+                  <div><Label className="text-[0.6rem]">Destination Country<WhyAskingTooltip fieldKey="destCountry" /></Label><Select value={containers[activeContainer].destCountry} onValueChange={v => updateContainer(activeContainer, "destCountry", v)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent>{["DE","EG","US","CN","VN","AE","SA","IT","FR","GB","NL","ES","PL","GR","TR","IN","JP","KR","BR","ZA","KE","NG","MA","JO","KW","QA","OM","BH","TH","ID","MY","SG","AU","CA","MX"].map(co => <SelectItem key={co} value={co}>{co}</SelectItem>)}</SelectContent></Select></div>
                   <div><Label className="text-[0.6rem]">Port of Discharge (dependent)<WhyAskingTooltip fieldKey="destPort" /></Label><Select value={containers[activeContainer].port} onValueChange={v => updateContainer(activeContainer, "port", v)} disabled={!containers[activeContainer].destCountry}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent>{(portsByCountry[containers[activeContainer].destCountry] || []).map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select></div>
                   <div><Label className="text-[0.6rem]">Palletized?</Label><Select value={containers[activeContainer].palletized ? "yes" : "no"} onValueChange={v => updateContainer(activeContainer, "palletized", v === "yes")}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="yes">Yes</SelectItem><SelectItem value="no">No</SelectItem></SelectContent></Select></div>
                   {containers[activeContainer].palletized ? <div><Label className="text-[0.6rem]">Pallet Size</Label><Select value={containers[activeContainer].palletSize} onValueChange={v => updateContainer(activeContainer, "palletSize", v)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="EUR">EUR (800x1200mm)</SelectItem><SelectItem value="ISO">ISO (1000x1200mm)</SelectItem><SelectItem value="Custom">Custom</SelectItem></SelectContent></Select></div> : null}
@@ -2830,9 +2878,10 @@ export function NewTradeRequestScreen() {
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {[
-                      { code: "EG-IT", label: "Egypt → Italy", desc: "Alexandria → Trieste" },
-                      { code: "EG-SA", label: "Egypt → Saudi Arabia", desc: "Damietta → Jeddah" },
-                      { code: "EG-AE", label: "Egypt → UAE", desc: "Alexandria → Jebel Ali" },
+                      { code: "EGY-ITA-RORO-001", label: "Egypt → Italy", desc: "Damietta → Trieste", transit: 6 },
+                      { code: "EGY-GRC-RORO-001", label: "Egypt → Greece", desc: "Alexandria → Piraeus", transit: 3 },
+                      { code: "EGY-KSA-RORO-001", label: "Egypt → Saudi Arabia", desc: "Safaga → Jeddah", transit: 3 },
+                      { code: "EGY-UAE-RORO-001", label: "Egypt → UAE", desc: "Damietta → Jebel Ali", transit: 5 },
                     ].map(c => (
                       <button
                         key={c.code}
@@ -2841,10 +2890,10 @@ export function NewTradeRequestScreen() {
                           try {
                             const res = await fetch(`/api/sgtx/tcn/corridor/${c.code}/eligibility`);
                             const d = await res.json();
-                            if (d.ok && d.eligible) {
-                              toast.success(`${c.label} corridor eligible`, { description: `Transit: ${d.transitDays || "—"} days · Vessel schedules available` });
+                            if (d.ok && !d.error && (d.compatibilityScore ?? 0) >= 50) {
+                              toast.success(`${c.label} corridor eligible`, { description: `Transit: ${c.transit} days · Compatibility score: ${Math.round(d.compatibilityScore ?? 0)} · Vessel schedules available` });
                             } else {
-                              toast.warning(`${c.label} corridor check`, { description: d.reason || "Eligibility check completed" });
+                              toast.warning(`${c.label} corridor check`, { description: d.error || (d.reasons || []).map((r: any) => r.label).join(" · ") || "Eligibility check completed" });
                             }
                           } catch {
                             toast.error("Corridor check failed");
@@ -2895,6 +2944,46 @@ export function NewTradeRequestScreen() {
                 </div>
               </div>
             </div>
+            {/* Logistics Arrangement Mode (A/B/C) — buyer requests how logistics is organized */}
+            <div className="p-3 rounded-lg bg-muted/20 border border-border space-y-3">
+              <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase font-semibold flex items-center gap-1">Logistics Arrangement Mode<WhyAskingTooltip fieldKey="logisticsArrangement" /></p>
+              <p className="text-[0.55rem] text-muted-foreground">Who should arrange the logistics? This tells the seller how to quote the logistics portion.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {[
+                  { v: "A", label: "Mode A — Seller Arranges", desc: "Seller handles inland transport, port fees, loading. Buyer pays seller's quoted logistics cost.", icon: "🏪" },
+                  { v: "B", label: "Mode B — LSP Arranges", desc: "A Logistics Service Provider is assigned to handle transport. LSP quotes separately.", icon: "🚛" },
+                  { v: "C", label: "Mode C — Ship Line Arranges", desc: "The shipping line handles door-to-door or port-to-port logistics directly.", icon: "🚢" },
+                ].map(o => (
+                  <button key={o.v} onClick={() => setLogisticsArrangement(o.v)} className={`p-3 rounded-lg border text-left transition-colors ${logisticsArrangement === o.v ? "bg-primary/10 border-primary text-foreground" : "bg-background/40 border-border hover:bg-muted/30"}`}>
+                    <p className="text-xs font-semibold">{o.icon} {o.label}</p>
+                    <p className="text-[0.6rem] text-muted-foreground mt-1 leading-tight">{o.desc}</p>
+                  </button>
+                ))}
+              </div>
+              {logisticsArrangement === "A" && (
+                <div className="p-2 rounded-md bg-primary/5 border border-primary/20">
+                  <p className="text-[0.6rem] text-primary font-medium">📌 Mode A selected — the seller will include logistics costs in their quote (EXW + inland + port + loading). No separate LSP/ship RFQ needed.</p>
+                </div>
+              )}
+              {logisticsArrangement === "B" && (
+                <div className="p-2 rounded-md bg-primary/5 border border-primary/20">
+                  <p className="text-[0.6rem] text-primary font-medium">📌 Mode B selected — after the seller quotes, the LSP portal will receive an RFQ for transport services. The seller assigns the LSP GTIDs.</p>
+                </div>
+              )}
+              {logisticsArrangement === "C" && (
+                <div className="p-2 rounded-md bg-primary/5 border border-primary/20">
+                  <p className="text-[0.6rem] text-primary font-medium">📌 Mode C selected — the ship line portal will receive a booking request directly. The seller assigns the ship line GTIDs.</p>
+                </div>
+              )}
+            </div>
+            {/* Logistics Intelligence — modes × incoterm, broker choice, country steps, booking data, gating */}
+            <LogisticsIntelligencePanel
+              incoterm={incoterm || "CIF"}
+              originCountry={containers[0]?.originCountry}
+              destCountry={containers[0]?.destCountry}
+              transportMode={transportMode}
+              arrangementMode={logisticsArrangement}
+            />
             {/* Delivery window */}
             <div className="p-3 rounded-lg bg-muted/20 border border-border space-y-3">
               <p className="text-[0.6rem] tracking-widest text-muted-foreground uppercase font-semibold">Delivery Window (Earliest ≤ Preferred ≤ Latest)</p>
@@ -4051,6 +4140,7 @@ export function NewTradeRequestScreen() {
               transportMode={transportMode}
               equipmentType={equipmentType}
               equipmentCount={equipmentCount}
+              logisticsArrangement={logisticsArrangement}
               earliestDeliveryDate={earliestDeliveryDate}
               preferredDeliveryDate={preferredDeliveryDate}
               latestDeliveryDate={latestDeliveryDate}
@@ -4419,6 +4509,25 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
   const [packingLocked, setPackingLocked] = useState(false);
   const [ecoResult, setEcoResult] = useState<any>(null);
   const [ecoLoading, setEcoLoading] = useState(false);
+  // ── ROOT-CAUSE FIX (TDZ): hoisted the selectedTrade declaration block ABOVE
+  // the carbon useEffect that references it in its deps array. Previously the
+  // effect lived BEFORE the declaration → "Cannot access 'selectedTrade' before
+  // initialization" → QuoteBuilderScreen crashed on every render (pre-existing
+  // latent bug surfaced while verifying the Logistics Intelligence panel).
+  // Selected trade for quoting (from Pending Requests → "Prepare Quote" button)
+  const sellerGtid = data?.tenant?.gtid || "SGTX-EG-TRD-002139-7F3A";
+  const pendingRequests: any[] = (data?.tradesAsSeller || []).filter((t: any) => (t.status === "PENDING_SELLER_RESPONSE" || t.status === "INITIATED"));
+  const [selectedUstn, setSelectedUstn] = useState<string>("");
+  const queryClient = useQueryClient();
+  const selectedTrade = pendingRequests.find((t: any) => t.ustn === selectedUstn) || pendingRequests[0];
+
+  // Auto-select the first pending trade if none selected
+  useEffect(() => {
+    if (!selectedUstn && pendingRequests.length > 0) {
+      setSelectedUstn(pendingRequests[0].ustn);
+    }
+  }, [pendingRequests, selectedUstn]);
+
   // DYNAMIC-8: carbon footprint is now COMPUTED from the real trade inputs
   // via POST /api/sgtx/ai/carbon (was: constants 120/45/380/545 for every
   // trade). Recomputed whenever the selected trade changes.
@@ -4454,21 +4563,6 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
   // 3B.3.9 Submit Quote
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<any>(null);
-
-  // Selected trade for quoting (from Pending Requests → "Prepare Quote" button)
-  const sellerGtid = data?.tenant?.gtid || "SGTX-EG-TRD-002139-7F3A";
-  const pendingRequests: any[] = (data?.tradesAsSeller || []).filter((t: any) => (t.status === "PENDING_SELLER_RESPONSE" || t.status === "INITIATED"));
-  const [selectedUstn, setSelectedUstn] = useState<string>("");
-  const queryClient = useQueryClient();
-
-  // Auto-select the first pending trade if none selected
-  useEffect(() => {
-    if (!selectedUstn && pendingRequests.length > 0) {
-      setSelectedUstn(pendingRequests[0].ustn);
-    }
-  }, [pendingRequests, selectedUstn]);
-
-  const selectedTrade = pendingRequests.find((t: any) => t.ustn === selectedUstn) || pendingRequests[0];
 
   const handleSubmitQuote = async () => {
     if (submitting || !packingLocked || missingMandatory.length > 0) return;
@@ -5031,6 +5125,13 @@ export function QuoteBuilderScreen({ data }: { data?: Data }) {
           </div>
         )}
         {missingMandatory.length > 0 && <div className="p-2 rounded-lg bg-destructive/10 border border-red-500/30 text-xs text-destructive flex items-center gap-2"><AlertTriangle className="w-3 h-3" /> Missing mandatory services: {missingMandatory.map(s => s.service).join(", ")}</div>}
+        {/* Logistics Intelligence — quote gate: when the seller may submit, broker rules, country steps */}
+        <LogisticsIntelligencePanel
+          incoterm={incoterm || "CIF"}
+          originCountry={selectedTrade?.originCountry || "EG"}
+          destCountry={selectedTrade?.destCountry || "DE"}
+          transportMode={selectedTrade?.transportMode}
+        />
         {/* Mode B clarification request */}
         {rfqSent && (
           <div className="p-2 rounded-lg bg-info/5 border border-info/20 text-xs">
@@ -8036,25 +8137,49 @@ export function SettlementScreen({ data }: { data: Data }) {
     }
   };
 
-  // Quick-test via the convenience workflow/advance endpoint
+  // AUDIT-FIX (broken call): previously POSTed {action:"APPROVE_SETTLEMENT"} —
+  // a shape /api/sgtx/workflow/advance never accepted (400 on every click).
+  // Now: GET workflow/status for this USTN, and if the ACTIVE step belongs to
+  // the bank, advance it with the correct {ustn, portalId, stepId} shape.
+  // If it is another portal's turn, surface whose turn it is (harmony fix).
   const advanceWorkflow = async () => {
-    if (!selectedUstn || !tenantGtid) return;
+    if (!selectedUstn) return;
     setApproving("WORKFLOW");
     try {
+      const statusRes = await fetch(
+        `/api/sgtx/workflow/status?ustn=${encodeURIComponent(selectedUstn)}`,
+      );
+      const sd = await statusRes.json();
+      if (!statusRes.ok) throw new Error(sd.error || "Could not read workflow status");
+      const active = (sd.steps || []).find((s: any) => s.status === "ACTIVE");
+      if (!active) {
+        toast.info("Workflow complete", {
+          description: `All steps done for ${selectedUstn}.`,
+        });
+        return;
+      }
+      if (active.portal !== "bank") {
+        toast.info(`Step "${active.label}" is with ${active.portal}`, {
+          description: "Only the responsible portal can advance this step. You will be notified when it is the bank's turn.",
+        });
+        return;
+      }
       const res = await fetch("/api/sgtx/workflow/advance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ustn: selectedUstn,
-          action: "APPROVE_SETTLEMENT",
-          approverGtid: tenantGtid,
-          stage: "STAGE2",
+          portalId: "bank",
+          stepId: active.id,
         }),
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || "Workflow advance failed");
       toast.success("Workflow advanced", {
-        description: d.message || `Trade status: ${d.tradeStatus}`,
+        description:
+          d.nextStep
+            ? `Completed: ${d.completedStep?.label}. Next: ${d.nextStep.label} (${d.nextStep.portal}).`
+            : `Completed: ${d.completedStep?.label}. Workflow complete.`,
       });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     } catch (e: any) {
@@ -8130,7 +8255,7 @@ export function SettlementScreen({ data }: { data: Data }) {
 
           <div className="p-3 rounded-lg bg-gold/5 border border-gold/20">
             <p className="text-[0.65rem] text-gold uppercase font-semibold mb-1">One-click Workflow Advance</p>
-            <p className="text-[0.65rem] text-muted-foreground mb-2">Calls <code className="font-mono">POST /api/sgtx/workflow/advance</code> with <code>APPROVE_SETTLEMENT</code> action.</p>
+            <p className="text-[0.65rem] text-muted-foreground mb-2">Reads <code className="font-mono">GET /api/sgtx/workflow/status</code> — advances the workflow only when the active step belongs to the bank, otherwise reports whose turn it is.</p>
             <Button
               size="sm"
               variant="outline"
@@ -10074,9 +10199,59 @@ function LspAssignmentRow({ s, tab, tenantGtid }: { s: any; tab: string; tenantG
 // date, and notes. On submit the form POSTs to /api/sgtx/providers/quote
 // (providerType: "LSP") which creates a ServiceQuotation + Smart-Inboxes the
 // seller with an "Accept Quote" CTA.
+//
+// Task 4-d — the row also surfaces the BOOKING DATA PACKAGE the seller's quote
+// submit attached to the RFQ (ServiceQuotation.bookingPackage): the HS code,
+// weights, equipment, DG/reefer flags, named places and brokers an LSP needs to
+// actually book the shipment. NOTE: the completeness check is INLINED here —
+// logistics-intelligence is also imported by client panels, so PortalContent
+// keeps zero server-adjacent imports and duplicates the tiny required-subset
+// check client-side (kept in sync with bookingPackageCompleteness).
+
+/** Parse the RFQ's bookingPackage (JSON string or pre-parsed object). */
+function parseBookingPackage(raw: any): Record<string, any> | null {
+  if (raw == null) return null;
+  if (typeof raw === "object") return raw;
+  if (typeof raw !== "string") return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Client-side mirror of bookingPackageCompleteness (logistics-intelligence
+ *  imports db — server-only — so the required-subset check is inlined here).
+ *  Required subset: ustn, incoterm, origin, destination, commodity/HS,
+ *  weights, equipment. */
+function bookingPkgMissingFields(pkg: Record<string, any> | null): string[] {
+  if (!pkg || typeof pkg !== "object") {
+    return ["ustn", "incoterm", "origin", "destination", "commodity", "weights", "equipment"];
+  }
+  const missing: string[] = [];
+  if (!pkg.ustn) missing.push("ustn");
+  if (!pkg.incoterm) missing.push("incoterm");
+  const origin = pkg.origin;
+  if (!origin || !(origin.country || origin.port || origin.namedPlace)) missing.push("origin");
+  const destination = pkg.destination;
+  if (!destination || !(destination.country || destination.port || destination.namedPlace)) missing.push("destination");
+  const commodity = pkg.commodity;
+  if (!commodity || (!(commodity.hsCode ?? commodity.hs) && !commodity.name)) missing.push("commodity/HS");
+  const weights = pkg.weights;
+  if (!weights || (weights.grossWeightKg == null && weights.netWeightKg == null)) missing.push("weights");
+  const equipment = pkg.equipment;
+  if (!equipment || (equipment.type == null && equipment.count == null)) missing.push("equipment");
+  return missing;
+}
+
 function LspRfqRow({ q, tenantGtid }: { q: any; tenantGtid: string }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  // Task 4-d — booking data package detail (expandable under the RFQ row).
+  const [pkgOpen, setPkgOpen] = useState(false);
+  const pkg = useMemo(() => parseBookingPackage(q?.bookingPackage), [q?.bookingPackage]);
+  const pkgMissing = useMemo(() => bookingPkgMissingFields(pkg), [pkg]);
   const [freightRateUsd, setFreightRateUsd] = useState<string>("");
   const [transitDays, setTransitDays] = useState<string>("");
   const [validityDate, setValidityDate] = useState<string>("");
@@ -10162,12 +10337,121 @@ function LspRfqRow({ q, tenantGtid }: { q: any; tenantGtid: string }) {
         </Badge>
         <Button
           size="sm"
+          variant="outline"
+          className="h-7 text-[0.65rem]"
+          onClick={() => setPkgOpen(!pkgOpen)}
+          aria-expanded={pkgOpen}
+          title="Booking data package — HS code, weights, equipment, DG/reefer, brokers"
+        >
+          {pkgOpen
+            ? <><ChevronUp className="w-3 h-3 mr-1" /> Booking Data</>
+            : <><Package className="w-3 h-3 mr-1" /> Booking Data</>}
+        </Button>
+        <Button
+          size="sm"
           className="bg-gold-gradient text-sovereign h-7 text-xs"
           onClick={() => setOpen(!open)}
         >
           {open ? "Cancel" : <><Send className="w-3 h-3 mr-1" /> Send Quote</>}
         </Button>
       </div>
+      {/* Task 4-d — expandable booking data package: everything the LSP needs to
+          BOOK the shipment (built by buildBookingPackage at RFQ creation). */}
+      {pkgOpen && (
+        <div className="mt-2 p-3 rounded-lg bg-muted/20 border border-border space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Package className="w-3.5 h-3.5 text-gold" />
+            <p className="text-[0.65rem] font-semibold">Booking Data Package</p>
+            {pkg ? (
+              pkgMissing.length === 0 ? (
+                <Badge variant="outline" className="text-[0.55rem] text-success border-emerald-500/30">
+                  <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" /> Complete
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="text-[0.55rem] text-warning border-amber-500/30">
+                  <AlertTriangle className="w-2.5 h-2.5 mr-0.5" /> Missing: {pkgMissing.join(", ")}
+                </Badge>
+              )
+            ) : (
+              <Badge variant="outline" className="text-[0.55rem] text-muted-foreground">No package attached</Badge>
+            )}
+          </div>
+          {pkg ? (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1.5 text-[0.6rem]">
+              <div>
+                <p className="text-muted-foreground">Incoterm</p>
+                <p className="font-semibold">{pkg.incoterm || "—"}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Arrangement</p>
+                <p className="font-semibold">
+                  {pkg.mode?.arrangementMode ? `Mode ${pkg.mode.arrangementMode}` : "—"}
+                  {pkg.mode?.transportMode ? ` · ${pkg.mode.transportMode}` : ""}
+                </p>
+              </div>
+              <div className="col-span-2">
+                <p className="text-muted-foreground">Route (origin → named destination)</p>
+                <p className="font-mono">{pkg.origin?.country || "?"}/{pkg.origin?.port || "?"} → {pkg.destination?.country || "?"}/{pkg.destination?.port || pkg.destination?.namedPlace || "?"}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">HS code</p>
+                <p className="font-mono">{pkg.commodity?.hsCode || "—"}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Weights</p>
+                <p>{fmtKg(pkg.weights?.grossWeightKg)} gross · {fmtKg(pkg.weights?.netWeightKg)} net</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Equipment</p>
+                <p>
+                  {pkg.equipment?.type || "—"} × {pkg.equipment?.count ?? pkg.equipment?.containerCount ?? "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Reefer</p>
+                <p>
+                  {pkg.reefer?.required
+                    ? pkg.reefer.temperatureC != null
+                      ? `${pkg.reefer.temperatureC}°C set point`
+                      : "Required — set point TBD"
+                    : "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Dangerous goods</p>
+                <p className={pkg.commodity?.dangerousGoods?.present ? "text-warning font-semibold" : ""}>
+                  {pkg.commodity?.dangerousGoods?.present
+                    ? `DG — IMDG ${(pkg.commodity.dangerousGoods.imdgClasses || []).join("/") || "class n/a"}${(pkg.commodity.dangerousGoods.unNumbers || []).length ? ` · UN ${(pkg.commodity.dangerousGoods.unNumbers).join(", ")}` : ""}`
+                    : "Non-DG"}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Ready window</p>
+                <p>{fmtDate(pkg.readyDate?.earliest)} → {fmtDate(pkg.readyDate?.latest)}</p>
+              </div>
+              <div className="col-span-2">
+                <p className="text-muted-foreground">Customs brokers (export / import)</p>
+                <p>
+                  Export: {pkg.brokerAssignment?.export || "not assigned"} · Import: {pkg.brokerAssignment?.import || "not assigned"}
+                </p>
+              </div>
+              <div className="col-span-2">
+                <p className="text-muted-foreground">Freight payer / commercial terms</p>
+                <p>
+                  {pkg.paymentTerms?.freightPayer || "—"}
+                  {pkg.paymentTerms?.commercialTerms ? ` · ${pkg.paymentTerms.commercialTerms}` : ""}
+                  {pkg.paymentTerms?.insuranceRequired ? " · insurance mandatory" : ""}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-[0.6rem] text-muted-foreground">
+              No booking package was attached to this RFQ (created before Task 4-d, or the package build
+              failed). Request the full booking data from the seller before booking with the carrier.
+            </p>
+          )}
+        </div>
+      )}
       {open && (
         <div className="mt-2 p-3 rounded-lg bg-gold/5 border border-gold/20 space-y-2">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -10698,7 +10982,12 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   if (tab === "milestones" && portal.id !== "lsp") return <ShipmentsMilestoneScreen data={data} />;
   if (tab === "settlement") return <SettlementScreen data={data} />;
   if (tab === "audit" && portal.id !== "admin") return <AuditScreen data={data} />;
-  if (tab === "admin") return <CompanyAdminScreen data={data} />;
+  if (tab === "admin") return (
+    <div className="space-y-4">
+      <CompanyAdminScreen data={data} />
+      <EmployeeAccessManager tenantGtid={portal.defaultTenantGtid} />
+    </div>
+  );
   if (tab === "compliance") return <ComplianceScreen data={data} />;
   if (tab === "disputes") return <DisputesScreen data={data} />;
   if (tab === "distressed") return <DistressedCargoScreen data={data} />;
@@ -10793,6 +11082,12 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   // Trader-buyer specific
   if (portal.id === "trader-buyer") {
     if (tab === "new-trade") return <NewTradeRequestScreen />;
+    // TASK 4-B — buyer's G7 delivery-acceptance (POD) surface. The completion
+    // screen is portal-agnostic (no props, fetches its own data) — the same
+    // component the gov portal mounts; its Delivery Acceptance sub-tab gives
+    // the buyer the pending (DELIVERED-state) acceptance rows seeded by the
+    // domain-event bridge, plus the Accept-POD action.
+    if (tab === "completion") return <PostTradeCompletionScreen />;
     // P7 fix — dedicated lifecycle views for the buyer's trades.
     if (tab === "active-trades") return <BuyerActiveTradesScreen data={data} />;
     if (tab === "drafts") return <BuyerDraftsScreen data={data} />;

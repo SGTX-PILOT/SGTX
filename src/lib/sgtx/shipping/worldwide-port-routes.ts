@@ -312,7 +312,7 @@ interface TradeLane {
   frequencyPerWeek: number;
 }
 
-const MAJOR_EU_PORTS = ["DEHAM", "DEBRV", "NLRTM", "BEANR", "BEZEE", "GBFXT", "GBPMB", "FRLEH"];
+const MAJOR_EU_PORTS = ["DEHAM", "DEBRV", "NLRTM", "BEANR", "BEZEE", "GBFXT", "GBPMB", "FRLEH", "PLGDY"];
 const MED_EU_PORTS = ["ITGOA", "ITLIV", "ITNAP", "ESBCN", "ESVLC", "FRMRS", "ESALG", "TRIST", "TRIZM", "TRMRS", "GRPIR"];
 const ASIA_MAIN = ["CNSHA", "CNHKG", "CNSZX", "CNNGB", "CNTAO", "CNTSN", "CNXMN", "SGSIN", "KRPUS", "JPTYO", "JPOSA", "TWKEL"];
 const ASIA_SE = ["VNSGN", "VNHPH", "THBKK", "MYTPP", "MYPKG", "IDJKT", "IDSUB", "PHMNL", "LKCMB"];

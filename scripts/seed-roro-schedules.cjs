@@ -9,6 +9,7 @@ const corridorPorts = {
   "EGY-ITA-RORO-001": { op: "EGDMT", dp: "ITTRS", td: 6 },
   "EGY-KSA-RORO-001": { op: "EGSGF", dp: "SAJED", td: 3 },
   "EGY-UAE-RORO-001": { op: "EGALX", dp: "AEJEA", td: 5 },
+  "EGY-GRC-RORO-001": { op: "EGALX", dp: "GRPIR", td: 3 },
 };
 
 const schedules = [
@@ -19,6 +20,9 @@ const schedules = [
   { scheduleId: "VS-EGY-KSA-20260720-001", corridorCode: "EGY-KSA-RORO-001", vesselName: "MV Jeddah Bridge", vesselImo: "IMO 9612345", vesselOperator: "NSCSA RoRo", etdOffset: 26, trailerCapacity: 170, vehicleCapacity: 110, reeferCapacity: 35, maxLoaM: 190, maxBeamM: 30, rampCapacityT: 240 },
   { scheduleId: "VS-EGY-UAE-20260710-001", corridorCode: "EGY-UAE-RORO-001", vesselName: "MV Gulf Clipper", vesselImo: "IMO 9728819", vesselOperator: "MSC RoRo", etdOffset: 16, trailerCapacity: 200, vehicleCapacity: 130, reeferCapacity: 40, maxLoaM: 200, maxBeamM: 32, rampCapacityT: 260 },
   { scheduleId: "VS-EGY-UAE-20260725-001", corridorCode: "EGY-UAE-RORO-001", vesselName: "MV Khalifa Cruiser", vesselImo: "IMO 9745521", vesselOperator: "ESL RoRo", etdOffset: 31, trailerCapacity: 190, vehicleCapacity: 125, reeferCapacity: 38, maxLoaM: 195, maxBeamM: 32, rampCapacityT: 250 },
+  // EGY-GRC — Alexandria → Piraeus short-sea (EG↔GR RoRo corridor)
+  { scheduleId: "VS-EGY-GRC-20260702-001", corridorCode: "EGY-GRC-RORO-001", vesselName: "MV Aegean Star", vesselImo: "IMO 9382210", vesselOperator: "Attica RoRo Lines", etdOffset: 9, trailerCapacity: 170, vehicleCapacity: 110, reeferCapacity: 45, maxLoaM: 190, maxBeamM: 30, rampCapacityT: 240 },
+  { scheduleId: "VS-EGY-GRC-20260718-001", corridorCode: "EGY-GRC-RORO-001", vesselName: "MV Piraeus Voyager", vesselImo: "IMO 9514836", vesselOperator: "Grimaldi RoRo", etdOffset: 24, trailerCapacity: 210, vehicleCapacity: 140, reeferCapacity: 50, maxLoaM: 205, maxBeamM: 32, rampCapacityT: 270 },
 ];
 
 (async () => {

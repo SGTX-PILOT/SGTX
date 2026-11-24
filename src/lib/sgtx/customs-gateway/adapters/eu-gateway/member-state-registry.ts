@@ -233,7 +233,11 @@ export const MEMBER_STATES: MemberStateAdapter[] = [
     testingEnvironment: "DGDDI recette (SOPHIA-REC)",
     productionActivationProcess: "DGDDI production credential + QSeal + Soprano portal onboarding",
     supportedTransactionTypes: ["IMPORT", "EXPORT", "TRANSIT", "ENS", "DECISION"],
-    status: "NOT_ACTIVE",
+    // EG↔FR corridor (EGY-FRA-CTNR-001): adapter metadata complete against the
+    // documented DGDDI DELTA/SOPRANO UCC surface — status reflects SGTX-side
+    // readiness only; per-tenant legal authorisation is tracked separately
+    // via Broker BYOC + the Governor.
+    status: "ADAPTER_READY",
   },
   {
     countryCode: "DE",
@@ -265,7 +269,11 @@ export const MEMBER_STATES: MemberStateAdapter[] = [
     testingEnvironment: "ICIS NET test environment",
     productionActivationProcess: "AADE production credential onboarding",
     supportedTransactionTypes: ["IMPORT", "EXPORT", "TRANSIT", "ENS"],
-    status: "NOT_ACTIVE",
+    // EG↔GR corridors (EGY-GRC-CTNR-001 + EGY-GRC-RORO-001): adapter metadata
+    // complete against the documented ICIS NET UCC surface — status reflects
+    // SGTX-side readiness only; per-tenant legal authorisation is tracked
+    // separately via Broker BYOC + the Governor.
+    status: "ADAPTER_READY",
   },
   {
     countryCode: "HU",
@@ -313,7 +321,11 @@ export const MEMBER_STATES: MemberStateAdapter[] = [
     testingEnvironment: "AIDA Collaudo",
     productionActivationProcess: "Agenzia delle Dogane production credential + SPID business identity",
     supportedTransactionTypes: ["IMPORT", "EXPORT", "TRANSIT", "ENS", "DECISION"],
-    status: "NOT_ACTIVE",
+    // EG↔IT corridor (EGY-ITA-CTNR-001 / EGY-ITA-RORO-001): adapter metadata
+    // complete against the documented AIDA UCC surface — status reflects
+    // SGTX-side readiness only; per-tenant legal authorisation is tracked
+    // separately via Broker BYOC + the Governor.
+    status: "ADAPTER_READY",
   },
   {
     countryCode: "LV",
@@ -409,7 +421,11 @@ export const MEMBER_STATES: MemberStateAdapter[] = [
     testingEnvironment: "KAS test (środowisko testowe)",
     productionActivationProcess: "KAS production credential + QSeal onboarding",
     supportedTransactionTypes: ["IMPORT", "EXPORT", "TRANSIT", "ENS"],
-    status: "NOT_ACTIVE",
+    // EG↔PL corridor (EGY-POL-CTNR-001): adapter metadata complete against the
+    // documented KAS Celina/e-Cło UCC surface — status reflects SGTX-side
+    // readiness only; per-tenant legal authorisation is tracked separately
+    // via Broker BYOC + the Governor.
+    status: "ADAPTER_READY",
   },
   {
     countryCode: "PT",
@@ -489,7 +505,11 @@ export const MEMBER_STATES: MemberStateAdapter[] = [
     testingEnvironment: "AEAT prueba environment",
     productionActivationProcess: "AEAT production credential + Certificado Digital de Representante",
     supportedTransactionTypes: ["IMPORT", "EXPORT", "TRANSIT", "ENS", "DECISION"],
-    status: "NOT_ACTIVE",
+    // EG↔ES corridor (EGY-ESP-CTNR-001): adapter metadata complete against the
+    // documented AEAT SIA/AES UCC surface — status reflects SGTX-side readiness
+    // only; per-tenant legal authorisation is tracked separately via Broker
+    // BYOC + the Governor.
+    status: "ADAPTER_READY",
   },
   {
     countryCode: "SE",

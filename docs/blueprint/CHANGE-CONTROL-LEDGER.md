@@ -309,3 +309,19 @@ merged, the Prisma schema is pushed to Turso, and the smoke test passes.
 2. **SGTX execution fee gate:** No SGTX trade execution without settlement of the applicable SGTX service fee. ✅
 3. **USTN correlation:** Every important commercial, regulatory, logistics, payment and evidence event is correlated to the USTN. ✅
 4. **Full transport neutrality:** SGTX is mode-agnostic: sea, air, road, rail, RoRo and multimodal are all first-class transport modes. ✅
+
+---
+
+## CCL-010 — Blueprint v20.0 Full Master Consolidation (EG↔EU Corridor Extension included)
+
+- **Change ID:** CCL-010
+- **Blueprint section:** ALL — consolidation; supersedes v19 as the single source of truth (Parts 0–21 of the new master)
+- **Type:** ADD (master document) + consolidation of all shipped CCL-001…CCL-009 deltas + the EG↔EU corridor v2 extension + LOG-BASELINE P0 engine set
+- **Rationale:** The v19 docx predated (a) the corridor extension to Germany / Poland / Greece / France / Spain (+ GR dual CTNR+RoRo lanes), (b) the final P0 engine wave (mode-feasibility, equipment-taxonomy, driver-qualification, stuffing, shipment-change-control, road exception playbooks → 503 models), and (c) the 2026-11-21/22/23 hardening + cloud certification cycles. A single fully-updated master was directed by the operator ("fully modified blueprint … all details, features, portals, end-to-end workflow, what each portal views, workflow harmony, databases, cloud").
+- **Implementation reference:**
+  - Master document: `SGTX_BLUEPRINT_v20.0_FULL_MASTER.md` (Parts 0–21 + appendices A–D)
+  - Corridor v2: `src/lib/sgtx/corridor/index.ts` (12 corridors), `scripts/seed-eg-eu-corridors.ts` (fabric EG/EU/NL/GB/IT/DE/PL/GR/FR/ES + 8 activations 20/20), `src/lib/sgtx/customs-gateway/adapters/eu-gateway/member-state-registry.ts` (DE/FR/GR/PL/ES activated), `src/lib/sgtx/compliance/country-doc-rules.ts`, `src/lib/sgtx/grire/product-corridor-matrix.ts`, `src/lib/sgtx/documents/carbon-footprint.ts` (new lane map), `src/lib/sgtx/logistics-intelligence.ts` (import steps for all corridor countries)
+  - Live verification (2026-11-24): local DB re-aligned to 504 tables; seeds re-applied (12 corridors / 12 passports / 27 ports / 30 gates / 29 gov nodes / 24 analytics / 9 vessel schedules / 4,479 HS codes / 10 fabric / 10 activations); landing + demo-login golden path browser-verified with zero console errors; `/api/sgtx/corridor/list` → 12 corridors.
+- **Governor actions touched:** none new (documentation consolidation; corridor gates use existing G1–G7 registry).
+- **Audit impact:** none new — all documented subsystems already Loom-recorded.
+- **Status:** SHIPPED ✅ (document); corridor v2 Turso-production seed + git push + Vercel deploy remain the carried-over release actions, honestly labelled in Part 20.

@@ -223,7 +223,7 @@ export default function HomePage() {
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {execCards.map((card, i) => (
-                <div key={i} className={`animate-fade-in-stagger-${(i % 6) + 1}`}>
+                <div key={i} className={`animate-fade-in-stagger-${(i % 6) + 1} min-w-0`}>
                   <ExecCard {...card} />
                 </div>
               ))}
@@ -670,12 +670,12 @@ function deriveQuickActions(tenantType: string): QuickAction[] {
 
 function ExecCard({ label, value, sub, icon: Icon, accent, href, trend }: ExecCardData) {
   const content = (
-    <div className="glass-card glass-card-hover wide-card border border-border bg-card/40 hover:bg-muted/40 transition">
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
-        <Icon className="w-3 h-3" style={{ color: accent }} aria-hidden="true" />
-        <span>{label}</span>
+    <div className="glass-card glass-card-hover wide-card border border-border bg-card/40 hover:bg-muted/40 transition min-w-0">
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1 min-w-0">
+        <Icon className="w-3 h-3 flex-shrink-0" style={{ color: accent }} aria-hidden="true" />
+        <span className="truncate">{label}</span>
       </div>
-      <p className="text-lg font-semibold" style={{ color: accent }}>{value}</p>
+      <p className="text-lg font-semibold truncate" style={{ color: accent }}>{value}</p>
       {sub && <p className="text-[0.6rem] text-muted-foreground mt-0.5 truncate">{sub}</p>}
       {trend && <p className="text-[0.6rem] text-emerald-600 dark:text-emerald-400 mt-0.5">{trend}</p>}
     </div>

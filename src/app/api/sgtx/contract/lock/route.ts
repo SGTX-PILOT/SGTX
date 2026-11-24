@@ -9,6 +9,11 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 // now auto-advances to LOCKED when the contract lock (all 4 conditions +
 // USTN mint) persists.
 import { onContractLocked } from "@/lib/sgtx/state-vector/event-spine";
+// DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) — the contract lock must also write
+// the canonical CONTRACT_LOCKED (G2) TradeEvent (+ optional-step SKIP markers)
+// so the 11-step workflow (computed from TradeEvent rows) reflects real domain
+// state instead of a manual workflow button.
+import { bridgeDomainEvent } from "@/lib/sgtx/workflow/domain-event-bridge";
 
 // v18 §5.1: USTN = SGTX-{COUNTRY}-{YEAR}-{TRADER}-{SEQ}, generated once,
 // never recycled. COUNTRY and TRADER derive from the seller's GTID (the
@@ -75,8 +80,85 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Trade not found` }, { status: 404 });
     }
 
+    // ── DOMAIN→WORKFLOW EVENT BRIDGE helper (task 4-b) ──────────────────
+    // Writes the canonical G2 CONTRACT_LOCKED event + resolves the three
+    // OPTIONAL workflow steps at lock time by writing their skip markers:
+    //   G2B_FINANCING      — FINANCING_APPROVED_SKIPPED when the buyer did NOT
+    //                          request financing (trade.buyerFinancingRequired)
+    //   G4_LAB             — COMPLIANCE_APPROVED_SKIPPED when no LabTest rows exist
+    //   G4B_QC             — QC_INSPECTION_PASSED_SKIPPED when no QcInspection rows exist
+    // (A parallel task adds "_SKIPPED"-suffix support to computeWorkflowStatus;
+    //  this route only writes the marker events.) Idempotent + never throws.
+    const runContractLockBridge = async (lockedUstn: string, actorGtid: string | null | undefined) => {
+      if (!lockedUstn) return;
+      try {
+        await bridgeDomainEvent({
+          ustn: lockedUstn,
+          eventType: "CONTRACT_LOCKED",
+          description: "Contract locked — terms final",
+          actorGtid: actorGtid ?? null,
+          source: "CONTRACT",
+          metadata: { tradeId: trade.id, phase: 3 },
+        });
+
+        // G2B — optional financing step
+        if (trade.buyerFinancingRequired === false) {
+          await bridgeDomainEvent({
+            ustn: lockedUstn,
+            eventType: "FINANCING_APPROVED_SKIPPED",
+            description: "SKIPPED — no financing requested",
+            actorGtid: actorGtid ?? null,
+            source: "CONTRACT",
+            metadata: { tradeId: trade.id, buyerFinancingRequired: false },
+          });
+        }
+
+        // G4 — optional lab-testing step (no LabTest rows for this trade)
+        const labRow = await db.labTest.findFirst({
+          where: { tradeId: trade.id },
+          select: { id: true },
+        });
+        if (!labRow) {
+          await bridgeDomainEvent({
+            ustn: lockedUstn,
+            eventType: "COMPLIANCE_APPROVED_SKIPPED",
+            description: "SKIPPED — no lab tests required for this trade",
+            actorGtid: actorGtid ?? null,
+            source: "CONTRACT",
+            metadata: { tradeId: trade.id, labTests: 0 },
+          });
+        }
+
+        // G4B — optional third-party QC step (no QcInspection rows for this trade)
+        const qcRow = await db.qcInspection.findFirst({
+          where: { tradeId: trade.id },
+          select: { id: true },
+        });
+        if (!qcRow) {
+          await bridgeDomainEvent({
+            ustn: lockedUstn,
+            eventType: "QC_INSPECTION_PASSED_SKIPPED",
+            description: "SKIPPED — no QC inspection required for this trade",
+            actorGtid: actorGtid ?? null,
+            source: "CONTRACT",
+            metadata: { tradeId: trade.id, qcInspections: 0 },
+          });
+        }
+      } catch (bridgeErr: any) {
+        logger.warn("[contract/lock] domain-event bridge failed (non-blocking)", {
+          ustn: lockedUstn,
+          error: bridgeErr?.message || String(bridgeErr),
+        });
+      }
+    };
+
     // Idempotency: already locked
     if (trade.status === "CONTRACT_SIGNED" || trade.status === "IN_EXECUTION" || trade.status === "SETTLED") {
+      // DOMAIN→WORKFLOW BRIDGE on the idempotent replay path too: a retry (or a
+      // lock recorded before this bridge existed) backfills the canonical events.
+      // runContractLockBridge is itself idempotent and never throws.
+      await runContractLockBridge(trade.ustn, body.signerGtid || body.buyerGtid);
+
       return NextResponse.json({
         ok: true,
         ustn: trade.ustn,
@@ -211,6 +293,13 @@ export async function POST(req: NextRequest) {
     // legal state) now that all 4 lock conditions + USTN mint persist.
     // Non-fatal by contract: a state-vector failure never breaks the lock.
     await onContractLocked(mintedUstn, `Contract locked for USTN ${mintedUstn} — all 4 conditions met, phase 3 complete`);
+
+    // ── DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) ─────────────────────────
+    // All primary writes succeeded above (trade CONTRACT_SIGNED + USTN mint +
+    // shipments + activity + timeline). Write the canonical CONTRACT_LOCKED
+    // event + optional-step skip markers BEFORE the response; never fails the
+    // lock the DB already persisted.
+    await runContractLockBridge(mintedUstn, body.signerGtid || body.buyerGtid);
 
     return NextResponse.json({
       ok: true,

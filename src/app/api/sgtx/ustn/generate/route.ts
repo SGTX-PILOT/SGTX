@@ -44,19 +44,34 @@ export async function POST(req: NextRequest) {
     if (!seller) return { body: { error: `Seller ${seller_gtid} not found` }, status: 404 };
     if (!buyer) return { body: { error: `Buyer ${buyer_gtid} not found` }, status: 404 };
 
-    // Generate the USTN using the existing generateUSTN function
-    const ustn = generateUSTN(buyer_gtid, seller_gtid);
+    // Generate the USTN using generateUSTN. Since task 4-c the lib draws the
+    // 8-char entropy from crypto.randomBytes (CSPRNG) and retries internally
+    // (up to 5 attempts) when a candidate collides with an existing Trade.ustn,
+    // so the surfaced USTN is already unique; if it still cannot find one it
+    // throws and lands in the 500 handler below.
+    const ustn = await generateUSTN(buyer_gtid, seller_gtid);
 
     // Validate format
     const formatValid = validateUSTNFormat(ustn);
 
-    // Check uniqueness
+    // Belt-and-braces uniqueness re-check (covers the window between the lib's
+    // probe and this response). A collision surviving the lib's retries is a
+    // hard error — the caller must never receive an already-issued USTN.
     let alreadyExists = false;
     try {
       const existing = await db.trade.findUnique({ where: { ustn }, select: { id: true } });
       alreadyExists = !!existing;
     } catch {
       // Trade might not exist yet — that's fine
+    }
+    if (alreadyExists) {
+      return {
+        body: {
+          error: `USTN generation failed: ${ustn} collides with an existing Trade after internal retries`,
+          unique: false,
+        },
+        status: 500,
+      };
     }
 
     // Generate a simple Loom hash

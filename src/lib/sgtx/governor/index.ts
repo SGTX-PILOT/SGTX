@@ -108,14 +108,77 @@ function constitutionalRules(input: any): { verdict: Verdict; conditions: Govern
 // CONDITIONAL with a `jurisdiction_unrated_{cc}` condition requiring manual
 // compliance review. Only countries explicitly seeded as FULL/STANDARD pass
 // cleanly to ALLOW. (Fixes prior audit finding M-021 / AUDIT-3 #10.)
+//
+// ROOT-CAUSE FIX (2026-11-18): the 50ms hard timeout (MODULE_TIMEOUT_MS) was
+// designed for pure in-memory WASM, but findUnique-per-country is real DB I/O
+// (up to 4 round-trips) that can exceed 50ms under load → spurious DENY. The
+// Jurisdiction table is reference data (country ratings rarely change), so we
+// cache it in-memory with a 5-minute TTL. First call hydrates the cache in a
+// single findMany; subsequent calls are O(1) Map lookups (<1ms), keeping the
+// module safely within the constitutional 50ms budget.
+//
+// DEEPER ROOT CAUSE (2026-11-19): module-level `let` state is NOT shared
+// across Next.js dev (Turbopack) route bundles — each compiled route gets its
+// own module instance, so the instrumentation-hook pre-warm populated a
+// different cache than the one the route reads → the route's FIRST call still
+// hydrated inside the 50ms window → spurious DENY on first request only.
+// FIX: store the cache on `globalThis` (the same singleton pattern used for
+// the Prisma client in src/lib/db.ts) so every module instance — the
+// instrumentation hook, every API route, and the dev proxy — shares ONE cache.
+const JUR_CACHE_TTL_MS = 5 * 60 * 1000;
+const globalForJur = globalThis as unknown as {
+  __sgtxJurCache?: Map<string, { tier: string }> | null;
+  __sgtxJurCacheAt?: number;
+  __sgtxJurCacheRefresh?: Promise<void> | null;
+};
+async function hydrateJurisdictionCache(): Promise<Map<string, { tier: string }>> {
+  const rows = await db.jurisdiction.findMany({ select: { countryCode: true, tier: true } });
+  const map = new Map(rows.map((r) => [r.countryCode, { tier: r.tier }]));
+  globalForJur.__sgtxJurCache = map;
+  globalForJur.__sgtxJurCacheAt = Date.now();
+  return map;
+}
+/**
+ * Stale-while-revalidate cache read. After the boot pre-warm this NEVER blocks
+ * on DB inside the 50ms constitutional window:
+ *  - hot  → returned immediately (O(1)).
+ *  - stale→ returned immediately; refresh kicked off in the background.
+ *  - cold → synchronous hydrate (only possible if the boot pre-warm failed).
+ */
+async function getJurisdictionCache(): Promise<Map<string, { tier: string }>> {
+  const cached = globalForJur.__sgtxJurCache;
+  if (cached) {
+    const age = Date.now() - (globalForJur.__sgtxJurCacheAt || 0);
+    if (age >= JUR_CACHE_TTL_MS && !globalForJur.__sgtxJurCacheRefresh) {
+      globalForJur.__sgtxJurCacheRefresh = hydrateJurisdictionCache()
+        .catch(() => {})
+        .finally(() => {
+          globalForJur.__sgtxJurCacheRefresh = null;
+        });
+    }
+    return cached;
+  }
+  return hydrateJurisdictionCache();
+}
+/** Pre-warm the jurisdiction cache at server boot so the first Governor call
+ *  does not hydrate inside the 50ms constitutional timeout. Fire-and-forget. */
+export async function warmJurisdictionCache(): Promise<number> {
+  try {
+    const c = await getJurisdictionCache();
+    return c.size;
+  } catch {
+    return 0;
+  }
+}
 async function jurisdictionMatrix(input: any): Promise<{ verdict: Verdict; conditions: GovernorCondition[] }> {
   const countries = [input.buyerCountry, input.sellerCountry, input.logisticsCountry, input.financierCountry].filter(Boolean);
   const conditions: GovernorCondition[] = [];
   let strictestTier = "FULL";
   const tierRank = { FULL: 0, STANDARD: 1, LIMITED: 2, RESTRICTED: 3, BLOCKED: 4 };
 
+  const cache = await getJurisdictionCache();
   for (const cc of countries) {
-    const jur = await db.jurisdiction.findUnique({ where: { countryCode: cc } });
+    const jur = cache.get(cc) || null;
     if (!jur) {
       // Unknown / un-seeded jurisdiction → FAIL-CLOSED.
       // Do NOT silently ALLOW. Require manual compliance review.

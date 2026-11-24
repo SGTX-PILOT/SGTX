@@ -1647,6 +1647,31 @@ export async function proxy(req: NextRequest) {
     return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
   }
 
+  // ── P1 SECURITY HARDENING (2026-11-21 audit): /api/sgtx/admin/* family ────
+  // Admin monitoring/config endpoints (schema-guard, metrics, integration-
+  // status, config-history, impersonation-log, cra-monitoring, policy, tenant,
+  // config mutations) must require the ADMIN role SERVER-SIDE. Previously
+  // only /admin/* PAGE routes were role-gated; any authenticated tenant
+  // (e.g. a buyer demo session) could read admin health/config telemetry.
+  // No tenant business data or credentials were exposed (telemetry only),
+  // but the blueprint (§11/§16) requires role enforcement server-side, not
+  // via client-side gating (home page only *fetches* admin metrics when
+  // tenant.type === "ADM"). /api/sgtx/admin/control-panel remains in
+  // PUBLIC_ROUTES by explicit design (read-only display data; admin
+  // MUTATIONS go through the Governor + 3-of-5 multisig).
+  if (
+    path.startsWith("/api/sgtx/admin/") &&
+    path !== "/api/sgtx/admin/control-panel"
+  ) {
+    const apiAdminRole = (payload as any).role || "";
+    if (apiAdminRole !== "PLATFORM_ADMIN" && apiAdminRole !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Forbidden: admin role required" },
+        { status: 403 },
+      );
+    }
+  }
+
   // FIX-12-FINAL / Fix 3 — API rate limit on /api/sgtx/* (authenticated bucket).
   // Applied AFTER JWT verification so a valid session gets the higher 200/min
   // budget; an invalid token has already returned 401 above (so it never
@@ -1685,10 +1710,17 @@ export async function proxy(req: NextRequest) {
   //     walkthrough is the entire point of a demo login)
   //   * Vercel production              → demo mutations BLOCKED (read-only
   //     showcase; full login required to touch real data)
+  //
+  // 2026-11-22 AMENDMENT: when SGTX_ENABLE_DEMO_LOGIN=true is explicitly set
+  // on production, demo mutations are ALLOWED — the operator enabled demo
+  // login specifically to walk through the full end-to-end workflow. Setting
+  // SGTX_ENABLE_DEMO_LOGIN=false on go-live blocks both demo login AND demo
+  // mutations (the original read-only showcase behavior).
   const isProductionDeployment =
     process.env.NODE_ENV === "production" && (process.env.VERCEL_ENV || "production") === "production";
+  const demoLoginEnabled = process.env.SGTX_ENABLE_DEMO_LOGIN === "true";
   const demoScope = (payload as any).scope;
-  if (isProductionDeployment && Array.isArray(demoScope) && demoScope.includes('demo') && isMutation) {
+  if (isProductionDeployment && !demoLoginEnabled && Array.isArray(demoScope) && demoScope.includes('demo') && isMutation) {
     return NextResponse.json(
       { error: 'Demo-scoped tokens cannot perform mutations in production. Use a full login.', code: 'DEMO_SCOPE_BLOCKED' },
       { status: 403 },

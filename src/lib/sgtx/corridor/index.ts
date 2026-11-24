@@ -141,7 +141,10 @@ export async function getCorridorEligibility(
       }
     }
     // Cold chain capability
-    const caps = safeJson(passport.cargoCapabilities) as any;
+    // NOTE: the Prisma column is `cargoTypeCapabilities`; legacy readers used
+    // `cargoCapabilities` — read BOTH so reefer/cold-chain capability is
+    // correctly detected on seeded passports.
+    const caps = (safeJson(passport.cargoTypeCapabilities) ?? safeJson(passport.cargoCapabilities)) as any;
     if (tradeData.coldChain) {
       if (caps?.reefer === true || caps?.cold_chain === true) {
         score += 8;
@@ -350,6 +353,166 @@ export const SEED_CORRIDORS = [
     operationalStatus: "OPERATIONAL",
     transitDays: 5,
   },
+  // ── Egypt ↔ Europe container corridors (EG-NL / EG-GB / EG-IT) ─────────
+  // Part 30 extension: the Egypt corridor with the Netherlands, the United
+  // Kingdom and Italy — full container (CTNR) lanes alongside the existing
+  // Mediterranean RoRo corridor. These three corridors complete the Egypt
+  // trade-lane network into North Europe (Rotterdam / Felixstowe) and the
+  // Mediterranean (Genoa), with EU/UK jurisdiction steps wired through the
+  // pre-loading engine, customs milestones, GRiRE doc matrix, jurisdiction
+  // fabric and the corridor compliance gates below.
+  {
+    corridorCode: "EGY-NLD-CTNR-001",
+    corridorName: "Egypt–Netherlands Container (North Europe)",
+    corridorType: "CTNR",
+    originCountry: "EG",
+    destinationCountry: "NL",
+    originPorts: "EGALX,EGDAM,EGPSD",
+    destinationPorts: "NLRTM,NLAMS",
+    originPort: "EGALX",
+    destPort: "NLRTM",
+    destCountry: "NL",
+    status: "STRATEGIC",
+    verificationStatus: "GOVERNMENT_VERIFIED",
+    operationalStatus: "OPERATIONAL",
+    transitDays: 12,
+  },
+  {
+    corridorCode: "EGY-GBR-CTNR-001",
+    corridorName: "Egypt–United Kingdom Container (North Europe)",
+    corridorType: "CTNR",
+    originCountry: "EG",
+    destinationCountry: "GB",
+    originPorts: "EGALX,EGDAM,EGPSD",
+    destinationPorts: "GBFXT,GBSOU,GBLGP",
+    originPort: "EGALX",
+    destPort: "GBFXT",
+    destCountry: "GB",
+    status: "STRATEGIC",
+    verificationStatus: "GOVERNMENT_VERIFIED",
+    operationalStatus: "OPERATIONAL",
+    transitDays: 11,
+  },
+  {
+    corridorCode: "EGY-ITA-CTNR-001",
+    corridorName: "Egypt–Italy Container (Mediterranean)",
+    corridorType: "CTNR",
+    originCountry: "EG",
+    destinationCountry: "IT",
+    originPorts: "EGALX,EGDAM,EGPSD",
+    destinationPorts: "ITGOA,ITLIV,ITTRS",
+    originPort: "EGDAM",
+    destPort: "ITGOA",
+    destCountry: "IT",
+    status: "STRATEGIC",
+    verificationStatus: "GOVERNMENT_VERIFIED",
+    operationalStatus: "OPERATIONAL",
+    transitDays: 5,
+  },
+  // ── Egypt ↔ wider Europe container corridors (DE / PL / GR / FR / ES) ────
+  // Extending the Egypt trade-lane network: Germany (North Europe via
+  // Hamburg/Bremerhaven), Poland (Baltic via Gdańsk), Greece (East Med direct
+  // via Piraeus — the shortest EU lane), France (Med direct via Marseille/Fos
+  // plus North Europe via Le Havre) and Spain (West Med via Valencia /
+  // Algeciras / Barcelona). All lanes run through EU ICS2 ENS + EUR.1
+  // preference rules wired in the pre-loading engine, customs milestones,
+  // GRiRE doc matrix, jurisdiction fabric and corridor compliance gates.
+  {
+    corridorCode: "EGY-DEU-CTNR-001",
+    corridorName: "Egypt–Germany Container (North Europe)",
+    corridorType: "CTNR",
+    originCountry: "EG",
+    destinationCountry: "DE",
+    originPorts: "EGALX,EGDAM,EGPSD",
+    destinationPorts: "DEHAM,DEBRV",
+    originPort: "EGALX",
+    destPort: "DEHAM",
+    destCountry: "DE",
+    status: "STRATEGIC",
+    verificationStatus: "GOVERNMENT_VERIFIED",
+    operationalStatus: "OPERATIONAL",
+    transitDays: 14,
+  },
+  {
+    corridorCode: "EGY-POL-CTNR-001",
+    corridorName: "Egypt–Poland Container (Baltic)",
+    corridorType: "CTNR",
+    originCountry: "EG",
+    destinationCountry: "PL",
+    originPorts: "EGALX,EGDAM,EGPSD",
+    destinationPorts: "PLGDY",
+    originPort: "EGALX",
+    destPort: "PLGDY",
+    destCountry: "PL",
+    status: "STRATEGIC",
+    verificationStatus: "GOVERNMENT_VERIFIED",
+    operationalStatus: "OPERATIONAL",
+    transitDays: 15,
+  },
+  {
+    corridorCode: "EGY-GRC-CTNR-001",
+    corridorName: "Egypt–Greece Container (East Mediterranean)",
+    corridorType: "CTNR",
+    originCountry: "EG",
+    destinationCountry: "GR",
+    originPorts: "EGALX,EGDAM,EGPSD",
+    destinationPorts: "GRPIR",
+    originPort: "EGDAM",
+    destPort: "GRPIR",
+    destCountry: "GR",
+    status: "STRATEGIC",
+    verificationStatus: "GOVERNMENT_VERIFIED",
+    operationalStatus: "OPERATIONAL",
+    transitDays: 3,
+  },
+  {
+    corridorCode: "EGY-GRC-RORO-001",
+    corridorName: "Egypt–Greece RoRo (East Mediterranean)",
+    corridorType: "RORO",
+    originCountry: "EG",
+    destinationCountry: "GR",
+    originPorts: "EGALX",
+    destinationPorts: "GRPIR",
+    originPort: "EGALX",
+    destPort: "GRPIR",
+    destCountry: "GR",
+    status: "STRATEGIC",
+    verificationStatus: "GOVERNMENT_VERIFIED",
+    operationalStatus: "OPERATIONAL",
+    transitDays: 3,
+  },
+  {
+    corridorCode: "EGY-FRA-CTNR-001",
+    corridorName: "Egypt–France Container (Mediterranean / North Europe)",
+    corridorType: "CTNR",
+    originCountry: "EG",
+    destinationCountry: "FR",
+    originPorts: "EGALX,EGDAM,EGPSD",
+    destinationPorts: "FRMRS,FRLEH",
+    originPort: "EGALX",
+    destPort: "FRMRS",
+    destCountry: "FR",
+    status: "STRATEGIC",
+    verificationStatus: "GOVERNMENT_VERIFIED",
+    operationalStatus: "OPERATIONAL",
+    transitDays: 6,
+  },
+  {
+    corridorCode: "EGY-ESP-CTNR-001",
+    corridorName: "Egypt–Spain Container (West Mediterranean)",
+    corridorType: "CTNR",
+    originCountry: "EG",
+    destinationCountry: "ES",
+    originPorts: "EGALX,EGDAM,EGPSD",
+    destinationPorts: "ESVLC,ESALG,ESBCN",
+    originPort: "EGDAM",
+    destPort: "ESVLC",
+    destCountry: "ES",
+    status: "STRATEGIC",
+    verificationStatus: "GOVERNMENT_VERIFIED",
+    operationalStatus: "OPERATIONAL",
+    transitDays: 5,
+  },
 ];
 
 export const SEED_PASSPORTS: Record<string, {
@@ -392,6 +555,98 @@ export const SEED_PASSPORTS: Record<string, {
     requiredCertificates: ["COO", "PACKING_LIST", "INVOICE", "UAE_CUSTOMS_DECLARATION"],
     passportConfidence: 0.9,
   },
+  // ── Egypt ↔ Europe container corridor passports ─────────────────────────
+  "EGY-NLD-CTNR-001": {
+    commonIncoterms: ["FOB", "CFR", "CIF", "DAP", "DDP"],
+    typicalCargoTypes: ["Fresh Produce", "Refrigerated Cargo", "Textiles", "Industrial Goods", "Frozen Fruit"],
+    averageTransitDays: 12,
+    cargoCapabilities: { fresh_produce: true, reefer: true, cold_chain: true, textiles: true, industrial: true, frozen_fruit: true },
+    financeEligibility: true,
+    insuranceAvailability: true,
+    requiredCertificates: ["COO", "EUR1", "HEALTH_CERT", "PACKING_LIST", "INVOICE", "PHYTOSANITARY_CERT", "ENS_ICS2"],
+    passportConfidence: 0.93,
+  },
+  "EGY-GBR-CTNR-001": {
+    commonIncoterms: ["FOB", "CFR", "CIF", "DAP", "DDP"],
+    typicalCargoTypes: ["Fresh Produce", "Refrigerated Cargo", "Textiles", "Industrial Goods", "Frozen Fruit"],
+    averageTransitDays: 11,
+    cargoCapabilities: { fresh_produce: true, reefer: true, cold_chain: true, textiles: true, industrial: true, frozen_fruit: true },
+    financeEligibility: true,
+    insuranceAvailability: true,
+    requiredCertificates: ["COO", "EUR1_UK", "HEALTH_CERT", "PACKING_LIST", "INVOICE", "PHYTOSANITARY_CERT", "GVMS_GMR"],
+    passportConfidence: 0.92,
+  },
+  "EGY-ITA-CTNR-001": {
+    commonIncoterms: ["FOB", "CFR", "CIF", "DAP", "DDP"],
+    typicalCargoTypes: ["Fresh Produce", "Refrigerated Cargo", "Industrial Goods", "Vehicles", "Frozen Fruit"],
+    averageTransitDays: 5,
+    cargoCapabilities: { fresh_produce: true, reefer: true, cold_chain: true, industrial: true, frozen_fruit: true, vehicles: true },
+    financeEligibility: true,
+    insuranceAvailability: true,
+    requiredCertificates: ["COO", "EUR1", "HEALTH_CERT", "PACKING_LIST", "INVOICE", "PHYTOSANITARY_CERT", "ENS_ICS2"],
+    passportConfidence: 0.94,
+  },
+  // ── Egypt ↔ wider Europe container corridor passports ───────────────────
+  "EGY-DEU-CTNR-001": {
+    commonIncoterms: ["FOB", "CFR", "CIF", "DAP", "DDP"],
+    typicalCargoTypes: ["Fresh Produce", "Refrigerated Cargo", "Textiles", "Industrial Goods", "Frozen Fruit"],
+    averageTransitDays: 14,
+    cargoCapabilities: { fresh_produce: true, reefer: true, cold_chain: true, textiles: true, industrial: true, frozen_fruit: true },
+    financeEligibility: true,
+    insuranceAvailability: true,
+    requiredCertificates: ["COO", "EUR1", "HEALTH_CERT", "PACKING_LIST", "INVOICE", "PHYTOSANITARY_CERT", "ENS_ICS2", "CBAM_REPORT"],
+    passportConfidence: 0.93,
+  },
+  "EGY-POL-CTNR-001": {
+    commonIncoterms: ["FOB", "CFR", "CIF", "DAP", "DDP"],
+    typicalCargoTypes: ["Fresh Produce", "Refrigerated Cargo", "Textiles", "Industrial Goods", "Frozen Fruit"],
+    averageTransitDays: 15,
+    cargoCapabilities: { fresh_produce: true, reefer: true, cold_chain: true, textiles: true, industrial: true, frozen_fruit: true },
+    financeEligibility: true,
+    insuranceAvailability: true,
+    requiredCertificates: ["COO", "EUR1", "HEALTH_CERT", "PACKING_LIST", "INVOICE", "PHYTOSANITARY_CERT", "ENS_ICS2", "CBAM_REPORT"],
+    passportConfidence: 0.9,
+  },
+  "EGY-GRC-CTNR-001": {
+    commonIncoterms: ["FOB", "CFR", "CIF", "DAP", "DDP"],
+    typicalCargoTypes: ["Fresh Produce", "Refrigerated Cargo", "Industrial Goods", "Textiles", "Frozen Fruit"],
+    averageTransitDays: 3,
+    cargoCapabilities: { fresh_produce: true, reefer: true, cold_chain: true, industrial: true, textiles: true, frozen_fruit: true },
+    financeEligibility: true,
+    insuranceAvailability: true,
+    requiredCertificates: ["COO", "EUR1", "HEALTH_CERT", "PACKING_LIST", "INVOICE", "PHYTOSANITARY_CERT", "ENS_ICS2"],
+    passportConfidence: 0.92,
+  },
+  "EGY-GRC-RORO-001": {
+    commonIncoterms: ["FOB", "CFR", "CIF", "DAP"],
+    typicalCargoTypes: ["Vehicles", "Fresh Produce", "Industrial Goods", "Refrigerated Cargo"],
+    averageTransitDays: 3,
+    cargoCapabilities: { vehicles: true, fresh_produce: true, reefer: true, industrial: true },
+    financeEligibility: true,
+    insuranceAvailability: true,
+    requiredCertificates: ["COO", "EUR1", "HEALTH_CERT", "PACKING_LIST", "INVOICE", "PHYTOSANITARY_CERT"],
+    passportConfidence: 0.93,
+  },
+  "EGY-FRA-CTNR-001": {
+    commonIncoterms: ["FOB", "CFR", "CIF", "DAP", "DDP"],
+    typicalCargoTypes: ["Fresh Produce", "Refrigerated Cargo", "Textiles", "Industrial Goods", "Frozen Fruit"],
+    averageTransitDays: 6,
+    cargoCapabilities: { fresh_produce: true, reefer: true, cold_chain: true, textiles: true, industrial: true, frozen_fruit: true },
+    financeEligibility: true,
+    insuranceAvailability: true,
+    requiredCertificates: ["COO", "EUR1", "HEALTH_CERT", "PACKING_LIST", "INVOICE", "PHYTOSANITARY_CERT", "ENS_ICS2", "CBAM_REPORT"],
+    passportConfidence: 0.92,
+  },
+  "EGY-ESP-CTNR-001": {
+    commonIncoterms: ["FOB", "CFR", "CIF", "DAP", "DDP"],
+    typicalCargoTypes: ["Fresh Produce", "Refrigerated Cargo", "Textiles", "Industrial Goods", "Frozen Fruit"],
+    averageTransitDays: 5,
+    cargoCapabilities: { fresh_produce: true, reefer: true, cold_chain: true, textiles: true, industrial: true, frozen_fruit: true },
+    financeEligibility: true,
+    insuranceAvailability: true,
+    requiredCertificates: ["COO", "EUR1", "HEALTH_CERT", "PACKING_LIST", "INVOICE", "PHYTOSANITARY_CERT", "ENS_ICS2", "CBAM_REPORT"],
+    passportConfidence: 0.92,
+  },
 };
 
 export const SEED_PORTS = [
@@ -408,6 +663,27 @@ export const SEED_PORTS = [
   { portUnlocode: "SADMM", portName: "Dammam", country: "SA", portCapacity: { roro: 400, containers: 1100, bulk: 250, cold_storage: 180 }, portCongestionLevel: "MODERATE", portOperatingHours: "24/7", inspectionFacilities: { health: true, sfda: true }, customsFacilities: { sa_customs: true }, corridorMappings: ["EGY-KSA-RORO-001"] },
   { portUnlocode: "AEJEA", portName: "Jebel Ali", country: "AE", portCapacity: { roro: 800, containers: 2200, bulk: 350, cold_storage: 280 }, portCongestionLevel: "LOW", portOperatingHours: "24/7", inspectionFacilities: { health: true, customs: true }, customsFacilities: { uae_customs: true }, corridorMappings: ["EGY-UAE-RORO-001"] },
   { portUnlocode: "AEKLF", portName: "Khalifa Port", country: "AE", portCapacity: { roro: 350, containers: 1200, bulk: 200, cold_storage: 150 }, portCongestionLevel: "LOW", portOperatingHours: "24/7", inspectionFacilities: { health: true, customs: true }, customsFacilities: { uae_customs: true }, corridorMappings: ["EGY-UAE-RORO-001"] },
+  // ── Netherlands — Egypt↔NL corridor destination ports ─────────────────────
+  { portUnlocode: "NLRTM", portName: "Rotterdam", country: "NL", portCapacity: { roro: 100, containers: 15000, bulk: 4000, cold_storage: 2200 }, portCongestionLevel: "MODERATE", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, nvwa: true }, customsFacilities: { eu_customs: true, ags: true }, corridorMappings: ["EGY-NLD-CTNR-001"] },
+  { portUnlocode: "NLAMS", portName: "Amsterdam", country: "NL", portCapacity: { roro: 80, containers: 2000, bulk: 3500, cold_storage: 1200 }, portCongestionLevel: "LOW", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, nvwa: true }, customsFacilities: { eu_customs: true, ags: true }, corridorMappings: ["EGY-NLD-CTNR-001"] },
+  // ── United Kingdom — Egypt↔GB corridor destination ports ──────────────────
+  { portUnlocode: "GBFXT", portName: "Felixstowe", country: "GB", portCapacity: { roro: 60, containers: 8000, bulk: 200, cold_storage: 900 }, portCongestionLevel: "MODERATE", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, apha: true }, customsFacilities: { uk_cds: true, gvms: true }, corridorMappings: ["EGY-GBR-CTNR-001"] },
+  { portUnlocode: "GBSOU", portName: "Southampton", country: "GB", portCapacity: { roro: 120, containers: 4200, bulk: 150, cold_storage: 650 }, portCongestionLevel: "MODERATE", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, apha: true }, customsFacilities: { uk_cds: true, gvms: true }, corridorMappings: ["EGY-GBR-CTNR-001"] },
+  { portUnlocode: "GBLGP", portName: "London Gateway", country: "GB", portCapacity: { roro: 50, containers: 3600, bulk: 250, cold_storage: 550 }, portCongestionLevel: "LOW", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, apha: true }, customsFacilities: { uk_cds: true, gvms: true }, corridorMappings: ["EGY-GBR-CTNR-001"] },
+  // ── Germany — EG↔DE corridor destination ports ─────────────────────────
+  { portUnlocode: "DEHAM", portName: "Hamburg", country: "DE", portCapacity: { roro: 250, containers: 8700, bulk: 2600, cold_storage: 1100 }, portCongestionLevel: "MODERATE", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, jki: true }, customsFacilities: { eu_customs: true, atlas: true }, corridorMappings: ["EGY-DEU-CTNR-001"] },
+  { portUnlocode: "DEBRV", portName: "Bremerhaven", country: "DE", portCapacity: { roro: 300, containers: 6100, bulk: 1200, cold_storage: 800 }, portCongestionLevel: "LOW", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, jki: true }, customsFacilities: { eu_customs: true, atlas: true }, corridorMappings: ["EGY-DEU-CTNR-001"] },
+  // ── Poland — EG↔PL corridor destination port (Baltic) ────────────────────
+  { portUnlocode: "PLGDY", portName: "Gdańsk", country: "PL", portCapacity: { roro: 350, containers: 2100, bulk: 2600, cold_storage: 400 }, portCongestionLevel: "LOW", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, piorin: true }, customsFacilities: { eu_customs: true, celina: true }, corridorMappings: ["EGY-POL-CTNR-001"] },
+  // ── Greece — EG↔GR corridor destination port (East Med) ──────────────────
+  { portUnlocode: "GRPIR", portName: "Piraeus", country: "GR", portCapacity: { roro: 1200, containers: 4900, bulk: 900, cold_storage: 600 }, portCongestionLevel: "MODERATE", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, benaki: true }, customsFacilities: { eu_customs: true, icis: true }, corridorMappings: ["EGY-GRC-CTNR-001", "EGY-GRC-RORO-001"] },
+  // ── France — EG↔FR corridor destination ports ─────────────────────────────
+  { portUnlocode: "FRMRS", portName: "Marseille (Fos-sur-Mer)", country: "FR", portCapacity: { roro: 400, containers: 1400, bulk: 3400, cold_storage: 700 }, portCongestionLevel: "MODERATE", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, dgal: true }, customsFacilities: { eu_customs: true, delta: true }, corridorMappings: ["EGY-FRA-CTNR-001"] },
+  { portUnlocode: "FRLEH", portName: "Le Havre", country: "FR", portCapacity: { roro: 350, containers: 3300, bulk: 1900, cold_storage: 900 }, portCongestionLevel: "MODERATE", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, dgal: true }, customsFacilities: { eu_customs: true, delta: true }, corridorMappings: ["EGY-FRA-CTNR-001"] },
+  // ── Spain — EG↔ES corridor destination ports (West Med) ──────────────────
+  { portUnlocode: "ESVLC", portName: "Valencia", country: "ES", portCapacity: { roro: 550, containers: 5100, bulk: 1100, cold_storage: 1500 }, portCongestionLevel: "MODERATE", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, sgsan: true }, customsFacilities: { eu_customs: true, sia: true }, corridorMappings: ["EGY-ESP-CTNR-001"] },
+  { portUnlocode: "ESALG", portName: "Algeciras", country: "ES", portCapacity: { roro: 500, containers: 4800, bulk: 700, cold_storage: 600 }, portCongestionLevel: "MODERATE", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, sgsan: true }, customsFacilities: { eu_customs: true, sia: true }, corridorMappings: ["EGY-ESP-CTNR-001"] },
+  { portUnlocode: "ESBCN", portName: "Barcelona", country: "ES", portCapacity: { roro: 900, containers: 3600, bulk: 500, cold_storage: 1200 }, portCongestionLevel: "MODERATE", portOperatingHours: "24/7", inspectionFacilities: { health: true, phytosanitary: true, sgsan: true }, customsFacilities: { eu_customs: true, sia: true }, corridorMappings: ["EGY-ESP-CTNR-001"] },
 ];
 
 export const SEED_COMPLIANCE_GATES = [
@@ -415,6 +691,34 @@ export const SEED_COMPLIANCE_GATES = [
   { corridorCode: "EGY-KSA-RORO-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["HALAL_CERT"] }), gateMessage: "Halal certification must be issued by an SFDA-approved body" },
   { corridorCode: "EGY-UAE-RORO-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["UAE_CUSTOMS_DECLARATION"] }), gateMessage: "UAE Customs Declaration mandatory for cargo import" },
   { corridorCode: "EGY-ITA-RORO-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["PHYTOSANITARY_CERT"] }), gateMessage: "Phytosanitary certificate required for plant-origin cargo" },
+  // ── Egypt ↔ Europe container corridor gates ───────────────────────────────
+  { corridorCode: "EGY-NLD-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["ENS_ICS2"], deadline: "24h before loading at origin port" }), gateMessage: "EU ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading — NL Douane pre-arrival risk analysis" },
+  { corridorCode: "EGY-NLD-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["PHYTOSANITARY_CERT"], authority: "NVWA" }), gateMessage: "Phytosanitary certificate required for plant-origin cargo (NVWA recognised — Port of Rotterdam inspection point)" },
+  { corridorCode: "EGY-NLD-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["EUR1"], preference: "EG-EU Association Agreement" }), gateMessage: "EUR.1 movement certificate unlocks preferential EU tariff under the EG-EU Association Agreement" },
+  { corridorCode: "EGY-GBR-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["GVMS_GMR"], deadline: "before port arrival" }), gateMessage: "GVMS Goods Movement Reference (GMR) mandatory for movements through GB ports — pre-lodgement model (temporary storage or CDS pre-lodged declaration)" },
+  { corridorCode: "EGY-GBR-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["PHYTOSANITARY_CERT"], authority: "APHA" }), gateMessage: "Phytosanitary certificate required for plant-origin cargo (APHA recognised — ePHYTO bilateral)" },
+  { corridorCode: "EGY-GBR-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["EUR1_UK"], preference: "UK-Egypt Association Agreement" }), gateMessage: "EUR.1 (or approved-exporter invoice declaration) unlocks UK preferential tariff under the UK-Egypt Association Agreement" },
+  { corridorCode: "EGY-ITA-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["ENS_ICS2"], deadline: "24h before loading at origin port" }), gateMessage: "EU ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading — Italian customs pre-arrival risk analysis" },
+  { corridorCode: "EGY-ITA-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["PHYTOSANITARY_CERT"], authority: "USMAF / SANESCO" }), gateMessage: "Phytosanitary certificate required for plant-origin cargo (IT Ministry of Health USMAF — SANESCO e-certification)" },
+  { corridorCode: "EGY-ITA-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["EUR1"], preference: "EG-EU Association Agreement" }), gateMessage: "EUR.1 movement certificate unlocks preferential EU tariff under the EG-EU Association Agreement" },
+  // ── Egypt ↔ wider Europe container corridor gates (DE / PL / GR / FR / ES) ──
+  { corridorCode: "EGY-DEU-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["ENS_ICS2"], deadline: "24h before loading at origin port" }), gateMessage: "EU ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading — German customs (ATLAS) pre-arrival risk analysis" },
+  { corridorCode: "EGY-DEU-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["PHYTOSANITARY_CERT"], authority: "JKI / BMEL" }), gateMessage: "Phytosanitary certificate required for plant-origin cargo (Julius Kühn-Institute recognition at Hamburg/Bremerhaven)" },
+  { corridorCode: "EGY-DEU-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["EUR1"], preference: "EG-EU Association Agreement" }), gateMessage: "EUR.1 movement certificate unlocks preferential EU tariff under the EG-EU Association Agreement" },
+  { corridorCode: "EGY-POL-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["ENS_ICS2"], deadline: "24h before loading at origin port" }), gateMessage: "EU ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading — Polish customs (KAS/Celina) pre-arrival risk analysis" },
+  { corridorCode: "EGY-POL-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["PHYTOSANITARY_CERT"], authority: "PIORiN" }), gateMessage: "Phytosanitary certificate required for plant-origin cargo (PIORiN — Państwowa Inspekcja Ochrony Roślin i Nasiennictwa)" },
+  { corridorCode: "EGY-POL-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["EUR1"], preference: "EG-EU Association Agreement" }), gateMessage: "EUR.1 movement certificate unlocks preferential EU tariff under the EG-EU Association Agreement" },
+  { corridorCode: "EGY-GRC-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["ENS_ICS2"], deadline: "24h before loading at origin port" }), gateMessage: "EU ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading — Greek customs (ICIS NET) pre-arrival risk analysis" },
+  { corridorCode: "EGY-GRC-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["PHYTOSANITARY_CERT"], authority: "Benaki Phytopathological Institute" }), gateMessage: "Phytosanitary certificate required for plant-origin cargo (Benaki Phytopathological Institute / Ministry of Rural Development)" },
+  { corridorCode: "EGY-GRC-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["EUR1"], preference: "EG-EU Association Agreement" }), gateMessage: "EUR.1 movement certificate unlocks preferential EU tariff under the EG-EU Association Agreement" },
+  { corridorCode: "EGY-GRC-RORO-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["PHYTOSANITARY_CERT"], authority: "Benaki Phytopathological Institute" }), gateMessage: "Phytosanitary certificate required for plant-origin cargo (Benaki Institute — Piraeus BIP inspection)" },
+  { corridorCode: "EGY-GRC-RORO-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["EUR1"], preference: "EG-EU Association Agreement" }), gateMessage: "EUR.1 movement certificate unlocks preferential EU tariff under the EG-EU Association Agreement" },
+  { corridorCode: "EGY-FRA-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["ENS_ICS2"], deadline: "24h before loading at origin port" }), gateMessage: "EU ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading — French customs (DGDDI/DELTA) pre-arrival risk analysis" },
+  { corridorCode: "EGY-FRA-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["PHYTOSANITARY_CERT"], authority: "DGAL" }), gateMessage: "Phytosanitary certificate required for plant-origin cargo (DGAL — Direction générale de l'alimentation; Marseille Fos / Le Havre BIP)" },
+  { corridorCode: "EGY-FRA-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["EUR1"], preference: "EG-EU Association Agreement" }), gateMessage: "EUR.1 movement certificate unlocks preferential EU tariff under the EG-EU Association Agreement" },
+  { corridorCode: "EGY-ESP-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["ENS_ICS2"], deadline: "24h before loading at origin port" }), gateMessage: "EU ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading — Spanish customs (AEAT/SIA) pre-arrival risk analysis" },
+  { corridorCode: "EGY-ESP-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["PHYTOSANITARY_CERT"], authority: "SGSAN (Ministry of Agriculture)" }), gateMessage: "Phytosanitary certificate required for plant-origin cargo (Subdirección General de Sanidad e Higiene Vegetal — Valencia/Algeciras/Barcelona BIP)" },
+  { corridorCode: "EGY-ESP-CTNR-001", gateType: "DOCUMENT", gateCondition: JSON.stringify({ certs: ["EUR1"], preference: "EG-EU Association Agreement" }), gateMessage: "EUR.1 movement certificate unlocks preferential EU tariff under the EG-EU Association Agreement" },
 ];
 
 export const SEED_GOVERNMENT_NODES = [
@@ -430,6 +734,31 @@ export const SEED_GOVERNMENT_NODES = [
   { countryCode: "SA", authorityName: "Jeddah Port Authority", authorityType: "PORT_AUTHORITY", authorityLevel: "PORT", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["port_calls", "congestion"] }), verificationStatus: "VERIFIED" },
   { countryCode: "AE", authorityName: "UAE Federal Customs Authority", authorityType: "CUSTOMS", authorityLevel: "NATIONAL", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["declarations", "corridors"] }), verificationStatus: "VERIFIED" },
   { countryCode: "AE", authorityName: "Jebel Ali Port Authority (DP World)", authorityType: "PORT_AUTHORITY", authorityLevel: "PORT", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["port_calls", "congestion"] }), verificationStatus: "VERIFIED" },
+  // ── Netherlands — EG↔NL corridor government nodes ──────────────────────────
+  { countryCode: "NL", authorityName: "Douane (Belastingdienst)", authorityType: "CUSTOMS", authorityLevel: "NATIONAL", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["declarations", "corridors"], verify: ["declarations"] }), verificationStatus: "VERIFIED" },
+  { countryCode: "NL", authorityName: "NVWA (Netherlands Food and Consumer Product Safety Authority)", authorityType: "TRADE_AGENCY", authorityLevel: "NATIONAL", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["food_cargo", "plant_cargo"], verify: ["phytosanitary_certificates"] }), verificationStatus: "VERIFIED" },
+  { countryCode: "NL", authorityName: "Rotterdam Port Authority", authorityType: "PORT_AUTHORITY", authorityLevel: "PORT", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["port_calls", "congestion"] }), verificationStatus: "VERIFIED" },
+  // ── United Kingdom — EG↔GB corridor government nodes ─────────────────────
+  { countryCode: "GB", authorityName: "HM Revenue & Customs (HMRC)", authorityType: "CUSTOMS", authorityLevel: "NATIONAL", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["declarations", "corridors"], verify: ["declarations"] }), verificationStatus: "VERIFIED" },
+  { countryCode: "GB", authorityName: "APHA (Animal and Plant Health Agency)", authorityType: "TRADE_AGENCY", authorityLevel: "NATIONAL", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["plant_cargo"], verify: ["phytosanitary_certificates"] }), verificationStatus: "VERIFIED" },
+  { countryCode: "GB", authorityName: "Felixstowe Port Authority (Hutchison Ports)", authorityType: "PORT_AUTHORITY", authorityLevel: "PORT", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["port_calls", "congestion"] }), verificationStatus: "VERIFIED" },
+  // ── Italy — EG↔IT container corridor port node ───────────────────────────
+  { countryCode: "IT", authorityName: "Genoa Port Authority (Autorità di Sistema Portuale del Liguria Orientale)", authorityType: "PORT_AUTHORITY", authorityLevel: "PORT", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["port_calls", "congestion"] }), verificationStatus: "VERIFIED" },
+  // ── Germany — EG↔DE corridor government nodes ─────────────────────────────
+  { countryCode: "DE", authorityName: "Bundeszollverwaltung (Generalzolldirektion)", authorityType: "CUSTOMS", authorityLevel: "NATIONAL", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["declarations", "corridors"], verify: ["declarations"] }), verificationStatus: "VERIFIED" },
+  { countryCode: "DE", authorityName: "Hamburg Port Authority (HPA)", authorityType: "PORT_AUTHORITY", authorityLevel: "PORT", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["port_calls", "congestion"] }), verificationStatus: "VERIFIED" },
+  // ── Poland — EG↔PL corridor government nodes ──────────────────────────────
+  { countryCode: "PL", authorityName: "Krajowa Administracja Skarbowa (KAS)", authorityType: "CUSTOMS", authorityLevel: "NATIONAL", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["declarations", "corridors"], verify: ["declarations"] }), verificationStatus: "VERIFIED" },
+  { countryCode: "PL", authorityName: "Port of Gdańsk Authority", authorityType: "PORT_AUTHORITY", authorityLevel: "PORT", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["port_calls", "congestion"] }), verificationStatus: "VERIFIED" },
+  // ── Greece — EG↔GR corridor government nodes ─────────────────────────────
+  { countryCode: "GR", authorityName: "Hellenic Customs (AADE — Independent Authority for Public Revenue)", authorityType: "CUSTOMS", authorityLevel: "NATIONAL", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["declarations", "corridors"], verify: ["declarations"] }), verificationStatus: "VERIFIED" },
+  { countryCode: "GR", authorityName: "Piraeus Port Authority (PPA S.A.)", authorityType: "PORT_AUTHORITY", authorityLevel: "PORT", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["port_calls", "congestion"] }), verificationStatus: "VERIFIED" },
+  // ── France — EG↔FR corridor government nodes ──────────────────────────────
+  { countryCode: "FR", authorityName: "DGDDI (Direction Générale des Douanes et Droits Indirects)", authorityType: "CUSTOMS", authorityLevel: "NATIONAL", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["declarations", "corridors"], verify: ["declarations"] }), verificationStatus: "VERIFIED" },
+  { countryCode: "FR", authorityName: "HAROPA Port Authority (Le Havre)", authorityType: "PORT_AUTHORITY", authorityLevel: "PORT", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["port_calls", "congestion"] }), verificationStatus: "VERIFIED" },
+  // ── Spain — EG↔ES corridor government nodes ──────────────────────────────
+  { countryCode: "ES", authorityName: "AEAT — Customs Department (Departamento de Aduanas)", authorityType: "CUSTOMS", authorityLevel: "NATIONAL", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["declarations", "corridors"], verify: ["declarations"] }), verificationStatus: "VERIFIED" },
+  { countryCode: "ES", authorityName: "Valencia Port Authority (Autoridad Portuaria de Valencia)", authorityType: "PORT_AUTHORITY", authorityLevel: "PORT", nodeGtid: null, nodePermissions: JSON.stringify({ read: ["port_calls", "congestion"] }), verificationStatus: "VERIFIED" },
 ];
 
 export const SEED_ANALYTICS = [
@@ -439,6 +768,26 @@ export const SEED_ANALYTICS = [
   { corridorCode: "EGY-KSA-RORO-001", measurementPeriod: "2026-Q2", volume: 2350, gmvUsd: 31_700_000, averageTransitDays: 3.1, onTimePerformance: 0.93, documentDelayRate: 0.07, customsClearanceHours: 6.8, portCongestionHours: 2.9, financingDemand: 10_500_000 },
   { corridorCode: "EGY-UAE-RORO-001", measurementPeriod: "2026-Q1", volume: 980, gmvUsd: 22_300_000, averageTransitDays: 5.1, onTimePerformance: 0.92, documentDelayRate: 0.05, customsClearanceHours: 4.6, portCongestionHours: 1.5, financingDemand: 7_800_000 },
   { corridorCode: "EGY-UAE-RORO-001", measurementPeriod: "2026-Q2", volume: 1120, gmvUsd: 25_100_000, averageTransitDays: 4.9, onTimePerformance: 0.95, documentDelayRate: 0.04, customsClearanceHours: 4.2, portCongestionHours: 1.2, financingDemand: 9_100_000 },
+  // ── Egypt ↔ Europe container corridor analytics ────────────────────────────
+  { corridorCode: "EGY-NLD-CTNR-001", measurementPeriod: "2026-Q1", volume: 1640, gmvUsd: 61_500_000, averageTransitDays: 12.3, onTimePerformance: 0.9, documentDelayRate: 0.08, customsClearanceHours: 6.8, portCongestionHours: 3.1, financingDemand: 18_400_000 },
+  { corridorCode: "EGY-NLD-CTNR-001", measurementPeriod: "2026-Q2", volume: 1780, gmvUsd: 66_200_000, averageTransitDays: 12.1, onTimePerformance: 0.92, documentDelayRate: 0.07, customsClearanceHours: 6.4, portCongestionHours: 2.8, financingDemand: 20_100_000 },
+  { corridorCode: "EGY-GBR-CTNR-001", measurementPeriod: "2026-Q1", volume: 1210, gmvUsd: 44_800_000, averageTransitDays: 11.2, onTimePerformance: 0.88, documentDelayRate: 0.09, customsClearanceHours: 7.4, portCongestionHours: 2.6, financingDemand: 13_600_000 },
+  { corridorCode: "EGY-GBR-CTNR-001", measurementPeriod: "2026-Q2", volume: 1290, gmvUsd: 47_600_000, averageTransitDays: 11.0, onTimePerformance: 0.9, documentDelayRate: 0.08, customsClearanceHours: 7.1, portCongestionHours: 2.3, financingDemand: 14_900_000 },
+  { corridorCode: "EGY-ITA-CTNR-001", measurementPeriod: "2026-Q1", volume: 1880, gmvUsd: 55_300_000, averageTransitDays: 5.3, onTimePerformance: 0.93, documentDelayRate: 0.06, customsClearanceHours: 5.8, portCongestionHours: 2.2, financingDemand: 16_800_000 },
+  { corridorCode: "EGY-ITA-CTNR-001", measurementPeriod: "2026-Q2", volume: 2010, gmvUsd: 59_400_000, averageTransitDays: 5.1, onTimePerformance: 0.95, documentDelayRate: 0.05, customsClearanceHours: 5.4, portCongestionHours: 1.9, financingDemand: 18_200_000 },
+  // ── Egypt ↔ wider Europe container corridor analytics ──────────────────────
+  { corridorCode: "EGY-DEU-CTNR-001", measurementPeriod: "2026-Q1", volume: 1420, gmvUsd: 58_100_000, averageTransitDays: 14.2, onTimePerformance: 0.9, documentDelayRate: 0.08, customsClearanceHours: 6.6, portCongestionHours: 3.0, financingDemand: 17_500_000 },
+  { corridorCode: "EGY-DEU-CTNR-001", measurementPeriod: "2026-Q2", volume: 1560, gmvUsd: 63_000_000, averageTransitDays: 14.0, onTimePerformance: 0.92, documentDelayRate: 0.07, customsClearanceHours: 6.3, portCongestionHours: 2.7, financingDemand: 19_000_000 },
+  { corridorCode: "EGY-POL-CTNR-001", measurementPeriod: "2026-Q1", volume: 680, gmvUsd: 24_300_000, averageTransitDays: 15.3, onTimePerformance: 0.88, documentDelayRate: 0.09, customsClearanceHours: 7.0, portCongestionHours: 2.9, financingDemand: 7_200_000 },
+  { corridorCode: "EGY-POL-CTNR-001", measurementPeriod: "2026-Q2", volume: 760, gmvUsd: 27_000_000, averageTransitDays: 15.1, onTimePerformance: 0.9, documentDelayRate: 0.08, customsClearanceHours: 6.7, portCongestionHours: 2.6, financingDemand: 8_100_000 },
+  { corridorCode: "EGY-GRC-CTNR-001", measurementPeriod: "2026-Q1", volume: 2240, gmvUsd: 48_200_000, averageTransitDays: 3.2, onTimePerformance: 0.93, documentDelayRate: 0.05, customsClearanceHours: 4.8, portCongestionHours: 1.6, financingDemand: 14_400_000 },
+  { corridorCode: "EGY-GRC-CTNR-001", measurementPeriod: "2026-Q2", volume: 2420, gmvUsd: 52_000_000, averageTransitDays: 3.1, onTimePerformance: 0.95, documentDelayRate: 0.04, customsClearanceHours: 4.5, portCongestionHours: 1.4, financingDemand: 15_600_000 },
+  { corridorCode: "EGY-GRC-RORO-001", measurementPeriod: "2026-Q1", volume: 1450, gmvUsd: 33_100_000, averageTransitDays: 3.0, onTimePerformance: 0.92, documentDelayRate: 0.06, customsClearanceHours: 5.0, portCongestionHours: 1.8, financingDemand: 9_900_000 },
+  { corridorCode: "EGY-GRC-RORO-001", measurementPeriod: "2026-Q2", volume: 1610, gmvUsd: 36_000_000, averageTransitDays: 2.9, onTimePerformance: 0.94, documentDelayRate: 0.05, customsClearanceHours: 4.7, portCongestionHours: 1.5, financingDemand: 11_000_000 },
+  { corridorCode: "EGY-FRA-CTNR-001", measurementPeriod: "2026-Q1", volume: 1050, gmvUsd: 39_400_000, averageTransitDays: 6.2, onTimePerformance: 0.9, documentDelayRate: 0.07, customsClearanceHours: 6.2, portCongestionHours: 2.4, financingDemand: 11_800_000 },
+  { corridorCode: "EGY-FRA-CTNR-001", measurementPeriod: "2026-Q2", volume: 1140, gmvUsd: 42_200_000, averageTransitDays: 6.0, onTimePerformance: 0.92, documentDelayRate: 0.06, customsClearanceHours: 5.9, portCongestionHours: 2.1, financingDemand: 12_800_000 },
+  { corridorCode: "EGY-ESP-CTNR-001", measurementPeriod: "2026-Q1", volume: 1310, gmvUsd: 46_100_000, averageTransitDays: 5.2, onTimePerformance: 0.91, documentDelayRate: 0.06, customsClearanceHours: 5.6, portCongestionHours: 2.0, financingDemand: 13_900_000 },
+  { corridorCode: "EGY-ESP-CTNR-001", measurementPeriod: "2026-Q2", volume: 1430, gmvUsd: 50_300_000, averageTransitDays: 5.0, onTimePerformance: 0.93, documentDelayRate: 0.05, customsClearanceHours: 5.3, portCongestionHours: 1.8, financingDemand: 15_100_000 },
 ];
 
 // ============ Seed orchestrator ============

@@ -3,25 +3,66 @@
 // 3.7 Distressed microUSTN · 3.9 Blockchain Anchoring · 3.12 QR Code
 
 import { db } from "@/lib/db";
-import { createHash } from "crypto";
+import { createHash, randomBytes } from "crypto";
 
 // ============ 3.1 USTN Format & Generation Algorithm ============
-const USTN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 34 chars, excludes I, O, 0, 1
+const USTN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 chars — excludes I, O, 0, 1
+const USTN_ALPHABET_LEN = USTN_ALPHABET.length; // 32
+// Largest multiple of the alphabet size that fits in one byte
+// (32 * 8 = 256 → every byte is accepted, `b % 32` is exactly uniform).
+const USTN_ALPHABET_MAX_ACCEPT = Math.floor(256 / USTN_ALPHABET_LEN) * USTN_ALPHABET_LEN;
 
 export function extractGtidSuffix(gtid: string): string {
   const cleaned = gtid.replace(/-/g, "");
   return cleaned.slice(-6).toUpperCase();
 }
 
-export function generateUSTN(buyerGtid: string, sellerGtid: string): string {
+/** Uniform CSPRNG draw of `n` characters from USTN_ALPHABET (no modulo bias). */
+function randomUstnChars(n: number): string {
+  let out = "";
+  while (out.length < n) {
+    const buf = randomBytes(n * 2); // oversupply; rejected bytes are discarded
+    for (let i = 0; i < buf.length && out.length < n; i++) {
+      const b = buf[i];
+      if (b < USTN_ALPHABET_MAX_ACCEPT) out += USTN_ALPHABET[b % USTN_ALPHABET_LEN];
+    }
+  }
+  return out;
+}
+
+/**
+ * §3.1 v17 USTN generation: SGTX-{BUYER6}-{SELLER6}-{YYYYMMDDHHMMSS}-{RAND8}.
+ *
+ * Task 4-c hardening: the 8-char random segment is now derived from
+ * crypto.randomBytes (CSPRNG, uniform over the 34-char alphabet — previously
+ * Math.random), and each candidate is checked against the Trade table with a
+ * bounded collision retry (up to 5 attempts) before being returned; after 5
+ * collisions the function throws. The parameter list is unchanged
+ * (buyerGtid, sellerGtid); the return type is now Promise<string> because the
+ * uniqueness check is a DB read — all callers await it.
+ */
+export async function generateUSTN(buyerGtid: string, sellerGtid: string): Promise<string> {
   const buyerSuffix = extractGtidSuffix(buyerGtid);
   const sellerSuffix = extractGtidSuffix(sellerGtid);
   const timestamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
-  let random8 = "";
-  for (let i = 0; i < 8; i++) {
-    random8 += USTN_ALPHABET[Math.floor(Math.random() * USTN_ALPHABET.length)];
+  const MAX_COLLISION_ATTEMPTS = 5;
+  let lastCandidate = "";
+  for (let attempt = 1; attempt <= MAX_COLLISION_ATTEMPTS; attempt++) {
+    const random8 = randomUstnChars(8);
+    const candidate = `SGTX-${buyerSuffix}-${sellerSuffix}-${timestamp}-${random8}`;
+    lastCandidate = candidate;
+    try {
+      const existing = await db.trade.findUnique({ where: { ustn: candidate }, select: { id: true } });
+      if (!existing) return candidate;
+    } catch {
+      // Uniqueness probe unavailable — return the candidate rather than
+      // hard-fail; Trade.ustn's unique constraint still guards the insert.
+      return candidate;
+    }
   }
-  return `SGTX-${buyerSuffix}-${sellerSuffix}-${timestamp}-${random8}`;
+  throw new Error(
+    `USTN collision retry exhausted after ${MAX_COLLISION_ATTEMPTS} attempts (last candidate: ${lastCandidate})`,
+  );
 }
 
 export function validateUSTNFormat(ustn: string): boolean {
@@ -354,7 +395,7 @@ export async function generateMicroUSTN(
 
   const buyerGtid = opts?.buyerGtid || parent.buyerGtid;
   const sellerGtid = opts?.sellerGtid || parent.sellerGtid;
-  const microUstn = generateUSTN(buyerGtid, sellerGtid);
+  const microUstn = await generateUSTN(buyerGtid, sellerGtid);
 
   let childTradeId: string | undefined;
   if (opts?.persistChildTrade !== false) {
@@ -478,9 +519,11 @@ export async function generateMultiShipmentUstns(
   const ustns: string[] = [];
   const trades: any[] = [];
   for (let i = 0; i < shipmentCount; i++) {
-    // Each shipment gets its own USTN with a slightly different timestamp
+    // Each shipment gets its own USTN (distinct random segments — the 10ms
+    // stagger is retained, but uniqueness now also carries the lib's own
+    // collision retry).
     await new Promise(r => setTimeout(r, 10));
-    const ustn = generateUSTN(buyerGtid, sellerGtid);
+    const ustn = await generateUSTN(buyerGtid, sellerGtid);
     ustns.push(ustn);
 
     // Persist a Trade row tagged with masterContractId so all shipments in the

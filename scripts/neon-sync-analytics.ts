@@ -72,7 +72,28 @@ async function main() {
       // Only columns present on BOTH sides
       const cols = localCols.filter((c) => colTypes.has(c));
 
-      const rows = (await local.execute(`SELECT * FROM "${table}"`)).rows as any[];
+      // ── PRE-FILTER to NEW rows only (2026-11-21 root-cause fix) ──────
+      // `INSERT … ON CONFLICT DO NOTHING` in a MULTI-ROW batch still validates
+      // NOT NULL constraints for EVERY row in the statement — including rows
+      // that would conflict-skip. Local rows legitimately have NULLs in
+      // nullable-here / NOT-NULL-on-Neon columns (e.g. Tenant.serviceCapabilities
+      // is `String?` locally, NOT NULL on the replica), so a full-batch insert
+      // fails wholesale with "null value in column … violates not-null
+      // constraint" even when the new rows themselves are clean. Filtering to
+      // genuinely-new rows (id not yet on Neon) sidesteps both the constraint
+      // failure and the pointless conflict traffic, and stays additive-only.
+      const idIdx = localCols.indexOf("id");
+      let rows: any[];
+      if (idIdx >= 0 && cols.includes("id")) {
+        const existing = new Set(
+          (await pool.query(`SELECT id FROM "${table}"`)).rows.map((r: any) => String(r.id))
+        );
+        rows = ((await local.execute(`SELECT * FROM "${table}"`)).rows as any[]).filter(
+          (r) => !existing.has(String(r[idIdx]))
+        );
+      } else {
+        rows = (await local.execute(`SELECT * FROM "${table}"`)).rows as any[];
+      }
       let inserted = 0;
       const chunk = 50;
       for (let i = 0; i < rows.length; i += chunk) {

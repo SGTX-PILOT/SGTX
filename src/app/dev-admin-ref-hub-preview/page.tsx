@@ -4,9 +4,11 @@ import { AdminControlPanel } from "@/app/_components/cinematic/admin-control-pan
 
 export default function DevAdminRefHubPreview() {
   return (
-    <main className="min-h-screen bg-[#050816] px-4 py-10">
+    // UNIFIED THEME (2026-11-21): transparent root over the shared root-layout
+    // canvas — was a hardcoded dark bg-[#050816] that broke theme consistency.
+    <main className="min-h-screen px-4 py-10">
       <div className="max-w-5xl mx-auto">
-        <h1 className="text-white text-2xl font-bold mb-6">
+        <h1 className="text-foreground text-2xl font-bold mb-6">
           Dev preview · AdminControlPanel · World Reference tab
         </h1>
         <AdminControlPanel />

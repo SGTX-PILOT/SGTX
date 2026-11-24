@@ -6,6 +6,7 @@ import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
+import { generateGtid } from "@/lib/sgtx/identity/gtid";
 // POST /api/sgtx/onboarding
 // Body: { country, type, legalName, createTenant? } → generates provisional GTID with CRC32 checksum
 // If createTenant=true, also creates a Tenant record with lifecycle_state=REGISTERED
@@ -15,22 +16,42 @@ export async function POST(req: NextRequest) {
     const { country, type, legalName, createTenant } = _sjd1 as any;
   if (!country || !type) return NextResponse.json({ error: "country + type required" }, { status: 400 });
 
-  // Find next sequence for (country, type)
-  const existing = await db.tenant.findMany({
-    where: { country, type },
-    select: { gtid: true },
-  });
-  // Extract sequences and find max
-  let maxSeq = 0;
-  for (const t of existing) {
-    const match = t.gtid.match(/SGTX-\w{2}-\w{3}-(\d{6})-/);
-    if (match) maxSeq = Math.max(maxSeq, parseInt(match[1], 10));
-  }
-  const sequence = String(maxSeq + 1).padStart(6, "0");
+  // ── Canonical GTID minting (task 4-c) ──
+  // The identity lib's generateGtid is the single minting path: it acquires
+  // the sequence atomically from the GtidSequence counter (seeded past any
+  // legacy-issued sequences on first use), computes the canonical CRC32
+  // checksum, and verifies uniqueness before handing the GTID back. This
+  // replaces the previous scan-all-tenants max+1 mint, which raced under
+  // concurrency and carried its own checksum copy.
+  let gtid: string;
+  let sequence: string; // zero-padded 6-digit sequence (response shape preserved)
+  let checksum: string;
+  try {
+    const minted = await generateGtid(country, type);
+    gtid = minted.gtid;
+    sequence = String(minted.sequence).padStart(6, "0");
+    checksum = minted.checksum;
+  } catch (genErr: any) {
+    // Fallback ONLY when the canonical generator throws (e.g. an entity
+    // type the identity lib rejects) — logged, never silent. Legacy
+    // scan-mint preserved verbatim so onboarding never hard-fails here.
+    logger.error("[onboarding POST] canonical generateGtid failed — falling back to legacy scan-mint:", genErr);
+    const existing = await db.tenant.findMany({
+      where: { country, type },
+      select: { gtid: true },
+    });
+    // Extract sequences and find max
+    let maxSeq = 0;
+    for (const t of existing) {
+      const match = t.gtid.match(/SGTX-\w{2}-\w{3}-(\d{6})-/);
+      if (match) maxSeq = Math.max(maxSeq, parseInt(match[1], 10));
+    }
+    sequence = String(maxSeq + 1).padStart(6, "0");
 
-  // CRC32-ISO-HDLC checksum (4 hex digits)
-  const checksum = crc32(`${country}${type}${sequence}`).toString(16).toUpperCase().padStart(4, "0").slice(0, 4);
-  const gtid = `SGTX-${country}-${type}-${sequence}-${checksum}`;
+    // CRC32-ISO-HDLC checksum (4 hex digits)
+    checksum = crc32(`${country}${type}${sequence}`).toString(16).toUpperCase().padStart(4, "0").slice(0, 4);
+    gtid = `SGTX-${country}-${type}-${sequence}-${checksum}`;
+  }
 
   // Create Tenant record if requested (blueprint 2.2.2 Step 1)
   if (createTenant) {

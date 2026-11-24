@@ -55,8 +55,14 @@ export async function checkEligibility(input: { corridorCode: string; product?: 
   const passport = await getPassport(input.corridorCode);
   const reasons: any[] = [];
   let score = 100;
-  if (corridor.operationalStatus !== "ACTIVE") { score -= 30; reasons.push({ ok: false, label: "Corridor not active", detail: corridor.operationalStatus }); }
-  else reasons.push({ ok: true, label: "Corridor Operational", detail: "ACTIVE" });
+  // Operational-status harmony: the corridor registry (corridor/index.ts
+  // seedCorridorNetwork) seeds operationalStatus "OPERATIONAL" while the
+  // legacy TCN seed wrote "ACTIVE" — BOTH mean the corridor is live.
+  // Accept either token so the TCN eligibility view does not penalise
+  // registry-seeded corridors with a spurious -30 "not active" hit.
+  const isOperational = corridor.operationalStatus === "ACTIVE" || corridor.operationalStatus === "OPERATIONAL";
+  if (!isOperational) { score -= 30; reasons.push({ ok: false, label: "Corridor not active", detail: corridor.operationalStatus }); }
+  else reasons.push({ ok: true, label: "Corridor Operational", detail: corridor.operationalStatus });
   if (passport) {
     reasons.push({ ok: true, label: "Passport Available", detail: `${passport.averageTransitDays} days transit` });
     if (input.coldChain && passport.cargoTypeCapabilities?.includes("reefer")) reasons.push({ ok: true, label: "Reefer Compatible", detail: "Cold chain supported" });

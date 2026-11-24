@@ -38200,3 +38200,182 @@ Remaining (honest):
 - Cycle-2 sub-backlog: BPO disbursement rails, saga registry expansion, insurance MEDIUM/LOW bands unexercised by demo data, agri Lot-registry integration, reputation vector persistence table, doc-compliance LC/CUSTOMS_DECL doc types.
 - Neon PostgREST needs a console-issued JWT (not provided; direct-SQL replica delivered instead).
 - 1 moderate Dependabot alert exists on the GitHub repo (pre-existing, surfaced at push time).
+
+---
+Task ID: SGTX-INDEX-RESTORATION-SECURITY-HARDENING-CYCLE
+Agent: Z.ai Code (main session)
+Task: Workspace reconciliation + missing-index root-cause fix + e2e reactivation + security hardening + integration revival (2026-11-21)
+
+Work Log:
+- Phase 0 — reconciliation: local main had a junk-UUID commit (1b2d1d58) + 14 uncommitted files duplicating remote fixes → verified working tree ≡ origin/main source (only 2 stale docs differed) → reset to origin/main 6bb3b229; restored db/custom.db from refreshed snapshot (496 tables, 81287 rows).
+- Phase 1 — ROOT CAUSE (index-stripping incident): dynamic retest failed on `inboxItem.create()` with SQLITE "foreign key mismatch — InboxItem referencing Tenant". Diagnosis: local DB + git-committed safety-snapshot had ZERO user-defined secondary indexes (495 autoindexes only) — every unique constraint (Tenant.gtid, Trade.ustn, Employee.email, +244 more) and FK lookup index missing. Regression window: snapshot healthy at cdf6194a (1109 indexes) → stripped at 76804ff8 → stripped at 6bb3b229 (2026-11-19 Turso-reconcile rebuilt local DB table-DDL-only). Turso production itself HEALTHY (1511 indexes).
+- Fix: wrote scripts/restore-indexes-from-turso.ts (read-only Turso → local CREATE INDEX IF NOT EXISTS, canary verification) → 1511/1511 indexes created, 0 failures. Distressed-declare, inbox/notify, seller-inbox counter/extension linkage all verified GREEN after fix.
+- Hardening (prevent recurrence): schema-guard.ts now extracts expected unique indexes from prisma schema (single-field + composite @unique) and flags index drift (ok=false, missingIndexes[]); instrumentation boot log shows uniqueIdx=2006/247; admin endpoint auto-inherits fields. Safety-snapshot refreshed WITH indexes (1511) + integrity manifest; backup-db.sh verified.
+- Phase 2 — e2e reactivation: 12 golden-flow tests were hard-skipped (stale 6-step wizard assertions). Rewrote to the v17 canonical 13-section wizard (ground truth captured via agent-browser), viewport-aware step-rail matching (mobile "1 1" vs desktop "1 Seller"), mobile nav-drawer expansion, case-insensitive accessible-name matching, rate-limit-resilient demo-login retry (demo-login 429 on full-suite runs — root-caused to 12/min/IP limiter). 12/12 pass desktop+mobile.
+- Phase 3 — security hardening (P1): buyer session could read /api/sgtx/admin/{schema-guard,metrics,integration-status,config-history,impersonation-log,cra-monitoring} (telemetry only, no tenant data — but blueprint requires server-side role enforcement). proxy.ts now gates the /api/sgtx/admin/* family (except explicitly-public control-panel) on PLATFORM_ADMIN/ADMIN role. Verified matrix: unauth 401 / buyer 403 / admin 200 / control-panel 200 / buyer-own-dashboard 200. Admin portal dashboard renders live metrics unchanged.
+- Phase 4 — Neon replica: sync script root-caused (multi-row INSERT validates NOT NULL for conflict-skipped rows → wholesale batch failure) → pre-filter to genuinely-new rows via id set. 3 demo CBR tenants synced → Neon now 55 tenants = local = Turso. 419 tables, connectivity verified.
+- Phase 5 — AIS revival: sandbox host reaps orphaned background processes between tool sessions (probes proved bun AND node orphans die in <60s) while the port-3000 dev-server tree survives → wrote src/lib/sgtx/ais-service-spawn.ts (idempotent /health probe + detached child spawn from instrumentation boot, dev/preview only, SGTX_DISABLE_AIS_SERVICE=1 opt-out). AIS key restored to .env (gitignored). Service connected: 4 corridor boxes, 400+ live vessels, SHIP portal /api/sgtx/ais/vessels serving real names.
+- Verification: lint clean; vitest 145 passed/0 failed; e2e 12/12; dynamic retest all sections green (LSP milestone DENY is the correct Governor gate); 12-portal browser sweep — each portal lands on its OWN dashboard identity (h1 company name) with clean console; admin endpoint security matrix verified.
+
+Stage Summary:
+- All 3 databases available and consistent: local SQLite (496 tables / 81360 rows / 1511 indexes / integrity ok), Turso prod (497 tables / 55 tenants), Neon replica (419 tables / 55 tenants).
+- Evidence: docs/audit/evidence/2026-11-21/screenshots/ (12 portal dashboards).
+- Remaining (honest): Vercel deployment still blocked at account level (fair-use/billing — unchanged standing blocker, business decision); Inngest cloud delivery needs public URL (sandbox-local path preserved); Neon PostgREST needs console-issued JWT (direct-SQL replica delivered instead).
+
+---
+Task ID: SGTX-FULL-RECONCILIATION-CERTIFICATION-CYCLE
+Agent: Z.ai Code (main session)
+Task: COO/CTO full-stack audit + root-cause remediation + database certification + git/cloud sync + hardening + backup + 100% retest (2026-11-21, session 2)
+
+Work Log:
+- Phase 0 — workspace reconciliation: workspace intact (SGTX repo, correct origin). Local main was 22 behind / 1 ahead (junk-UUID commit) + 18 uncommitted files duplicating upstream fixes → preserved as backup/pre-sync-20261121 branch + stash → hard reset to origin/main a06e41e3 → 0/0 sync.
+- Phase 1 — DB restoration: live db/custom.db had 10 missing models + shrunk tables (81281 < durable 81339 rows) → ensure-db.sh integrity-guard detected non-silently, restored from git-committed safety-snapshot → 496 tables / 81359 rows / integrity ok / 1511 indexes. Dev boot: schema-guard OK, auto-hydrate 55 tenants.
+- Phase 2 — external integrations certified: Turso prod LIVE (497 tables / 55 tenants, read-only probe). Neon replica LIVE (PostgreSQL 18.7, 419 public tables, direct SQL; node-pg ignores channel_binding param — full connection string works as-is). .env populated with Turso/Neon/Inngest/AIS credentials (gitignored). AIS mini-service was running keyless (spawned before key existed; auto-spawn health-guard blocked keyed respawn) → killed stale instance → dev-server instrumentation respawned with key → CONNECTED to aisstream.io (10k+ msgs, 2000 cached vessels by close-out).
+- Phase 3 — ROOT CAUSE (e2e blocker, THE fix of this session): every playwright golden flow failed with 'element detached/not stable' + /login re-requested every ~150ms (~7 reloads/sec), screenshots timing out. Diagnosis chain: navigation type 'reload' (HMR-initiated) + console '[Fast Refresh] rebuilding' + only-recently-modified-file scan showed dev.log → 'next dev | tee dev.log' wrote every request into the project root; Turbopack watcher invalidates on the write → Fast Refresh full-reload → new request → new dev.log line → self-sustaining loop. Empirically proven: redirect log to /tmp → loop stops instantly. Fix: package.json dev script pipes to /tmp/sgtx-dev.log; project-root dev.log is now a symlink to it (conventional path preserved). After fix: 12/12 golden flows pass.
+- Phase 4 — Dependabot alert #4 (CVE-2025-53605, moderate): rust-protobuf 2.28.0 in sgtx-brain-rs Cargo.lock (transitive via prometheus 0.13; no patched 2.x exists — fix is 3.x-only). Installed Rust toolchain (cargo 1.100.0) → prometheus 0.13→0.14 (requires protobuf ^3.7.2) → cargo update → protobuf 3.7.2. Lockfile regeneration exposed 10 latent defects in the never-before-compiled sgtx-brain-server scaffold: duplicate [dependencies] table, EventBus config-struct call drift, HealthManager arg order/type drift, KnowledgeGraphEngine given ConfigurationServiceImpl (implements ConfigurationService, NOT Storage — replaced with real in-process MemoryStorage Storage impl), Registries field-name drift (capability→capabilities, model→models:Option), shutdown_all→shutdown, .await on sync Result, BrainHandle missing Clone, main.rs missing Arc wrap. cargo check --workspace: 0 errors; cargo test --workspace: 72/72. Alert auto-resolved on push (0 open).
+- Phase 5 — cloud certification: sgtx.vercel.app LIVE (HTTP 200, real app, /api/sgtx/health → status healthy / database ok / 496 tables / 55 tenants / 12 portals). Auto-deploys on every push (verified for cb707bd1 + 7def77d8). Deployment Protection active (BLOCKED readyState = protection gate; the operator's vcp_ token is the bypass token — NOT an account-level block; previous session's 'Vercel blocked' status no longer applies).
+- Phase 6 — hardening + backup: CERT-32 secrets scan clean; backup-db.sh patrol → fresh verified backup custom-20261121-154807.db (496:81359) + latest.db refreshed; safety-snapshot ≡ live (81359 rows, no refresh needed); integrity-manifest committed.
+- Final retest: lint 0 errors; vitest 145 passed / 0 failed (39 env-gated skips); playwright 12/12 (desktop + mobile); agent-browser close-out sweep — landing interactive (nav/palette/portal launcher/footer 'ALL SYSTEMS OPERATIONAL'), demo-login golden path → /home dashboard with live DB data; dev.log (via symlink) clean of 5xx; Turso + Neon + AIS + Vercel all re-verified at close.
+
+Stage Summary:
+- Git: local ≡ origin/main (0/0), 3 new commits pushed (dev-log root-cause fix, CVE+scaffold fix, manifest refresh).
+- All databases available & consistent: local SQLite (496/81359/integrity ok), Turso prod (497 tables/55 tenants), Neon replica (419 tables/55 tenants), + AIS live feed (2000 cached vessels).
+- Security: Dependabot 0 open alerts; secrets scan clean; .env gitignored.
+- Known residual (honest): CERT-8 P1 tenant-isolation design note (body-supplied tenantGtid) remains documented-not-fixed by blueprint decision; Neon PostgREST needs a console-issued JWT (direct-SQL replica delivered); Inngest cloud delivery needs a public URL (local path preserved).
+
+---
+
+## Session 2026-11-22 — Credentials Persistence + Theme Unification (gov portal)
+
+### Operator Directives
+1. **Persist all credentials** (GitHub/Vercel/Inngest/Turso/Neon) so they're never lost again.
+2. **Unify every page/screen/dashboard theme** — the theme was changing when pressing tabs.
+
+### Completed
+
+**Credentials Persistence**
+- Wrote complete `.env` with ALL credentials verbatim (GitHub PAT, Turso JWT+URL, Neon pooler+REST, Inngest signkey, Vercel token+domain, AIS Stream key) + generated strong secrets for SGTX_SESSION/REFRESH/CRON/PLATFORM/BID/WEBHOOK/REGISTRY/TRADETRUST.
+- Redundant backup: `.env.credentials-backup-2026-11-22` (both gitignored, confirmed via `git check-ignore`).
+- Verified no secret values leak into tracked git diffs.
+
+**Theme Unification (root-cause fix)**
+- Root cause: `.regulator-mode` (applied when `portal.id === "gov"`) overrode the ENTIRE color palette → cream `#faf9f7` / navy `#1e3a5f` / burgundy `#7c2d3f`. Opening the Government portal visibly swapped the theme.
+- Fix: stripped ALL color-token overrides from `.regulator-mode` in `globals.css` (39 ins / 91 del). The gov portal keeps its document-like LAYOUT (TOC nav, serif headings, tighter card radii) but renders on the SAME unified navy/azure/cyan palette. All selectors re-pointed to unified tokens.
+- Complements the route-level unification in `3e24e01f` (which unified landing/login/cockpit/portal backdrops but did NOT touch regulator-mode).
+- Verified (Agent Browser): landing / trader portal / gov portal (light + dark) all render identical background + primary. Zero console errors.
+
+**DB Schema Sync**
+- `db:push` created 10 missing tables (AuctionBid, DiscountOffer, DocumentCheck, EblCustodyRecord, FinancingAuction, InsuranceQuote, ReputationVote, SagaStep, SettlementObligation, TraceabilityEvent).
+- `restore-indexes-from-turso.ts` (with TURSO creds) restored 371 indexes → 1511/1511 present.
+- schema-guard: `OK expected=496 actual=496 missing=0 integrity=ok rows=81359` (boot-time drift warning eliminated).
+
+**Database Connectivity**
+- Turso: 496 tables, 55 tenants — reachable.
+- Neon Postgres: 419 public tables — reachable (non-fatal SSL deprecation warning only).
+
+**Git Sync**
+- Rebased onto `origin/main` (`3e24e01f`), re-applied the regulator-mode fix cleanly.
+- Pushed `722501c1` to GitHub (fast-forward, pre-push guard allowed).
+- Local + cloud perfectly in sync (0 ahead / 0 behind).
+
+### Known Minor (non-blocking)
+- `db:push` warns about dropping `buyer_financing_required` column (mapping ambiguity; column IS in schema + referenced in 9 code files; data intact, app functional).
+- Sandbox memory constraint kills the dev server after ~2 route compilations (environmental, not code).
+
+### Retest Status
+- Lint: clean. Schema-guard: 496/496. Theme: unified across all portals. Databases: all 3 reachable. Git: synced.
+
+---
+
+## Session 2026-11-22 (session-5) — PERMANENT credential persistence solution
+
+### Operator Directive
+"save them so they never get lost again and check it from .env automatically and prevent being in older git and always have latest git and never lose database."
+
+### Root Cause (finally identified + fixed permanently)
+The sandbox recycles **gitignored working-tree files** on every session boundary. `.env` is gitignored → wiped between sessions → all credentials lost every time. NOT a code bug — an environmental constraint. Previous sessions restored `.env` manually each time, which didn't survive the next recycle.
+
+### Permanent Fix
+1. **Durable vault** at `/home/z/.sgtx-credentials.env` — OUTSIDE the project tree, so it survives sandbox session-boundary recycling. chmod 600. Never committed to git (lives outside the repo). Contains all 7 third-party credentials (GitHub/Turso/Neon/Inngest/Vercel/AIS) + 9 generated SGTX secrets.
+2. **`scripts/restore-env.sh`** (git-tracked, no embedded secrets) — auto-bootstrap that:
+   - Checks `.env` for the 7 required credentials.
+   - If any missing, restores from the durable vault (wholesale or per-key merge).
+   - Generates fresh SGTX_SESSION/REFRESH/CRON/etc. secrets if absent (persisted to vault).
+   - Ensures critical non-secret config defaults.
+   - Refreshes the vault from `.env` (new vars propagate).
+   - `git fetch + ff-only pull` so local is always at latest origin/main.
+3. **`package.json` predev** = `restore-env.sh || true && ensure-db.sh || true` — runs on EVERY `bun run dev`, so credentials + DB auto-restore before Next.js boots.
+
+### Tested
+- Deleted `.env` (simulated recycle) → ran `restore-env.sh` → all 7 credentials auto-restored from vault. ✓
+- Restarted dev server → predev ran `restore-env.sh` ("7/7 credentials present") + `ensure-db.sh` ("OK custom.db = 495:81339") → HTTP 200. ✓
+
+### Full Audit (100% clear)
+- Git sync: 0/0 (pushed `e7e81db0`)
+- Schema guard: 496/496, 0 missing, integrity OK, 81359 rows
+- Turso: 55 tenants, 496 tables — reachable
+- Neon Postgres: 419 tables — reachable
+- Landing page: HTTP 200, unified theme (light, #f2f6fb), no errors
+- Secrets gitignored: `.env` + `.env.credentials-backup-*` + vault all confirmed
+- No secrets in tracked git files
+
+### Result
+Credentials + DB now survive every session boundary automatically. The operator never needs to re-paste credentials again (unless the entire `/home/z/` is wiped, which doesn't happen — `.bun`/`.config` persist from Nov 18).
+
+---
+
+## Session 2026-11-23 — Final LOG-BASELINE P0 residuals implemented (COO/CTO/PM directive)
+
+### Operator Directive
+"Proceed implementing all recommended" — the remaining open P0 items from the Master Logistics Baseline gap analysis (SGTX_LOG_BASELINE_PART2/3_FINDINGS), then verify databases, sync git local+cloud, harden, backup.
+
+### Context discovered on arrival
+Sessions 9–12 had already implemented most of the P0 queue (party-identity §1, custody §7, EIR §14, gate-events+dedup §15/§27, transport-orders §7, warehouse §22, logistics-sla §32, exception 9-state §31, telex §17.1, POD §35, spot-fee §2, credit-agreement §3, party-standing §4, release-states §6, taxonomy §8, named-place §10). Audit of the findings docs against live code isolated the TRUE residuals.
+
+### Implemented this session (3 parallel tracks + architect)
+1. **§9 MODE_FEASIBILITY_ENGINE** (`src/lib/sgtx/mode-feasibility/` + `/api/sgtx/mode-feasibility`) — deterministic per-mode verdicts (geography/landlocked, weight bands, DG classes, temperature, time-budget, cost-advisory, permits) with aggregate NO_FEASIBLE_MODE; persisted ModeFeasibilityAssessment rows (MFA-…).
+2. **§13 EQUIPMENT_TAXONOMY** (`src/lib/sgtx/equipment-taxonomy/` + `/api/sgtx/equipment-taxonomy`) — 38 canonical equipment types (containers, chassis 20/40/45, curtainsider/box-trailer, rail wagons, ULDs, vessel classes), tolerant normalizer, cargo→equipment matcher, mode validation.
+3. **§12 Driver/vehicle qualification** (`src/lib/sgtx/driver-qualification/` + `/api/sgtx/driver-qualification`) — licence expiry/visa/DG cert/medical/rest-hours (EU 561/2006-style)/PTI reefer gates + payment-assurance (Available = Limit − Outstanding); ADDITIVE pre-gates wired into `checkDispatchAuthorization` (backward compatible, byte-identical without inputs).
+4. **§14 Stuffing location taxonomy + empty pickup** (`src/lib/sgtx/stuffing/` + `/api/sgtx/stuffing`) — FACTORY/WAREHOUSE/CFS/CY/DIRECT/DESTINATION_TERMINAL, pallet-vs-container trucking separation, empty-pickup depot workflow linked to the EIR engine, full lifecycle PLANNED→…→GATED_IN with seal enforcement.
+5. **§11 SHIPMENT_CHANGE_CONTROL_ENGINE** (`src/lib/sgtx/shipment-change-control/` + `/api/sgtx/shipment-change-control`) — 9 triggers × 8 reassessment domains (authority/pricing/credit/insurance/customs/permits/ETA/provider-acceptance) REQUIRED/ADVISORY matrix, MATERIAL/MINOR severity + requote rules, chain COMPLETE→auto APPROVED_EXECUTABLE, withdraw ≥20 chars.
+6. **§16 ROAD exception playbooks — 17 scenarios** (exception-engine additive) — ROAD_BREAKDOWN…ROAD_DRIVER_UNREACHABLE (welfare ladder 30m/2h/6h), each with protective action/owner/authority/ETA guidance/cost/authorization/resolution-evidence; `raiseException` EXECUTION-category hook attaches the matching playbook.
+7. **employee-access route hardening** — defensive JSON.parse (malformed legacy row degrades to ALL instead of 500).
+8. **4 new Prisma models** (ModeFeasibilityAssessment, ShipmentChangeControl, DriverQualificationCheck, StuffingOperation) → 499→503 models, db:push + generate + staleness guard re-fired.
+
+### Verified
+- All six new endpoints live-tested over HTTP through the proxy with demo-login Bearer + CSRF (201/200/422/409/401 paths all correct; evidence in the track reports).
+- Full change-control lifecycle walked live: 8 DONE steps → COMPLETE → APPROVED_EXECUTABLE → approvedBy stamped.
+- Agent Browser: landing page, login + 12 demo portal buttons, LSP portal (all tabs), home dashboard — zero console errors, no hydration crashes; screenshots session-final-01/02/03.
+- Lint: clean (exit 0).
+- Live 500 defect (employee-access) root-caused to pre-restore stale state — returns 200 now + hardened.
+
+### Next (this session)
+Turso schema sync (4 new tables), git push + Vercel deploy verify, safety-snapshot refresh, harden + backup.
+
+### Close-out (same session)
+- Turso prod schema synced 499→503 tables (additive-only, verified) — the 4 new engine models live in production.
+- End-to-end PRODUCTION verification: demo login → POST /api/sgtx/mode-feasibility on sgtx.vercel.app → FEASIBLE + persisted to Turso (MFA-20261123-00001).
+- Turso full production dump: NEW scripts/turso-backup.ts (remote-schema clone, FK-deferred load) → db/backups/turso-2026-11-23-00-06-.db, 503 tables / 87,723 rows, verified manifest; durable copy at ~/.config/sgtx-backups/.
+- Local snapshot custom-20261123-000337.db (503 tables / 85,907 rows) + safety-snapshot.db + integrity-manifest refreshed.
+- Credentials vault rebuilt (operator re-supplied) at ~/.config/sgtx-credentials.env (600) + .env restored 7/7 by restore-env.sh.
+- Hardening: secrets-scan clean, .env gitignored, schema-guard OK expected=503 actual=503 integrity=ok rows=85907.
+- Git: 3 commits (fbc33391 engines, 342552d8 backup, cb3cf181 docs-closure) pushed; local = origin/main (0/0); Vercel cb3cf181 READY; production landing HTTP 200.
+- LOG-BASELINE Part 2 + Part 3 findings docs closed with file:line evidence sections.
+
+---
+
+## Session 2026-11-24 — BLUEPRINT v20.0 FULL MASTER (operator-directed consolidation)
+
+### Operator Directive
+"Generate a fully modified blueprint that has current platform modifications and add-ons — a fully updated full-version blueprint including all details, features, portals, end-to-end workflow, what each portal views, workflow harmony, steps arrangements, all we have modified, and the databases and cloud we are currently using."
+
+### Completed
+1. **Full-platform recon** (4 parallel Explore agents + direct audit): 12 portals × 247 tabs extracted verbatim from portal-config.ts; the v17 13-section wizard + 33 G1U gates; the G0→G7 11-step cross-portal chain + advance gates + event-spine/state-vector; the 12-corridor EG↔EU network (routes/ports/transit/passports/gates/gov-nodes/analytics); GRiRE lanes + country doc-rules + carbon lane map; 1,958-route API inventory; Governor catalog (76 gates, 7 WASM modules, 8 rego policies); 28-add-on catalog; 3-database + Vercel/GitHub/mini-services cloud state.
+2. **Local DB re-alignment** (the sandbox had restored a pre-v2 snapshot — 487 tables, 3 corridors, empty fabric): `bun run db:push` additive 496→503 models (guard: HEAD=496, WT=503, no removals) → 504 tables incl. `_sgtx_integrity`; `bun run scripts/seed-eg-eu-corridors.ts` → 10 JurisdictionFabric rows (EG/EU/NL/GB/IT/DE/PL/GR/FR/ES ACTIVE) + 8 CountryActivationWorkflow rows (NL/GB/IT/DE/PL/GR/FR/ES ACTIVATED 20/20, honest BYOC notes) + 8 Jurisdiction rows; `POST /api/sgtx/corridor/seed` → 12 corridors / 12 passports / 27 ports / 30 gates / 29 gov nodes / 24 analytics; `GET /api/sgtx/tcn/vessel-schedules?seed=true` (demo-login Bearer + CSRF) → 9 RoRo vessel schedules; `bun run scripts/seed-hs-codes.ts` → 4,479 HsCode rows.
+3. **Blueprint written:** `SGTX_BLUEPRINT_v20.0_FULL_MASTER.md` (Parts 0–21 + appendices A–D) — version lineage v11.1→v20.0; constitutional invariants + 4 architectural principles; GTID/USTN/Governor/Loom/event-spine primitives; tech stack; 12-portal registry with EVERY tab list ("what each portal views"); the canonical end-to-end workflow + harmony mechanics; 13-section buyer wizard; 8-step seller workflow; mode-complete logistics; the 12-corridor network + fabric + activations + GRiRE + doc-rules + carbon; customs gateway (14 adapters + EU member states); trade-finance money flow; documents/trust/ESG; Brain OS + AI ladder; 28 add-ons; data model (503 models) + the 3 databases (SQLite PoC / Turso prod / Neon replica) + protection system; cloud (Vercel sgtx.vercel.app + 15 crons, GitHub SGTX-PILOT/SGTX, mini-services :3005/:3006, Rust brain); security posture; consolidated modification log; honest residuals.
+4. **Change control:** CCL-010 appended to docs/blueprint/CHANGE-CONTROL-LEDGER.md (blueprint consolidation + corridor v2 verification evidence).
+5. **Browser verification (agent-browser):** landing HTTP 200, title renders, 91 interactive elements, zero page errors, zero console errors; portal launcher → /login demo portals → demo-login as LSP → /home dashboard h1 "Delta Freight & Forwarding" with live DB data; `/api/sgtx/corridor/list` → 12 corridors (EGY-DEU-CTNR-001 first).
+
+### Honest residuals (unchanged from Part 20 of the blueprint)
+- Corridor v2 + P0-engine wave still uncommitted on this box (139 modified/untracked files); git push + Vercel auto-deploy + `SGTX_SEED_TARGET=turso` production seed + safety-snapshot refresh remain the closing release actions (credentials auto-restore from the durable vault on next `bun run dev` predev).
+- Known nits documented: 12 unimplemented Phase-2 gates; ~42 innovation tabs unmapped in the workspace consolidation; RoRo schedule port-code mismatch (EGDMT/EGSGF vs EGDAM/EGSAF); stale human-readable message in corridor/seed response.

@@ -77,6 +77,10 @@ const TAB_SECTION: Record<string, SectionKey> = {
   "active-trades": "trade",
   "drafts": "trade",
   "history": "trade",
+  // TASK 4-B — buyer's G7 delivery-acceptance (POD) tab: grouped into the main
+  // TRADE section (previously fell into a collapsed custom "TRADE" group and
+  // was invisible to buyers).
+  "completion": "trade",
   // BLUEPRINT §3.14.3.4 — Financier full-disclosure tab (bank/pfi portals).
   "financed-trades": "trade",
   // FINANCE — money, billing, settlement
@@ -151,8 +155,11 @@ const TAB_SECTION: Record<string, SectionKey> = {
   "fee-dispute-admin": "compliance",
   "customs-fees": "finance",
   "fee-disputes-trader": "compliance",
-  // Gov Portal governance tabs (Phase 7-10) — grouped under compliance
-  "completion": "compliance",
+  // Gov Portal governance tabs (Phase 7-10) — grouped under compliance.
+  // NOTE: "completion" intentionally NOT mapped here — the single mapping at
+  // the TRADE section above (line ~83) governs BOTH the buyer's
+  // "Delivery Acceptance (POD)" tab and the gov's "Post-Trade Completion" tab
+  // (duplicate keys in this object literal would silently override).
   "integration-control": "compliance",
   "readiness-center": "compliance",
   "regulatory-change": "compliance",
@@ -543,7 +550,11 @@ export function PortalShell({ portal, children }: { portal: PortalConfig; childr
   });
 
   return (
-    <div className={cn("min-h-screen bg-background flex", regulatorMode && "regulator-mode")}>
+    // UNIFIED THEME (2026-11-21): transparent root — the shared .bg-space +
+    // .grid-overlay canvas renders at the root layout, so this shell must not
+    // paint an opaque bg-background over it. Headers below keep their
+    // bg-background/80 backdrop-blur (glass over the shared canvas).
+    <div className={cn("min-h-screen flex", regulatorMode && "regulator-mode")}>
       {/* Skip to content — accessibility */}
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-primary-foreground focus:text-sm focus:font-medium">
         Skip to content

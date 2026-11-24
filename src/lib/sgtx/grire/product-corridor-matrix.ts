@@ -156,6 +156,43 @@ const LANE_MATRIX: Record<LaneKey, CorridorDocument[]> = {
     COMMON_DOCS.commercialInvoice("English"),
     COMMON_DOCS.bl(),
   ],
+  // ── Egypt → Italy (frozen fruit) — EG↔IT corridor lane ───────────────────
+  "EG->IT|frozen_fruit": [
+    doc("PHYTOSANITARY", "Phytosanitary Certificate", true, "Egyptian NPPO (PPA)", "ORIGINAL", "Italian + English", "PRE_SHIPMENT", "USMAF-recognised (SANESCO e-certification) at Genoa/Livorno/Trieste border control points."),
+    doc("EUR1", "EUR.1 Movement Certificate", false, "Chamber of Commerce (Egypt)", "ORIGINAL", "English", "PRE_SHIPMENT", "EG-EU Association Agreement preferential origin — duty reduction at AIDA/AES import declaration."),
+    doc("HEALTH_CERTIFICATE", "Health Certificate (EU)", true, "NFFS Egypt", "ORIGINAL", "Italian + English", "PRE_SHIPMENT", "EU 2017/625 official control."),
+    doc("COLD_TREATMENT", "Cold Treatment / Pre-cooling Report", true, "Approved treatment facility", "ORIGINAL", "English", "PRE_SHIPMENT", "Mandatory for cold-disinfestation of fruit flies on the Mediterranean short-sea lane."),
+    COMMON_DOCS.packingList("English"),
+    COMMON_DOCS.commercialInvoice("English"),
+    COMMON_DOCS.bl(),
+  ],
+  // ── Egypt → Poland / Greece / Spain (frozen fruit) — EG↔PL/GR/ES corridor lanes ──
+  "EG->PL|frozen_fruit": [
+    doc("PHYTOSANITARY", "Phytosanitary Certificate", true, "Egyptian NPPO (PPA)", "ORIGINAL", "English", "PRE_SHIPMENT", "PIORiN-recognised border inspection at Gdańsk."),
+    doc("EUR1", "EUR.1 Movement Certificate", false, "Chamber of Commerce (Egypt)", "ORIGINAL", "English", "PRE_SHIPMENT", "EG-EU Association Agreement preferential origin — duty reduction at Celina/e-Cło import declaration."),
+    doc("HEALTH_CERTIFICATE", "Health Certificate (EU)", true, "NFFS Egypt", "ORIGINAL", "English", "PRE_SHIPMENT", "EU 2017/625 official control."),
+    COMMON_DOCS.packingList("English"),
+    COMMON_DOCS.commercialInvoice("English"),
+    COMMON_DOCS.bl(),
+  ],
+  "EG->GR|frozen_fruit": [
+    doc("PHYTOSANITARY", "Phytosanitary Certificate", true, "Egyptian NPPO (PPA)", "ORIGINAL", "English", "PRE_SHIPMENT", "Benaki Phytopathological Institute-recognised border inspection at Piraeus."),
+    doc("EUR1", "EUR.1 Movement Certificate", false, "Chamber of Commerce (Egypt)", "ORIGINAL", "English", "PRE_SHIPMENT", "EG-EU Association Agreement preferential origin — duty reduction at ICIS NET import declaration."),
+    doc("HEALTH_CERTIFICATE", "Health Certificate (EU)", true, "NFFS Egypt", "ORIGINAL", "English", "PRE_SHIPMENT", "EU 2017/625 official control."),
+    doc("COLD_TREATMENT", "Cold Treatment Report", true, "Approved treatment facility", "ORIGINAL", "English", "PRE_SHIPMENT", "Cold-disinfestation on the short East Med transit (3-day corridor)."),
+    COMMON_DOCS.packingList("English"),
+    COMMON_DOCS.commercialInvoice("English"),
+    COMMON_DOCS.bl(),
+  ],
+  "EG->ES|frozen_fruit": [
+    doc("PHYTOSANITARY", "Phytosanitary Certificate", true, "Egyptian NPPO (PPA)", "ORIGINAL", "Spanish + English", "PRE_SHIPMENT", "SGSAN-recognised border inspection at Valencia/Algeciras/Barcelona."),
+    doc("EUR1", "EUR.1 Movement Certificate", false, "Chamber of Commerce (Egypt)", "ORIGINAL", "English", "PRE_SHIPMENT", "EG-EU Association Agreement preferential origin — duty reduction at SIA/AES import declaration."),
+    doc("HEALTH_CERTIFICATE", "Health Certificate (EU)", true, "NFFS Egypt", "ORIGINAL", "Spanish + English", "PRE_SHIPMENT", "EU 2017/625 official control."),
+    doc("COLD_TREATMENT", "Cold Treatment Report", true, "Approved treatment facility", "ORIGINAL", "English", "PRE_SHIPMENT", "Cold-disinfestation of fruit flies on the West Med transit."),
+    COMMON_DOCS.packingList("English"),
+    COMMON_DOCS.commercialInvoice("Spanish + English"),
+    COMMON_DOCS.bl(),
+  ],
   // ── Egypt → GCC (frozen fruit) ──────────────────────────────────────
   "EG->SA|frozen_fruit": [
     COMMON_DOCS.phytosanitary(),
@@ -175,9 +212,13 @@ const LANE_MATRIX: Record<LaneKey, CorridorDocument[]> = {
     COMMON_DOCS.bl(),
   ],
   // ── Egypt → UK (frozen fruit) ───────────────────────────────────────
+  // Post-Brexit: Egypt trades with the UK under the UK-Egypt Association
+  // Agreement (continuity of the EU-Egypt AA) — EUR.1 preference, NOT GSP
+  // Form A (Egypt is excluded from the UK GSP precisely because of the
+  // reciprocal Association Agreement).
   "EG->GB|frozen_fruit": [
     COMMON_DOCS.phytosanitary(),
-    doc("GSP_FORM_A", "GSP Form A", false, "Chamber of Commerce (Egypt)", "ORIGINAL", "English", "PRE_SHIPMENT", "UK GSP scheme for developing countries (post-Brexit)."),
+    doc("EUR1_UK", "EUR.1 Movement Certificate (UK-Egypt Association Agreement)", false, "Chamber of Commerce (Egypt)", "ORIGINAL", "English", "PRE_SHIPMENT", "UK-Egypt Association Agreement preferential origin (continuity of EU-Egypt AA, in force 2020) — or approved-exporter invoice declaration."),
     COMMON_DOCS.healthCert(),
     COMMON_DOCS.packingList("English"),
     COMMON_DOCS.commercialInvoice("English"),

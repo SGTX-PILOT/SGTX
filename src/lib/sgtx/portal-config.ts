@@ -79,6 +79,13 @@ export const PORTALS: PortalConfig[] = [
       { id: "shipments", label: "Shipments", icon: Ship, group: "Trade" },
       { id: "container-compliance", label: "Container Compliance", icon: ShieldCheck, group: "Trade" },
       { id: "milestones", label: "Milestone Tracking", icon: PackageCheck, group: "Trade" },
+      // TASK 4-B — buyer's G7 delivery-acceptance (POD) surface. The completion
+      // screen (same tab id as the gov portal's "Post-Trade Completion") is
+      // portal-agnostic: its Delivery Acceptance sub-tab lists the seeded
+      // DeliveryAcceptance rows (status DELIVERED — seeded when the DELIVERED
+      // milestone confirms) and lets the buyer sign the POD; the accept API
+      // bridges TRADE_COMPLETED into the canonical workflow chain.
+      { id: "completion", label: "Delivery Acceptance (POD)", icon: CheckCircle2, group: "Trade" },
       { id: "reefer-telemetry", label: "Reefer Monitoring", icon: Thermometer, group: "Trade" },
       { id: "documents", label: "Documents", icon: ShieldCheck, group: "Trade" },
       { id: "distressed", label: "Distressed Cargo", icon: FlaskConical, group: "Trade" },

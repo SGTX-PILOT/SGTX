@@ -321,7 +321,7 @@ export function CommandPalette() {
               exit={{ scale: 0.97, opacity: 0, y: 8 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full h-full sm:h-auto sm:w-[560px] sm:max-h-[80vh] rounded-none sm:rounded-2xl border border-white/[0.08] bg-[#050816] shadow-2xl flex flex-col overflow-hidden"
+              className="relative w-full h-full sm:h-auto sm:w-[560px] sm:max-h-[80vh] rounded-none sm:rounded-2xl border border-border bg-card shadow-2xl flex flex-col overflow-hidden"
             >
               {/* Accent edge — brand cyan→azure→violet top hairline */}
               <div
@@ -333,28 +333,28 @@ export function CommandPalette() {
               />
 
               <CommandPrimitive
-                className="flex-1 flex flex-col bg-transparent text-white overflow-hidden min-h-0"
+                className="flex-1 flex flex-col bg-transparent text-foreground overflow-hidden min-h-0"
                 filter={filterFn}
                 loop
               >
                 {/* ─── Search input ─────────────────────────────────────────── */}
-                <div className="flex h-14 items-center gap-3 px-4 border-b border-white/[0.08] flex-shrink-0">
-                  <Search className="w-4 h-4 shrink-0 text-slate-500" />
+                <div className="flex h-14 items-center gap-3 px-4 border-b border-border flex-shrink-0">
+                  <Search className="w-4 h-4 shrink-0 text-muted-foreground" />
                   <CommandPrimitive.Input
                     ref={inputRef}
                     value={search}
                     onValueChange={setSearch}
                     placeholder="Jump to a section, portal, surface, or action…"
-                    className="flex h-14 w-full bg-transparent text-[15px] text-white placeholder:text-slate-500 outline-none border-0"
+                    className="flex h-14 w-full bg-transparent text-[15px] text-foreground placeholder:text-muted-foreground outline-none border-0"
                   />
-                  <kbd className="hidden sm:inline-flex items-center text-[10px] font-mono text-slate-500 px-1.5 py-0.5 rounded border border-white/[0.08] bg-white/[0.03]">
+                  <kbd className="hidden sm:inline-flex items-center text-[10px] font-mono text-muted-foreground px-1.5 py-0.5 rounded border border-border bg-muted/30">
                     esc
                   </kbd>
                 </div>
 
                 {/* ─── Command list ─────────────────────────────────────────── */}
                 <CommandPrimitive.List className="cp-scroll flex-1 min-h-0 overflow-y-auto px-2 py-2">
-                  <CommandPrimitive.Empty className="py-10 text-center text-[13px] text-slate-500">
+                  <CommandPrimitive.Empty className="py-10 text-center text-[13px] text-muted-foreground">
                     No results for &ldquo;{search}&rdquo;
                   </CommandPrimitive.Empty>
 
@@ -369,7 +369,7 @@ export function CommandPalette() {
                         [&_[cmdk-group-heading]]:font-mono
                         [&_[cmdk-group-heading]]:uppercase
                         [&_[cmdk-group-heading]]:tracking-[0.25em]
-                        [&_[cmdk-group-heading]]:text-slate-500"
+                        [&_[cmdk-group-heading]]:text-muted-foreground"
                     >
                       {group.items.map((item) => {
                         const Icon = item.icon;
@@ -381,7 +381,7 @@ export function CommandPalette() {
                               item.run();
                               closePalette();
                             }}
-                            className="group flex items-center gap-3 px-2 py-2.5 rounded-lg cursor-default text-[13px] text-slate-200 data-[selected=true]:bg-white/[0.06] data-[selected=true]:text-white outline-none transition-colors"
+                            className="group flex items-center gap-3 px-2 py-2.5 rounded-lg cursor-default text-[13px] text-foreground data-[selected=true]:bg-primary/10 data-[selected=true]:text-primary outline-none transition-colors"
                           >
                             <span
                               className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 border"
@@ -399,7 +399,7 @@ export function CommandPalette() {
                               {item.label}
                             </span>
                             {item.hint && (
-                              <kbd className="text-[10px] font-mono text-slate-500 px-1.5 py-0.5 rounded border border-white/[0.08] bg-white/[0.03]">
+                              <kbd className="text-[10px] font-mono text-muted-foreground px-1.5 py-0.5 rounded border border-border bg-muted/30">
                                 {item.hint}
                               </kbd>
                             )}
@@ -412,7 +412,7 @@ export function CommandPalette() {
               </CommandPrimitive>
 
               {/* ─── Hint bar ──────────────────────────────────────────────── */}
-              <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-t border-white/[0.08] text-[10px] text-slate-500 font-mono flex-shrink-0">
+              <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-t border-border text-[10px] text-muted-foreground font-mono flex-shrink-0">
                 <span className="flex items-center gap-2">
                   <span className="hidden sm:inline">↑↓ navigate</span>
                   <span className="hidden sm:inline">·</span>

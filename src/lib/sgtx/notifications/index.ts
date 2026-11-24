@@ -13,10 +13,26 @@ export interface NotificationRequest {
 export async function sendNotification(request: NotificationRequest): Promise<{ sent: boolean; channel: string; messageId: string }> {
   try {
     // 1. Always create Smart Inbox item
+    // Task 4-A fix: InboxItem.tradeId is a FK to Trade.id — the previous code
+    // wrote the USTN string straight into tradeId, which violated the FK and
+    // made every inbox create with a ustn silently fail (the .catch below
+    // swallowed it). Resolve the USTN to the trade's internal id instead.
+    let tradeId: string | null = null;
+    if (request.ustn) {
+      try {
+        const trade = await db.trade.findUnique({
+          where: { ustn: request.ustn },
+          select: { id: true },
+        });
+        tradeId = trade?.id ?? null;
+      } catch {
+        tradeId = null; // unknown trade → inbox item without trade linkage
+      }
+    }
     const inbox = await db.inboxItem.create({
       data: {
         tenantGtid: request.tenantGtid,
-        tradeId: request.ustn || null,
+        tradeId,
         category: request.category,
         priority: request.priority === "CRITICAL" ? 95 : request.priority === "HIGH" ? 85 : request.priority === "MEDIUM" ? 70 : 50,
         title: request.title,
@@ -30,8 +46,37 @@ export async function sendNotification(request: NotificationRequest): Promise<{ 
       logger.info(`[notifications] ${request.channel} notification stub:`, { to: request.tenantGtid, title: request.title });
     }
 
-    return { sent: true, channel: request.channel, messageId: inbox?.id || `NOTIF-${Date.now()}` };
+    // Task 4-A: `sent` now reflects whether the Smart Inbox row actually
+    // persisted (previously always true, even when the create failed).
+    return { sent: !!inbox, channel: request.channel, messageId: inbox?.id || `NOTIF-${Date.now()}` };
   } catch (e: any) { logger.error("[notifications] sendNotification error:", e); return { sent: false, channel: request.channel, messageId: "" }; }
+}
+
+// Task 4-A — resolve the recipients for a trade-scoped notification: BOTH
+// trading parties (buyer + seller) plus a GOV tenant when one is resolvable.
+// Replaces the hardcoded "SGTX-EG-GOV-000001-9A0B" recipients. Never throws;
+// unresolvable parties are simply skipped.
+async function resolveTradeRecipients(ustn: string): Promise<string[]> {
+  const recipients: string[] = [];
+  try {
+    const trade = await db.trade.findUnique({
+      where: { ustn },
+      select: { buyerGtid: true, sellerGtid: true },
+    });
+    if (trade) {
+      if (trade.buyerGtid) recipients.push(trade.buyerGtid);
+      if (trade.sellerGtid) recipients.push(trade.sellerGtid);
+    }
+  } catch (e: any) {
+    logger.warn("[notifications] trade lookup failed for recipients:", { ustn, error: e?.message });
+  }
+  try {
+    const gov = await db.tenant.findFirst({ where: { type: "GOV" }, select: { gtid: true } });
+    if (gov?.gtid && !recipients.includes(gov.gtid)) recipients.push(gov.gtid);
+  } catch {
+    // no resolvable GOV tenant — skip the gov recipient
+  }
+  return recipients;
 }
 
 export async function notifyTradeInitiated(buyerGtid: string, sellerGtid: string, ustn: string) {
@@ -49,19 +94,31 @@ export async function notifyContractLocked(buyerGtid: string, sellerGtid: string
 }
 
 export async function notifyCustomsHold(ustn: string, holdType: string) {
-  await sendNotification({ tenantGtid: "SGTX-EG-GOV-000001-9A0B", channel: "IN_APP", priority: "HIGH", title: `Customs hold — ${ustn}`, body: `Customs hold: ${holdType}. Review required.`, category: "COMPLIANCE", ctaLabel: "Review Hold", ustn });
+  const recipients = await resolveTradeRecipients(ustn);
+  await Promise.all(recipients.map(tenantGtid =>
+    sendNotification({ tenantGtid, channel: "IN_APP", priority: "HIGH", title: `Customs hold — ${ustn}`, body: `Customs hold: ${holdType}. Review required.`, category: "COMPLIANCE", ctaLabel: "Review Hold", ustn })
+  ));
 }
 
 export async function notifyCustomsReleased(ustn: string) {
-  await sendNotification({ tenantGtid: "SGTX-EG-GOV-000001-9A0B", channel: "IN_APP", priority: "MEDIUM", title: `Customs released — ${ustn}`, body: `Customs has released the shipment.`, category: "COMPLIANCE", ustn });
+  const recipients = await resolveTradeRecipients(ustn);
+  await Promise.all(recipients.map(tenantGtid =>
+    sendNotification({ tenantGtid, channel: "IN_APP", priority: "MEDIUM", title: `Customs released — ${ustn}`, body: `Customs has released the shipment.`, category: "COMPLIANCE", ustn })
+  ));
 }
 
 export async function notifyDeliveryAccepted(ustn: string) {
-  await sendNotification({ tenantGtid: "SGTX-EG-GOV-000001-9A0B", channel: "IN_APP", priority: "MEDIUM", title: `Delivery accepted — ${ustn}`, body: `Delivery has been accepted by the receiver.`, category: "GENERAL", ustn });
+  const recipients = await resolveTradeRecipients(ustn);
+  await Promise.all(recipients.map(tenantGtid =>
+    sendNotification({ tenantGtid, channel: "IN_APP", priority: "MEDIUM", title: `Delivery accepted — ${ustn}`, body: `Delivery has been accepted by the receiver.`, category: "GENERAL", ustn })
+  ));
 }
 
 export async function notifyUSTNClosed(ustn: string) {
-  await sendNotification({ tenantGtid: "SGTX-EG-GOV-000001-9A0B", channel: "IN_APP", priority: "HIGH", title: `USTN CLOSED — ${ustn}`, body: `Trade has been closed. Evidence package sealed.`, category: "GENERAL", ustn });
+  const recipients = await resolveTradeRecipients(ustn);
+  await Promise.all(recipients.map(tenantGtid =>
+    sendNotification({ tenantGtid, channel: "IN_APP", priority: "HIGH", title: `USTN CLOSED — ${ustn}`, body: `Trade has been closed. Evidence package sealed.`, category: "GENERAL", ustn })
+  ));
 }
 
 export async function notifyFeeDispute(ustn: string, brokerGtid: string, traderGtid: string, violationType: string) {

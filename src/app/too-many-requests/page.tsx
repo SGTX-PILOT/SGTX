@@ -9,7 +9,9 @@ export default function TooManyRequestsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4">
+    // UNIFIED THEME (2026-11-21): transparent root over the shared root-layout
+    // canvas (.bg-space + .grid-overlay) — same backdrop as every other route.
+    <div className="min-h-screen flex flex-col items-center justify-center px-4">
       <main className="max-w-md w-full text-center">
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-amber-50 border border-amber-200 mb-5">
           <ShieldAlert className="w-7 h-7 text-amber-600" aria-hidden="true" />

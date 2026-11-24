@@ -16,6 +16,17 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { CAPABILITIES, type CapabilityTile } from "./pro-glossary";
 
+// ─── Color-only normalization for the light brand theme ──────────────────────
+// CAPABILITIES (pro-glossary.ts — outside this file's edit scope) carries the
+// legacy dark-theme accent classes for the tile taglines. The two cyan accents
+// are unreadable on white cards, so they are normalized here to the token azure.
+// Violet/magenta accents pass contrast on light and are kept as-is.
+const ACCENT_CLASS_MAP: Record<string, string> = {
+  "text-[#5FCBFF]": "text-primary",
+  "text-[#3FA9FF]": "text-primary",
+};
+const toBrandAccent = (accent: string): string => ACCENT_CLASS_MAP[accent] ?? accent;
+
 function Reveal({
   children,
   delay = 0,
@@ -47,27 +58,27 @@ export function ProCapabilities({
   return (
     <section
       id="capabilities"
-      className="relative bg-[#04060F] py-20 lg:py-28"
+      className="relative py-20 lg:py-28"
       aria-label="Platform capabilities"
     >
       <div className="mx-auto max-w-6xl px-6 lg:px-8">
         <Reveal>
           <div className="max-w-2xl">
             <div className="flex items-center gap-3">
-              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#5FCBFF]">
+              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-primary">
                 04
               </span>
-              <span className="h-px w-8 bg-white/20" aria-hidden />
-              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7A8CA6]">
+              <span className="h-px w-8 bg-foreground/25" aria-hidden />
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                 Freight modes &amp; architecture
               </span>
             </div>
-            <h2 className="mt-5 text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-white sm:text-4xl lg:text-[44px]">
+            <h2 className="mt-5 text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-4xl lg:text-[44px]">
               Five surfaces.{" "}
               <br />
               One canonical reference.
             </h2>
-            <p className="mt-4 text-[15.5px] leading-relaxed text-[#9FB0C0]">
+            <p className="mt-4 text-[15.5px] leading-relaxed text-muted-foreground">
               Every freight mode — and the architectural blueprint behind all
               twelve portals — is inspectable in depth. Open any surface to walk
               the full orchestration: documents, gates, telemetry, and the
@@ -81,25 +92,25 @@ export function ProCapabilities({
             <Reveal key={cap.key} delay={Math.min(i * 0.06, 0.3)} className="h-full">
               <button
                 onClick={() => onOpenSurface(cap.key)}
-                className="pro-card-lift pro-focus group flex h-full w-full flex-col rounded-xl border border-white/10 bg-white/[0.04] p-5 text-left backdrop-blur-sm transition-colors hover:border-[#5FCBFF]/40 hover:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.5)] lg:p-6"
+                className="pro-card-lift pro-focus group flex h-full w-full flex-col rounded-xl border border-border bg-card/60 p-5 text-left backdrop-blur-sm transition-colors hover:border-primary/40 hover:shadow-lg lg:p-6"
                 aria-label={`Open ${cap.title} surface`}
               >
                 <div className="flex items-baseline justify-between">
-                  <span className={`font-mono text-[10px] font-medium uppercase tracking-[0.14em] ${cap.accent}`}>
+                  <span className={`font-mono text-[10px] font-medium uppercase tracking-[0.14em] ${toBrandAccent(cap.accent)}`}>
                     {cap.tagline}
                   </span>
-                  <span className="font-mono text-[10px] text-[#47566E]">
+                  <span className="font-mono text-[10px] text-muted-foreground">
                     {cap.index}
                   </span>
                 </div>
-                <h3 className="mt-3 text-[16px] font-semibold text-white">
+                <h3 className="mt-3 text-[16px] font-semibold text-foreground">
                   {cap.title}
                 </h3>
-                <p className="mt-2 flex-1 text-[13px] leading-relaxed text-[#9FB0C0]">
+                <p className="mt-2 flex-1 text-[13px] leading-relaxed text-muted-foreground">
                   {cap.description}
                 </p>
-                <div className="mt-5 flex items-center gap-1.5 border-t border-white/[0.06] pt-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#7A8CA6] transition-colors group-hover:text-white">
-                  <ArrowUpRight className="h-3 w-3 text-[#47566E] transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#5FCBFF]" aria-hidden />
+                <div className="mt-5 flex items-center gap-1.5 border-t border-border/60 pt-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground transition-colors group-hover:text-foreground">
+                  <ArrowUpRight className="h-3 w-3 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" aria-hidden />
                   Open surface
                 </div>
               </button>
@@ -114,24 +125,24 @@ export function ProCapabilities({
                   window.dispatchEvent(new CustomEvent("sgtx:open-command-palette"));
                 }
               }}
-              className="pro-card-lift pro-focus group flex h-full w-full flex-col rounded-xl border border-dashed border-white/[0.14] bg-white/[0.02] p-5 text-left transition-colors hover:border-white/30 hover:bg-white/[0.04] lg:p-6"
+              className="pro-card-lift pro-focus group flex h-full w-full flex-col rounded-xl border border-dashed border-border bg-muted/30 p-5 text-left transition-colors hover:border-primary/40 hover:bg-muted/60 lg:p-6"
               aria-label="Open the command palette"
             >
               <div className="flex items-baseline justify-between">
-                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#7A8CA6]">
+                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                   ⌘K · Everything
                 </span>
-                <span className="font-mono text-[10px] text-[#47566E]">06</span>
+                <span className="font-mono text-[10px] text-muted-foreground">06</span>
               </div>
-              <h3 className="mt-3 text-[16px] font-semibold text-white">
+              <h3 className="mt-3 text-[16px] font-semibold text-foreground">
                 Command Palette
               </h3>
-              <p className="mt-2 flex-1 text-[13px] leading-relaxed text-[#9FB0C0]">
+              <p className="mt-2 flex-1 text-[13px] leading-relaxed text-muted-foreground">
                 The master switchboard — every portal, every surface, every
                 quick action. Press ⌘K (or Ctrl+K) anywhere to summon it.
               </p>
-              <div className="mt-5 flex items-center gap-1.5 border-t border-white/[0.06] pt-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#7A8CA6] transition-colors group-hover:text-white">
-                <ArrowUpRight className="h-3 w-3 text-[#5A6B85] transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" aria-hidden />
+              <div className="mt-5 flex items-center gap-1.5 border-t border-border/60 pt-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground transition-colors group-hover:text-foreground">
+                <ArrowUpRight className="h-3 w-3 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" aria-hidden />
                 Open ⌘K
               </div>
             </button>

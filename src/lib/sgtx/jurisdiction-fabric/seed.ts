@@ -243,6 +243,100 @@ export const JURISDICTIONS_SEED: JurisdictionSeed[] = [
       { rule: "EUDR due-diligence for palm oil, cattle, soy, coffee, cocoa, rubber, wood", authority: "German Customs", precedence: 2, hsCodes: ["1511","0102","1201","0901","1801","4001","44"], category: "EXPORT_CONTROL", legalRef: "EU Reg 2023/1115 (EUDR)" },
     ],
   },
+  // ── Egypt corridor counterpart sovereigns (EG↔NL / EG↔GB / EG↔IT) ─────
+  {
+    code: "NL", name: "Netherlands", type: "SOVEREIGN_COUNTRY", parentCode: "EU",
+    authority: "Douane (Belastingdienst) — Dutch Customs Administration",
+    country: "NL",
+    rules: [
+      { rule: "EU customs tariff applies (CCT) — TARIC duty rates via AGS national declaration", authority: "Douane (Belastingdienst)", precedence: 2, category: "TARIFF", legalRef: "EU Reg 952/2013 (UCC)" },
+      { rule: "ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading at origin port for EU-bound maritime cargo", authority: "EU ICS2 / Douane", precedence: 1, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 2019/632 (ICS2 Release 3)" },
+      { rule: "Import VAT 21% — Article 23 VAT deferment license permits reverse-charge at import (no cash VAT at border)", authority: "Belastingdienst", precedence: 2, category: "FINANCE", legalRef: "NL Wet OB Art. 23 (VAT deferment)" },
+      { rule: "EORI required for all Dutch customs filings (AGS)", authority: "Douane", precedence: 2, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 952/2013 Art. 1" },
+      { rule: "Phytosanitary + plant-passport checks for plant-origin imports — NVWA inspection point Port of Rotterdam", authority: "NVWA", precedence: 2, hsCodes: ["06","07","08","0709","0811","0810","12","14"], category: "SPS", legalRef: "EU Reg 2016/2031 (Plant Health Law)" },
+    ],
+  },
+  {
+    code: "GB", name: "United Kingdom", type: "SOVEREIGN_COUNTRY", parentCode: null,
+    authority: "HM Revenue & Customs (HMRC)",
+    country: "GB",
+    rules: [
+      { rule: "UK Global Tariff (UKGT) applies post-Brexit — CDS import declaration mandatory (CHIEF retired)", authority: "HMRC", precedence: 2, category: "TARIFF", legalRef: "UK Trade Tariff (EU Exit) Reg 2020" },
+      { rule: "Safety & Security (S&S) Declaration required for GB-bound maritime cargo — 24h before loading at origin port (GB ENS)", authority: "HMRC S&S Gateway", precedence: 1, category: "CUSTOMS_PROCEDURE", legalRef: "The Borders, Trade, and Tariffs Act 2024; S&S Regulations 2024" },
+      { rule: "GVMS Goods Movement Reference (GMR) mandatory for port movements — pre-lodgement model (temporary storage or pre-lodged CDS declaration) before arrival at GB port", authority: "HMRC / Border Force", precedence: 1, category: "CUSTOMS_PROCEDURE", legalRef: "Customs (Goods Vehicle Movement) Reg 2020" },
+      { rule: "Import VAT 20% + UKGT duty — postponed VAT accounting permitted (no cash VAT at border)", authority: "HMRC", precedence: 2, category: "FINANCE", legalRef: "UK Value Added Tax Reg 2019 Sch 3" },
+      { rule: "Phytosanitary certificate + phytosanitary release note for plant-origin imports — APHA (ePHYTO bilateral recognition with Egypt PPA)", authority: "APHA", precedence: 2, hsCodes: ["06","07","08","0811","12","14"], category: "SPS", legalRef: "Plant Health (Phytosanitary Conditions) Reg 2020" },
+      { rule: "Preferential tariff under the UK-Egypt Association Agreement — EUR.1 movement certificate or approved-exporter invoice declaration", authority: "HMRC", precedence: 2, category: "RULES_OF_ORIGIN", legalRef: "UK-Egypt Association Agreement (continuity of EU-Egypt AA, in force 2020)" },
+      { rule: "UKCA marking replaces CE marking for most regulated goods placed on the GB market", authority: "UK Office for Product Safety and Standards", precedence: 2, hsCodes: ["84","85","86","87","88","89","90","94"], category: "TBT", legalRef: "UK Product Safety and Metrology Reg 2020" },
+    ],
+  },
+  {
+    code: "IT", name: "Italy", type: "SOVEREIGN_COUNTRY", parentCode: "EU",
+    authority: "Agenzia delle Dogane e dei Monopoli (AdM) — Italian Customs Agency",
+    country: "IT",
+    rules: [
+      { rule: "EU customs tariff applies (CCT) — national declaration via AIDA/AES (AdM single-window national system)", authority: "Agenzia delle Dogane e dei Monopoli", precedence: 2, category: "TARIFF", legalRef: "EU Reg 952/2013 (UCC)" },
+      { rule: "ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading at origin port for EU-bound maritime cargo", authority: "EU ICS2 / AdM", precedence: 1, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 2019/632 (ICS2 Release 3)" },
+      { rule: "Import VAT 22% — VAT settlement at import via F24 direct debit for fiscal representatives", authority: "Agenzia delle Entrate", precedence: 2, category: "FINANCE", legalRef: "IT DPR 633/1972 (VAT)" },
+      { rule: "Phytosanitary checks for plant-origin imports — USMAF border control points (SANESCO e-certification) at ports of Genoa/Livorno/Trieste", authority: "Ministero della Salute (USMAF)", precedence: 2, hsCodes: ["06","07","08","0811","12","14"], category: "SPS", legalRef: "EU Reg 2016/2031 (Plant Health Law); D.Lgs. 4/2010" },
+      { rule: "Licensed customs broker (spedizioniere doganale) required for declarations — eIDAS QSeal / SPID business identity for AIDA access", authority: "AdM", precedence: 2, category: "CUSTOMS_PROCEDURE", legalRef: "D.Lgs. 174/2004 (spedizioniere doganale licence)" },
+      { rule: "Preferential tariff under the EG-EU Association Agreement — EUR.1 movement certificate issued by Egyptian Chamber of Commerce", authority: "AdM", precedence: 2, category: "RULES_OF_ORIGIN", legalRef: "EU-Egypt Association Agreement (in force 2004)" },
+    ],
+  },
+  // ── Egypt corridor counterpart sovereigns (EG↔DE / PL / GR / FR / ES) ──
+  {
+    code: "PL", name: "Poland", type: "SOVEREIGN_COUNTRY", parentCode: "EU",
+    authority: "Krajowa Administracja Skarbowa (KAS) — National Revenue Administration",
+    country: "PL",
+    rules: [
+      { rule: "EU customs tariff applies (CCT) — national declaration via Celina/e-Cło (KAS customs system)", authority: "KAS", precedence: 2, category: "TARIFF", legalRef: "EU Reg 952/2013 (UCC)" },
+      { rule: "ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading at origin port for EU-bound maritime cargo", authority: "EU ICS2 / KAS", precedence: 1, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 2019/632 (ICS2 Release 3)" },
+      { rule: "Import VAT 23% — VAT settlement at import; deferred-payment authorisation available for regular importers", authority: "KAS", precedence: 2, category: "FINANCE", legalRef: "PL VAT Act (Ustawa o VAT) Art. 167" },
+      { rule: "EORI required for all Polish customs filings (Celina)", authority: "KAS", precedence: 2, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 952/2013 Art. 1" },
+      { rule: "Phytosanitary inspection for plant-origin imports — PIORiN border inspection points at Gdańsk/Gdynia", authority: "PIORiN", precedence: 2, hsCodes: ["06","07","08","0811","12","14"], category: "SPS", legalRef: "EU Reg 2016/2031 (Plant Health Law); PL Phyto Act 2003" },
+      { rule: "Licensed customs agency (agencja celna) required for declarations — eIDAS QSeal / wProfil Zaufany business identity", authority: "KAS", precedence: 2, category: "CUSTOMS_PROCEDURE", legalRef: "PL Customs Act 2009" },
+      { rule: "Preferential tariff under the EG-EU Association Agreement — EUR.1 movement certificate issued by Egyptian Chamber of Commerce", authority: "KAS", precedence: 2, category: "RULES_OF_ORIGIN", legalRef: "EU-Egypt Association Agreement (in force 2004)" },
+    ],
+  },
+  {
+    code: "GR", name: "Greece", type: "SOVEREIGN_COUNTRY", parentCode: "EU",
+    authority: "Hellenic Customs — Independent Authority for Public Revenue (AADE)",
+    country: "GR",
+    rules: [
+      { rule: "EU customs tariff applies (CCT) — national declaration via ICIS NET (AADE customs system)", authority: "AADE", precedence: 2, category: "TARIFF", legalRef: "EU Reg 952/2013 (UCC); GR Customs Code L.1882/1990" },
+      { rule: "ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading at origin port for EU-bound maritime cargo", authority: "EU ICS2 / AADE", precedence: 1, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 2019/632 (ICS2 Release 3)" },
+      { rule: "Import VAT 24% — VAT settlement at import via e-payment; deferred authorisation available", authority: "AADE", precedence: 2, category: "FINANCE", legalRef: "GR VAT Code (KΦΔ) Art. 33" },
+      { rule: "Phytosanitary inspection for plant-origin imports — Benaki Phytopathological Institute / Ministry of Rural Development BIPs at Piraeus", authority: "Ministry of Rural Development & Food", precedence: 2, hsCodes: ["06","07","08","0811","12","14"], category: "SPS", legalRef: "EU Reg 2016/2031 (Plant Health Law)" },
+      { rule: "Licensed customs representative required for declarations — eIDAS QSeal (taxisnet business identity) for ICIS access", authority: "AADE", precedence: 2, category: "CUSTOMS_PROCEDURE", legalRef: "GR Presidential Decree 185/1988" },
+      { rule: "Preferential tariff under the EG-EU Association Agreement — EUR.1 movement certificate issued by Egyptian Chamber of Commerce", authority: "AADE", precedence: 2, category: "RULES_OF_ORIGIN", legalRef: "EU-Egypt Association Agreement (in force 2004)" },
+    ],
+  },
+  {
+    code: "FR", name: "France", type: "SOVEREIGN_COUNTRY", parentCode: "EU",
+    authority: "Direction Générale des Douanes et Droits Indirects (DGDDI)",
+    country: "FR",
+    rules: [
+      { rule: "EU customs tariff applies (CCT) — national declaration via DELTA (DGDDI customs system)", authority: "DGDDI", precedence: 2, category: "TARIFF", legalRef: "EU Reg 952/2013 (UCC); Code des douanes" },
+      { rule: "ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading at origin port for EU-bound maritime cargo", authority: "EU ICS2 / DGDDI", precedence: 1, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 2019/632 (ICS2 Release 3)" },
+      { rule: "Import VAT 20% — deferred-payment authorisation (ATVA) permits reverse-charge at import (no cash VAT at border)", authority: "DGDDI / DGFiP", precedence: 2, category: "FINANCE", legalRef: "FR CGI Art. 277 A (deferred VAT)" },
+      { rule: "Phytosanitary inspection for plant-origin imports — DGAL border inspection posts at Marseille Fos / Le Havre", authority: "DGAL (Ministère de l'Agriculture)", precedence: 2, hsCodes: ["06","07","08","0811","12","14"], category: "SPS", legalRef: "EU Reg 2016/2031 (Plant Health Law); Code rural" },
+      { rule: "Licensed customs representative (commissionnaire en douane / mandataire) required for declarations — eIDAS QSeal", authority: "DGDDI", precedence: 2, category: "CUSTOMS_PROCEDURE", legalRef: "Code des douanes Art. 113 et seq." },
+      { rule: "Preferential tariff under the EG-EU Association Agreement — EUR.1 movement certificate issued by Egyptian Chamber of Commerce", authority: "DGDDI", precedence: 2, category: "RULES_OF_ORIGIN", legalRef: "EU-Egypt Association Agreement (in force 2004)" },
+    ],
+  },
+  {
+    code: "ES", name: "Spain", type: "SOVEREIGN_COUNTRY", parentCode: "EU",
+    authority: "Agencia Estatal de Administración Tributaria (AEAT) — Customs Department",
+    country: "ES",
+    rules: [
+      { rule: "EU customs tariff applies (CCT) — national declaration via SIA/AES (AEAT customs system)", authority: "AEAT", precedence: 2, category: "TARIFF", legalRef: "EU Reg 952/2013 (UCC)" },
+      { rule: "ICS2 Entry Summary Declaration (ENS) mandatory 24h before loading at origin port for EU-bound maritime cargo", authority: "EU ICS2 / AEAT", precedence: 1, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 2019/632 (ICS2 Release 3)" },
+      { rule: "Import VAT 21% — VAT settlement at import via domiciled direct debit; deferred authorisation available", authority: "AEAT", precedence: 2, category: "FINANCE", legalRef: "ES Ley 37/1992 (IVA) Art. 79" },
+      { rule: "Phytosanitary inspection for plant-origin imports — SGSAN border inspection posts at Valencia / Algeciras / Barcelona", authority: "Ministerio de Agricultura (SGSAN)", precedence: 2, hsCodes: ["06","07","08","0811","12","14"], category: "SPS", legalRef: "EU Reg 2016/2031 (Plant Health Law); Ley 43/2002" },
+      { rule: "Licensed customs representative (agente de aduanas / representante aduanero) required for declarations — eIDAS QSeal (Certificado Digital)", authority: "AEAT", precedence: 2, category: "CUSTOMS_PROCEDURE", legalRef: "RD 1169/1990; Reglamento de Desarrollo 1615/2011" },
+      { rule: "Preferential tariff under the EG-EU Association Agreement — EUR.1 movement certificate issued by Egyptian Chamber of Commerce", authority: "AEAT", precedence: 2, category: "RULES_OF_ORIGIN", legalRef: "EU-Egypt Association Agreement (in force 2004)" },
+    ],
+  },
   {
     code: "AE", name: "United Arab Emirates", type: "SOVEREIGN_COUNTRY", parentCode: "GCC",
     authority: "UAE Federal Customs Authority",
@@ -344,6 +438,92 @@ export const JURISDICTIONS_SEED: JurisdictionSeed[] = [
     rules: [
       { rule: "EU ICS2 ENS filing mandatory 24h before loading at foreign port", authority: "Hamburg HZA", precedence: 5, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 2019/632" },
       { rule: "Port dues: EUR 1.20/tonne + harbour master fee", authority: "HPA", precedence: 5, category: "PORT_FEE", legalRef: "HPA Tariff 2024" },
+    ],
+  },
+  // ── Egypt corridor counterpart port jurisdictions ────────────────────────
+  {
+    code: "NLRTM", name: "Port of Rotterdam", type: "PORT_JURISDICTION", parentCode: "NL",
+    authority: "Rotterdam Port Authority (Havenbedrijf) + Douane Rotterdam",
+    country: "NL",
+    rules: [
+      { rule: "AGS import declaration lodged at Douane Rotterdam (Maasvlakte / Waalhaven customs offices)", authority: "Douane Rotterdam", precedence: 5, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 952/2013 (UCC) + NL Implementation Decree" },
+      { rule: "NVWA phytosanitary inspection point for plant-origin cargo (EG↔NL corridor)", authority: "NVWA", precedence: 5, category: "SPS", legalRef: "EU Reg 2016/2031" },
+      { rule: "Port dues + terminal handling: reefer plug-in charges for cold-chain cargo", authority: "Havenbedrijf Rotterdam", precedence: 5, category: "PORT_FEE", legalRef: "Rotterdam Tariffs 2026" },
+    ],
+  },
+  {
+    code: "GBFXT", name: "Port of Felixstowe", type: "PORT_JURISDICTION", parentCode: "GB",
+    authority: "Felixstowe Port Authority (Hutchison Ports) + HMRC Border Force",
+    country: "GB",
+    rules: [
+      { rule: "GVMS Goods Movement Reference (GMR) required before port arrival — pre-lodgement model", authority: "HMRC Border Force Felixstowe", precedence: 5, category: "CUSTOMS_PROCEDURE", legalRef: "Customs (Goods Vehicle Movement) Reg 2020" },
+      { rule: "Temporary storage vs pre-lodged CDS declaration — cargo may not leave the port before customs release", authority: "HMRC", precedence: 5, category: "CUSTOMS_PROCEDURE", legalRef: "The Borders, Trade, and Tariffs Act 2024" },
+      { rule: "APHA phytosanitary inspection point for plant-origin cargo (EG↔GB corridor)", authority: "APHA / Border Force", precedence: 5, category: "SPS", legalRef: "Plant Health (Phytosanitary Conditions) Reg 2020" },
+    ],
+  },
+  {
+    code: "ITGOA", name: "Port of Genoa", type: "PORT_JURISDICTION", parentCode: "IT",
+    authority: "Autorità di Sistema Portuale del Liguria Orientale + Ufficio Doganale Genova",
+    country: "IT",
+    rules: [
+      { rule: "AIDA/AES import declaration lodged at AdM Genoa customs office", authority: "AdM Genova", precedence: 5, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 952/2013 (UCC) + IT national implementation" },
+      { rule: "USMAF / SANESCO phytosanitary border control for plant-origin cargo (EG↔IT corridor)", authority: "Ministero della Salute USMAF Genova", precedence: 5, category: "SPS", legalRef: "EU Reg 2016/2031; D.Lgs. 4/2010" },
+    ],
+  },
+  // ── Italy double-check: Livorno + Trieste port jurisdictions ────────────────
+  {
+    code: "ITLIV", name: "Port of Livorno", type: "PORT_JURISDICTION", parentCode: "IT",
+    authority: "Autorità di Sistema Portuale del Mar Tirreno Settentrionale + Ufficio Doganale Livorno",
+    country: "IT",
+    rules: [
+      { rule: "AIDA/AES import declaration lodged at AdM Livorno customs office (EG↔IT corridor destination port)", authority: "AdM Livorno", precedence: 5, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 952/2013 (UCC)" },
+      { rule: "USMAF phytosanitary border control for plant-origin cargo", authority: "USMAF Livorno", precedence: 5, category: "SPS", legalRef: "EU Reg 2016/2031" },
+    ],
+  },
+  {
+    code: "ITTRS", name: "Port of Trieste", type: "PORT_JURISDICTION", parentCode: "IT",
+    authority: "Autorità di Sistema Portuale del Mare Adriatico Orientale + Ufficio Doganale Trieste",
+    country: "IT",
+    rules: [
+      { rule: "AIDA/AES import declaration lodged at AdM Trieste customs office; RoRo corridor (EGY-ITA-RORO-001) discharge port", authority: "AdM Trieste", precedence: 5, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 952/2013 (UCC)" },
+      { rule: "USMAF phytosanitary border control for plant-origin cargo; rail hinterland gateway to Central Europe (Trient–Ljubljana corridor)", authority: "USMAF Trieste", precedence: 5, category: "SPS", legalRef: "EU Reg 2016/2031" },
+    ],
+  },
+  // ── Egypt corridor counterpart port jurisdictions (DE / PL / GR / FR / ES) ─
+  {
+    code: "PLGDY", name: "Port of Gdańsk", type: "PORT_JURISDICTION", parentCode: "PL",
+    authority: "Port of Gdańsk Authority + KAS Customs Office Gdańsk",
+    country: "PL",
+    rules: [
+      { rule: "Celina/e-Cło import declaration lodged at KAS Gdańsk customs office (Baltic gateway for the EG↔PL corridor)", authority: "KAS Gdańsk", precedence: 5, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 952/2013 (UCC) + PL Customs Act" },
+      { rule: "PIORiN phytosanitary inspection point for plant-origin cargo", authority: "PIORiN Gdańsk", precedence: 5, category: "SPS", legalRef: "EU Reg 2016/2031" },
+    ],
+  },
+  {
+    code: "GRPIR", name: "Port of Piraeus", type: "PORT_JURISDICTION", parentCode: "GR",
+    authority: "Piraeus Port Authority (PPA S.A.) + AADE Customs Office Piraeus",
+    country: "GR",
+    rules: [
+      { rule: "ICIS NET import declaration lodged at AADE Piraeus customs office (East Med gateway for the EG↔GR corridors — CTNR + RoRo)", authority: "AADE Piraeus", precedence: 5, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 952/2013 (UCC)" },
+      { rule: "Benaki Institute phytosanitary inspection point for plant-origin cargo", authority: "Benaki Phytopathological Institute", precedence: 5, category: "SPS", legalRef: "EU Reg 2016/2031" },
+    ],
+  },
+  {
+    code: "FRLEH", name: "Port of Le Havre", type: "PORT_JURISDICTION", parentCode: "FR",
+    authority: "HAROPA Port Authority + DGDDI Le Havre",
+    country: "FR",
+    rules: [
+      { rule: "DELTA import declaration lodged at DGDDI Le Havre customs office (North Europe gateway for the EG↔FR corridor)", authority: "DGDDI Le Havre", precedence: 5, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 952/2013 (UCC)" },
+      { rule: "DGAL phytosanitary inspection point for plant-origin cargo", authority: "DGAL Le Havre", precedence: 5, category: "SPS", legalRef: "EU Reg 2016/2031" },
+    ],
+  },
+  {
+    code: "ESALG", name: "Port of Algeciras", type: "PORT_JURISDICTION", parentCode: "ES",
+    authority: "Autoridad Portuaria de la Bahía de Algeciras + AEAT Customs Office Algeciras",
+    country: "ES",
+    rules: [
+      { rule: "SIA/AES import declaration lodged at AEAT Algeciras customs office (West Med transshipment gateway for the EG↔ES corridor)", authority: "AEAT Algeciras", precedence: 5, category: "CUSTOMS_PROCEDURE", legalRef: "EU Reg 952/2013 (UCC)" },
+      { rule: "SGSAN phytosanitary inspection point for plant-origin cargo", authority: "SGSAN Algeciras", precedence: 5, category: "SPS", legalRef: "EU Reg 2016/2031" },
     ],
   },
 

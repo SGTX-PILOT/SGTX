@@ -130,7 +130,7 @@ function resolveDbConfig(): DbConfig {
 // set until the dev server fully restarts (new models appear as `undefined`
 // on `db`). A runtime `require` through `createRequire` always reads the
 // CURRENT generated client from node_modules/.prisma/client.
-const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'))
+const nodeRequire = createRequire(path.join(/*turbopackIgnore: true*/ process.cwd(), 'package.json'))
 
 function loadDiskPrismaClient(): any | null {
   if (process.env.NODE_ENV === 'production') return null // bundled copy is correct in prod
@@ -203,10 +203,15 @@ function createPrismaClient(): PrismaClient {
 // NOTE for future agents: after running `prisma db push` + `prisma generate`
 // against a RUNNING dev server, touch/save this file (or any module that
 // imports it) so this module re-evaluates and the guard fires.
+// (task 3-b note: prisma generate for the DriverQualificationCheck +
+// StuffingOperation models ran at 23:01 while the dev server had started at
+// 22:37 — this re-save fires the staleness guard so the new models load.)
+// (task 3-c note: re-save to fire the same guard after the ShipmentChangeControl
+// model generation — the cached instance served a pre-3-c model set.)
 function generatedClientSchemaMtime(): number {
   try {
     return fs.statSync(
-      path.join(process.cwd(), 'node_modules', '.prisma', 'client', 'schema.prisma'),
+      path.join(/*turbopackIgnore: true*/ process.cwd(), 'node_modules', '.prisma', 'client', 'schema.prisma'),
     ).mtimeMs
   } catch {
     return 0 // custom output dir / not generated yet — skip the mtime signal
@@ -235,3 +240,12 @@ export const db = globalForPrisma.prisma ?? cacheClient()
 if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = db
 }
+// (task 3-a note: re-saved 2026-11-22 — prisma generate ran 23:01 while the
+// dev server had started 22:37, so the cached runtime client predated the
+// ModeFeasibilityAssessment model and its delegate was undefined. The
+// staleness guard rebuilds the instance, but Node's require cache can still
+// hold the pre-generate @prisma/client module until a full dev-server
+// restart; the §9 mode-feasibility engine therefore carries a defensive
+// local-SQLite (@libsql/client raw SQL) persistence fallback for exactly
+// this documented condition.)
+

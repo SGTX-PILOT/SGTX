@@ -43,13 +43,26 @@ export async function register() {
       const guard = await runSchemaGuard();
       if (guard.ok) {
         console.log(
-          `[schema-guard] OK: expected=${guard.expectedCount} actual=${guard.actualCount} missing=0 integrity=${guard.integrity} rows=${guard.totalRows}`
+          `[schema-guard] OK: expected=${guard.expectedCount} actual=${guard.actualCount} missing=0 integrity=${guard.integrity} rows=${guard.totalRows} uniqueIdx=${guard.actualIndexCount}/${guard.expectedUniqueIndexes.length}`
         );
       } else {
-        console.error(
-          `[schema-guard] ✗ DRIFT DETECTED — partial schema loss! missing=${guard.missingCount} (${guard.missing.slice(0, 10).join(", ")}) integrity=${guard.integrity}`
-        );
-        console.error("[schema-guard] → run `bash scripts/ensure-db.sh` to restore from durable snapshot");
+        if (guard.missing.length > 0) {
+          console.error(
+            `[schema-guard] ✗ DRIFT DETECTED — partial schema loss! missing=${guard.missingCount} (${guard.missing.slice(0, 10).join(", ")}) integrity=${guard.integrity}`
+          );
+          console.error("[schema-guard] → run `bash scripts/ensure-db.sh` to restore from durable snapshot");
+        }
+        if (guard.missingIndexes.length > 0) {
+          // 2026-11-21 incident: a table-DDL-only DB rebuild silently drops every
+          // secondary index — FK parent keys (Tenant.gtid) stop being unique and
+          // inboxItem.create() fails with "foreign key mismatch".
+          console.error(
+            `[schema-guard] ✗ INDEX DRIFT DETECTED — ${guard.missingIndexes.length}/${guard.expectedUniqueIndexes.length} unique indexes missing (${guard.missingIndexes.slice(0, 10).join(", ")})`
+          );
+          console.error(
+            "[schema-guard] → run `bun run scripts/restore-indexes-from-turso.ts` (with TURSO creds) to restore index DDL"
+          );
+        }
       }
     } catch (e) {
       console.warn(`[schema-guard] boot check failed (non-fatal): ${(e as Error).message}`);
@@ -63,6 +76,38 @@ export async function register() {
     return;
   }
   
+  // ── GOVERNOR JURISDICTION CACHE PRE-WARM (2026-11-18 root-cause fix) ────────
+  // The jurisdiction_matrix.wasm constitutional module has a 50ms hard timeout
+  // but does real DB I/O. On a cold cache the first Governor decision hydrates
+  // the cache inside the timeout window → spurious DENY. Pre-warm at boot so
+  // every Governor call finds a hot in-memory Map (<1ms). Fire-and-forget.
+  if (process.env.SGTX_DISABLE_GOVERNOR_WARM !== "1") {
+    try {
+      const { warmJurisdictionCache } = await import("@/lib/sgtx/governor");
+      warmJurisdictionCache().then((n) => {
+        if (n > 0) console.log(`[governor] jurisdiction cache pre-warmed (${n} countries)`);
+      }).catch(() => {});
+    } catch {
+      // non-fatal
+    }
+  }
+
+  // ── AIS MINI-SERVICE AUTO-START (2026-11-21 root-cause: sandbox reaper) ────
+  // The corridor-radar on :3006 must run as an always-on process outside the
+  // Next.js bundle. Orphaned background processes are reaped between sandbox
+  // tool sessions, but the dev-server process tree survives — so the AIS
+  // service is spawned as a detached child HERE (idempotent via /health probe,
+  // respawns on every dev boot, inherits .env via process.env). Dev/preview
+  // only; Vercel production never reaches this block.
+  if (process.env.SGTX_DISABLE_AIS_SERVICE !== "1") {
+    try {
+      const { spawnAisService } = await import("@/lib/sgtx/ais-service-spawn");
+      spawnAisService().catch(() => {});
+    } catch {
+      // non-fatal
+    }
+  }
+
   // Dev-only: full Brain OS initialization
   try {
     const brainMod = await import("@/lib/sgtx/brain-os");
