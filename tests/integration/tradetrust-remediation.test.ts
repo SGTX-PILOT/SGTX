@@ -229,16 +229,28 @@ async function getAuditCount(actorGtid: string): Promise<number> {
 // ─── Health prerequisites ────────────────────────────────────────────────────
 // CI guard: if the dev server or verifier isn't running (CI environment),
 // skip ALL tradetrust tests gracefully instead of failing with "fetch failed".
+//
+// R1 SAFETY-NET FIX (renovation/r1-safety-net): the reachability flag was
+// previously assigned inside beforeAll(), which runs AFTER suite collection —
+// so describe.skipIf(!servicesReachable) was evaluated while the flag was
+// still false and these suites ALWAYS skipped, even with the dev server and
+// verifier running (a silent no-coverage state). The probe now runs at module
+// top level (top-level await) so skipIf sees the real value: services up →
+// the suite RUNS; services down (CI) → graceful skip, unchanged.
 let servicesReachable = false;
-beforeAll(async () => {
-  try {
-    const res = await fetch(`${API_BASE}/api/sgtx/health`, { signal: AbortSignal.timeout(3_000) });
-    servicesReachable = res.ok;
-  } catch { servicesReachable = false; }
-  if (!servicesReachable) {
-    console.log("[tradetrust tests] Services not reachable — skipping (CI environment without dev server).");
-  }
-}, 10_000);
+try {
+  // R1: timeout raised from 3s to 15s — under a full parallel vitest run
+  // (21 workers transforming/importing the whole SGTX tree) the dev
+  // server's /api/sgtx/health response can exceed a 3s deadline purely due
+  // to CPU contention, which caused a spurious skip of the whole suite.
+  // This is a flakiness fix, NOT a coverage change: services down (CI)
+  // still skip gracefully; services up still run the full suite.
+  const res = await fetch(`${API_BASE}/api/sgtx/health`, { signal: AbortSignal.timeout(15_000) });
+  servicesReachable = res.ok;
+} catch { servicesReachable = false; }
+if (!servicesReachable) {
+  console.log("[tradetrust tests] Services not reachable — skipping (CI environment without dev server).");
+}
 
 describe.skipIf(!servicesReachable)("SGTX-TradeTrust prerequisites — services reachable", () => {
   it("the main SGTX dev server is reachable", async () => {

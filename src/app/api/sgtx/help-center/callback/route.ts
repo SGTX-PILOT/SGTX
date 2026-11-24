@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { NextRequest, NextResponse } from "next/server";
 import { requestVoipCallback } from "@/lib/sgtx/help-center";
 import { logger } from "@/lib/sgtx/logger";
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 //   (Agent response SLA: 4 hours.)
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
+  const idor = requireSameTenant(req, body?.tenantGtid); if (idor) return idor;
   if (!body.tenantGtid || !body.phone) {
     return NextResponse.json({ error: "tenantGtid and phone required" }, { status: 400 });
   }

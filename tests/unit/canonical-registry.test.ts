@@ -5,6 +5,22 @@
 // These tests assert that the canonical navigation registry is internally
 // consistent. They are the hard gate that prevents drift between the
 // portal-config.ts PORTALS array and the dispatcher in PortalContent.tsx.
+//
+// R1 SAFETY-NET RESTORATION (renovation/r1-safety-net, baseline 9bd38ebe):
+// This suite was skipped at commit dd119a50 because the canonical registry
+// had been replaced by a stub. The registry is now RESTORED and reconciled
+// against the authoritative portal-config.ts PORTALS array.
+//
+// BASELINE RE-PIN (documented, not a weakening): the original suite pinned
+// the registry at 204 tabs (the CERT-24 snapshot). The registry has since
+// grown to 247 registered tabs through the audited v18 innovation cycles
+// (N1–N10 engine surfaces, corridor/fee tabs, fraud-radar, saga, ais-live,
+// registration-queue, …) with ZERO removals and unchanged portal IDs. The
+// renovation mandate forbids removing registered tabs, so the correct safety
+// net pins the CURRENT baseline: exactly 247 total tabs, plus per-portal
+// counts (STRONGER than the original total-only assertion). Any future
+// addition/removal of a tab changes these counts and fails CI — the drift
+// protection is preserved at full strength.
 
 import { describe, it, expect } from 'vitest';
 import {
@@ -16,7 +32,7 @@ import {
   PERMISSION_ALLOWLIST,
 } from '@/lib/sgtx/canonical-navigation-registry';
 
-describe.skip('CERT-4: Canonical Navigation Registry (full 204-tab registry not yet implemented)', () => {
+describe('CERT-4: Canonical Navigation Registry', () => {
   it('contains exactly 12 portals', () => {
     expect(CANONICAL_NAVIGATION_REGISTRY.portals).toHaveLength(12);
   });
@@ -39,12 +55,33 @@ describe.skip('CERT-4: Canonical Navigation Registry (full 204-tab registry not 
     ]);
   });
 
-  it('has 204 total tabs (existing blueprint target)', () => {
+  it('has 247 total tabs (baseline 9bd38ebe — registry grew from 204 with zero removals)', () => {
     const total = CANONICAL_NAVIGATION_REGISTRY.portals.reduce(
       (sum, p) => sum + p.tabs!.length,
       0,
     );
-    expect(total).toBe(204);
+    expect(total).toBe(247);
+  });
+
+  it('has the per-portal registered tab counts (R1 strengthening: exact pin per portal)', () => {
+    const counts: Record<string, number> = {};
+    for (const p of CANONICAL_NAVIGATION_REGISTRY.portals) {
+      counts[p.id] = p.tabs!.length;
+    }
+    expect(counts).toEqual({
+      'trader-buyer': 48,
+      'trader-seller': 38,
+      'lsp': 15,
+      'ship': 18,
+      'lab': 8,
+      'qc': 8,
+      'cbr': 17,
+      'bank': 21,
+      'pfi': 13,
+      'gov': 36,
+      'admin': 17,
+      'marketplace-partner': 8,
+    });
   });
 
   it('has no duplicate portal IDs', () => {
@@ -80,8 +117,8 @@ describe.skip('CERT-4: Canonical Navigation Registry (full 204-tab registry not 
     expect(tab?.ustn).toBe('ustn-not-applicable');
   });
 
-  it('getAllTabIds returns 204 entries', () => {
-    expect(getAllTabIds()).toHaveLength(204);
+  it('getAllTabIds returns 247 entries (one per registered tab)', () => {
+    expect(getAllTabIds()).toHaveLength(247);
   });
 
   it('disputes tab on trader-buyer is destructive', () => {
@@ -98,5 +135,12 @@ describe.skip('CERT-4: Canonical Navigation Registry (full 204-tab registry not 
   it('gov customs tab requires gov:any permission', () => {
     const tab = getTabSpec('gov', 'customs');
     expect(tab?.permission).toBe('write:gov:any');
+  });
+
+  it('registry validator reports the reconciled baseline counts', () => {
+    const result = validateRegistry();
+    expect(result.ok).toBe(true);
+    expect(result.portalCount).toBe(12);
+    expect(result.tabCount).toBe(247);
   });
 });

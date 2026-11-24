@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { NextRequest, NextResponse } from "next/server";
 import { createSpecialRate, getSpecialRates } from "@/lib/sgtx/special-rate-manager";
 import { logger } from "@/lib/sgtx/logger";
@@ -35,6 +36,7 @@ export async function GET(req: NextRequest) {
 //   → { ok, specialRateId, requiresApproval, multisigRequestId, requiredApprovals }
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
+  const idor = requireSameTenant(req, body?.tenantGtid); if (idor) return idor;
   try {
     const result = await createSpecialRate({
       tenantGtid: body.tenantGtid,
