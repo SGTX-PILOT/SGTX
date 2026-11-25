@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 // 3B.6.1 — Booking Confirmation AI Extraction
 //
@@ -77,6 +78,7 @@ export async function POST(req: NextRequest) {
       carrierGtid: bodyCarrierGtid,
       bookingId: bodyBookingId,
     } = body || {};
+    const idor = requireSameTenant(req, bodyCarrierGtid); if (idor) return idor;
 
     // 1. Resolve ustn — from body OR by looking up the shipment.
     let resolvedUstn: string | null = ustn || null;

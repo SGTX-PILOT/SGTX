@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { NextRequest, NextResponse } from "next/server";
 import { createSupportTicket, listSupportTickets } from "@/lib/sgtx/help-center";
 import { logger } from "@/lib/sgtx/logger";
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");
   if (!tenantGtid) return NextResponse.json({ error: "tenantGtid required" }, { status: 400 });
+  const idorGet = requireSameTenant(req, tenantGtid); if (idorGet) return idorGet;
   const limit = Number(req.nextUrl.searchParams.get("limit") || 50);
   try {
     const result = await listSupportTickets(tenantGtid, limit);
@@ -30,6 +32,7 @@ export async function GET(req: NextRequest) {
 //   → { ok, ticketId, ticket }
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
+  const idor = requireSameTenant(req, body?.tenantGtid); if (idor) return idor;
   try {
     const result = await createSupportTicket({
       tenantGtid: body.tenantGtid,

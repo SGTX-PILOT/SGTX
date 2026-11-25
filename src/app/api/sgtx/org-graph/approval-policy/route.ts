@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { db } from "@/lib/db";
 import { runAI } from "@/lib/sgtx/ai/orchestrator";
 
@@ -18,6 +19,7 @@ export async function POST(req: NextRequest) {
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.org-graph.approval-policy", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
+  const idor = requireSameTenant(req, body?.tenantGtid); if (idor) return idor;
   const mode = body.mode || "create";
   const tenantGtid = (body.tenantGtid || "").trim().toUpperCase();
   if (!tenantGtid) return NextResponse.json({ error: "tenantGtid required" }, { status: 400 });

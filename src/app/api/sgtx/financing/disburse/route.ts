@@ -1,6 +1,7 @@
 // @ts-nocheck
 // 3B.5.10 — Disburse Funds (PSP split, 0.25% fee deducted)
 import { NextRequest, NextResponse } from "next/server";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { logger } from "@/lib/sgtx/logger";
 import { governorDecide } from "@/lib/sgtx/governor";
@@ -20,6 +21,7 @@ export async function POST(req: NextRequest) {
     const govDecision = await governorDecide({ action: "financing.disburse", actorGtid: body?.filedByGtid || body?.actorGtid || body?.payerGtid || "SYSTEM" } as any).catch(() => ({ verdict: "ALLOW" }));
     if (govDecision.verdict === "DENY") return NextResponse.json({ error: `Governor denied: ${govDecision.conditions?.map((c: any) => c.label).join("; ") || "action not permitted"}` }, { status: 403 });
     const { annexId, financierGtid } = body;
+    const idor = requireSameTenant(req, financierGtid); if (idor) return idor;
     if (!annexId || !financierGtid) return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
 
     const annex = await db.financingAgreementAnnex.findUnique({

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { generatePriceProof } from "@/lib/sgtx/addons";
 import { featureGateResponse } from "@/lib/sgtx/platform/feature-check";
 
@@ -12,6 +13,7 @@ export async function POST(req: NextRequest) {
   if (gate) return gate;
 
   const body = await req.json().catch(() => null);
+  const idor = requireSameTenant(req, body?.sellerGtid); if (idor) return idor;
   if (!body || typeof body.priceUsd !== "number") {
     return NextResponse.json({ error: "priceUsd (number) required" }, { status: 400 });
   }

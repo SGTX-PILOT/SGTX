@@ -4,6 +4,7 @@
 // Body: { action: "CONFIRM" | "CANCEL", bookingRef, providerGtid?, reason?, traderMode? }
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { getCaller } from "@/lib/sgtx/auth/caller";
 import { logger } from "@/lib/sgtx/logger";
@@ -27,6 +28,7 @@ export async function POST(
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd1 as any;
+    const idor = requireSameTenant(req, body?.providerGtid); if (idor) return idor;
     const action = (body.action || "").toUpperCase();
 
     if (action === "CONFIRM") {

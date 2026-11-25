@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 /**
  * SGTX Customs Gateway — Declaration list + create API
@@ -52,6 +53,7 @@ export async function POST(req: NextRequest) {
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd1 as any;
+    const idor = requireSameTenant(req, body?.brokerGtid); if (idor) return idor;
     const govResult = await requireGovernor(req, { action: "sgtx.customs-gateway.declaration", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
     if (!body?.ustn || !body?.jurisdiction) {
       return NextResponse.json(

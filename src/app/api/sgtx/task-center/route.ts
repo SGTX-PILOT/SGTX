@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { NextRequest, NextResponse } from "next/server";
 import { createTask, getTasks } from "@/lib/sgtx/task-center";
 import { logger } from "@/lib/sgtx/logger";
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 //   → { tasks, count }
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
+  const idorGet = requireSameTenant(req, sp.get("tenantGtid")); if (idorGet) return idorGet;
   try {
     const result = await getTasks({
       tenantGtid: sp.get("tenantGtid") || undefined,
@@ -37,6 +39,7 @@ export async function GET(req: NextRequest) {
 //   → { ok, taskId, task }
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
+  const idor = requireSameTenant(req, body?.tenantGtid); if (idor) return idor;
   try {
     const result = await createTask({
       tenantGtid: body.tenantGtid,

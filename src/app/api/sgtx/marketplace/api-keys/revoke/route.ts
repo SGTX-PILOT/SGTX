@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
@@ -23,6 +24,7 @@ const DEFAULT_PARTNER_GTID = "SGTX-ZZ-MKT-000001-C3D4";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({} as any));
+    const idor = requireSameTenant(req, body?.partnerGtid); if (idor) return idor;
     const partnerGtid = body.partnerGtid || DEFAULT_PARTNER_GTID;
     const reason = String(body.reason || "manual revoke").trim();
 

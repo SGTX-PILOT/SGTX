@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { grantTriSharingConsent, revokeTriSharingConsent } from "@/lib/sgtx/dispute";
@@ -16,6 +17,7 @@ export async function POST(req: NextRequest) {
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.tri.share", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
+    const idor = requireSameTenant(req, body?.tenantGtid); if (idor) return idor;
     // SESSION-12 FIX: empty body → grantTriSharingConsent with undefined
     // tenant → Prisma invalid invocation 500. Honest 400 first.
     if (!body || !body.tenantGtid || !body.counterpartyGtid) {

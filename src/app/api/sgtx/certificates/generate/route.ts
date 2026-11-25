@@ -25,6 +25,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //   5. Returns the persisted record.
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { createHash } from "crypto";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
@@ -142,6 +143,7 @@ export async function POST(req: NextRequest) {
       currency?: string;
       issuerGtid?: string;
     };
+    const idor = requireSameTenant(req, body?.issuerGtid); if (idor) return idor;
 
     // Required-field validation.
     if (!body.ustn || typeof body.ustn !== "string") {

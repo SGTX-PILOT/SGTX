@@ -2,7 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    # R1-A CLOSE-OUT: added "renovation/**" so the safety-net branch gets
+    # real CI execution (the R1-A push ran ZERO workflow jobs because the
+    # renovation branch was not in the push filter). Gate set unchanged.
+    branches: [main, master, "renovation/**"]
   pull_request:
 
 # Cancel in-flight runs for the same ref when a new commit lands.
@@ -27,10 +30,19 @@ concurrency:
 #                    production-path mock is detected.
 #   7. registry-validate — Validates the canonical navigation registry
 #                    (CERT-4): no duplicate IDs, no orphan tabs, no
-#                    invalid permissions.
+#                    invalid permissions. R1 safety net: also enforces the
+#                    six-workspace mapping completeness via
+#                    assertFullCoverage() (every registered portal tab
+#                    must map to exactly one workspace) and the 12-portal /
+#                    247-tab baseline parity.
 #   8. tests       — Vitest unit + integration tests. Fails on any failure.
-#                    (Currently a skeleton; new tests must be added under
-#                    tests/ following the CERT-24 testing stack.)
+#                    Includes the R1 safety-net suites: CERT-4 canonical
+#                    registry, CERT-26 route/tab/screen coverage,
+#                    assertFullCoverage workspace mapping,
+#                    assertTenantAccess tenant-isolation boundaries
+#                    (cross-tenant IDOR), body-supplied tenantGtid CI
+#                    enforcement, Governor gates + enforcement parity, and
+#                    the App Router route-parity manifest.
 
 jobs:
   # ===========================================================================
@@ -247,8 +259,10 @@ jobs:
           echo "✅ CERT-27: no production-path mocks detected."
 
   # ===========================================================================
-  # registry-validate — CERT-4. Validates the canonical navigation registry.
-  # Hard gate. Fails on duplicate IDs, orphan tabs, invalid permissions.
+  # registry-validate — CERT-4 + R1 workspace coverage. Hard gate. Fails on
+  # duplicate IDs, orphan tabs, invalid permissions, missing workspace
+  # mappings (assertFullCoverage), ghost workspace entries, or baseline
+  # count drift (12 portals / 247 registered tabs).
   # ===========================================================================
   registry-validate:
     name: Canonical registry validation (CERT-4)
@@ -279,7 +293,7 @@ jobs:
 
   # ===========================================================================
   # tests — Vitest unit + integration tests. Hard gate.
-  # CERT-24: Currently a skeleton. New tests must be added under tests/.
+  # CERT-24 testing stack + R1 safety-net suites (see file header).
   # ===========================================================================
   tests:
     name: Tests (Vitest)

@@ -13,6 +13,7 @@
 // Replaces the SHIP portal's previously hardcoded demo rate table — every
 // value on the "contract-rates" tab now comes from ShipContractRate rows.
 import { NextRequest, NextResponse } from "next/server";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
@@ -61,6 +62,7 @@ export async function POST(req: NextRequest) {
     const { data: body, error: jsonErr } = await safeJsonBody(req);
     if (jsonErr) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const carrierGtid = String(body?.carrierGtid || "");
+    const idor = requireSameTenant(req, carrierGtid); if (idor) return idor;
     const originPort = String(body?.originPort || "").trim().toUpperCase();
     const destPort = String(body?.destPort || "").trim().toUpperCase();
     const rateUsd = Number(body?.rateUsd);
@@ -105,6 +107,7 @@ export async function PATCH(req: NextRequest) {
     if (jsonErr) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const id = String(body?.id || "");
     const carrierGtid = String(body?.carrierGtid || "");
+    const idor = requireSameTenant(req, carrierGtid); if (idor) return idor;
     if (!id || !carrierGtid) {
       return NextResponse.json({ ok: false, error: "id and carrierGtid required" }, { status: 400 });
     }
@@ -158,6 +161,7 @@ export async function DELETE(req: NextRequest) {
   try {
     const id = req.nextUrl.searchParams.get("id") || "";
     const carrier = req.nextUrl.searchParams.get("carrier") || "";
+    const idor = requireSameTenant(req, carrier); if (idor) return idor;
     if (!id || !carrier) {
       return NextResponse.json({ ok: false, error: "id and carrier query params required" }, { status: 400 });
     }

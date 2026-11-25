@@ -1,0 +1,469 @@
+{
+  "generatedFromBaseline": "9bd38ebe3750d151de6c7405840eec7b241146dc",
+  "note": "R1 renovation safety net. Snapshot of GOVERNOR_GATES (76 gates: Phase 1 = the 33 buyer gates, Phase 2 = 12, Phase 3 = 13, Phase 5 = 18). Any gate addition/removal/re-phase/re-severity fails tests/security/governor-parity.test.ts until this snapshot is regenerated with `bun run scripts/cert/r1-snapshots.ts` in the same reviewed commit.",
+  "totalGates": 76,
+  "phaseCounts": {
+    "1": 33,
+    "2": 12,
+    "3": 13,
+    "5": 18
+  },
+  "gates": [
+    {
+      "gateId": "G1U1",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Seller selected and sanctions-cleared"
+    },
+    {
+      "gateId": "G1U2",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Seller KYB tier ≥2 (or 3 for high-value)"
+    },
+    {
+      "gateId": "G1U3",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Incoterm valid for origin/dest countries"
+    },
+    {
+      "gateId": "G1U4",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Settlement structure specified"
+    },
+    {
+      "gateId": "G1U5",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Payment timing specified"
+    },
+    {
+      "gateId": "G1U6",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Currency specified and FX-eligible"
+    },
+    {
+      "gateId": "G1U7",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Transport mode specified (Ocean/Air/Rail/Truck/RoRo/Multimodal)"
+    },
+    {
+      "gateId": "G1U8",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Equipment type valid for transport mode"
+    },
+    {
+      "gateId": "G1U9",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "At least 1 container/unit configured"
+    },
+    {
+      "gateId": "G1U10",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Max 50 containers/units"
+    },
+    {
+      "gateId": "G1U11",
+      "phase": 1,
+      "severity": "WARNING",
+      "description": "Commodity HS code valid"
+    },
+    {
+      "gateId": "G1U12",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Commodity quantity > 0"
+    },
+    {
+      "gateId": "G1U13",
+      "phase": 1,
+      "severity": "WARNING",
+      "description": "Net weight ≤ gross weight"
+    },
+    {
+      "gateId": "G1U14",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Acceptance criteria matrix complete"
+    },
+    {
+      "gateId": "G1U15",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Lab tests mandatory set locked (if perishable)"
+    },
+    {
+      "gateId": "G1U16",
+      "phase": 1,
+      "severity": "WARNING",
+      "description": "Lab tests explicitly priced"
+    },
+    {
+      "gateId": "G1U17",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "QC inspection type valid for geography"
+    },
+    {
+      "gateId": "G1U18",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "QC provider has coverage in destination country"
+    },
+    {
+      "gateId": "G1U19",
+      "phase": 1,
+      "severity": "WARNING",
+      "description": "AI Container Advisor run (if mode-dependent)"
+    },
+    {
+      "gateId": "G1U20",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Documentation requirements trigger-resolved"
+    },
+    {
+      "gateId": "G1U21",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Insurance requirements specified (if Incoterm requires)"
+    },
+    {
+      "gateId": "G1U22",
+      "phase": 1,
+      "severity": "WARNING",
+      "description": "Insurance type valid"
+    },
+    {
+      "gateId": "G1U23",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Earliest delivery date < preferred < latest"
+    },
+    {
+      "gateId": "G1U24",
+      "phase": 1,
+      "severity": "WARNING",
+      "description": "Delivery window within carrier transit time"
+    },
+    {
+      "gateId": "G1U25",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Special instructions length ≤ 2000 chars"
+    },
+    {
+      "gateId": "G1U26",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Trade criticality set (Routine/Priority/Critical)"
+    },
+    {
+      "gateId": "G1U27",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Trade value > 0"
+    },
+    {
+      "gateId": "G1U28",
+      "phase": 1,
+      "severity": "WARNING",
+      "description": "Trade value within seller capacity (if known)"
+    },
+    {
+      "gateId": "G1U29",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Buyer Financing Toggle is data-sovereign"
+    },
+    {
+      "gateId": "G1U30",
+      "phase": 1,
+      "severity": "WARNING",
+      "description": "Draft auto-saved (if session > 30s)"
+    },
+    {
+      "gateId": "G1U31",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "All mandatory fields present"
+    },
+    {
+      "gateId": "G1U32",
+      "phase": 1,
+      "severity": "WARNING",
+      "description": "Readiness score ≥ 70 (warning only — not blocking)"
+    },
+    {
+      "gateId": "G1U33",
+      "phase": 1,
+      "severity": "CRITICAL",
+      "description": "Marketplace attribution acknowledged (if attributed, 72h dispute window)"
+    },
+    {
+      "gateId": "G2U17",
+      "phase": 2,
+      "severity": "CRITICAL",
+      "description": "Loading origin (port/facility + cargo-ready date)"
+    },
+    {
+      "gateId": "G2U18",
+      "phase": 2,
+      "severity": "CRITICAL",
+      "description": "Mandatory logistics costs priced (per Incoterm Responsibility Engine)"
+    },
+    {
+      "gateId": "G2U19",
+      "phase": 2,
+      "severity": "CRITICAL",
+      "description": "Alternative delivery port valid (if declared)"
+    },
+    {
+      "gateId": "G2U20",
+      "phase": 2,
+      "severity": "CRITICAL",
+      "description": "Multi-shipment schedule defined"
+    },
+    {
+      "gateId": "G2U21",
+      "phase": 2,
+      "severity": "CRITICAL",
+      "description": "Price visibility (line items + surcharges disclosed to buyer)"
+    },
+    {
+      "gateId": "G2-SRC-01",
+      "phase": 2,
+      "severity": "CRITICAL",
+      "description": "Provider holds valid credentials in jurisdiction"
+    },
+    {
+      "gateId": "G2-SRC-02",
+      "phase": 2,
+      "severity": "CRITICAL",
+      "description": "Provider has no active sanctions"
+    },
+    {
+      "gateId": "G2-SRC-03",
+      "phase": 2,
+      "severity": "CRITICAL",
+      "description": "Provider capacity available for service/corridor"
+    },
+    {
+      "gateId": "G2U-MS1",
+      "phase": 2,
+      "severity": "CRITICAL",
+      "description": "Multi-shipment schedule fully defined (delivery_date + port + container_count for every shipment)"
+    },
+    {
+      "gateId": "G2U-MS2",
+      "phase": 2,
+      "severity": "CRITICAL",
+      "description": "Per-shipment SGTX fee calculated correctly (1.5% × shipmentValue per shipment)"
+    },
+    {
+      "gateId": "G2U-MS3",
+      "phase": 2,
+      "severity": "CRITICAL",
+      "description": "Schedule modification only on unlocked shipments (no out-of-band mods of locked shipments)"
+    },
+    {
+      "gateId": "G2U-MS4",
+      "phase": 2,
+      "severity": "CRITICAL",
+      "description": "Schedule modification reason ≥20 chars (every addendum has a documented rationale)"
+    },
+    {
+      "gateId": "G3U1",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "Quote submitted with all mandatory fields"
+    },
+    {
+      "gateId": "G3U2",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "Packing plan locked (including non-uniform layers)"
+    },
+    {
+      "gateId": "G3U3",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "Multi-shipment schedule fully defined"
+    },
+    {
+      "gateId": "G3U4",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "Valid alternative ports"
+    },
+    {
+      "gateId": "G3U5",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "SGTX fee correctly calculated (3% of trade value)"
+    },
+    {
+      "gateId": "G3U6",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "Selected quote for every Incoterm-mandatory service (Mode A/B/C)"
+    },
+    {
+      "gateId": "G3U7",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "Contract consistency (field-by-field vs Final Commercial Term Sheet)"
+    },
+    {
+      "gateId": "G3U8",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "SGTX Witness Clause present (non-removable)"
+    },
+    {
+      "gateId": "G3U9",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "QES signature valid (Egypt Trust/Misr or Ed25519 fallback)"
+    },
+    {
+      "gateId": "G3U10",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "FeeLock state PENDING (not yet active — USTN not generated here)"
+    },
+    {
+      "gateId": "G3U11",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "Final lock precondition (all prior gates passed)"
+    },
+    {
+      "gateId": "G3U12",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "CFR issued before contract lock (if buyer financing required)"
+    },
+    {
+      "gateId": "G3U13",
+      "phase": 3,
+      "severity": "CRITICAL",
+      "description": "CFR valid at contract lock time (not expired, not rejected)"
+    },
+    {
+      "gateId": "G5U1",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Milestone confirmation multisensor consensus (≥2 sensors)"
+    },
+    {
+      "gateId": "G5U2",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "IoT sensor data within acceptable range (cold chain temp, humidity)"
+    },
+    {
+      "gateId": "G5U3",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Customs hold released (if applicable)"
+    },
+    {
+      "gateId": "G5U4",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "QC hold released (if applicable) — conditional QC action plan complete"
+    },
+    {
+      "gateId": "G5U5",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Container Release Authorisation valid (mTLS, HSM-signed)"
+    },
+    {
+      "gateId": "G5U6",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Vessel/voyage confirmed (AIS digital twin)"
+    },
+    {
+      "gateId": "G5U7",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Loading confirmed (weight matches packing plan, ±2%)"
+    },
+    {
+      "gateId": "G5U8",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Departure confirmed (gate-out timestamp, cross-validated by DCSA)"
+    },
+    {
+      "gateId": "G5U9",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "In-transit tracking active (AIS + IoT in last 24h)"
+    },
+    {
+      "gateId": "G5UA1",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Arrival confirmed (gate-in timestamp, cross-validated by DCSA)"
+    },
+    {
+      "gateId": "G5UA2",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Customs import clearance complete"
+    },
+    {
+      "gateId": "G5UA3",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Delivery accepted (POD evidence signed)"
+    },
+    {
+      "gateId": "G5UA4",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Settlement complete (all payment legs SETTLED)"
+    },
+    {
+      "gateId": "G5UA5",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Financial reconciliation complete (95% HF donut threshold)"
+    },
+    {
+      "gateId": "G5UA6",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Customs complete (Nafeza clearance for EG-routed trades)"
+    },
+    {
+      "gateId": "G5UA7",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Post-clearance complete (all PCA actions in terminal status)"
+    },
+    {
+      "gateId": "G5UA8",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Disputes/claims satisfied (all in terminal status)"
+    },
+    {
+      "gateId": "G5UA9",
+      "phase": 5,
+      "severity": "CRITICAL",
+      "description": "Evidence sealed (26 categories — FinalEvidencePackage SEALED)"
+    }
+  ]
+}

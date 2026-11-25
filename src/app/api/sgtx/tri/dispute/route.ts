@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -21,6 +22,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: `${missing} is required` }, { status: 400 });
     }
     const govResult = await requireGovernor(req, { action: "sgtx.tri.dispute", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
+    const idor = requireSameTenant(req, body?.tenantGtid); if (idor) return idor;
     const result = await fileTriDispute(body);
     if (!result.ok) return NextResponse.json({ error: result.reason, code: result?.code }, { status: 400 });
     return NextResponse.json(result);
@@ -34,6 +36,7 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");
   if (!tenantGtid) return NextResponse.json({ error: "tenantGtid required" }, { status: 400 });
+  const idorGet = requireSameTenant(req, tenantGtid); if (idorGet) return idorGet;
   const disputes = await db.triDispute.findMany({
     where: { tenantGtid },
     orderBy: { filedAt: "desc" },

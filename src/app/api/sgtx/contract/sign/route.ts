@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { logger } from "@/lib/sgtx/logger";
 import { governorDecide } from "@/lib/sgtx/governor";
 import type { GovernorResponse } from "@/lib/sgtx/governor";
@@ -160,6 +161,7 @@ async function prescreen({ body }: BrainPrescreenContext): Promise<BrainPrescree
 async function postHandler(req: NextRequest, ctx: BrainHandlerContext) {
   try {
     const body = ctx.body; // already parsed by the HOC — do NOT re-call req.json()
+    const idor = requireSameTenant(req, body?.payerGtid); if (idor) return idor;
 
     // Governor enforcement (G1 — Execution Always Gated). Brain prescreen has
     // already run (ctx.prescreen); Governor runs SECOND.

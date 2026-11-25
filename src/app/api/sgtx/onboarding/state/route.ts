@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { db } from "@/lib/db";
 
 // GET /api/sgtx/onboarding/state?gtid=...  (Part 2.2 + 2.11 — TenantOnboardingState)
@@ -60,6 +61,7 @@ export async function PUT(req: NextRequest) {
     const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.onboarding.state", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
   const gtid = (body.gtid || "").trim().toUpperCase();
+  const idor = requireSameTenant(req, gtid); if (idor) return idor;
   if (!gtid) return NextResponse.json({ error: "gtid required" }, { status: 400 });
 
   const tenant = await db.tenant.findUnique({ where: { gtid } });

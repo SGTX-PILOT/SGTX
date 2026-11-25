@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { generateUSTN } from "@/lib/sgtx/ustn";
 import { generateUstnV18 } from "@/lib/sgtx/ustn/ustn-v18";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 // REC-2 (audit 2026-11-17) — legal domain of the 12-domain state vector
 // now auto-advances to LOCKED when the contract lock (all 4 conditions +
 // USTN mint) persists.
@@ -44,6 +45,7 @@ export async function POST(req: NextRequest) {
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd1 as any;
+    const idor = requireSameTenant(req, body?.buyerGtid); if (idor) return idor;
     const govResult = await requireGovernor(req, { action: "contract.lock", actorGtid: body.signerGtid || body.buyerGtid, resourceUstn: body.ustn, payload: body }); if (govResult) return govResult;
     const {
       tradeId,

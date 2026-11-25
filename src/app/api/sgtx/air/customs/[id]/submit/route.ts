@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 // POST /api/sgtx/air/customs/{id}/submit
 // Body: { declarationNumber?, manifestReference?, brokerGtid? }
 // Submits an AirCustomsOperation: transitions DRAFT -> SUBMITTED and records submissionTime.
@@ -20,6 +21,7 @@ export async function POST(
       return NextResponse.json({ error: "customs operation id required" }, { status: 400 });
     }
     const body = await req.json().catch(() => ({}));
+    const idor = requireSameTenant(req, body?.brokerGtid); if (idor) return idor;
     const op = await db.airCustomsOperation.findUnique({ where: { id } });
     if (!op) {
       return NextResponse.json({ error: "customs operation not found" }, { status: 404 });

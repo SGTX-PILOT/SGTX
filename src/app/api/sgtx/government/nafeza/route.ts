@@ -1,5 +1,6 @@
 // 7.2 — Nafeza: submit declaration, request certificate, certify
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
@@ -11,6 +12,8 @@ export async function POST(req: NextRequest) {
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd1 as any;
     const govResult = await requireGovernor(req, { action: "sgtx.government.nafeza", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
+    const idor = requireSameTenant(req, body?.brokerGtid); if (idor) return idor;
+    const idor2 = requireSameTenant(req, body?.traderGtid); if (idor2) return idor2;
     const { action } = body;
     if (action === "certificate") {
       const result = await requestNafezaCertificate({ declarationId: body.declarationId, type: body.type, labReportRef: body.labReportRef, ustn: body.ustn });

@@ -49,6 +49,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/v1/auth";
 import { logger } from "@/lib/sgtx/logger";
@@ -114,6 +115,9 @@ export async function POST(req: NextRequest) {
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
     const body = _sjd1 as any;
+    // R1 tenant-isolation boundary (assertTenantAccess wiring): an
+    // authenticated non-admin caller can only register their own tenant.
+    const idor = requireSameTenant(req, body?.tenantGtid); if (idor) return idor;
     const tenantGtid = String(body?.tenantGtid || "").trim();
     const portalCode = String(body?.portalCode || "").trim().toUpperCase();
     const isPrimary = Boolean(body?.isPrimary);

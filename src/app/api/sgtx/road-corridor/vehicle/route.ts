@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
+import { requireSameTenant } from "@/lib/sgtx/governor/assert-tenant-access";
 // GET  /api/sgtx/road-corridor/vehicle — list vehicles (filter by ownerGtid)
 // POST /api/sgtx/road-corridor/vehicle — register a vehicle
 //
@@ -35,6 +36,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
+    const idor = requireSameTenant(req, body?.ownerGtid); if (idor) return idor;
     const vehicle = await registerVehicle(body || {});
     if (!vehicle) {
       return NextResponse.json(
