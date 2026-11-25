@@ -40,6 +40,8 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SgtxLogo, SgtxWordmark } from "@/components/sgtx/SgtxLogo";
 import { toast } from "sonner";
+import { SgtxAppShell } from "@/components/sgtx/SgtxAppShell";
+import { useUiRenovation } from "@/lib/ui/use-ui-renovation";
 
 const NAV_ITEMS = [
   { href: "/home", key: "nav.home" as const, icon: Home },
@@ -95,6 +97,23 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
 
   const inboxCount = inboxQuery.data?.count || 0;
   const inboxItems = inboxQuery.data?.items || [];
+
+  // ── UI 2026 RENOVATION (operator directive Part D) ──────────────────────
+  // Flag-gated delegation: when the renovation flag is ON (default), render
+  // the renovated SgtxAppShell instead of the legacy chrome below. All hooks
+  // above have already run (usePathname, useState ×5, useSession,
+  // useCockpitLocale, useQueryClient, useQuery), so the early return respects
+  // the rules of hooks. Children (the page content) are forwarded unchanged —
+  // route parity, permission parity, and the session/i18n/RTL contracts are
+  // preserved exactly. The 2026/Legacy switch lives inside SgtxAppShell.
+  const { renovated } = useUiRenovation();
+  if (renovated) {
+    return (
+      <SgtxAppShell roleLabel={roleLabel} tenantName={tenantName} showAdmin={showAdmin}>
+        {children}
+      </SgtxAppShell>
+    );
+  }
 
   return (
     // UNIFIED THEME CANVAS: the .bg-space + .grid-overlay backdrop now

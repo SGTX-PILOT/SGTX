@@ -28,6 +28,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { CockpitShell, shouldShowAdmin } from "@/components/cockpit/CockpitShell";
+import { CockpitHome2026 } from "@/components/sgtx/CockpitHome2026";
+import { useUiRenovation } from "@/lib/ui/use-ui-renovation";
 import { HealthScoreComposite } from "@/components/sgtx/HealthScoreComposite";
 import { useSession, fetchWithAuth } from "@/lib/cockpit/session";
 import { useCockpitLocale } from "@/lib/cockpit/use-locale";
@@ -159,6 +161,11 @@ export default function HomePage() {
     retry: false,
   });
 
+  // UI 2026 RENOVATION flag — read BEFORE the loading guard below so the hook
+  // count is identical on every render (rules of hooks). The guard returns
+  // early during loading; useUiRenovation must run unconditionally.
+  const { renovated } = useUiRenovation();
+
   if (!mounted || !ready) return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">{t("common.loadingSession")}</div>;
   if (!payload) return null;
 
@@ -186,6 +193,20 @@ export default function HomePage() {
     mpError: mpQ.isError,
   });
   const quickActions = deriveQuickActions(tenantType);
+
+  // ── UI 2026 RENOVATION (operator directive Part D) ──────────────────────
+  // Flag-gated: when the renovation flag is ON AND the session is ready,
+  // render the renovated cockpit content (CockpitHome2026) inside the
+  // also-renovated shell (CockpitShell → SgtxAppShell via its own flag
+  // delegation). All hooks above have already run, so this early return
+  // respects the rules of hooks.
+  if (renovated && payload?.tenantGtid) {
+    return (
+      <CockpitShell roleLabel={payload.role} tenantName={tenantName} showAdmin={shouldShowAdmin(tenantType)}>
+        <CockpitHome2026 />
+      </CockpitShell>
+    );
+  }
 
   return (
     <CockpitShell
