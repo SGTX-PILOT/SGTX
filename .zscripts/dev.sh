@@ -160,7 +160,7 @@ echo "[BUN] Starting development server..."
 # committed to git — the adapter reads it from the verifier's .env at runtime.
 bash "$PROJECT_DIR/.zscripts/ensure-verifier-env.sh" 2>/dev/null || true
 
-bun run dev &
+bun run dev > "$PROJECT_DIR/dev.log" 2>&1 &
 DEV_PID=$!
 log_step_end "Starting Next.js dev server"
 
