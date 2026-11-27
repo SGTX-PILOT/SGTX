@@ -37,8 +37,11 @@ export async function GET() {
       // v21.3 alignment session (2026-11-27): the platform now tracks
       // SGTX_Complete_Master_Blueprint_v21.3_Integrated.docx (37 sections).
       // See SGTX_BLUEPRINT_V21.3_GAP_MATRIX.md for the implementation ledger.
+      // P2 session: dashboard card contract 169 cards (§31.2/§31.4–31.15),
+      // §32.8 visibility matrix 22×12, §32.5 hand-off envelope v2,
+      // §37.17 corridor stubs with AT-C-03 named refusals.
       version: "v21.3-aligned",
-      blueprint: "v21.3 Integrated (station registry 68 · gates 89 · packs 11 · corridors POC_SEEDED)",
+      blueprint: "v21.3 Integrated (stations 68 · gates 89 · packs 11 · corridors POC_SEEDED · dashboard cards 169 · visibility matrix 22×12 · envelope v2 · corridor stubs 5)",
       // AUDIT-FIX (session-5, F-WIR-17): was hard-coded ["road","air","roro","rail"].
       // "ocean" is the platform's core baseline engine (Trade -> Shipment ->
       // milestone/confirm -> DCSA/AIS/demurrage/release stack); road/air/roro/rail

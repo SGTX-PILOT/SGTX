@@ -44,6 +44,15 @@ const STATION_TO_CHAIN_STEP: Record<string, string> = {
   "WS-5.13": "G7_DELIVERY",    // DELIVERY_ACCEPTED
 };
 
+/**
+ * Reverse map (legacy chain step → station) for §32.5 hand-off emission:
+ * a legacy-chain advance still completes a §32.3 station, so successors are
+ * derived from the station registry either way.
+ */
+export const CHAIN_STEP_TO_STATION: Record<string, string> = Object.fromEntries(
+  Object.entries(STATION_TO_CHAIN_STEP).map(([station, chain]) => [chain, station]),
+);
+
 export interface StationAdvanceResolution {
   station: StationDef;
   /** Legacy chain step whose authorization matrix applies (§32.2 mapping). */

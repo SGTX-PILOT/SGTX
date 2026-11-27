@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCorridorEligibility } from "@/lib/sgtx/corridor";
+import { missingCorridorRefusal } from "@/lib/sgtx/corridor/stubs";
 
 // GET /api/sgtx/corridor/{code}/eligibility?commodity=...&origin=...&dest=...&incoterm=...&value=...&coldChain=true
 // Advisory only — never blocks. Returns eligibility score + reasons.
+//
+// AT-C-03: when the corridor is not seeded, the response is a refusal that
+// NAMES the missing dossier (§37.17 stub context included when the request
+// matches an unseeded mode: air, cross-border road, rail, multimodal,
+// reverse/third-country).
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ code: string }> }
@@ -25,7 +31,17 @@ export async function GET(
 
   const result = await getCorridorEligibility(code.toUpperCase(), tradeData);
   if (!result) {
-    return NextResponse.json({ error: "corridor not found" }, { status: 404 });
+    // AT-C-03 — refuse naming the missing dossier (never a bare 404).
+    const refusal = missingCorridorRefusal(code);
+    return NextResponse.json(
+      {
+        ...refusal,
+        eligible: false,
+        corridorCode: code.toUpperCase(),
+        advisoryNote: refusal.detail,
+      },
+      { status: 404 },
+    );
   }
   return NextResponse.json(result);
 }

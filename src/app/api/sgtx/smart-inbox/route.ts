@@ -8,6 +8,34 @@ const CATEGORY_CRITICALITY: Record<string, number> = {
   NEGOTIATION: 60, GENERAL: 40,
 };
 
+
+// v21.3 §32.5 — hand-off envelope v2 echo. Hand-off deliveries carry a
+// deterministic "[WS-x.y] KIND" title and a structured description; this
+// parser reconstructs the envelope fields for the UI (station id, action,
+// evidence refs, idempotency key, Governor decision id, Loom hash) without
+// any schema change. Commercial terms are never carried (32.8).
+function parseHandoffEnvelope(item: any) {
+  const m = /^\[WS-[0-9]+\.[0-9A-Z]+\] ([A-Z_]+) — /.exec(item.title || "");
+  if (!m) return null;
+  const parts = (item.description || "").split(" · ");
+  const evidence = parts.find((x: string) => x.startsWith("Evidence: "));
+  const governor = parts.find((x: string) => x.startsWith("Governor decision: "));
+  const loom = parts.find((x: string) => x.startsWith("Loom: "));
+  const idem = parts.find((x: string) => x.startsWith("Idempotency key: "));
+  return {
+    envelopeVersion: 2,
+    stationId: (item.title as string).slice(1, item.title.indexOf("]")),
+    kind: m[1],
+    requiredAction: parts[0] || item.description,
+    evidenceRefs: evidence ? evidence.replace("Evidence: ", "").split(", ") : [],
+    governorDecisionId: governor ? governor.replace("Governor decision: ", "") : null,
+    loomHash: loom ? loom.replace("Loom: ", "").replace(/…$/, "") : null,
+    idempotencyKey: idem ? idem.replace("Idempotency key: ", "") : null,
+    // §32.5: acknowledgement never changes station state.
+    acknowledgementChangesState: false,
+  };
+}
+
 export async function GET(req: NextRequest) {
   try {
     const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");
@@ -37,7 +65,7 @@ export async function GET(req: NextRequest) {
       else if (ageHours < 24) urgencyScore = 50;
       const criticalityScore = CATEGORY_CRITICALITY[item.category] || 50;
       const smartPriority = (item.priority * 0.4) + (50 * 0.3) + (urgencyScore * 0.2) + (criticalityScore * 0.1);
-      return { ...item, smartPriority: Math.round(smartPriority * 10) / 10, ageHours: Math.round(ageHours * 10) / 10 };
+      return { ...item, smartPriority: Math.round(smartPriority * 10) / 10, ageHours: Math.round(ageHours * 10) / 10, handoff: parseHandoffEnvelope(item) };
     }).sort((a: any, b: any) => b.smartPriority - a.smartPriority).slice(0, limit);
     return NextResponse.json({ ok: true, items: scored, count: scored.length });
   } catch (e: any) {

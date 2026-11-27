@@ -218,6 +218,9 @@ import {
   ContractReadinessPanel,
   SellerControlTower,
 } from "@/components/sgtx/seller-deltas";
+// v21.3 §31 — Dashboard Card Contract grid (DR-1: one dashboard per portal,
+// its own card set BUY-01…MP-07 computed server-side under DR-2 scope).
+import { DashboardCardGrid } from "@/components/sgtx/DashboardCardGrid";
 import { buildControlTower, type ControlTowerInput } from "@/lib/sgtx/seller/control-tower";
 import type { QuoteViabilityInput } from "@/lib/sgtx/seller/quote-viability";
 import type { BuyerChangeImpactInput } from "@/lib/sgtx/seller/change-impact";
@@ -481,6 +484,20 @@ export function CommandCenter({ portal, data }: { portal: PortalConfig; data: Da
           onNavigate={(tab: string) => setActiveTab(tab)}
         />
       )}
+
+      {/* v21.3 §31.4–§31.15 — the portal's OWN card set (DR-1). Every card
+          carries the §31.2 contract: ID, definition, source, scope, refresh,
+          drill-down, empty/error states, accessibility text; values are
+          computed server-side (DR-2) with evidence class (DR-4), SIMULATED
+          adapter labels (DR-5) and as-of timestamps (DR-8). */}
+      <DashboardCardGrid
+        portalId={portal.id}
+        tenantGtid={portal.defaultTenantGtid}
+        onNavigate={(tab: string) => {
+          setActiveTab(tab);
+          toast.success("Opening drill-down…", { description: `Card contract drill-down to "${tab}".` });
+        }}
+      />
 
       <div>
         <SectionHeader title="Executive Summary" subtitle="Click any card to drill into the filtered view" />

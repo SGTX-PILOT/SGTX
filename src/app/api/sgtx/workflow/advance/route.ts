@@ -18,7 +18,9 @@ import {
   type GateTrade,
 } from "@/lib/sgtx/workflow/advance-gates";
 import { sendNotification } from "@/lib/sgtx/notifications";
-import { resolveStationForAdvance } from "@/lib/sgtx/workflow/station-bridge";
+import { resolveStationForAdvance, CHAIN_STEP_TO_STATION } from "@/lib/sgtx/workflow/station-bridge";
+import { emitSuccessorHandoffs } from "@/lib/sgtx/stations/envelope";
+import type { PortalCode } from "@/lib/sgtx/stations/registry";
 
 export const dynamic = "force-dynamic";
 
@@ -455,6 +457,54 @@ export async function POST(req: NextRequest) {
       });
       return false;
     });
+
+    // ── 9b. §32.5 hand-off envelopes v2 to successor station owners ────────
+    // Generated from the sealed event (never typed by a user): every direct
+    // successor station's owner receives a Smart Inbox item carrying the
+    // envelope fields (station id, deadline, evidence refs, idempotency key,
+    // Governor decision id, Loom hash). Idempotent by envelope key.
+    const completedStationId = (stationResolution && !("error" in stationResolution) && stationResolution.station.id)
+      || CHAIN_STEP_TO_STATION[effectiveStepId]
+      || null;
+    if (completedStationId) {
+      const portalTypeForCode: Record<string, string> = {
+        LSP: "LSP", SHIP: "SHIP", LAB: "LAB", QC: "QC", CBR: "CBR",
+        BANK: "BANK", PFI: "PFI", GOV: "GOV", ADM: "ADM", MP: "MKT",
+      };
+      // Governor decision id from the sealed event metadata, when present.
+      let handoffGovernorDecisionId: string | null = null;
+      try {
+        const meta = (event as unknown as { metadata?: string } | null)?.metadata;
+        handoffGovernorDecisionId = meta ? (JSON.parse(meta)?.governorDecisionId ?? null) : null;
+      } catch { handoffGovernorDecisionId = null; }
+      await emitSuccessorHandoffs({
+        tradeId: ustn,
+        tradeRowId: trade.id,
+        completedStationId,
+        fromPortal: "SYSTEM",
+        governorDecisionId: handoffGovernorDecisionId,
+        loomHash: event?.id ?? null,
+        evidenceRefs: [`${eventType}:${event?.id ?? ""}`],
+        resolveTenantForPortal: async (code: PortalCode) => {
+          if (code === "BUY") return [trade.buyerGtid];
+          if (code === "SEL") return [trade.sellerGtid];
+          const tenantType = portalTypeForCode[code];
+          if (!tenantType) return [];
+          const tenants = await db.tenant.findMany({
+            where: { type: tenantType, lifecycleState: "VERIFIED" },
+            select: { gtid: true },
+            take: 5,
+          });
+          return tenants.map((t) => t.gtid);
+        },
+      }).catch((e: unknown) => {
+        logger.warn("[workflow/advance] §32.5 hand-off emission failed (non-blocking)", {
+          ustn,
+          station: completedStationId,
+          error: e instanceof Error ? e.message : String(e),
+        });
+      });
+    }
 
     // ── 10. Response ─────────────────────────────────────────────────────
     return NextResponse.json(buildSuccessResponse({
