@@ -49,6 +49,34 @@ export interface ProviderEligibilityInput {
 }
 
 export interface Phase2GateInput {
+  // G2U10–G2U13 — packing-plan gates (v21.3 §33.2 computed inventory: the
+  // four packing gates were defined in Section 15 but absent from the code
+  // registry — OPEN-02 backlog closed here).
+  packing?: {
+    /** Palletisation feasible per the Packing Solver (A2). */
+    palletisationFeasible?: boolean;
+    /** Explicit manual-adjustment waiver when the solver reports infeasible. */
+    manualAdjustmentNote?: string;
+    /** Container/equipment type being packed (e.g. 40HC, 20ST, reefer). */
+    containerType?: string;
+    /** Commodity HS code — used for the container-legality matrix. */
+    commodityHs?: string;
+    /** True when the commodity class is legal in the chosen container type. */
+    containerTypeLegal?: boolean;
+    /** Importing country for the lot-mixing rule. */
+    importingCountry?: string;
+    /** Lot IDs included in the plan (mixing check needs ≥2 to apply). */
+    lotIds?: string[];
+    /** True when the importing country allows mixing these lots. */
+    lotMixingAllowed?: boolean;
+    /** Recorded waiver when mixing is not allowed but the parties accepted. */
+    lotMixingWaiver?: string;
+    /** Gross weight per container (kg). */
+    grossWeightKg?: number;
+    /** Max legal payload of the container type (kg). */
+    maxPayloadKg?: number;
+  };
+
   // G2U17 — loading origin
   loadingOrigin?: {
     port?: string;
@@ -110,6 +138,59 @@ function deny(gateId: string, ...conditions: string[]): GateResult {
 }
 
 // ============ Phase 2 main gates ============
+
+// ─── v21.3 §15/§33.2 — Packing gates G2U10–G2U13 ───────────────────────────
+// These four gates were in the Section 15 matrix but missing from the code
+// registry (Ch. 33.2: "Phase 2 gates and Phase 3 reserved identifiers —
+// Backlog"). Enforcers per the blueprint: G2U10 Packing Solver (A2),
+// G2U11 WasmEdge (A4), G2U12 HF (A2), G2U13 OR-Tools.
+
+// G2U10: Palletisation feasibility — Failure action: Require manual adjustment
+function g2u10_palletisation_feasibility(input: Phase2GateInput): GateResult {
+  const p = input.packing;
+  if (!p) return allow("G2U10"); // no packing plan in scope for this quote
+  if (p.palletisationFeasible === undefined) {
+    return conditional("G2U10", "Palletisation feasibility not yet evaluated — run the Packing Solver before quote submit.");
+  }
+  if (p.palletisationFeasible) return allow("G2U10");
+  if (p.manualAdjustmentNote && p.manualAdjustmentNote.trim().length >= 10) {
+    return conditional("G2U10", `Palletisation infeasible per the Packing Solver — manual adjustment recorded: ${p.manualAdjustmentNote.trim()}`);
+  }
+  return conditional("G2U10", "Palletisation infeasible per the Packing Solver — manual adjustment required before quote submit.");
+}
+
+// G2U11: Container type legal for commodity — Failure action: Block illegal container (DENY)
+function g2u11_container_type_legality(input: Phase2GateInput): GateResult {
+  const p = input.packing;
+  if (!p || !p.containerType) return allow("G2U11");
+  if (p.containerTypeLegal === undefined) {
+    return conditional("G2U11", `Container type ${p.containerType} legality for HS ${p.commodityHs || "—"} not verified — confirm before quote submit.`);
+  }
+  if (p.containerTypeLegal) return allow("G2U11");
+  return deny("G2U11", `Container type ${p.containerType} is not legal for commodity HS ${p.commodityHs || "—"} — choose a compliant equipment type.`);
+}
+
+// G2U12: Lot mixing allowed by importing country — Failure action: Require waiver
+function g2u12_lot_mixing(input: Phase2GateInput): GateResult {
+  const p = input.packing;
+  if (!p || !p.lotIds || p.lotIds.length < 2) return allow("G2U12"); // single lot — no mixing
+  if (p.lotMixingAllowed === undefined) {
+    return conditional("G2U12", `Lot mixing rule for ${p.importingCountry || "the importing country"} not verified for ${p.lotIds.length} lots — confirm before quote submit.`);
+  }
+  if (p.lotMixingAllowed) return allow("G2U12");
+  if (p.lotMixingWaiver && p.lotMixingWaiver.trim().length >= 10) {
+    return conditional("G2U12", `Lot mixing not allowed by ${p.importingCountry || "the importing country"} — waiver on record: ${p.lotMixingWaiver.trim()}`);
+  }
+  return conditional("G2U12", `Lot mixing of ${p.lotIds.length} lots is not allowed by ${p.importingCountry || "the importing country"} — a recorded waiver is required before quote submit.`);
+}
+
+// G2U13: Container gross weight within limit — Failure action: Reconfigure load
+function g2u13_gross_weight_limit(input: Phase2GateInput): GateResult {
+  const p = input.packing;
+  if (!p || p.grossWeightKg === undefined || p.maxPayloadKg === undefined) return allow("G2U13");
+  if (p.grossWeightKg <= p.maxPayloadKg) return allow("G2U13");
+  return conditional("G2U13", `Gross weight ${p.grossWeightKg.toLocaleString()} kg exceeds the ${p.maxPayloadKg.toLocaleString()} kg payload limit for ${p.containerType || "this container type"} — reconfigure the load before quote submit.`);
+}
 
 // G2U17: Loading origin
 function g2u17_loading_origin(input: Phase2GateInput): GateResult {
@@ -335,6 +416,10 @@ export function mergeGateVerdicts(gates: GateResult[]): Phase2GateMerged {
 export function validatePhase2Gates(input: Phase2GateInput): Phase2GateMerged {
   const providers = input.providers || [];
   const gates: GateResult[] = [
+    g2u10_palletisation_feasibility(input),
+    g2u11_container_type_legality(input),
+    g2u12_lot_mixing(input),
+    g2u13_gross_weight_limit(input),
     g2u17_loading_origin(input),
     g2u18_mandatory_logistics_costs(input),
     g2u19_alternative_port(input),

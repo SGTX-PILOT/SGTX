@@ -34,8 +34,11 @@ export async function GET() {
     return NextResponse.json({
       status: "healthy",
       timestamp: new Date().toISOString(),
-      version: "v13.1",
-      blueprint: "v13.1 FINAL",
+      // v21.3 alignment session (2026-11-27): the platform now tracks
+      // SGTX_Complete_Master_Blueprint_v21.3_Integrated.docx (37 sections).
+      // See SGTX_BLUEPRINT_V21.3_GAP_MATRIX.md for the implementation ledger.
+      version: "v21.3-aligned",
+      blueprint: "v21.3 Integrated (station registry 68 · gates 89 · packs 11 · corridors POC_SEEDED)",
       // AUDIT-FIX (session-5, F-WIR-17): was hard-coded ["road","air","roro","rail"].
       // "ocean" is the platform's core baseline engine (Trade -> Shipment ->
       // milestone/confirm -> DCSA/AIS/demurrage/release stack); road/air/roro/rail

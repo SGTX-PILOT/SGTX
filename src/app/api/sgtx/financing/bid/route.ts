@@ -76,10 +76,12 @@ export async function POST(req: NextRequest) {
     const deviation = Math.abs(+apr - benchmark) / benchmark * 100;
     const aprWarning = deviation > APR_DEVIATION_WARN_PCT;
 
-    // Generate match score (use existing RFQ log if present)
-    const matchScore = request.rfqLogs[0]?.matchScore ?? 70;
+    // Deterministic criteria-fit percentage carried from the RFQ log
+    // (DEF-005: storage/count-filter scalar — never a ranking key or badge)
+    const matchScore = request.rfqLogs[0]?.matchScore ?? 100;
 
-    // AI match score explanation (best-effort)
+    // A1 advisory criteria-fit explanation (best-effort; explains the
+    // deterministic checklist, not a composite score)
     let aiMatchExplanation: string | null = null;
     try {
       const r = await financingMatchScoreExplanation(
@@ -87,7 +89,7 @@ export async function POST(req: NextRequest) {
         request.borrower.legalName,
         matchScore,
         [],
-        `Financier has funded similar ${request.financingType.replace(/_/g, " ")} loans in the past.`
+        `Advisory explanation of the deterministic criteria-fit checklist for this ${request.financingType.replace(/_/g, " ")} request.`
       );
       aiMatchExplanation = r.content;
     } catch (e) { /* ignore */ }

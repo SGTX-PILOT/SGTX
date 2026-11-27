@@ -51,7 +51,7 @@ export interface PortFreeTimeEntry {
 export const PORT_FREE_TIME: Record<string, PortFreeTimeEntry> = {
   // Egypt (EG) — shorter free time, smaller extensions
   EGALX: { freeTimeDays: 5, extensionDays: 3, extensionPolicy: "APPROVAL_REQUIRED", country: "EG", portName: "Alexandria" },
-  EGDMT: { freeTimeDays: 5, extensionDays: 3, extensionPolicy: "APPROVAL_REQUIRED", country: "EG", portName: "Damietta" },
+  EGDAM: { freeTimeDays: 5, extensionDays: 3, extensionPolicy: "APPROVAL_REQUIRED", country: "EG", portName: "Damietta" },
   EGPSD: { freeTimeDays: 5, extensionDays: 3, extensionPolicy: "APPROVAL_REQUIRED", country: "EG", portName: "Port Said" },
   EGSAF: { freeTimeDays: 7, extensionDays: 5, extensionPolicy: "APPROVAL_REQUIRED", country: "EG", portName: "Safaga" },
   EGPTW: { freeTimeDays: 7, extensionDays: 5, extensionPolicy: "APPROVAL_REQUIRED", country: "EG", portName: "Port Tawfik" },

@@ -31,6 +31,13 @@ export interface PortalTab {
   label: string;
   icon: LucideIcon;
   group?: string;
+  /**
+   * v21.3 DISABLED capability (Ch. 33 MOD-48): kept in the 247-tab inventory
+   * so workspace coverage and counts stay canonical, but never rendered in
+   * navigation and never reachable (AT-D-BANK-03). Requires a constitutional
+   * (Class A) approval to re-enable.
+   */
+  disabled?: boolean;
 }
 
 export interface PortalConfig {
@@ -397,8 +404,8 @@ export const PORTALS: PortalConfig[] = [
     roleCode: "BANK",
     tenantType: "BANK",
     tenantGtid: "SGTX-EG-BNK-000007-1F8D",
-    tagline: "Bids · Loans · DeFi · Settlement",
-    description: "Review financing RFQs, submit bids, manage loan portfolio, DeFi pools, FX settlement.",
+    tagline: "Bids · Loans · Settlement",
+    description: "Review financing RFQs, submit bids, manage loan portfolio, FX settlement.",
     icon: Landmark,
     accent: "#1e40af",
     defaultTenantGtid: "SGTX-EG-BNK-000007-1F8D",
@@ -407,7 +414,10 @@ export const PORTALS: PortalConfig[] = [
       { id: "opportunities", label: "Financing Opportunities", icon: Banknote, group: "Finance" },
       { id: "portfolio", label: "My Bids & Active Loans", icon: Banknote, group: "Finance" },
       { id: "lc-management", label: "Letters of Credit", icon: FileText, group: "Finance" },
-      { id: "defi", label: "DeFi Pools", icon: Banknote, group: "Finance" },
+      // v21.3 MOD-48 — DISABLED capability: retained in the 247-tab inventory
+      // (BANK 21) but absent from navigation and unreachable for every role
+      // and environment (AT-D-BANK-03). Non-custodial constitution / §30.19.
+      { id: "defi", label: "DeFi Pools", icon: Banknote, group: "Finance", disabled: true },
       { id: "preferences", label: "RFQ Preferences", icon: Settings, group: "Finance" },
       // BLUEPRINT §3.14.3.4 — Financiers see full trade details before bidding.
       // These tabs give the bank visibility into the trades they are financing

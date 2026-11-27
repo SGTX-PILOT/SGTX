@@ -143,8 +143,8 @@ interface PortOption {
 
 const MAJOR_PORTS: PortOption[] = [
   { code: "EGALX", name: "Alexandria", country: "EG" },
-  { code: "EGDMT", name: "Damietta", country: "EG" },
-  { code: "EGSGF", name: "Ain Sokhna", country: "EG" },
+  { code: "EGDAM", name: "Damietta", country: "EG" },
+  { code: "EGSAF", name: "Ain Sokhna", country: "EG" },
   { code: "EGPSD", name: "Port Said", country: "EG" },
   { code: "DEHAM", name: "Hamburg", country: "DE" },
   { code: "DEBRV", name: "Bremerhaven", country: "DE" },

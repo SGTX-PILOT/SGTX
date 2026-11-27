@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { CheckCircle2, Circle, Loader2, ArrowRight, Clock, AlertCircle, Zap } from "lucide-react";
+import { CheckCircle2, Circle, Loader2, ArrowRight, Clock, AlertCircle, Zap, FileUp, MinusCircle } from "lucide-react";
 import { fetchWithAuth } from "@/lib/cockpit/session";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -9,54 +9,101 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { PORTAL_MAP } from "@/lib/sgtx/portal-config";
 
-interface WorkflowStepInfo {
-  id: string;
-  gate: string;
-  label: string;
-  portal: string;
-  action: string;
-  status: string; // PENDING | ACTIVE | DONE | BLOCKED | SKIPPED
-  optional?: boolean;
+// ─── v21.3 §32.6 — Cross-Portal Workflow Bar (station edition) ──────────────
+// Rebuilt on the 68-station registry: stations grouped by phase, per-phase
+// progress as completed-over-applicable (NEVER a single linear percentage),
+// EXCEPTION status, "Submit evidence" for physical/authority stations and
+// "Complete" for declarative stations (MOD-26). BLOCKED stations surface the
+// plain-language reason. The bar is a navigation shortcut, never authority.
+
+interface StationViewInfo {
+  stationId: string;
+  key: string;
+  legId: string | null;
+  phase: number;
+  title: string;
+  owner: string;
+  status: "NOT_STARTED" | "READY" | "ACTIVE" | "BLOCKED" | "DONE" | "SKIPPED" | "EXCEPTION";
+  owns: boolean;
+  readOnly: boolean;
+  actionLabel: "Complete" | "Submit evidence" | null;
+  completionAuthority: "DECLARATIVE" | "PHYSICAL" | "AUTHORITY" | "SYSTEM";
+  outcomeEvent: string;
+  optional: boolean;
+  waitingOn: Array<{ stationId: string; status: string }>;
 }
 
-interface WorkflowStatus {
+interface StationsResponse {
   ustn: string;
-  activePortal: string | null;
-  nextPortal: string | null;
-  myTurn: boolean;
-  totalSteps: number;
-  completedSteps: number;
-  steps: WorkflowStepInfo[];
-  mySteps: { id: string; label: string; status: string; eventType: string }[];
+  viewerPortal: string;
+  phaseProgress: Array<{ phase: number; total: number; completed: number; applicable: number }>;
+  yourTurn: Array<{ stationId: string; key: string; title: string; actionLabel: string | null; outcomeEvent: string }>;
+  blocked: Array<{ stationId: string; key: string; title: string; status: string; reason: string }>;
+  stations: StationViewInfo[];
+  registry: { totalStations: number; eventCatalogue: number };
+}
+
+const PHASE_LABELS: Record<number, string> = {
+  0: "Phase 0 · Foundation",
+  1: "Phase 1 · Initiation",
+  2: "Phase 2 · Quote",
+  3: "Phase 3 · Contract & Lock",
+  4: "Phase 4 · Financing",
+  5: "Phase 5 · Execution",
+  6: "Phase 6 · Settlement",
+  7: "Phase 7 · Distress",
+  8: "Phase 8 · Disputes",
+  9: "Phase 9 · Closure",
+};
+
+const OWNER_SHORT: Record<string, string> = {
+  ADM: "Admin", BUY: "Buyer", SEL: "Seller", LSP: "Logistics", SHIP: "Carrier",
+  LAB: "Lab", QC: "QC", CBR: "Broker", BANK: "Bank", PFI: "Financier",
+  GOV: "Government", MP: "Partner", SYSTEM: "System",
+};
+
+function statusStyle(status: StationViewInfo["status"], owns: boolean) {
+  switch (status) {
+    case "DONE": return "bg-success/10 border-success/30 text-success";
+    case "SKIPPED": return "bg-muted/30 border-border/60 text-muted-foreground";
+    case "ACTIVE": return owns ? "bg-primary/10 border-primary/40 ring-2 ring-primary/30 text-primary" : "bg-primary/10 border-primary/30 text-primary";
+    case "READY": return owns ? "bg-amber-500/10 border-amber-500/40 text-amber-500" : "bg-muted/20 border-border/60 text-muted-foreground";
+    case "BLOCKED":
+    case "EXCEPTION": return "bg-red-500/10 border-red-500/40 text-red-400";
+    default: return "bg-muted/20 border-border/60 text-muted-foreground/70";
+  }
 }
 
 export function CrossPortalWorkflowBar({ ustn, portalId }: { ustn: string; portalId: string }) {
-  const [status, setStatus] = useState<WorkflowStatus | null>(null);
+  const [data, setData] = useState<StationsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [advancing, setAdvancing] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   const load = useCallback(async () => {
     if (!ustn) { setLoading(false); return; }
     try {
-      const res = await fetchWithAuth(`/api/sgtx/workflow/status?ustn=${encodeURIComponent(ustn)}&portal=${portalId}`);
+      const res = await fetchWithAuth(`/api/sgtx/workflow/stations?ustn=${encodeURIComponent(ustn)}&portal=${portalId}`);
       const d = await res.json();
-      if (!d.error) setStatus(d);
+      if (!d.error) setData(d);
     } catch {}
     setLoading(false);
   }, [ustn, portalId]);
 
   useEffect(() => { load(); }, [load]);
 
-  const advance = async (stepId: string) => {
+  // Station completion routes through the same governed advance endpoint
+  // (DR-11: a dashboard action = the same Governor-gated action as its tab).
+  const advance = async (station: { stationId: string; title: string; actionLabel?: string | null }) => {
     setAdvancing(true);
     try {
       const res = await fetchWithAuth("/api/sgtx/workflow/advance", {
         method: "POST",
-        body: JSON.stringify({ ustn, portalId, stepId }),
+        body: JSON.stringify({ ustn, portalId, stepId: station.stationId, stationMode: true }),
       });
       const d = await res.json();
       if (d.error) throw new Error(d.error);
-      toast.success(`Step completed: ${d.completedStep.label} → ${d.nextStep ? `Next: ${d.nextStep.label} (${d.nextStep.portal})` : "Trade complete!"}`);
+      toast.success(`${station.actionLabel === "Submit evidence" ? "Evidence submitted" : "Station completed"}: ${station.title}`);
       load();
     } catch (e: any) {
       toast.error(e.message);
@@ -65,101 +112,152 @@ export function CrossPortalWorkflowBar({ ustn, portalId }: { ustn: string; porta
   };
 
   if (loading) {
-    return <div className="flex items-center gap-2 text-xs text-muted-foreground py-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading workflow…</div>;
+    return <div className="flex items-center gap-2 text-xs text-muted-foreground py-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading workflow stations…</div>;
   }
-  if (!status) return null;
+  if (!data) return null;
 
-  const myActiveStep = status.mySteps.find(s => s.status === "ACTIVE");
+  const myStations = data.stations.filter(s => s.owns && !s.readOnly);
+  const actionable = myStations.filter(s => s.status === "READY" || s.status === "ACTIVE");
+  const phases = [...new Set(data.stations.map(s => s.phase))].sort((a, b) => a - b);
+  // Show the active window by default: phases with any non-NOT_STARTED station
+  // plus the current phase; "Show all 10 phases" expands.
+  const activePhases = phases.filter(p =>
+    data.stations.some(s => s.phase === p && (s.status !== "NOT_STARTED" || s.owns && (s.status === "READY" || s.status === "ACTIVE")))
+  );
+  const visiblePhases = showAll || activePhases.length === 0 ? phases : activePhases;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2">
+    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm" data-testid="cross-portal-station-bar">
+      {/* Header — per-phase progress, never a linear percentage (§32.6) */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <Zap className="w-4 h-4 text-primary" />
-          <h3 className="font-semibold text-sm text-foreground">Cross-Portal Workflow</h3>
-          <Badge variant="outline" className="text-[0.6rem] font-mono">{status.completedSteps}/{status.totalSteps} steps</Badge>
-        </div>
-        {status.activePortal && (
-          <Badge className={cn("text-[0.65rem]", status.myTurn ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
-            {status.myTurn ? "Your turn" : `Waiting: ${PORTAL_MAP[status.activePortal]?.shortName || status.activePortal}`}
+          <Zap className="w-4 h-4 text-primary" aria-hidden />
+          <h3 className="font-semibold text-sm text-foreground">Cross-Portal Workflow — 68 stations</h3>
+          <Badge variant="outline" className="text-[0.6rem] font-mono">
+            {data.registry.totalStations} stations · {data.registry.eventCatalogue} events
           </Badge>
-        )}
+        </div>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {data.phaseProgress
+            .filter(p => p.total > 0)
+            .map(p => (
+              <Badge key={p.phase} variant="outline" className={cn("text-[0.55rem] font-mono", p.completed >= p.applicable && p.applicable > 0 ? "text-success border-success/40" : "text-muted-foreground")}>
+                P{p.phase} {p.completed}/{p.applicable}
+              </Badge>
+            ))}
+        </div>
       </div>
 
-      {/* My action alert */}
-      {myActiveStep && (
-        <div className="rounded-lg bg-primary/10 border border-primary/30 p-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
-              <Zap className="w-4 h-4 text-primary-foreground" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-foreground">{myActiveStep.label}</p>
-              <p className="text-[0.7rem] text-muted-foreground">{status.steps.find(s => s.id === myActiveStep.id)?.action}</p>
-            </div>
-          </div>
-          <Button size="sm" disabled={advancing} onClick={() => advance(myActiveStep.id)} className="bg-primary text-primary-foreground hover:bg-primary/90 flex-shrink-0">
-            {advancing ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />}
-            Complete Step
-          </Button>
-        </div>
-      )}
-
-      {/* Workflow chain */}
-      <div className="flex items-center gap-1 overflow-x-auto pb-1">
-        {status.steps.map((step, idx) => (
-          <div key={step.id} className="flex items-center flex-shrink-0">
-            {/* Step node */}
-            <div className={cn(
-              "flex flex-col items-center gap-1 px-2 py-1.5 rounded-lg border min-w-[80px]",
-              step.status === "DONE" && "bg-success/10 border-success/30",
-              step.status === "ACTIVE" && "bg-primary/10 border-primary/30",
-              step.status === "PENDING" && "bg-muted/20 border-border/60",
-              step.status === "ACTIVE" && step.portal === portalId && "ring-2 ring-primary/40",
-            )}>
-              <div className="flex items-center gap-1">
-                {step.status === "DONE" ? (
-                  <CheckCircle2 className="w-3 h-3 text-success" />
-                ) : step.status === "ACTIVE" ? (
-                  <Clock className="w-3 h-3 text-primary" />
-                ) : (
-                  <Circle className="w-3 h-3 text-muted-foreground/40" />
-                )}
-                <span className="text-[0.55rem] font-mono text-muted-foreground">{step.gate}</span>
+      {/* Your turn — parallel stations, each with its governed action */}
+      {actionable.length > 0 ? (
+        <div className="space-y-2">
+          {actionable.slice(0, 3).map(s => (
+            <div key={s.key} className="rounded-lg bg-primary/10 border border-primary/30 p-3 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                  <Zap className="w-4 h-4 text-primary-foreground" aria-hidden />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-foreground truncate">{s.title}</p>
+                  <p className="text-[0.7rem] text-muted-foreground">
+                    {s.stationId} · {PHASE_LABELS[s.phase]} · owner {OWNER_SHORT[s.owner] || s.owner}
+                  </p>
+                </div>
               </div>
-              <span className={cn(
-                "text-[0.6rem] font-medium text-center leading-tight",
-                step.status === "DONE" ? "text-success" : step.status === "ACTIVE" ? "text-primary" : "text-muted-foreground",
-              )}>
-                {step.label}
-              </span>
-              <span className="text-[0.5rem] text-muted-foreground/80 text-center">
-                {PORTAL_MAP[step.portal]?.shortName || step.portal}
-              </span>
+              <Button
+                size="sm"
+                disabled={advancing}
+                onClick={() => advance(s)}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 flex-shrink-0"
+              >
+                {advancing ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> :
+                  s.actionLabel === "Submit evidence" ? <FileUp className="w-3.5 h-3.5 mr-1.5" /> : <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />}
+                {s.actionLabel === "Submit evidence" ? "Submit evidence" : "Complete"}
+              </Button>
             </div>
-            {/* Arrow between steps */}
-            {idx < status.steps.length - 1 && (
-              <ArrowRight className={cn(
-                "w-3 h-3 mx-0.5 flex-shrink-0",
-                step.status === "DONE" ? "text-success/60" : "text-muted-foreground/30",
-              )} />
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Next up */}
-      {status.nextPortal && !status.myTurn && (
+          ))}
+          {actionable.length > 3 && (
+            <p className="text-[0.65rem] text-muted-foreground">+{actionable.length - 3} more station(s) ready for you.</p>
+          )}
+        </div>
+      ) : (
         <div className="flex items-center gap-2 text-[0.7rem] text-muted-foreground">
-          <Clock className="w-3 h-3" />
-          <span>Next up: <strong className="text-foreground">{PORTAL_MAP[status.nextPortal]?.shortName || status.nextPortal}</strong> — {status.steps.find(s => s.status === "ACTIVE")?.action}</span>
+          <Clock className="w-3 h-3" aria-hidden />
+          <span>Waiting on other portals — no station is yours right now.</span>
         </div>
       )}
-      {status.completedSteps === status.totalSteps && (
+
+      {/* Blocked / exceptions */}
+      {data.blocked.length > 0 && (
+        <div className="rounded-lg bg-red-500/10 border border-red-500/30 p-2.5 space-y-1">
+          {data.blocked.slice(0, 3).map(b => (
+            <div key={b.key} className="flex items-start gap-2">
+              <AlertCircle className="w-3.5 h-3.5 text-red-400 mt-0.5 flex-shrink-0" aria-hidden />
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-red-400">{b.stationId} — {b.title}</p>
+                <p className="text-[0.65rem] text-red-400/80">
+                  {b.status}
+                  {b.reason && b.reason !== b.status ? ` · ${b.reason}` : ""}
+                  {b.stationId.includes("WS-5.") ? " — check the Governor Decision Panel for the plain-language reason and permitted remediation." : ""}
+                </p>
+              </div>
+            </div>
+          ))}
+          {data.blocked.length > 3 && <p className="text-[0.65rem] text-red-400/70">+{data.blocked.length - 3} more.</p>}
+        </div>
+      )}
+
+      {/* Station chain grouped by phase */}
+      <div className="space-y-2">
+        {visiblePhases.map(phase => {
+          const phaseStations = data.stations.filter(s => s.phase === phase);
+          return (
+            <div key={phase} className="space-y-1">
+              <p className="text-[0.6rem] font-semibold text-muted-foreground uppercase tracking-wide">{PHASE_LABELS[phase] || `Phase ${phase}`}</p>
+              <div className="flex items-center gap-1 overflow-x-auto pb-1">
+                {phaseStations.map((s, idx) => (
+                  <div key={s.key} className="flex items-center flex-shrink-0">
+                    <div
+                      className={cn("flex flex-col items-center gap-1 px-2 py-1.5 rounded-lg border min-w-[80px]", statusStyle(s.status, s.owns))}
+                      title={`${s.stationId} — ${s.title} (owner ${OWNER_SHORT[s.owner] || s.owner}${s.legId ? `, leg ${String(s.legId).slice(-6)}` : ""})${s.waitingOn.length > 0 ? ` · waiting on ${s.waitingOn.map(w => w.stationId).join(", ")}` : ""}`}
+                    >
+                      <div className="flex items-center gap-1">
+                        {s.status === "DONE" ? <CheckCircle2 className="w-3 h-3 text-success" aria-label="done" /> :
+                         s.status === "SKIPPED" ? <MinusCircle className="w-3 h-3 text-muted-foreground" aria-label="skipped" /> :
+                         s.status === "ACTIVE" ? <Clock className="w-3 h-3 text-primary" aria-label="active" /> :
+                         s.status === "BLOCKED" || s.status === "EXCEPTION" ? <AlertCircle className="w-3 h-3 text-red-400" aria-label="blocked" /> :
+                         s.status === "READY" ? <Circle className="w-3 h-3 text-amber-500" aria-label="ready" /> :
+                         <Circle className="w-3 h-3 text-muted-foreground/40" aria-label="not started" />}
+                        <span className="text-[0.5rem] font-mono text-muted-foreground">{s.stationId}</span>
+                      </div>
+                      <span className="text-[0.58rem] font-medium text-center leading-tight line-clamp-2 max-w-[90px]">{s.title.split(" ")[0]}{s.legId ? ` (${String(s.legId).slice(-4)})` : ""}</span>
+                      <span className="text-[0.5rem] text-muted-foreground/80 text-center">{OWNER_SHORT[s.owner] || s.owner}</span>
+                    </div>
+                    {idx < phaseStations.length - 1 && (
+                      <ArrowRight className={cn("w-3 h-3 mx-0.5 flex-shrink-0", s.status === "DONE" || s.status === "SKIPPED" ? "text-success/60" : "text-muted-foreground/30")} aria-hidden />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {!showAll && (
+        <button
+          onClick={() => setShowAll(true)}
+          className="text-[0.65rem] text-primary hover:underline focus:outline-none focus:underline"
+        >
+          Show all 10 phases (68 stations)
+        </button>
+      )}
+
+      {/* Closure note */}
+      {data.stations.find(s => s.stationId === "WS-9.1")?.status === "DONE" && (
         <div className="flex items-center gap-2 text-[0.7rem] text-success">
-          <CheckCircle2 className="w-3 h-3" />
-          <span>Trade workflow complete — all portals have responded in order.</span>
+          <CheckCircle2 className="w-3 h-3" aria-hidden />
+          <span>Trade closed (USTN_CLOSED) — earned closure with the seven conditions satisfied.</span>
         </div>
       )}
     </div>

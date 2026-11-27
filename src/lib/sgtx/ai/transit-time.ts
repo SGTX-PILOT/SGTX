@@ -20,7 +20,7 @@ export interface TransitRoute {
 export type ShippingLine = "MAERSK" | "MSC" | "CMA_CGM" | "HAPAG_LLOYD" | "COSCO" | "ONE" | "EVERGREEN" | "ZIM" | "HMM" | "YANG_MING";
 
 const PORT_NAMES: Record<string, string> = {
-  EGALX: "Alexandria", EGDMT: "Damietta", DEHAM: "Hamburg", NLRTM: "Rotterdam",
+  EGALX: "Alexandria", EGDAM: "Damietta", DEHAM: "Hamburg", NLRTM: "Rotterdam",
   BEANR: "Antwerp", GBFXT: "Felixstowe", USNYC: "New York", USLAX: "Los Angeles",
   CNSHA: "Shanghai", CNHKG: "Hong Kong", SGSIN: "Singapore", AEJEA: "Jebel Ali",
   INMUM: "Mumbai", THBKK: "Bangkok", VNSGN: "Ho Chi Minh", BRSSZ: "Santos",
@@ -48,10 +48,10 @@ const ENTRIES: [string, string, ShippingLine, number, number, string, string?][]
   ["EGALX", "GBFXT", "MSC", 16, 1, "DIRECT"],
   ["EGALX", "ESBCN", "MSC", 9, 1, "DIRECT"],
   ["EGALX", "ITGOA", "CMA_CGM", 8, 1, "DIRECT"],
-  ["EGDMT", "DEHAM", "MAERSK", 13, 2, "DIRECT"],
-  ["EGDMT", "NLRTM", "MAERSK", 11, 2, "DIRECT"],
-  ["EGDMT", "BEANR", "MSC", 12, 1, "DIRECT"],
-  ["EGDMT", "GBFXT", "MAERSK", 14, 1, "DIRECT"],
+  ["EGDAM", "DEHAM", "MAERSK", 13, 2, "DIRECT"],
+  ["EGDAM", "NLRTM", "MAERSK", 11, 2, "DIRECT"],
+  ["EGDAM", "BEANR", "MSC", 12, 1, "DIRECT"],
+  ["EGDAM", "GBFXT", "MAERSK", 14, 1, "DIRECT"],
 
   // Asia → Europe
   ["CNSHA", "DEHAM", "MAERSK", 32, 3, "DIRECT"],

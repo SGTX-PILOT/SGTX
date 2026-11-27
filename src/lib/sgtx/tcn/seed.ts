@@ -10,16 +10,16 @@ export async function seedTCN() {
 
   // 3 RoRo corridors
   const corridorData = [
-    { code: "EGY-ITA-RORO-001", name: "Egypt–Italy RoRo Corridor", type: "RORO", origin: "EG", dest: "IT", originPorts: JSON.stringify(["EGDMT","EGALX","EGPSD"]), destPorts: JSON.stringify(["ITTRS","ITLIV","ITGOA"]), status: "STRATEGIC" },
-    { code: "EGY-KSA-RORO-001", name: "Egypt–Saudi Arabia RoRo Corridor", type: "RORO", origin: "EG", dest: "SA", originPorts: JSON.stringify(["EGSGF","EGPTW"]), destPorts: JSON.stringify(["SAJED","SAYNB","SADMM"]), status: "STRATEGIC" },
-    { code: "EGY-UAE-RORO-001", name: "Egypt–UAE RoRo Corridor", type: "RORO", origin: "EG", dest: "AE", originPorts: JSON.stringify(["EGSGF","EGPTW","EGALX"]), destPorts: JSON.stringify(["AEJEA","AEKHL"]), status: "CERTIFIED" },
+    { code: "EGY-ITA-RORO-001", name: "Egypt–Italy RoRo Corridor", type: "RORO", origin: "EG", dest: "IT", originPorts: JSON.stringify(["EGDAM","EGALX","EGPSD"]), destPorts: JSON.stringify(["ITTRS","ITLIV","ITGOA"]), status: "STRATEGIC" },
+    { code: "EGY-KSA-RORO-001", name: "Egypt–Saudi Arabia RoRo Corridor", type: "RORO", origin: "EG", dest: "SA", originPorts: JSON.stringify(["EGSAF","EGPTW"]), destPorts: JSON.stringify(["SAJED","SAYNB","SADMM"]), status: "STRATEGIC" },
+    { code: "EGY-UAE-RORO-001", name: "Egypt–UAE RoRo Corridor", type: "RORO", origin: "EG", dest: "AE", originPorts: JSON.stringify(["EGSAF","EGPTW","EGALX"]), destPorts: JSON.stringify(["AEJEA","AEKHL"]), status: "CERTIFIED" },
   ];
 
   for (const c of corridorData) {
     await db.tradeCorridor.upsert({
       where: { corridorCode: c.code },
-      create: { corridorCode: c.code, corridorName: c.name, corridorType: c.type, originCountry: c.origin, destinationCountry: c.dest, originPorts: c.originPorts, destinationPorts: c.destPorts, status: c.status, verificationStatus: "GOVERNMENT_VERIFIED", operationalStatus: "ACTIVE" },
-      update: { corridorName: c.name, corridorType: c.type, originCountry: c.origin, destinationCountry: c.dest, originPorts: c.originPorts, destinationPorts: c.destPorts, status: c.status, verificationStatus: "GOVERNMENT_VERIFIED", operationalStatus: "ACTIVE" },
+      create: { corridorCode: c.code, corridorName: c.name, corridorType: c.type, originCountry: c.origin, destinationCountry: c.dest, originPorts: c.originPorts, destinationPorts: c.destPorts, status: c.status, verificationStatus: "POC_SEEDED", operationalStatus: "POC_SEEDED" }, // v21.3 MOD-37/DEF-027: honest status — not government verified, not operational
+      update: { corridorName: c.name, corridorType: c.type, originCountry: c.origin, destinationCountry: c.dest, originPorts: c.originPorts, destinationPorts: c.destPorts, status: c.status, verificationStatus: "POC_SEEDED", operationalStatus: "POC_SEEDED" }, // v21.3 MOD-37/DEF-027: honest status — not government verified, not operational
     });
     corridors++;
 
@@ -75,9 +75,9 @@ export async function seedTCN() {
     { country: "EG", name: "Egyptian Customs Authority",    type: "CUSTOMS",         gtid: "SGTX-EG-GOV-000001-9A0B", port: null },
     { country: "EG", name: "Central Bank of Egypt",         type: "MINISTRY",        gtid: "SGTX-EG-GOV-000004-2D6E", port: null },
     { country: "EG", name: "National Food Safety Authority", type: "MINISTRY",        gtid: "SGTX-EG-GOV-000012-7F3A", port: null },
-    { country: "EG", name: "Damietta Port Authority",       type: "PORT_AUTHORITY",  gtid: "SGTX-EG-GOV-000021-3C11", port: "EGDMT" },
+    { country: "EG", name: "Damietta Port Authority",       type: "PORT_AUTHORITY",  gtid: "SGTX-EG-GOV-000021-3C11", port: "EGDAM" },
     { country: "EG", name: "Alexandria Port Authority",     type: "PORT_AUTHORITY",  gtid: "SGTX-EG-GOV-000022-8B45", port: "EGALX" },
-    { country: "EG", name: "Safaga Port Authority",         type: "PORT_AUTHORITY",  gtid: "SGTX-EG-GOV-000023-5E7F", port: "EGSGF" },
+    { country: "EG", name: "Safaga Port Authority",         type: "PORT_AUTHORITY",  gtid: "SGTX-EG-GOV-000023-5E7F", port: "EGSAF" },
     { country: "IT", name: "Italian Customs",               type: "CUSTOMS",         gtid: "SGTX-IT-GOV-000001-4D9A", port: null },
     { country: "IT", name: "Trieste Port Authority",        type: "PORT_AUTHORITY",  gtid: "SGTX-IT-GOV-000011-2A3C", port: "ITTRS" },
     { country: "SA", name: "Saudi Customs Authority",       type: "CUSTOMS",         gtid: "SGTX-SA-GOV-000001-6F8E", port: null },
@@ -99,10 +99,10 @@ export async function seedTCN() {
 
   // Port digital twins — now populated with berths / operating hours / facilities
   const portData = [
-    { unlocode: "EGDMT", name: "Damietta Port",      country: "EG", roro: "HIGH",   congestion: "MODERATE", berths: 14, ops: "24/7", inspection: JSON.stringify(["X-ray","Physical","Drug-sniffing"]), customs: JSON.stringify(["ACI","e-invoice","e-CO"]) },
+    { unlocode: "EGDAM", name: "Damietta Port",      country: "EG", roro: "HIGH",   congestion: "MODERATE", berths: 14, ops: "24/7", inspection: JSON.stringify(["X-ray","Physical","Drug-sniffing"]), customs: JSON.stringify(["ACI","e-invoice","e-CO"]) },
     { unlocode: "EGALX", name: "Alexandria Port",    country: "EG", roro: "HIGH",   congestion: "MODERATE", berths: 22, ops: "24/7", inspection: JSON.stringify(["X-ray","Physical"]), customs: JSON.stringify(["ACI","e-invoice","e-CO"]) },
     { unlocode: "EGPSD", name: "Port Said",          country: "EG", roro: "HIGH",   congestion: "LOW",      berths: 18, ops: "24/7", inspection: JSON.stringify(["X-ray"]), customs: JSON.stringify(["ACI","e-invoice"]) },
-    { unlocode: "EGSGF", name: "Safaga Port",        country: "EG", roro: "MEDIUM", congestion: "LOW",      berths: 9,  ops: "06:00-22:00", inspection: JSON.stringify(["Physical"]), customs: JSON.stringify(["ACI","e-invoice"]) },
+    { unlocode: "EGSAF", name: "Safaga Port",        country: "EG", roro: "MEDIUM", congestion: "LOW",      berths: 9,  ops: "06:00-22:00", inspection: JSON.stringify(["Physical"]), customs: JSON.stringify(["ACI","e-invoice"]) },
     { unlocode: "EGPTW", name: "Port Tawfik",        country: "EG", roro: "MEDIUM", congestion: "LOW",      berths: 6,  ops: "06:00-22:00", inspection: JSON.stringify(["Physical"]), customs: JSON.stringify(["ACI","e-invoice"]) },
     { unlocode: "ITTRS", name: "Trieste",            country: "IT", roro: "HIGH",   congestion: "LOW",      berths: 12, ops: "24/7", inspection: JSON.stringify(["X-ray","Physical","Drug-sniffing"]), customs: JSON.stringify(["AIDA","e-CO"]) },
     { unlocode: "ITLIV", name: "Livorno",            country: "IT", roro: "HIGH",   congestion: "MODERATE", berths: 16, ops: "24/7", inspection: JSON.stringify(["X-ray","Physical"]), customs: JSON.stringify(["AIDA","e-CO"]) },

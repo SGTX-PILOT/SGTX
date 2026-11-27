@@ -388,13 +388,13 @@ export function determineEgyptRoRoApplicability(input: {
     ? {
         origin: {
           country: origin,
-          port: origin === "EG" ? "EGDMT" : null, // Damietta default for EG origin
+          port: origin === "EG" ? "EGDAM" : null, // Damietta default for EG origin
           rfidDigitalSealRequired: true, // Art 68 — RFID-based digital-seal safety for Egypt-Italy RoRo line
           customsPreClearance: origin === "EG",
         },
         destination: {
           country: destination,
-          port: destination === "EG" ? "EGDMT" : null,
+          port: destination === "EG" ? "EGDAM" : null,
           arrivalManifestRequired: true,
           vinReconciliationRequired: true, // Art 62 — VIN-level customs reconciliation
         },
@@ -416,7 +416,7 @@ export function determineEgyptRoRoApplicability(input: {
   const destinationRequirements: Record<string, any> = nafezaApplies
     ? {
         customsClearanceRequired: destination === "EG",
-        portOfDischarge: destination === "EG" ? "EGDMT" : null,
+        portOfDischarge: destination === "EG" ? "EGDAM" : null,
         deliveryOrderRequired: true,
         gateOutCustomsReleaseRequired: true, // Art 65 — DESTINATION: customs release before gate-out
       }
@@ -1571,7 +1571,7 @@ function normalizeEgyptAdapter(a: any): any {
 // ============ Helpers: UN/LOCODE → ISO country (best-effort) ============
 
 /**
- * Convert a UN/LOCODE (e.g. "EGDMT" → "EG", "ITTRI" → "IT") to its 2-letter
+ * Convert a UN/LOCODE (e.g. "EGDAM" → "EG", "ITTRI" → "IT") to its 2-letter
  * ISO 3166-1 alpha-2 country code. Falls back to the first 2 chars uppercased.
  */
 export function portToCountry(port: string): string {

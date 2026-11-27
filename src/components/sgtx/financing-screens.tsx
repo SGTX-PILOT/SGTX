@@ -53,6 +53,28 @@ function matchColor(score: number): string {
   if (score >= 70) return "#60a5fa";
   return "#fbbf24";
 }
+// (matchColor retained for non-financing legacy consumers; DEF-005 surfaces use CriteriaFitChip)
+
+/**
+ * v21.3 DEF-005 / DR-3 — deterministic criteria-fit checklist chip.
+ * Renders satisfied/unsatisfied criteria (no composite score badge).
+ */
+function CriteriaFitChip({ satisfied, total, fit }: { satisfied?: number; total?: number; fit?: number }) {
+  const s = satisfied ?? null;
+  const t = total ?? null;
+  const complete = s !== null && t !== null && s === t;
+  const label = s !== null && t !== null ? `Criteria ${s}/${t}` : fit !== undefined ? `Criteria fit ${fit}%` : "Criteria —";
+  return (
+    <Badge
+      variant="outline"
+      className="text-[0.6rem] font-normal"
+      style={{ color: complete ? "#10b981" : "#fbbf24", borderColor: complete ? "#10b98155" : "#fbbf2455" }}
+      title={`Deterministic criteria-fit checklist (A4). ${s ?? 0} of ${t ?? "?"} registered preference criteria satisfied. Not a ranking; default sort is closing time.`}
+    >
+      {label}
+    </Badge>
+  );
+}
 
 const FINANCING_TYPES = [
   { value: "PRE_SHIPMENT", label: "Pre-Shipment" },
@@ -497,7 +519,7 @@ function AcceptBidsModal({ request, borrowerGtid, onClose, onAccepted }: { reque
                 <div className="col-span-1 text-xs">{b.apr}%</div>
                 <div className="col-span-2 text-[0.7rem]">{b.settlementMethod.replace(/_/g, " ")}</div>
                 <div className="col-span-2 text-[0.7rem]">{b.collateralRequired}</div>
-                <div className="col-span-1"><Badge variant="outline" className="text-[0.6rem]" style={{ color: matchColor(b.matchScore) }}>{b.matchScore}</Badge></div>
+                <div className="col-span-1"><CriteriaFitChip fit={b.matchScore} /></div>
               </div>
             ))}
             <div className={`flex items-center justify-between p-2 rounded-lg ${overP ? "bg-red-500/10 border border-red-500/30" : "bg-muted/30 border border-border"}`}>
@@ -687,8 +709,8 @@ export function FinancingOpportunitiesScreen() {
   }, [tenantGtid, refreshKey]);
 
   const filtered = rfqs.filter(r => {
-    if (filter === "high") return r.matchScore >= 85;
-    if (filter === "defi") return true; // all could be DeFi-eligible
+    // v21.3 DEF-005: "All criteria met" replaces the former fit-score filter.
+    if (filter === "high") return r.allCriteriaSatisfied === true;
     return true;
   });
 
@@ -702,8 +724,7 @@ export function FinancingOpportunitiesScreen() {
 
       <div className="flex gap-2">
         <Button size="sm" variant={filter === "all" ? "default" : "outline"} className="h-7" onClick={() => setFilter("all")}>All ({rfqs.length})</Button>
-        <Button size="sm" variant={filter === "high" ? "default" : "outline"} className="h-7" onClick={() => setFilter("high")}>High Match ≥85 ({rfqs.filter(r => r.matchScore >= 85).length})</Button>
-        <Button size="sm" variant={filter === "defi" ? "default" : "outline"} className="h-7" onClick={() => setFilter("defi")}>DeFi-Eligible</Button>
+        <Button size="sm" variant={filter === "high" ? "default" : "outline"} className="h-7" onClick={() => setFilter("high")}>All Criteria Met ({rfqs.filter(r => r.allCriteriaSatisfied === true).length})</Button>
       </div>
 
       {loading ? (
@@ -717,7 +738,7 @@ export function FinancingOpportunitiesScreen() {
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <TooltipProvider><Tooltip><TooltipTrigger><Badge variant="outline" className="text-[0.65rem] font-bold" style={{ color: matchColor(r.matchScore), borderColor: `${matchColor(r.matchScore)}55` }}>Match {r.matchScore}</Badge></TooltipTrigger><TooltipContent><p className="text-xs max-w-[260px]">RFQ match score (0-100). Higher = better alignment with your preferences & historical success.</p></TooltipContent></Tooltip></TooltipProvider>
+                    <TooltipProvider><Tooltip><TooltipTrigger><CriteriaFitChip satisfied={r.criteriaSatisfied} total={r.criteriaTotal} fit={r.matchScore} /></TooltipTrigger><TooltipContent><div className="text-xs max-w-[280px] space-y-0.5"><p className="font-semibold mb-1">Criteria-fit checklist (deterministic, A4)</p>{(r.criteriaFit || []).map((c: any, i: number) => (<p key={i} className={c.satisfied ? "text-emerald-400" : "text-amber-400"}>{c.satisfied ? "✓" : "✗"} {c.criterion} — {c.detail}</p>))}</div></TooltipContent></Tooltip></TooltipProvider>
                     <span className="text-xs font-mono text-muted-foreground">{r.requestId}</span>
                     {r.alreadyBid && <Badge variant="outline" className="text-[0.6rem] text-emerald-400 border-emerald-500/30">Already Bid</Badge>}
                   </div>

@@ -668,7 +668,12 @@ export async function POST(req: NextRequest) {
     return { body: {
       ok: true,
       tradeId: trade.id,
-      ustn: trade.ustn, // Temporary USTN — replaced at contract lock
+      // v21.3 MOD-09 / §32.1: a USTN exists ONLY after the atomic lock.
+      // Pre-lock identity is the Request UUID (tradeId). The internal
+      // SGTX-PEND-* column value is a correlation key, never a USTN, and
+      // is never exposed pre-lock.
+      ustn: null,
+      requestId: trade.id,
       status: "PENDING_SELLER_RESPONSE",
       containerCount: containers.length,
       grossWeightKg: finalGross,

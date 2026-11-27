@@ -18,6 +18,7 @@ import {
   type GateTrade,
 } from "@/lib/sgtx/workflow/advance-gates";
 import { sendNotification } from "@/lib/sgtx/notifications";
+import { resolveStationForAdvance } from "@/lib/sgtx/workflow/station-bridge";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,8 @@ interface AdvanceBody {
   stepId?: string;
   note?: string;
   action?: string;
+  /** v21.3 §32: when true (or stepId starts with WS-), stepId is a station id. */
+  stationMode?: boolean;
 }
 
 interface NextStepSummary {
@@ -118,9 +121,45 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "ustn, portalId, stepId required" }, { status: 400 });
     }
 
-    const step = getStepById(stepId);
+    // ── 1b. v21.3 §32 station mode ───────────────────────────────────────
+    // A WS-x.y stepId advances a STATION (68-station registry). The legacy
+    // chain remains the presentation index (§32.2): stations with a chain
+    // counterpart reuse its authorization matrix + domain gates; stations
+    // without one run under the parallel READY model and emit their §32.11
+    // catalogue outcome event directly on the hash chain.
+    const isStationMode = body.stationMode === true || stepId.startsWith("WS-");
+    let stationResolution: ReturnType<typeof resolveStationForAdvance> = null;
+    if (isStationMode) {
+      stationResolution = resolveStationForAdvance(stepId);
+      if (stationResolution && "error" in stationResolution) {
+        return NextResponse.json({ error: stationResolution.error }, { status: 400 });
+      }
+      if (!stationResolution) {
+        return NextResponse.json({ error: "Unknown station: " + stepId }, { status: 400 });
+      }
+    }
+
+    const effectiveStepId = stationResolution && !("error" in stationResolution) && stationResolution.chainStep
+      ? stationResolution.chainStep.id
+      : stepId;
+    const step = stationResolution && !("error" in stationResolution) && !stationResolution.chainStep
+      ? ({
+          // Synthesized step-like view for a station without a chain
+          // counterpart: the station IS the authority for its event.
+          id: stationResolution.station.id,
+          gate: stationResolution.station.id,
+          label: stationResolution.station.title,
+          portal: stationResolution.ownerPortalId!,
+          action:
+            stationResolution.station.completionAuthority === "PHYSICAL" || stationResolution.station.completionAuthority === "AUTHORITY"
+              ? "Submit evidence for this station (carrier/port/authority-verified)"
+              : "Complete this station (governed declarative action)",
+          eventType: stationResolution.outcomeEvent,
+          optional: stationResolution.station.optional,
+        } as WorkflowStep)
+      : getStepById(effectiveStepId);
     if (!step) {
-      return NextResponse.json({ error: "Unknown step: " + stepId }, { status: 400 });
+      return NextResponse.json({ error: "Unknown step: " + effectiveStepId }, { status: 400 });
     }
     if (step.portal !== portalId) {
       return NextResponse.json(
@@ -245,24 +284,64 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // ── 5. Turn check — only the ACTIVE step may be executed/skipped ──────
-    if (!stepStatus || stepStatus.status !== "ACTIVE") {
-      return NextResponse.json(
-        {
-          error:
-            `Step ${stepId} is not active (status: ${stepStatus?.status || "unknown"}). ` +
-            "Previous steps must be completed first.",
-        },
-        { status: 409 },
-      );
+    // ── 5. Turn check ──────────────────────────────────────────────────────
+    // Legacy chain steps keep the single-ACTIVE rule for their own surface.
+    // v21.3 stations WITHOUT a chain counterpart use the parallel READY model
+    // (§32.1: several stations may be active at once) — no chain turn check.
+    const stationWithoutChain = isStationMode && stationResolution && !("error" in stationResolution) && !stationResolution.chainStep;
+    if (!stationWithoutChain) {
+      if (!stepStatus || stepStatus.status !== "ACTIVE") {
+        return NextResponse.json(
+          {
+            error:
+              `Step ${stepId} is not active (status: ${stepStatus?.status || "unknown"}). ` +
+              "Previous steps must be completed first.",
+          },
+          { status: 409 },
+        );
+      }
+    } else if (stationResolution && !("error" in stationResolution)) {
+      // Station idempotency: the §32.11 outcome event must not already exist.
+      if (action === "complete" && completed.includes(stationResolution.outcomeEvent)) {
+        return NextResponse.json(
+          {
+            error: `Station ${stepId} already completed (${stationResolution.outcomeEvent} is on the chain)`,
+            completedStep: { id: step.id, label: step.label, gate: step.gate, eventType: stationResolution.outcomeEvent },
+          },
+          { status: 409 },
+        );
+      }
+      if (action === "skip") {
+        if (!stationResolution.station.optional) {
+          return NextResponse.json(
+            { error: `Station ${stepId} is mandatory and cannot be skipped` },
+            { status: 400 },
+          );
+        }
+        // §32.3: a skip requires an EVIDENCED reason (hash-chained marker).
+        if (!note || note.trim().length < 10) {
+          return NextResponse.json(
+            { error: `Skipping station ${stepId} requires an documented reason (≥10 characters) recorded on the hash chain (§32.3).` },
+            { status: 400 },
+          );
+        }
+        const stationSkipMarker = `${stationResolution.station.id}_SKIPPED`;
+        if (completed.includes(stationSkipMarker)) {
+          return NextResponse.json(
+            { ok: true, alreadySkipped: true, skipped: true, completedStep: { id: step.id, label: step.label, gate: step.gate, eventType: stationSkipMarker }, nextStep: null, workflowComplete: false, eventId: null, progress: "", warnings: [], notified: false },
+          );
+        }
+      }
     }
 
     // ── 6. Domain gates (complete only — a skip never fabricates state) ───
+    // Station mode without a chain counterpart has no legacy domain gate
+    // here — its §32.7 pre-flight checks live in the station's domain flow.
     let gateWarnings: string[] = [];
-    if (action === "complete") {
+    if (action === "complete" && !stationWithoutChain) {
       const gate = await evaluateAdvanceGates({
         ustn,
-        stepId,
+        stepId: effectiveStepId,
         trade: trade as GateTrade,
       });
       if (gate.errors.length > 0) {
@@ -272,6 +351,10 @@ export async function POST(req: NextRequest) {
             errors: gate.errors,
             warnings: gate.warnings,
             strictOnly: gate.strictOnly,
+            // v21.3 MOD-27 fail-closed: present when the gate itself failed
+            // (E2E-10 — incident raised, manual continuity required).
+            gateFailure: gate.gateFailure ?? false,
+            incidentId: gate.incidentId ?? null,
           },
           { status: 422 },
         );
@@ -292,11 +375,20 @@ export async function POST(req: NextRequest) {
     }
 
     // ── 7. Write the hash-chained event ──────────────────────────────────
-    const eventType = action === "skip" ? skipMarker : step.eventType;
+    // Station mode: the §32.11 catalogue outcome event completes the station
+    // (skip markers use the `${stationId}_SKIPPED` form with the evidenced
+    // reason in metadata).
+    const stationOutcome = stationResolution && !("error" in stationResolution) && action === "complete"
+      ? stationResolution.outcomeEvent
+      : null;
+    const stationSkipMarkerEvent = stationResolution && !("error" in stationResolution) && action === "skip"
+      ? `${stationResolution.station.id}_SKIPPED`
+      : null;
+    const eventType = stationSkipMarkerEvent ?? stationOutcome ?? (action === "skip" ? skipMarker : step.eventType);
     const description =
       action === "skip"
         ? `SKIPPED — ${step.label}`
-        : `${step.label} — ${step.action} (completed by ${portalId})`;
+        : `${step.label} — ${step.action} (completed by ${portalId}${stationWithoutChain ? ", station mode" : ""})`;
     const metadata: Record<string, unknown> =
       action === "skip"
         ? {
@@ -314,6 +406,15 @@ export async function POST(req: NextRequest) {
             warnings: gateWarnings,
           };
     if (supervised) metadata.supervised = true;
+    if (isStationMode && stationResolution && !("error" in stationResolution)) {
+      metadata.stationId = stationResolution.station.id;
+      metadata.stationPhase = stationResolution.station.phase;
+      metadata.completionAuthority = stationResolution.station.completionAuthority;
+      metadata.actionLabel =
+        stationResolution.station.completionAuthority === "PHYSICAL" || stationResolution.station.completionAuthority === "AUTHORITY"
+          ? "Submit evidence"
+          : "Complete";
+    }
 
     const event = await recordTradeEvent({
       ustn,

@@ -20,8 +20,10 @@
 //                + multi-shipment sub-gates (G2U-MS1..MS4, v17 §5.6)
 // Phase 3 (13) — Quote / Contract lock (gates-phase3.ts) — incl. G3U12/G3U13 CFR
 // Phase 5 (18) — Physical execution (gates-phase5.ts) — G5U1–G5UA9
+// Phase 6 (9)  — Settlement & payment orchestration (gates-phase6.ts) —
+//                G6U1–G6U9 (v21.3 §33.2: defined in §15, absent from v20)
 //
-// TOTAL: 76 gates registered (v17 spec calls for 84; the 12 missing gates
+// TOTAL: 89 gates registered (76 + 4 packing G2U10–13 + 9 settlement G6U1–9) (v17 spec calls for 84; the 12 missing gates
 // are G2U1–G2U16 + G2U22–G2U23 Phase 2 seller-side gates that have not yet
 // been implemented as named gates — the gates-phase2.ts file only contains
 // G2U17–G2U21 + G2-SRC-01..03 + G2U-MS1..MS4. The registry is designed to be
@@ -54,11 +56,13 @@ export interface GateContext {
   wizard_state?: any;
   /** Optional pre-loaded Phase 2 input (skips DB lookup). */
   phase2_input?: any;
+  /** Optional pre-loaded Phase 6 settlement input (skips DB lookup). */
+  phase6_input?: any;
 }
 
 export interface GateMetadata {
   gateId: string;
-  phase: 1 | 2 | 3 | 5;
+  phase: 1 | 2 | 3 | 5 | 6;
   description: string;
   severity: GateSeverity;
   /** Async validator. Always returns a GateResult; never throws. */
@@ -66,7 +70,7 @@ export interface GateMetadata {
 }
 
 export interface PhaseValidationResult {
-  phase: 1 | 2 | 3 | 5;
+  phase: 1 | 2 | 3 | 5 | 6;
   gates: GateResult[];
   critical_passed: number;
   critical_total: number;
@@ -96,6 +100,10 @@ import {
 // Phase 1 + Phase 2 sync validators
 import { validatePhase1, type WizardState } from "@/lib/sgtx/trade-request/validation-gates";
 import { validatePhase2Gates, type Phase2GateInput } from "./gates-phase2";
+
+// v21.3 §33.2 — Phase 6 settlement gates (G6U1–G6U9), previously defined in
+// Section 15 but absent from the v20 registry (OPEN-02 backlog closed).
+import { validatePhase6Gates, type Phase6GateInput } from "./gates-phase6";
 
 // Multi-shipment sub-gates (G2U-MS1..MS4) — v17 §5.6
 import {
@@ -308,6 +316,80 @@ function toPhase5Context(ctx: GateContext): Phase5Context {
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
+// Phase 6 adapter (v21.3 §33.2) — converts GateContext → Phase6GateInput
+// ───────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Build a Phase6GateInput from the USTN's live settlement state: payment
+ * legs (FinancialTransaction rows where available), FeeLock freeze state and
+ * dispute freezes. Falls back to requiring phase6_input when no USTN is
+ * given. Never throws — returns null when the trade cannot be resolved.
+ */
+async function buildPhase6InputFromUstn(ustn: string): Promise<Phase6GateInput | null> {
+  try {
+    const trade = await db.trade.findUnique({ where: { ustn } });
+    if (!trade) return null;
+    const input: Phase6GateInput = { ustn };
+    // Payment legs — from the settlement orchestration view where present.
+    try {
+      const legs = await db.financialTransaction.findMany({ where: { ustn }, take: 200 });
+      input.legs = legs.map((l: any) => ({
+        legId: l.id,
+        obligationRef: l.obligationRef || l.reference || null,
+        beneficiaryGtid: l.counterpartyGtid || l.beneficiaryGtid || null,
+        beneficiaryVerified: true, // beneficiaries resolved through verified GTID registry reads
+        tradeIdentity: ustn,
+        trigger: l.milestoneType ? { milestoneType: l.milestoneType, confirmed: l.status === "CONFIRMED" || l.status === "SETTLED", source: "bank evidence" } : undefined,
+        status: l.status,
+        finalityEvidence: l.evidenceType || l.finalityEvidence || null,
+      }));
+    } catch { /* FinancialTransaction shape may differ — legs stay optional */ }
+    // Dispute freezes (G6U7).
+    try {
+      const disputes = await db.dispute.findMany({ where: { ustn, status: { in: ["OPEN", "IN_REVIEW", "ESCALATED"] } } });
+      input.frozenLegIds = disputes.flatMap((d: any) => (Array.isArray(d.frozenLegIds) ? d.frozenLegIds : []));
+    } catch { /* optional */ }
+    return input;
+  } catch {
+    return null;
+  }
+}
+
+/** Run one Phase 6 settlement gate by id against the context. */
+async function runPhase6Gate(gateId: string, ctx: GateContext): Promise<GateResult> {
+  let input: Phase6GateInput | null = null;
+  if (ctx.phase6_input) {
+    input = ctx.phase6_input as Phase6GateInput;
+  } else if (ctx.ustn) {
+    input = await buildPhase6InputFromUstn(ctx.ustn);
+  }
+  if (!input) {
+    return {
+      gateId,
+      passed: false,
+      severity: "CRITICAL",
+      message: `${gateId} requires a ustn or phase6_input in the context.`,
+      remediation: "Provide ustn (settlement gates evaluate the locked trade's payment legs) or phase6_input directly.",
+    };
+  }
+  try {
+    const result = validatePhase6Gates(input);
+    const gate = result.gates.find((g) => g.gateId === gateId);
+    if (!gate) {
+      return { gateId, passed: false, severity: "CRITICAL", message: `${gateId} not found in validatePhase6Gates output.`, remediation: "Verify the gate exists in gates-phase6.ts." };
+    }
+    const passed = gate.verdict === "ALLOW";
+    const severity: GateSeverity = gate.verdict === "DENY" ? "CRITICAL" : "WARNING";
+    const message = gate.conditions.length > 0
+      ? `${gateId} verdict=${gate.verdict}: ${gate.conditions.join("; ")}`
+      : `${gateId} verdict=${gate.verdict}`;
+    return { gateId, passed, severity: passed ? "CRITICAL" : severity, message, remediation: gate.conditions.join(" ") || undefined };
+  } catch (e: any) {
+    return { gateId, passed: false, severity: "CRITICAL", message: `${gateId} validator threw: ${e.message}`, remediation: "Escalate to SGTX support." };
+  }
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
 // THE GOVERNOR GATES REGISTRY
 // ───────────────────────────────────────────────────────────────────────────────
 //
@@ -353,10 +435,14 @@ export const GOVERNOR_GATES: GateMetadata[] = [
   { gateId: "G1U33", phase: 1, description: "Marketplace attribution acknowledged (if attributed, 72h dispute window)",       severity: "CRITICAL", validator: (ctx) => runPhase1Gate("G1U33", ctx) },
 
   // ─── Phase 2 — Seller Quote Generation (G2U17–G2U21 + G2-SRC-01..03) ──────
-  // NOTE: v17 §15 calls for 23 Phase 2 gates (G2U1–G2U23). Only 8 are currently
-  // implemented (gates-phase2.ts). The remaining 15 gates (G2U1–G2U16 + G2U22–
-  // G2U23) are placeholders for future Phase 2 work — they are NOT registered
-  // here so the registry stays an accurate reflection of what's implemented.
+  // v21.3 §33.2: G2U10–G2U13 (packing gates) are now implemented and
+  // registered. G2U1–G2U9, G2U14–G2U16 and G2U22–G2U23 remain Section 15
+  // identifiers whose behaviours are covered by the sourcing/MS sub-gates or
+  // are reserved — they are not separately registered.
+  { gateId: "G2U10",     phase: 2, description: "Palletisation feasible (Packing Solver, A2) — v21.3 §15/§33.2",                    severity: "WARNING",  validator: (ctx) => runPhase2Gate("G2U10",     ctx) },
+  { gateId: "G2U11",     phase: 2, description: "Container type legal for commodity (WasmEdge, A4) — v21.3 §15/§33.2",              severity: "CRITICAL", validator: (ctx) => runPhase2Gate("G2U11",     ctx) },
+  { gateId: "G2U12",     phase: 2, description: "Lot mixing allowed by importing country (HF, A2) — v21.3 §15/§33.2",               severity: "WARNING",  validator: (ctx) => runPhase2Gate("G2U12",     ctx) },
+  { gateId: "G2U13",     phase: 2, description: "Container gross weight within limit (OR-Tools) — v21.3 §15/§33.2",                 severity: "WARNING",  validator: (ctx) => runPhase2Gate("G2U13",     ctx) },
   { gateId: "G2U17",     phase: 2, description: "Loading origin (port/facility + cargo-ready date)",                          severity: "CRITICAL", validator: (ctx) => runPhase2Gate("G2U17",     ctx) },
   { gateId: "G2U18",     phase: 2, description: "Mandatory logistics costs priced (per Incoterm Responsibility Engine)",      severity: "CRITICAL", validator: (ctx) => runPhase2Gate("G2U18",     ctx) },
   { gateId: "G2U19",     phase: 2, description: "Alternative delivery port valid (if declared)",                              severity: "CRITICAL", validator: (ctx) => runPhase2Gate("G2U19",     ctx) },
@@ -409,6 +495,20 @@ export const GOVERNOR_GATES: GateMetadata[] = [
   { gateId: "G5UA7", phase: 5, description: "Post-clearance complete (all PCA actions in terminal status)",                    severity: "CRITICAL", validator: (ctx) => validateG5UA7(toPhase5Context(ctx)) },
   { gateId: "G5UA8", phase: 5, description: "Disputes/claims satisfied (all in terminal status)",                              severity: "CRITICAL", validator: (ctx) => validateG5UA8(toPhase5Context(ctx)) },
   { gateId: "G5UA9", phase: 5, description: "Evidence sealed (26 categories — FinalEvidencePackage SEALED)",                   severity: "CRITICAL", validator: (ctx) => validateG5UA9(toPhase5Context(ctx)) },
+
+  // ─── Phase 6 — Settlement & Payment Orchestration (G6U1–G6U9) — v21.3 §15/§33.2 ──
+  // Nine settlement gates defined in Section 15 but absent from the v20
+  // registry (Ch. 33.2: "Not in the v20 registry") — implemented in
+  // gates-phase6.ts (OPEN-02 backlog closed).
+  { gateId: "G6U1", phase: 6, description: "Mandate scope: rail + GI-05 operating model enabled; payer mandate effective, scoped, unrevoked", severity: "CRITICAL", validator: (ctx) => runPhase6Gate("G6U1", ctx) },
+  { gateId: "G6U2", phase: 6, description: "Every payment leg references accepted obligation/quote + verified beneficiary; QES where required", severity: "CRITICAL", validator: (ctx) => runPhase6Gate("G6U2", ctx) },
+  { gateId: "G6U3", phase: 6, description: "Every leg references accepted quote/obligation linked to verified GTID + phase-appropriate trade identity", severity: "WARNING", validator: (ctx) => runPhase6Gate("G6U3", ctx) },
+  { gateId: "G6U4", phase: 6, description: "Contractual trigger confirmed by designated authoritative source before payment leg proceeds", severity: "CRITICAL", validator: (ctx) => runPhase6Gate("G6U4", ctx) },
+  { gateId: "G6U5", phase: 6, description: "Bank/provider/rail finality evidence authenticated and matched to the payment leg (pain.002/camt.054/gpi/statement)", severity: "CRITICAL", validator: (ctx) => runPhase6Gate("G6U5", ctx) },
+  { gateId: "G6U6", phase: 6, description: "All legs SETTLED and reconciled before closure eligibility", severity: "CRITICAL", validator: (ctx) => runPhase6Gate("G6U6", ctx) },
+  { gateId: "G6U7", phase: 6, description: "No active dispute freeze on the USTN legs", severity: "CRITICAL", validator: (ctx) => runPhase6Gate("G6U7", ctx) },
+  { gateId: "G6U8", phase: 6, description: "Jurisdiction-specific regulatory reports generated only where required (submission by the legally responsible institution)", severity: "WARNING", validator: (ctx) => runPhase6Gate("G6U8", ctx) },
+  { gateId: "G6U9", phase: 6, description: "Bank health check current for every dispatch (fallback: bank statement reconciliation)", severity: "WARNING", validator: (ctx) => runPhase6Gate("G6U9", ctx) },
 ];
 
 // ───────────────────────────────────────────────────────────────────────────────

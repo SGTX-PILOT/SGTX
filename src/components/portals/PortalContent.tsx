@@ -2063,7 +2063,7 @@ export function NewTradeRequestScreen() {
   const removeShipment = (id: number) => setShipments(s => s.filter(x => x.id !== id));
   const configuredContainers = containers.filter(c => c.originCountry && c.destCountry && c.port && c.commodities.every((com: any) => com.product)).length;
   const portsByCountry: Record<string, string[]> = {
-    EG: ["Alexandria (EGALX)", "Damietta (EGDAM)", "Cairo (EGCAI)", "Port Said (EGPSD)", "Safaga (EGSGF)"],
+    EG: ["Alexandria (EGALX)", "Damietta (EGDAM)", "Cairo (EGCAI)", "Port Said (EGPSD)", "Safaga (EGSAF)"],
     DE: ["Hamburg (DEHAM)", "Bremerhaven (DEBRV)"],
     VN: ["Can Tho (VNCAN)", "Ho Chi Minh (VNSGN)", "Hai Phong (VNHPH)"],
     US: ["New York (USNYC)", "Los Angeles (USLAX)", "Houston (USHOU)", "Savannah (USSAV)"],
@@ -11199,7 +11199,8 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
   if (portal.id === "bank" || portal.id === "pfi") {
     if (tab === "opportunities") return <FinancingOpportunitiesScreen />;
     if (tab === "portfolio") return <FinancierPortfolioScreen />;
-    if (tab === "defi") return <FinancierPortfolioScreen initialTab="defi" title="DeFi Pools" subtitle="On-chain liquidity · stablecoin reserves · ZK proof-of-reserves · non-custodial" />;
+    // v21.3 MOD-48: the "defi" (DeFi Pools) tab is withdrawn for every
+    // role and environment (AT-D-BANK-03) — non-custodial constitution.
     if (tab === "preferences") return <FinancierPreferencesScreen />;
     // BLUEPRINT §3.14.3.4 — Financiers see full trade details before bidding.
     // FinancedTradesScreen gives them complete visibility into trades they

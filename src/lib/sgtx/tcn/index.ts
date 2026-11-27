@@ -55,14 +55,15 @@ export async function checkEligibility(input: { corridorCode: string; product?: 
   const passport = await getPassport(input.corridorCode);
   const reasons: any[] = [];
   let score = 100;
-  // Operational-status harmony: the corridor registry (corridor/index.ts
-  // seedCorridorNetwork) seeds operationalStatus "OPERATIONAL" while the
-  // legacy TCN seed wrote "ACTIVE" — BOTH mean the corridor is live.
-  // Accept either token so the TCN eligibility view does not penalise
-  // registry-seeded corridors with a spurious -30 "not active" hit.
-  const isOperational = corridor.operationalStatus === "ACTIVE" || corridor.operationalStatus === "OPERATIONAL";
-  if (!isOperational) { score -= 30; reasons.push({ ok: false, label: "Corridor not active", detail: corridor.operationalStatus }); }
-  else reasons.push({ ok: true, label: "Corridor Operational", detail: corridor.operationalStatus });
+  // v21.3 §37.1 status ladder: only LIVE accepts trade flow. Legacy tokens
+  // (ACTIVE/OPERATIONAL/GOVERNMENT_VERIFIED from the v20.0 seeds) are
+  // rejected labels and read as POC_SEEDED — the honest floor. A POC_SEEDED
+  // or SANDBOX corridor is a blueprint-visible proof-of-concept object, not
+  // an operable lane, so the eligibility view reports it as not yet live.
+  const { normaliseCorridorStatus, corridorAcceptsTradeFlow } = await import("@/lib/sgtx/corridor");
+  const corridorStatus = normaliseCorridorStatus(corridor.operationalStatus);
+  if (!corridorAcceptsTradeFlow(corridorStatus)) { score -= 30; reasons.push({ ok: false, label: `Corridor ${corridorStatus}`, detail: "Proof-of-concept seeded — not government verified and not operational (v21.3 §37.1); readiness evidence and pack approvals required" }); }
+  else reasons.push({ ok: true, label: "Corridor LIVE", detail: corridorStatus });
   if (passport) {
     reasons.push({ ok: true, label: "Passport Available", detail: `${passport.averageTransitDays} days transit` });
     if (input.coldChain && passport.cargoTypeCapabilities?.includes("reefer")) reasons.push({ ok: true, label: "Reefer Compatible", detail: "Cold chain supported" });

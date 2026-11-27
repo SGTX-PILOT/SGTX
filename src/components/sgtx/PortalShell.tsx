@@ -401,7 +401,9 @@ export function PortalShell({ portal, children }: { portal: PortalConfig; childr
     : inboxCount;
 
   // Group tabs into collapsible sections (FIX-4). Default: TRADE expanded, others collapsed.
-  const { overview: overviewTabs, sections, customGroups } = buildSidebarSections(portal.tabs);
+  // v21.3 MOD-48: DISABLED tabs (e.g. bank "DeFi Pools") stay in the inventory
+  // but are filtered from every navigation surface (AT-D-BANK-03).
+  const { overview: overviewTabs, sections, customGroups } = buildSidebarSections(portal.tabs.filter((t) => !t.disabled));
   const [openSections, setOpenSections] = useState<Set<string>>(() => new Set(["trade"]));
   // Auto-expand a section if it contains the active tab (so users never lose their place).
   const activeTabSection = (() => {

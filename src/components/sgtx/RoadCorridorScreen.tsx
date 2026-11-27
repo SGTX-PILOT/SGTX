@@ -535,9 +535,9 @@ function CreateShipmentDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label htmlFor="rs-ustn" className="text-xs">USTN (Trade reference)</Label>
+            <Label htmlFor="rs-ustn" className="text-xs">USTN (locked trade)</Label>
             <Input id="rs-ustn" value={ustn} onChange={(e) => setUstn(e.target.value)}
-              placeholder="SGTX-PEND-…-XXXXXX" className="h-9 text-xs font-mono" />
+              placeholder="SGTX-EG-26-F3A-1" className="h-9 text-xs font-mono" />
           </div>
           <div>
             <Label htmlFor="rs-corridor" className="text-xs">Corridor</Label>

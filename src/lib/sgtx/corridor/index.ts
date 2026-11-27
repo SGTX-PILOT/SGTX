@@ -19,6 +19,71 @@ export interface CorridorTradeData {
   hsCode?: string;
 }
 
+// ============ v21.3 §37.1 — Corridor status ladder [Normative] ============
+// POC_SEEDED → SANDBOX → PILOT → LIVE → SUSPENDED → RETIRED.
+// A corridor's status can never exceed the lower of its two ends' pack
+// maturity (AT-C-02). The v20.0 labels GOVERNMENT_VERIFIED / OPERATIONAL are
+// REJECTED by v21.3 (Ch.33 MOD-37, Ch.34 DEF-027) and are defensively
+// downgraded to POC_SEEDED on read so no surface ever claims government
+// verification that does not exist.
+export const CORRIDOR_STATUS_LADDER = [
+  "POC_SEEDED",
+  "SANDBOX",
+  "PILOT",
+  "LIVE",
+] as const;
+export type CorridorStatusLadderValue = (typeof CORRIDOR_STATUS_LADDER)[number] | "SUSPENDED" | "RETIRED";
+
+const LEGACY_REJECTED_STATUS_MAP: Record<string, CorridorStatusLadderValue> = {
+  // v20.0 rejected labels → honest v21.3 floor (DEF-027)
+  GOVERNMENT_VERIFIED: "POC_SEEDED",
+  OPERATIONAL: "POC_SEEDED",
+  ACTIVE: "POC_SEEDED",
+};
+
+/** Normalise any stored status to the v21.3 ladder (legacy rejection on read). */
+export function normaliseCorridorStatus(raw: string | null | undefined): CorridorStatusLadderValue {
+  const v = (raw || "POC_SEEDED").toUpperCase();
+  if ((CORRIDOR_STATUS_LADDER as readonly string[]).includes(v) || v === "SUSPENDED" || v === "RETIRED") {
+    return v as CorridorStatusLadderValue;
+  }
+  return LEGACY_REJECTED_STATUS_MAP[v] ?? "POC_SEEDED";
+}
+
+/** Ladder rank (higher = further along). SUSPENDED/RETIRED rank below LIVE. */
+export function corridorStatusRank(status: CorridorStatusLadderValue): number {
+  switch (status) {
+    case "POC_SEEDED": return 0;
+    case "SANDBOX": return 1;
+    case "PILOT": return 2;
+    case "LIVE": return 3;
+    case "SUSPENDED": return 2; // suspension never exceeds PILOT evidence
+    case "RETIRED": return -1;
+  }
+}
+
+/**
+ * §37.1 — "A corridor's status can never exceed the lower of its two ends'
+ * pack maturity." Pack maturity uses the JP-0…JP-5 lifecycle rank.
+ */
+export function corridorStatusCeiling(
+  originPackMaturity: number,
+  destinationPackMaturity: number,
+): CorridorStatusLadderValue {
+  const m = Math.min(originPackMaturity, destinationPackMaturity);
+  // JP-0 draft → POC_SEEDED; JP-1 → SANDBOX; JP-2 sandbox-live → SANDBOX;
+  // JP-3 pilot → PILOT; JP-4+ live → LIVE
+  if (m <= 0) return "POC_SEEDED";
+  if (m === 1 || m === 2) return "SANDBOX";
+  if (m === 3) return "PILOT";
+  return "LIVE";
+}
+
+/** True only when the corridor may carry live trade flow. */
+export function corridorAcceptsTradeFlow(status: CorridorStatusLadderValue): boolean {
+  return status === "LIVE";
+}
+
 export interface CorridorEligibilityReason {
   ok: boolean;
   label: string;
@@ -52,7 +117,8 @@ export async function getCorridorPassport(corridorCode: string) {
     orderBy: { createdAt: "desc" },
     }) as any;
 
-  // Compose structured passport view
+  // Compose structured passport view — v21.3: statuses normalised through the
+  // §37.1 ladder (legacy GOVERNMENT_VERIFIED/OPERATIONAL rejected on read).
   return {
     corridor: {
       code: corridor.corridorCode,
@@ -61,8 +127,8 @@ export async function getCorridorPassport(corridorCode: string) {
       origin: { country: corridor.originCountry, port: corridor.originPort },
       destination: { country: corridor.destCountry, port: corridor.destPort },
       status: corridor.status,
-      verificationStatus: corridor.verificationStatus,
-      operationalStatus: corridor.operationalStatus,
+      verificationStatus: normaliseCorridorStatus(corridor.verificationStatus),
+      operationalStatus: normaliseCorridorStatus(corridor.operationalStatus),
       transitDays: corridor.transitDays,
       lastVerifiedAt: corridor.lastVerifiedAt,
     },
@@ -178,13 +244,14 @@ export async function getCorridorEligibility(
     }
   }
 
-  // ── Operational status ─────────────────────────────────────
-  if (corridor.operationalStatus !== "OPERATIONAL") {
+  // ── Operational status (v21.3 §37.1 ladder — only LIVE accepts flow) ──
+  const corridorStatus = normaliseCorridorStatus(corridor.operationalStatus);
+  if (!corridorAcceptsTradeFlow(corridorStatus)) {
     blockers++;
-    reasons.push({ ok: false, label: `Corridor ${corridor.operationalStatus}`, severity: "blocker", detail: "Corridor not operational at this time" });
+    reasons.push({ ok: false, label: `Corridor ${corridorStatus}`, severity: "blocker", detail: (corridorStatus === "POC_SEEDED" || corridorStatus === "SANDBOX") ? "Corridor is proof-of-concept seeded — not government verified and not operational (v21.3 §37.1); readiness evidence and pack approvals required" : "Corridor not accepting trade flow at this time" });
     score -= 25;
   } else {
-    reasons.push({ ok: true, label: "Corridor Operational", detail: "Live and accepting trade flows" });
+    reasons.push({ ok: true, label: "Corridor LIVE", detail: "Live and accepting trade flows under an activated Jurisdiction Pack" });
   }
 
   // ── Compliance gates (Part 30.16) ──────────────────────────
@@ -317,8 +384,8 @@ export const SEED_CORRIDORS = [
     destPort: "ITTRS",
     destCountry: "IT",
     status: "STRATEGIC",
-    verificationStatus: "GOVERNMENT_VERIFIED",
-    operationalStatus: "OPERATIONAL",
+    verificationStatus: "POC_SEEDED", // v21.3 MOD-37: rejected label replaced
+    operationalStatus: "POC_SEEDED", // v21.3 DEF-027: not government verified, not operational
     transitDays: 6,
   },
   {
@@ -333,8 +400,8 @@ export const SEED_CORRIDORS = [
     destPort: "SAJED",
     destCountry: "SA",
     status: "STRATEGIC",
-    verificationStatus: "GOVERNMENT_VERIFIED",
-    operationalStatus: "OPERATIONAL",
+    verificationStatus: "POC_SEEDED", // v21.3 MOD-37: rejected label replaced
+    operationalStatus: "POC_SEEDED", // v21.3 DEF-027: not government verified, not operational
     transitDays: 3,
   },
   {
@@ -349,8 +416,8 @@ export const SEED_CORRIDORS = [
     destPort: "AEJEA",
     destCountry: "AE",
     status: "CERTIFIED",
-    verificationStatus: "GOVERNMENT_VERIFIED",
-    operationalStatus: "OPERATIONAL",
+    verificationStatus: "POC_SEEDED", // v21.3 MOD-37: rejected label replaced
+    operationalStatus: "POC_SEEDED", // v21.3 DEF-027: not government verified, not operational
     transitDays: 5,
   },
   // ── Egypt ↔ Europe container corridors (EG-NL / EG-GB / EG-IT) ─────────
@@ -373,8 +440,8 @@ export const SEED_CORRIDORS = [
     destPort: "NLRTM",
     destCountry: "NL",
     status: "STRATEGIC",
-    verificationStatus: "GOVERNMENT_VERIFIED",
-    operationalStatus: "OPERATIONAL",
+    verificationStatus: "POC_SEEDED", // v21.3 MOD-37: rejected label replaced
+    operationalStatus: "POC_SEEDED", // v21.3 DEF-027: not government verified, not operational
     transitDays: 12,
   },
   {
@@ -389,8 +456,8 @@ export const SEED_CORRIDORS = [
     destPort: "GBFXT",
     destCountry: "GB",
     status: "STRATEGIC",
-    verificationStatus: "GOVERNMENT_VERIFIED",
-    operationalStatus: "OPERATIONAL",
+    verificationStatus: "POC_SEEDED", // v21.3 MOD-37: rejected label replaced
+    operationalStatus: "POC_SEEDED", // v21.3 DEF-027: not government verified, not operational
     transitDays: 11,
   },
   {
@@ -405,8 +472,8 @@ export const SEED_CORRIDORS = [
     destPort: "ITGOA",
     destCountry: "IT",
     status: "STRATEGIC",
-    verificationStatus: "GOVERNMENT_VERIFIED",
-    operationalStatus: "OPERATIONAL",
+    verificationStatus: "POC_SEEDED", // v21.3 MOD-37: rejected label replaced
+    operationalStatus: "POC_SEEDED", // v21.3 DEF-027: not government verified, not operational
     transitDays: 5,
   },
   // ── Egypt ↔ wider Europe container corridors (DE / PL / GR / FR / ES) ────
@@ -429,8 +496,8 @@ export const SEED_CORRIDORS = [
     destPort: "DEHAM",
     destCountry: "DE",
     status: "STRATEGIC",
-    verificationStatus: "GOVERNMENT_VERIFIED",
-    operationalStatus: "OPERATIONAL",
+    verificationStatus: "POC_SEEDED", // v21.3 MOD-37: rejected label replaced
+    operationalStatus: "POC_SEEDED", // v21.3 DEF-027: not government verified, not operational
     transitDays: 14,
   },
   {
@@ -445,8 +512,8 @@ export const SEED_CORRIDORS = [
     destPort: "PLGDY",
     destCountry: "PL",
     status: "STRATEGIC",
-    verificationStatus: "GOVERNMENT_VERIFIED",
-    operationalStatus: "OPERATIONAL",
+    verificationStatus: "POC_SEEDED", // v21.3 MOD-37: rejected label replaced
+    operationalStatus: "POC_SEEDED", // v21.3 DEF-027: not government verified, not operational
     transitDays: 15,
   },
   {
@@ -461,8 +528,8 @@ export const SEED_CORRIDORS = [
     destPort: "GRPIR",
     destCountry: "GR",
     status: "STRATEGIC",
-    verificationStatus: "GOVERNMENT_VERIFIED",
-    operationalStatus: "OPERATIONAL",
+    verificationStatus: "POC_SEEDED", // v21.3 MOD-37: rejected label replaced
+    operationalStatus: "POC_SEEDED", // v21.3 DEF-027: not government verified, not operational
     transitDays: 3,
   },
   {
@@ -477,8 +544,8 @@ export const SEED_CORRIDORS = [
     destPort: "GRPIR",
     destCountry: "GR",
     status: "STRATEGIC",
-    verificationStatus: "GOVERNMENT_VERIFIED",
-    operationalStatus: "OPERATIONAL",
+    verificationStatus: "POC_SEEDED", // v21.3 MOD-37: rejected label replaced
+    operationalStatus: "POC_SEEDED", // v21.3 DEF-027: not government verified, not operational
     transitDays: 3,
   },
   {
@@ -493,8 +560,8 @@ export const SEED_CORRIDORS = [
     destPort: "FRMRS",
     destCountry: "FR",
     status: "STRATEGIC",
-    verificationStatus: "GOVERNMENT_VERIFIED",
-    operationalStatus: "OPERATIONAL",
+    verificationStatus: "POC_SEEDED", // v21.3 MOD-37: rejected label replaced
+    operationalStatus: "POC_SEEDED", // v21.3 DEF-027: not government verified, not operational
     transitDays: 6,
   },
   {
@@ -509,8 +576,8 @@ export const SEED_CORRIDORS = [
     destPort: "ESVLC",
     destCountry: "ES",
     status: "STRATEGIC",
-    verificationStatus: "GOVERNMENT_VERIFIED",
-    operationalStatus: "OPERATIONAL",
+    verificationStatus: "POC_SEEDED", // v21.3 MOD-37: rejected label replaced
+    operationalStatus: "POC_SEEDED", // v21.3 DEF-027: not government verified, not operational
     transitDays: 5,
   },
 ];

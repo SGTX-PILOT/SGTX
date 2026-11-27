@@ -295,10 +295,27 @@ export async function computeCreditIntelligence(borrowerGtid: string, trade: any
 }
 
 // ============ 3B.5.3: RFQ Broadcast — preference matching engine ============
+// v21.3 DEF-005 / DR-3 (AT-D-G4, AT-D-BANK-01): matching is a DETERMINISTIC
+// criteria-fit checklist (A4). No composite score, no ordering by fit, no AI
+// recommendation. The persisted `matchScore` column stores ONLY the derived
+// criteria-fit percentage (satisfied/total × 100) for the bank card count
+// filter; it is never a ranking key and never displayed as a match badge.
+export interface CriterionCheck {
+  criterion: string;   // e.g. "Borrower country accepted"
+  satisfied: boolean;
+  detail: string;      // plain-language fact
+}
+
 export interface FinancierMatch {
   financierGtid: string;
   legalName: string;
-  matchScore: number;       // 0-100
+  /** Derived deterministic criteria-fit percentage (0-100). Storage/count-filter only — never an ordering key. */
+  matchScore: number;
+  /** Deterministic criteria-fit checklist shown to the financier (A4). */
+  criteriaFit: CriterionCheck[];
+  criteriaSatisfied: number;
+  criteriaTotal: number;
+  /** Kept for legacy consumers; equals the satisfied criterion labels. */
   matchReasons: string[];
   preferenceId: string;
 }
@@ -330,9 +347,10 @@ export async function findMatchingFinanciers(request: {
     const geoList: string[] = pref.geographicList ? JSON.parse(pref.geographicList) : [];
 
     const reasons: string[] = [];
-    let score = 100;
+    const criteriaFit: CriterionCheck[] = [];
 
-    // Hard filters (block)
+    // Hard filters (block) — each still recorded as a satisfied criterion
+    // before the block checks so the checklist explains eligibility.
     if (!acceptedCountries.includes(request.borrowerCountry)) continue;
     if (request.borrowerTrustScore < pref.minTrustScore) continue;
     if (request.totalTradeValue < pref.minTradeValue) continue;
@@ -342,34 +360,50 @@ export async function findMatchingFinanciers(request: {
     if (pref.geographicMode === "ACCEPT_ONLY" && !geoList.includes(request.borrowerCountry)) continue;
     if (pref.geographicMode === "ALL_EXCEPT" && geoList.includes(request.borrowerCountry)) continue;
 
+    criteriaFit.push({ criterion: "Borrower country on accepted list", satisfied: true, detail: `${request.borrowerCountry} accepted by this financier` });
+    criteriaFit.push({ criterion: "Trust score meets minimum", satisfied: true, detail: `${request.borrowerTrustScore} ≥ minimum ${pref.minTrustScore}` });
+    criteriaFit.push({ criterion: "Trade value meets minimum", satisfied: true, detail: `$${request.totalTradeValue.toLocaleString()} ≥ $${pref.minTradeValue.toLocaleString()}` });
+    criteriaFit.push({ criterion: "Amount within financing limit", satisfied: true, detail: `$${request.amountUsd.toLocaleString()} ≤ $${pref.maxFinancedPerRequest.toLocaleString()}` });
+    criteriaFit.push({ criterion: "Financing type offered", satisfied: true, detail: `${request.financingType.replace(/_/g, " ")} in this financier's offered types` });
+    criteriaFit.push({ criterion: "Commodity not excluded", satisfied: true, detail: `HS ${request.commodityHs} not on the exclusion list` });
+
     // Settlement method: at least one of borrower's accepted must match financier's preferred
     if (!settlementMethods.includes(request.preferredSettlement)) {
       if (!settlementMethods.includes("BANK_TRANSFER")) continue;
-      score -= 10;
+      criteriaFit.push({ criterion: "Settlement method", satisfied: false, detail: `Partial: ${request.preferredSettlement} not offered; bank-transfer fallback applies` });
       reasons.push("Settlement: partial match (bank transfer fallback)");
     } else {
+      criteriaFit.push({ criterion: "Settlement method", satisfied: true, detail: `${request.preferredSettlement} matches preference` });
       reasons.push(`Settlement ${request.preferredSettlement} matches preference`);
     }
 
-    // Soft scoring
-    if (request.borrowerTrustScore >= pref.minTrustScore + 15) { score += 4; reasons.push("Borrower trust exceeds min by 15+"); }
-    if (request.amountUsd <= pref.maxFinancedPerRequest * 0.5) { score += 3; reasons.push("Amount within comfortable tranche size"); }
-    if (financier.type === "BANK") { score += 2; reasons.push("Bank-tier financier"); }
-    if (financier.kybTier === 3) { score += 2; reasons.push("Tier-3 KYB financier"); }
+    // Deterministic criteria facts (no composite scoring — DEF-005)
+    criteriaFit.push({ criterion: "Borrower trust exceeds minimum by 15+", satisfied: request.borrowerTrustScore >= pref.minTrustScore + 15, detail: `${request.borrowerTrustScore} vs minimum ${pref.minTrustScore}` });
+    criteriaFit.push({ criterion: "Amount within half of financing limit", satisfied: request.amountUsd <= pref.maxFinancedPerRequest * 0.5, detail: `$${request.amountUsd.toLocaleString()} vs limit $${pref.maxFinancedPerRequest.toLocaleString()}` });
+    criteriaFit.push({ criterion: "Institution type: bank", satisfied: financier.type === "BANK", detail: `Financier type ${financier.type}` });
+    criteriaFit.push({ criterion: "Tier-3 KYB", satisfied: financier.kybTier === 3, detail: `KYB tier ${financier.kybTier}` });
+    if (request.borrowerTrustScore >= pref.minTrustScore + 15) reasons.push("Borrower trust exceeds min by 15+");
+    if (request.amountUsd <= pref.maxFinancedPerRequest * 0.5) reasons.push("Amount within comfortable tranche size");
 
-    score = Math.max(50, Math.min(100, score));
+    const criteriaSatisfied = criteriaFit.filter((c) => c.satisfied).length;
+    const criteriaTotal = criteriaFit.length;
+    const fitPct = Math.round((criteriaSatisfied / criteriaTotal) * 100);
     if (reasons.length === 0) reasons.push("All base preferences match");
 
     matches.push({
       financierGtid: financier.gtid,
       legalName: financier.legalName,
-      matchScore: score,
+      matchScore: fitPct, // criteria-fit percentage — count-filter storage only
+      criteriaFit,
+      criteriaSatisfied,
+      criteriaTotal,
       matchReasons: reasons,
       preferenceId: pref.id,
     });
   }
 
-  matches.sort((a, b) => b.matchScore - a.matchScore);
+  // DR-3 neutral default sort: alphabetical legal name (no fit ordering).
+  matches.sort((a, b) => a.legalName.localeCompare(b.legalName));
   return matches;
 }
 

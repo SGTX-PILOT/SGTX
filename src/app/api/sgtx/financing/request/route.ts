@@ -94,15 +94,15 @@ export async function POST(req: NextRequest) {
 
     const rfqLogs: any[] = [];
     for (const m of matches) {
-      // Smart Inbox item per matching financier
+      // Smart Inbox item per matching financier (DEF-005: no score in copy)
       await db.inboxItem.create({
         data: {
           tenantGtid: m.financierGtid,
           tradeId,
           category: "NEW_OFFER",
-          priority: 50 + Math.round(m.matchScore / 2),
-          title: `New financing RFQ match (score ${m.matchScore}) — ${borrower.legalName}`,
-          description: `Request ${requestId} for $${(+amountUsd).toLocaleString()} ${financingType.replace(/_/g, " ")} financing. Match score ${m.matchScore}/100. Click to view full disclosure.`,
+          priority: 75,
+          title: `New financing RFQ — ${borrower.legalName}`,
+          description: `Request ${requestId} for $${(+amountUsd).toLocaleString()} ${financingType.replace(/_/g, " ")} financing. Criteria fit: ${m.criteriaSatisfied}/${m.criteriaTotal} satisfied. Click to view the criteria checklist and full disclosure.`,
           ctaLabel: "View RFQ",
           deadline: biddingWindowEndsAt,
         },
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
       const log = await db.financingRfqLog.create({
         data: { requestId: financingRequest.id, financierGtid: m.financierGtid, matchScore: m.matchScore, deliveredVia: "INBOX", status: "DELIVERED" },
             }) as any;
-            rfqLogs.push({ financierGtid: m.financierGtid, legalName: m.legalName, matchScore: m.matchScore, logId: log.id }) as any;
+            rfqLogs.push({ financierGtid: m.financierGtid, legalName: m.legalName, matchScore: m.matchScore, criteriaFit: m.criteriaFit, criteriaSatisfied: m.criteriaSatisfied, criteriaTotal: m.criteriaTotal, logId: log.id }) as any;
     }
 
     // Update status to BIDDING_OPEN after broadcast

@@ -79,7 +79,7 @@ export const CONTAINER_TYPES = [
 // Source: major shipping line tariff sheets, 2024-2025 averages
 const THC_BY_PORT: Record<string, { standard20: number; standard40: number; reefer20: number; reefer40: number }> = {
   EGALX: { standard20: 175, standard40: 265, reefer20: 220, reefer40: 330 },
-  EGDMT: { standard20: 165, standard40: 250, reefer20: 210, reefer40: 315 },
+  EGDAM: { standard20: 165, standard40: 250, reefer20: 210, reefer40: 315 },
   DEHAM: { standard20: 240, standard40: 360, reefer20: 285, reefer40: 425 },
   NLRTM: { standard20: 225, standard40: 340, reefer20: 270, reefer40: 405 },
   BEANR: { standard20: 230, standard40: 345, reefer20: 275, reefer40: 410 },
@@ -103,7 +103,7 @@ const THC_BY_PORT: Record<string, { standard20: number; standard40: number; reef
 // ─── Curated reefer power daily rate by port (USD/day) ───
 // Plugged-in reefer containers at terminal
 const REEFER_POWER_DAILY: Record<string, number> = {
-  EGALX: 18, EGDMT: 17, DEHAM: 22, NLRTM: 21, BEANR: 22, GBFXT: 20,
+  EGALX: 18, EGDAM: 17, DEHAM: 22, NLRTM: 21, BEANR: 22, GBFXT: 20,
   USNYC: 25, USLAX: 24, CNSHA: 15, CNHKG: 16, SGSIN: 17, AEJEA: 20,
   INMUM: 14, THBKK: 15, VNSGN: 15, BRSSZ: 23, ARBUE: 24, AUMEL: 26,
   JPTYO: 21, KRPUS: 20,
@@ -120,8 +120,8 @@ const SEA_FREIGHT_DB: { origin: string; dest: string; line: string; std20: numbe
   { origin: "EGALX", dest: "NLRTM", line: "MSC", std20: 780, std40: 1350, hc40: 1450, rf20: 1580, rf40: 2350 },
   { origin: "EGALX", dest: "BEANR", line: "MAERSK", std20: 820, std40: 1410, hc40: 1510, rf20: 1640, rf40: 2440 },
   { origin: "EGALX", dest: "GBFXT", line: "MAERSK", std20: 870, std40: 1480, hc40: 1580, rf20: 1680, rf40: 2500 },
-  { origin: "EGDMT", dest: "DEHAM", line: "MAERSK", std20: 830, std40: 1420, hc40: 1520, rf20: 1620, rf40: 2420 },
-  { origin: "EGDMT", dest: "NLRTM", line: "MAERSK", std20: 790, std40: 1360, hc40: 1460, rf20: 1600, rf40: 2380 },
+  { origin: "EGDAM", dest: "DEHAM", line: "MAERSK", std20: 830, std40: 1420, hc40: 1520, rf20: 1620, rf40: 2420 },
+  { origin: "EGDAM", dest: "NLRTM", line: "MAERSK", std20: 790, std40: 1360, hc40: 1460, rf20: 1600, rf40: 2380 },
 
   // Asia → EU
   { origin: "CNSHA", dest: "DEHAM", line: "MAERSK", std20: 1450, std40: 2650, hc40: 2850, rf20: 2850, rf40: 4200 },

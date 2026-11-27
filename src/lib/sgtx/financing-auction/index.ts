@@ -29,20 +29,16 @@
 //      frozen into cargoStateJson at open time so every later bid is priced
 //      against the exact published state (no mid-auction state drift).
 //
-//   4. placeBid() — financier bids (apr, amount). matchScore 0-100:
-//        preference fit   50 pts (amount 20 + trust 15 + commodity 10 + stage 5)
-//        cargo-state       30 pts (QC 8 + lab 6 + customs 8 + milestones 4 + invoices 4)
-//        fraud-radar       −(MEDIUM 25 / HIGH 45 / CRITICAL 70) per distinct
-//                          open finding on the buyer/seller GTIDs
-//      A financier with its own CRITICAL fraud finding (or sanctions flag,
-//       or non-BANK/PFI tenant type) is rejected — ineligible-financier.
+//   4. placeBid() — financier bids (apr, amount). The bid row stores a
+//      DETERMINISTIC criteria-fit percentage (v21.3 DEF-005: preference,
+//      cargo-state and fraud-eligibility checks — A4, no AI). It is data
+//      for the financier's own review, never a ranking key and never an
+//      ordering of counterparties.
 //
-//   5. awardAuction() — winner = highest composite (documented formula):
-//          composite = matchScore * 0.6 + (10 − apr) * 4
-//      quality contributes up to 60 pts, price up to 40 pts ((10−apr)*4 maps
-//      the realistic 0–10% APR band to 0–40; APRs above 10% go negative and
-//      are heavily penalised). Total-order tie-break: composite → matchScore
-//      → apr → submittedAt → financierGtid. Deterministic.
+//   5. awardAuction() — v21.3 DEF-005/DR-3: awards by PRICE, not fit.
+//      Deterministic total order: apr asc → amountUsd desc (coverage)
+//      → submittedAt asc → financierGtid asc. Lowest all-in cost wins;
+//      the fit percentage plays no part in the award.
 //
 // Every mutation appends a tamper-evident event to the CanonicalEvent spine
 // (appendEvent is guarded — it never throws into callers and is idempotent
@@ -212,9 +208,15 @@ export const FRAUD_SEVERITY_PENALTY: Record<string, number> = {
   CRITICAL: 70,
 };
 
-/** Award composite: quality 60% + price 40% — see file header. */
+/**
+ * v21.3 DEF-005/DR-3 — REMOVED: composite award score (fit×0.6 + price×0.4).
+ * Awards are price-first and deterministic; see awardAuction().
+ * Kept as a deprecated no-op alias so legacy imports keep compiling.
+ * @deprecated Use the price-first ordering in awardAuction().
+ */
 export function compositeAwardScore(matchScore: number, apr: number): number {
-  return Number((matchScore * 0.6 + (10 - apr) * 4).toFixed(2));
+  void matchScore;
+  return Number(apr.toFixed(2));
 }
 
 /** Fail-soft FinancierPreference defaults (mirror the Prisma model defaults). */
@@ -632,7 +634,7 @@ export async function openAuction(input: OpenAuctionInput): Promise<AuctionView>
 
   const row = await db.financingAuction.findUnique({
     where: { auctionId: created.auctionId },
-    include: { bids: { orderBy: [{ matchScore: "desc" }, { submittedAt: "asc" }] } },
+    include: { bids: { orderBy: [{ submittedAt: "asc" }] } },
   });
   const view = toAuctionView(row!);
 
@@ -1168,17 +1170,14 @@ export async function awardAuction(auctionId: string): Promise<{
     throw closed(`Auction ${id} has no bids to award`);
   }
 
-  // Deterministic total order: composite desc → matchScore desc → apr asc →
-  // submittedAt asc → financierGtid asc (the last key makes ties impossible).
+  // v21.3 DEF-005/DR-3 — price-first deterministic total order:
+  // apr asc → amountUsd desc (coverage) → submittedAt asc → financierGtid asc
+  // (the last key makes ties impossible). Fit percentage plays no part.
   const ranked = [...liveBids]
-    .map((b) => ({
-      bid: b,
-      composite: compositeAwardScore(b.matchScore, b.apr),
-    }))
+    .map((b) => ({ bid: b, price: Number(b.apr.toFixed(4)) }))
     .sort((a, b) => {
-      if (b.composite !== a.composite) return b.composite - a.composite;
-      if (b.bid.matchScore !== a.bid.matchScore) return b.bid.matchScore - a.bid.matchScore;
       if (a.bid.apr !== b.bid.apr) return a.bid.apr - b.bid.apr;
+      if (a.bid.amountUsd !== b.bid.amountUsd) return b.bid.amountUsd - a.bid.amountUsd;
       const t = a.bid.submittedAt.getTime() - b.bid.submittedAt.getTime();
       if (t !== 0) return t;
       return a.bid.financierGtid.localeCompare(b.bid.financierGtid);
@@ -1202,7 +1201,7 @@ export async function awardAuction(auctionId: string): Promise<{
         status: "AWARDED",
         winnerGtid: winner.bid.financierGtid,
         winnerApr: winner.bid.apr,
-        awardScore: winner.composite,
+        awardScore: winner.price, // winning all-in APR (price-first award)
         awardedAt,
       },
     }),
@@ -1210,14 +1209,14 @@ export async function awardAuction(auctionId: string): Promise<{
 
   const fresh = await db.financingAuction.findUnique({
     where: { auctionId: id },
-    include: { bids: { orderBy: [{ matchScore: "desc" }, { submittedAt: "asc" }] } },
+    include: { bids: { orderBy: [{ submittedAt: "asc" }] } },
   });
 
   logger.info("[financing-auction] auction awarded", {
     auctionId: id,
     winnerGtid: winner.bid.financierGtid,
     winnerApr: winner.bid.apr,
-    awardScore: winner.composite,
+    awardScore: winner.price,
     bids: liveBids.length,
   });
 
@@ -1229,10 +1228,10 @@ export async function awardAuction(auctionId: string): Promise<{
     actor: "SGTX",
     sourceReference: id,
     idempotencyKey: `fqa:award:${row.id}`,
-    notes: `Auction ${id} awarded to ${winner.bid.financierGtid} at ${winner.bid.apr}% APR (composite ${winner.composite}: matchScore ${winner.bid.matchScore}×0.6 + (10−${winner.bid.apr})×4); ${liveBids.length - 1} losing bid(s).`,
+    notes: `Auction ${id} awarded to ${winner.bid.financierGtid} at ${winner.bid.apr}% APR (price-first deterministic order per v21.3 DEF-005: APR asc, amount desc, submittedAt asc, GTID asc); ${liveBids.length - 1} losing bid(s).`,
   });
 
-  return { auction: toAuctionView(fresh!), winnerComposite: winner.composite };
+  return { auction: toAuctionView(fresh!), winnerComposite: winner.price };
 }
 
 // ============ 7) Cancel ============

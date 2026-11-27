@@ -549,3 +549,114 @@ export async function listCorridors(state?: string) {
     return [];
   }
 }
+
+// ── v21.3 §36.1 / AT-J-06 — Landlocked transit-dossier gate ───────────────────
+// "A landlocked country needs a transit jurisdiction dossier for sea
+// carriage": a route that crosses a landlocked country without that
+// country's pack at the required maturity FAILS CLOSED with the missing
+// pack named.
+export const LANDLOCKED_COUNTRIES: readonly string[] = [
+  // Africa (16)
+  "BW", "BF", "BI", "CF", "TD", "ER", "SZ", "ET", "LS", "MW", "ML", "NE", "RW", "SS", "SD", "UG", "ZM", "ZW",
+  // Asia (12)
+  "AF", "AM", "AZ", "BT", "KZ", "KG", "LA", "MN", "NP", "KP", "UZ", "XK",
+  // Europe (12)
+  "AT", "BY", "CZ", "HU", "LI", "LU", "MD", "MK", "SM", "RS", "SK", "CH",
+  // South America (2)
+  "BO", "PY",
+  // Special (per §36.10)
+  "VA",
+];
+
+export interface LandlockedTransitCheck {
+  ok: boolean;
+  blocked: boolean;
+  reason: string;
+  missingPacks: string[];
+}
+
+/**
+ * AT-J-06 — sea carriage through a landlocked country requires that
+ * country's transit dossier (a JurisdictionPack with a transit module at the
+ * required maturity). Any landlocked country on the route without a pack at
+ * `minStateRank` (default JP-3) blocks the route plan.
+ */
+export async function checkLandlockedTransitRule(input: {
+  routeCountries: string[];
+  mode: "OCEAN" | "RORO" | "AIR" | "ROAD" | "RAIL";
+  minStateRank?: number;
+}): Promise<LandlockedTransitCheck> {
+  const stateRank: Record<string, number> = { "JP-0": 0, "JP-1": 1, "JP-2": 2, "JP-3": 3, "JP-4": 4, "JP-5": 5 };
+  const minRank = input.minStateRank ?? 3;
+  const seaMode = input.mode === "OCEAN" || input.mode === "RORO";
+  const missingPacks: string[] = [];
+  const reasons: string[] = [];
+  for (const c of input.routeCountries.map((x) => x.toUpperCase())) {
+    if (!LANDLOCKED_COUNTRIES.includes(c)) continue;
+    if (seaMode) {
+      // Sea route through a landlocked country — always suspicious; require
+      // the transit dossier explicitly.
+      const pack = await db.jurisdictionPack.findFirst({ where: { country: c }, orderBy: { version: "desc" } });
+      if (!pack || (stateRank[pack.state] ?? 0) < minRank) {
+        missingPacks.push(`JP-${c}`);
+        reasons.push(`${c} is landlocked — sea carriage requires its transit jurisdiction dossier (pack at JP-${minRank}+; found ${pack ? pack.state : "no pack"}).`);
+      }
+    } else {
+      // Land modes may cross landlocked countries, but §35.1 "Transit is a
+      // jurisdiction role" still requires the transit module.
+      const pack = await db.jurisdictionPack.findFirst({ where: { country: c }, orderBy: { version: "desc" } });
+      if (!pack) {
+        missingPacks.push(`JP-${c}`);
+        reasons.push(`${c} is on the route with no jurisdiction pack — the transit module (permits, guarantees, declarations, sanctions, local rules) cannot be resolved.`);
+      }
+    }
+  }
+  const blocked = missingPacks.length > 0;
+  return {
+    ok: !blocked,
+    blocked,
+    reason: blocked ? reasons.join(" ") : "No landlocked transit gap on this route.",
+    missingPacks,
+  };
+}
+
+// ── v21.3 §34.3 / AT-J-04 — Payment perimeter-opinion gate ────────────────────
+// "The payments, banking, tax and settlement law of each jurisdiction
+// involved must be checked before any payment, settlement or banking content
+// is activated for a corridor." A pack whose banking_payments module carries
+// activation content WITHOUT a recorded perimeter opinion fails closed.
+export interface PaymentPerimeterCheck {
+  ok: boolean;
+  reason: string;
+  hasOpinion: boolean;
+  hasBankingContent: boolean;
+}
+
+export async function checkPaymentPerimeterOpinion(packId: string): Promise<PaymentPerimeterCheck> {
+  const pack = await db.jurisdictionPack.findUnique({ where: { packId } });
+  if (!pack) {
+    return { ok: false, reason: `Pack ${packId} not found.`, hasOpinion: false, hasBankingContent: false };
+  }
+  let modules: any = {};
+  try { modules = JSON.parse(pack.modules || "{}"); } catch { /* empty */ }
+  const banking = modules.banking_payments || {};
+  const content = (banking.content ?? banking) as Record<string, unknown>;
+  const opinion = content.perimeterOpinion ?? (content.banking_and_payments as any)?.perimeterOpinion;
+  const hasBankingContent = Object.keys(content).some(
+    (k) => !["status", "description", "provenance", "dossierFieldSchema"].includes(k) &&
+      content[k] && typeof content[k] === "object" && Object.keys(content[k] as object).length > 0 &&
+      (content[k] as any).status !== "to_populate",
+  );
+  if (!hasBankingContent) {
+    return { ok: true, reason: `Pack ${packId} carries no activatable banking content — perimeter opinion not yet required.`, hasOpinion: !!opinion, hasBankingContent: false };
+  }
+  if (!opinion || String(opinion).startsWith("Not verified") || String(opinion) === "to_populate") {
+    return {
+      ok: false,
+      reason: `Pack ${packId} carries banking/payment content but NO payment-initiation perimeter opinion (§27.5 / §34.3). Activation of any payment, settlement or banking station for this jurisdiction is refused until counsel records the opinion.`,
+      hasOpinion: false,
+      hasBankingContent: true,
+    };
+  }
+  return { ok: true, reason: `Perimeter opinion on file for ${packId}.`, hasOpinion: true, hasBankingContent: true };
+}

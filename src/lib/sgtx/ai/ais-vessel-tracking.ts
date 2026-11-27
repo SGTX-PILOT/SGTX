@@ -374,7 +374,7 @@ function shipTypeText(code: number): string {
 
 const PORT_COORDS: Record<string, { lat: number; lon: number }> = {
   "EGALX": { lat: 31.2, lon: 29.87 },   // Alexandria
-  "EGDMT": { lat: 31.42, lon: 31.7 },   // Damietta
+  "EGDAM": { lat: 31.42, lon: 31.7 },   // Damietta
   "EGPSD": { lat: 31.27, lon: 32.3 },   // Port Said
   "DEHAM": { lat: 53.55, lon: 9.93 },   // Hamburg
   "NLRTM": { lat: 51.95, lon: 4.13 },   // Rotterdam

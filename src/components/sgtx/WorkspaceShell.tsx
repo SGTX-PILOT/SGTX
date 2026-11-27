@@ -237,11 +237,12 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
   }, [wsTabs.length, visibleWithAccess.length, setWorkspace, expertMode]);
 
   // ── Build the sub-tab strip (tabs in the active workspace) ─────────────
+  // v21.3 MOD-48: DISABLED tabs are inventoried but never rendered (AT-D-BANK-03).
   const subTabs: PortalTab[] = useMemo(() => {
     const map = new Map(portal.tabs.map((t) => [t.id, t]));
     return wsTabs
       .map((id) => map.get(id))
-      .filter((t): t is PortalTab => !!t);
+      .filter((t): t is PortalTab => !!t && !t.disabled);
   }, [portal.tabs, wsTabs]);
 
   // ── Keyboard shortcuts (re-use the existing hook) ──────────────────────

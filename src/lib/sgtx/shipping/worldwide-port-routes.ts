@@ -139,8 +139,8 @@ export interface WorldwideStats {
 export const WORLDWIDE_PORTS: WorldwidePort[] = [
   // --- Egypt (Egypt-specific lanes kept for backward-compat w/ existing scraper) ---
   { unlocode: "EGALX", name: "Alexandria", country: "EG", region: "Middle East", lat: 31.197, lng: 29.870, timezone: "Africa/Cairo", handlingCost20ft: 175, handlingCost40ft: 265 },
-  { unlocode: "EGDMT", name: "Damietta", country: "EG", region: "Middle East", lat: 31.499, lng: 31.703, timezone: "Africa/Cairo", handlingCost20ft: 165, handlingCost40ft: 250 },
-  { unlocode: "EGSGF", name: "Ain Sokhna", country: "EG", region: "Middle East", lat: 29.633, lng: 32.350, timezone: "Africa/Cairo", handlingCost20ft: 170, handlingCost40ft: 255 },
+  { unlocode: "EGDAM", name: "Damietta", country: "EG", region: "Middle East", lat: 31.499, lng: 31.703, timezone: "Africa/Cairo", handlingCost20ft: 165, handlingCost40ft: 250 },
+  { unlocode: "EGSAF", name: "Ain Sokhna", country: "EG", region: "Middle East", lat: 29.633, lng: 32.350, timezone: "Africa/Cairo", handlingCost20ft: 170, handlingCost40ft: 255 },
   { unlocode: "EGPSD", name: "Port Said", country: "EG", region: "Middle East", lat: 31.265, lng: 32.319, timezone: "Africa/Cairo", handlingCost20ft: 168, handlingCost40ft: 252 },
 
   // --- Europe (North + West + Mediterranean) ---
@@ -317,7 +317,7 @@ const MED_EU_PORTS = ["ITGOA", "ITLIV", "ITNAP", "ESBCN", "ESVLC", "FRMRS", "ESA
 const ASIA_MAIN = ["CNSHA", "CNHKG", "CNSZX", "CNNGB", "CNTAO", "CNTSN", "CNXMN", "SGSIN", "KRPUS", "JPTYO", "JPOSA", "TWKEL"];
 const ASIA_SE = ["VNSGN", "VNHPH", "THBKK", "MYTPP", "MYPKG", "IDJKT", "IDSUB", "PHMNL", "LKCMB"];
 const ASIA_SOUTH = ["INMUM", "INMUN", "INCHN", "PKKHI", "BDCGP"];
-const EG_PORTS = ["EGALX", "EGDMT", "EGSGF", "EGPSD"];
+const EG_PORTS = ["EGALX", "EGDAM", "EGSAF", "EGPSD"];
 const ME_PORTS = ["AEJEA", "SAJED", "SADMM", "OMSLL", "QAHAH"];
 const AFRICA_PORTS = ["ZADUR", "ZACPT", "NGAPP", "NGPTM", "KEMBA", "TZDAR", "MUCAS", "MATNG"];
 const USWC_PORTS = ["USLAX", "USOAK", "USSEA", "CAVAN"];

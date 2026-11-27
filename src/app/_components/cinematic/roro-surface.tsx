@@ -448,7 +448,7 @@ const EGYPT_TRADES: EgyptTrade[] = [
   {
     tradeNo: 3,
     origin: "Damietta",
-    originCode: "EGDMT",
+    originCode: "EGDAM",
     destination: "Trieste",
     destinationCode: "ITTRS",
     commodity: "Heavy equipment (cranes)",

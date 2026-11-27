@@ -1418,7 +1418,7 @@ export function FinancingAuctionScreen({ tenantGtid }: { tenantGtid: string }) {
       if (label === "open") {
         setActionMsg(`Auction ${resp?.auction?.auctionId || "—"} opened for ${resp?.auction?.ustn || "the trade"}.`);
       } else if (label === "bid") {
-        setActionMsg(`Bid submitted on ${resp?.auction?.auctionId || payload.auctionId || "—"}${resp?.bid?.matchScore !== undefined ? ` · match score ${resp.bid.matchScore}` : ""}.`);
+        setActionMsg(`Bid submitted on ${resp?.auction?.auctionId || payload.auctionId || "—"}${resp?.bid?.matchScore !== undefined ? ` · criteria fit ${resp.bid.matchScore}%` : ""}.`);
       } else if (label === "award") {
         setActionMsg(`Auction ${resp?.auction?.auctionId || payload.auctionId || "—"} awarded${resp?.auction?.winnerApr !== undefined && resp.auction.winnerApr !== null ? ` at ${resp.auction.winnerApr}% APR` : ""}.`);
       }
@@ -1555,8 +1555,8 @@ export function FinancingAuctionScreen({ tenantGtid }: { tenantGtid: string }) {
                     <Badge variant="outline" className="text-[0.55rem]">{b.financierRole}</Badge>
                     <span className="text-[0.65rem] tabular-nums font-semibold ml-auto">{`${b.apr}% APR`}</span>
                     <span className="text-[0.65rem] tabular-nums text-muted-foreground">{fmtUsd(b.amountUsd)}</span>
-                    <Badge variant="outline" className="text-[0.55rem]" style={{ color: b.matchScore >= 50 ? "#16a34a" : "#d97706" }}>
-                      {`match ${b.matchScore}`}
+                    <Badge variant="outline" className="text-[0.55rem] text-muted-foreground" title="Deterministic criteria-fit percentage (data only — awards are price-first per v21.3 DEF-005)">
+                      {`criteria fit ${b.matchScore}%`}
                     </Badge>
                     <Badge
                       variant="outline"

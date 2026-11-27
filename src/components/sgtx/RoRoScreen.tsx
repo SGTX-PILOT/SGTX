@@ -408,7 +408,7 @@ function CreateShipmentDialog({ onClose }: { onClose: () => void }) {
             <Input
               value={form.originPort}
               onChange={(e) => setForm({ ...form, originPort: e.target.value })}
-              placeholder="EGDMT"
+              placeholder="EGDAM"
             />
           </div>
           <div>

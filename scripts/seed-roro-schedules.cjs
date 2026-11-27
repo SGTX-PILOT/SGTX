@@ -6,8 +6,8 @@ const now = new Date();
 const addDays = (d) => new Date(now.getTime() + d * 24 * 60 * 60 * 1000);
 
 const corridorPorts = {
-  "EGY-ITA-RORO-001": { op: "EGDMT", dp: "ITTRS", td: 6 },
-  "EGY-KSA-RORO-001": { op: "EGSGF", dp: "SAJED", td: 3 },
+  "EGY-ITA-RORO-001": { op: "EGDAM", dp: "ITTRS", td: 6 },
+  "EGY-KSA-RORO-001": { op: "EGSAF", dp: "SAJED", td: 3 },
   "EGY-UAE-RORO-001": { op: "EGALX", dp: "AEJEA", td: 5 },
   "EGY-GRC-RORO-001": { op: "EGALX", dp: "GRPIR", td: 3 },
 };
