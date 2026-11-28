@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
     // Hash-chained events for this trade.
     const events = await db.tradeEvent.findMany({
       where: { ustn },
-      select: { eventType: true, createdAt: true, actorGtid: true, metadata: true },
+      select: { eventType: true, createdAt: true, actorGtid: true, eventMetadata: true },
       orderBy: { createdAt: "asc" },
     });
 
@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
       .filter((e) => e.eventType.endsWith("_SKIPPED"))
       .map((e) => {
         let meta: any = {};
-        try { meta = e.metadata ? JSON.parse(e.metadata as string) : {}; } catch { /* ignore */ }
+        try { meta = e.eventMetadata ? JSON.parse(e.eventMetadata as string) : {}; } catch { /* ignore */ }
         const stationId = e.eventType.replace(/_SKIPPED$/, "");
         return { stationId, reason: meta.reason, at: (e as any).createdAt?.toISOString?.() };
       });
@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
       .map((e) => ({
         eventType: e.eventType,
         at: (e as any).createdAt?.toISOString?.(),
-        metadata: (() => { try { return e.metadata ? JSON.parse(e.metadata as string) : undefined; } catch { return undefined; } })(),
+        metadata: (() => { try { return e.eventMetadata ? JSON.parse(e.eventMetadata as string) : undefined; } catch { return undefined; } })(),
       }));
 
     const records = deriveStationRecords(stationEvents, skipMarkers);

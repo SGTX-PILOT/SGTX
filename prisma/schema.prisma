@@ -431,7 +431,7 @@ model TradeContainer {
   containerSize String?  // 40ft | 20ft (set in Commercial Terms when orderBy=container)
   commodities   String   // JSON array of {product, hs, packaging, pallets, netWeight, grossWeight, notes}
   createdAt     DateTime @default(now())
-  limitedQuantities            String?
+  limitedQuantities            Boolean  @default(false) // DG limited-quantities flag (root-cause fix 2026-11-28: writer/UI/RDG model all treat it as boolean; String? caused P2023 on trade reads)
 
 }
 
