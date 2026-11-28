@@ -12,6 +12,7 @@ import { usePathname } from "next/navigation";
 import { CockpitShell, shouldShowAdmin } from "@/components/cockpit/CockpitShell";
 import { useSession, fetchWithAuth } from "@/lib/cockpit/session";
 import { useCockpitLocale } from "@/lib/cockpit/use-locale";
+import { SimpleModeLauncher } from "@/components/sgtx/simple-mode/SimpleModeLauncher";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -130,6 +131,9 @@ export default function TradesPage() {
             </Link>
           </Button>
         </header>
+
+        {/* Simple Mode launcher — manual execution with automated workflow steps */}
+        <SimpleModeLauncher />
 
         {/* Sub-tab navigation (restored from the legacy workspace) */}
         <div className="flex flex-wrap items-center gap-1 border-b border-border pb-2">

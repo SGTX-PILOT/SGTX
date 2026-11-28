@@ -86,9 +86,12 @@ backups/
 *.backup
 
 # Screenshots & uploaded binaries (keep local, never commit)
+# ROOT-ANCHORED: the previous bare `upload/` / `download/` patterns matched
+# ANY directory at any depth — silently excluding legitimate source folders
+# like src/app/api/sgtx/simple-mode/[ustn]/upload/ from version control.
 screenshots/
-upload/
-download/
+/upload/
+/download/
 disputes-verified.png
 
 # Build artifacts

@@ -22,7 +22,7 @@
 // `x-tenant-gtid` / `x-employee-id` / `x-role` headers. This client helper
 // is for client-side fetches only.
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 interface SessionPayload {
   sub: string;
@@ -114,9 +114,18 @@ function refreshFromStorage(): void {
   setState({ token, payload, ready: true });
 }
 
-if (typeof window !== "undefined") {
-  Promise.resolve().then(refreshFromStorage);
-}
+// HYDRATION-SAFE INITIALIZATION:
+// The initial `refreshFromStorage()` used to run in a module-load microtask
+// (`Promise.resolve().then(...)`), which resolved BEFORE React hydration —
+// flipping `ready` to true so the first client render produced the full
+// CockpitShell while the server HTML still contained the "Loading session…"
+// gate. That caused a hydration mismatch on every cockpit route. The useSession
+// hook below already calls refreshFromStorage() inside useEffect (post-
+// hydration), which re-renders with the session afterwards — the correct,
+// React-blessed sequencing. Non-hook callers (getSessionSnapshot /
+// demo-session's ensureSession) either run from event handlers (after mount)
+// or explicitly call refreshSession() first, which still re-reads storage
+// on demand.
 
 export function setSession(token: string, maxAgeSeconds = 60 * 60): void {
   setCookie("sgtx-session", token, maxAgeSeconds);
@@ -135,17 +144,41 @@ export function signOut(): void {
   setState({ token: null, payload: null, ready: true });
 }
 
+// ── useSyncExternalStore wiring (HYDRATION-SAFE, root-cause fix) ────────────────────
+// Why not plain useState + module singleton: with streaming SSR + selective
+// hydration, an earlier-hydrated component's useEffect can call
+// refreshFromStorage() and mutate the singleton BEFORE later components
+// hydrate — their hydration render then produced the "logged-in" tree while
+// the server HTML still contained the "Loading session…" gate → hydration
+// mismatch on every cockpit route. useSyncExternalStore guarantees the
+// hydration render uses getServerSnapshot and only switches to the live
+// client snapshot AFTER hydration completes (React schedules that update).
+
+const SERVER_SNAPSHOT: SessionState = { token: null, payload: null, ready: false };
+
+function subscribeSession(onChange: () => void): () => void {
+  _listeners.add(onChange);
+  return () => {
+    _listeners.delete(onChange);
+  };
+}
+
 export function useSession(): SessionState {
-  const [, force] = useState(0);
+  const state = useSyncExternalStore(subscribeSession, getLiveSnapshot, getServerSessionSnapshot);
+  // Kick the initial storage read once per component (idempotent — setState
+  // no-ops when the snapshot is identical).
   useEffect(() => {
-    const l = () => force((n) => n + 1);
-    _listeners.add(l);
     refreshFromStorage();
-    return () => {
-      _listeners.delete(l);
-    };
   }, []);
+  return state;
+}
+
+function getLiveSnapshot(): SessionState {
   return _state;
+}
+
+function getServerSessionSnapshot(): SessionState {
+  return SERVER_SNAPSHOT;
 }
 
 export function fetchWithAuth(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {

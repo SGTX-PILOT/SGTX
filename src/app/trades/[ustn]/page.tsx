@@ -34,7 +34,7 @@ import { Card } from "@/components/ui/card";
 import {
   AlertTriangle, ArrowRight, ChevronLeft, CheckCircle2, Circle, Clock,
   FileText, DollarSign, ShieldCheck, MessageSquare, Info, Eye, EyeOff,
-  Truck, Package, MapPin, Calendar, Thermometer,
+  Truck, Package, MapPin, Calendar, Thermometer, Hand,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -264,6 +264,12 @@ export default function TradeWorkspacePage({ params }: { params: Promise<{ ustn:
               {/* USTN — T5 styling (small, muted, monospaced). Visible only
                   to make the trade shareable; not a primary element. */}
               <code className="text-[0.65rem] text-muted-foreground/70 font-mono">{ustn}</code>
+              <Link
+                href={`/trades/${encodeURIComponent(ustn)}/simple-mode`}
+                className="inline-flex items-center gap-1.5 px-3 h-8 rounded-md border border-emerald-600/40 bg-emerald-500/10 text-emerald-600 text-xs font-medium hover:bg-emerald-500/20 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-h-[36px]"
+              >
+                <Hand className="w-3.5 h-3.5" aria-hidden="true" /> Simple Mode
+              </Link>
             </div>
           </div>
         </header>

@@ -11586,3 +11586,99 @@ model StuffingOperation {
   @@index([locationType])
   @@index([status])
 }
+
+// ═════════════════════════════════════════════════════════════════════════════════════
+// SIMPLE MODE — Manual Execution Workflow (interim, pre-API integration)
+// ═════════════════════════════════════════════════════════════════════════════════════
+// Until government / customs / carrier / bank APIs are connected, SGTX trades can
+// run in "Simple Mode": every artefact (invoice, customs docs, transport docs,
+// payment proof) is uploaded MANUALLY by the responsible party through the platform:
+//   • EXPORTER (seller)        → uploads the commercial invoice + packing list
+//   • CUSTOMS BROKER (or LSP)  → uploads all export/import customs documents
+//   • TRUCKING COMPANY (or LSP)→ confirms pickup / port arrival / delivery milestones
+//   • LOGISTICS PROVIDER       → uploads Bill of Lading / AWB for the main carriage
+//   • IMPORTER (buyer)         → confirms payment / uploads payment proof
+// The WORKFLOW ORCHESTRATION itself stays automated: step sequencing, gating
+// (a step only opens when the previous one completes), auto-advance, responsible-
+// party resolution with fallbacks, audit trail and next-party notifications.
+// When real APIs arrive, the same step chain is replayed by machine events
+// (mode flips MANUAL → AUTOMATED) — the data model is forward-compatible.
+
+model SimpleWorkflow {
+  id            String   @id @default(cuid())
+  ustn          String   @unique
+  tradeId       String
+  mode          String   @default("MANUAL") // MANUAL (simple) | AUTOMATED (future API-driven)
+  status        String   @default("ACTIVE") // ACTIVE | COMPLETED | CANCELLED
+  currentStepSeq Int     @default(1)
+  // Assigned execution parties (manual mode)
+  exporterGtid  String?  // seller tenant (defaults from trade.sellerGtid)
+  importerGtid  String?  // buyer tenant (defaults from trade.buyerGtid)
+  brokerGtid    String?  // customs broker — uploads ALL customs documents
+  logisticsGtid String?  // logistics provider (LSP) — fallback for broker + trucking
+  truckingGtid  String?  // trucking company — fallback: logisticsGtid
+  completedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  steps  SimpleWorkflowStep[]
+  events SimpleWorkflowEvent[]
+
+  @@index([tradeId])
+  @@index([brokerGtid])
+  @@index([logisticsGtid])
+  @@index([truckingGtid])
+  @@index([status])
+}
+
+model SimpleWorkflowStep {
+  id             String    @id @default(cuid())
+  workflowId     String
+  workflow       SimpleWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  seq            Int       // 1..N execution order
+  stepKey        String    // WORKFLOW_STARTED | EXPORT_INVOICE | EXPORT_CUSTOMS | ...
+  title          String
+  description    String?
+  category       String    // INIT | DOCUMENTS | CUSTOMS | TRANSPORT | PAYMENT | CLOSURE
+  responsibleRole String   // EXPORTER | CUSTOMS_BROKER | LOGISTICS | TRUCKING | IMPORTER | PLATFORM
+  requiredDocTypes String? // JSON array of docType keys — ALL must be uploaded to auto-complete
+  optionalDocTypes String? // JSON array of docType keys
+  confirmationOnly Boolean @default(false) // true → completed by a confirm action, no mandatory docs
+  autoComplete   Boolean  @default(false)  // true → completed by the platform automatically
+  status         String    @default("PENDING") // PENDING | ACTIVE | COMPLETED | SKIPPED
+  completedAt    DateTime?
+  completedByGtid String?
+  completedVia   String?   // UPLOAD | CONFIRM | AUTO
+  startedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([workflowId, stepKey])
+  @@index([workflowId, seq])
+  @@index([status])
+}
+
+model SimpleWorkflowEvent {
+  id             String   @id @default(cuid())
+  workflowId     String
+  workflow       SimpleWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  stepKey        String?
+  seq            Int?
+  action         String   // WORKFLOW_STARTED | STEP_OPENED | DOC_UPLOADED | STEP_COMPLETED | STEP_CONFIRMED | PARTY_ASSIGNED | WORKFLOW_COMPLETED | NOTE_ADDED
+  actorGtid      String?
+  actorRole      String?  // resolved role the actor acted as (EXPORTER | CUSTOMS_BROKER | ...)
+  docType        String?
+  documentNumber String?
+  fileName       String?
+  fileSizeKb     Int?
+  fileSha256     String?
+  fileMime       String?
+  fileBase64     String? // small files only (≤1MB raw) so parties can re-download
+  note           String?
+  payload        String? // JSON — doc metadata, references, extras
+  createdAt      DateTime @default(now())
+
+  @@index([workflowId, createdAt])
+  @@index([stepKey])
+  @@index([action])
+}
