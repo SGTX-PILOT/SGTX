@@ -101,6 +101,11 @@ export const SIMPLE_DOC_TYPES: Record<string, SimpleDocTypeDef> = {
     label: "Air Waybill",
     hint: "Air transport document issued for the main carriage.",
   },
+  RAIL_CONSIGNMENT_NOTE: {
+    key: "RAIL_CONSIGNMENT_NOTE",
+    label: "Rail Consignment Note",
+    hint: "CIM / SMGS rail transport document issued for the main carriage.",
+  },
   BOOKING_CONFIRMATION: {
     key: "BOOKING_CONFIRMATION",
     label: "Booking Confirmation",
@@ -290,6 +295,133 @@ export const SIMPLE_WORKFLOW_STEPS: SimpleStepDef[] = [
 ];
 
 export const SIMPLE_STEP_COUNT = SIMPLE_WORKFLOW_STEPS.length;
+
+// ── Shipping-mode-aware MAIN_CARRIAGE requirements ─────────────────────────────────
+// The trade wizard captures transportMode ∈ {OCEAN, AIR, RAIL, TRUCK, RORO,
+// MULTIMODAL} (legacy/DB rows may also carry taxonomy spellings such as SEA /
+// ROAD / INLAND_WATERWAY). The main-carriage document differs per mode:
+//   OCEAN / RORO / FERRY → Bill of Lading
+//   AIR                  → Air Waybill
+//   TRUCK / ROAD         → CMR road note (the road leg IS the main carriage)
+//   RAIL                 → CIM/SMGS rail consignment note
+//   MULTIMODAL / other   → ANY ONE of the main-carriage documents (union slot)
+//
+// A requirement "slot" is either a single docType key or a "|"-joined union
+// group ("BILL_LADING|AWB_AIR_WAYBILL|…") meaning any ONE member satisfies
+// the slot. This keeps the JSON-string `requiredDocTypes` column unchanged.
+
+export const MAIN_CARRIAGE_UNION_GROUP =
+  "BILL_LADING|AWB_AIR_WAYBILL|CMR_ROAD_NOTE|RAIL_CONSIGNMENT_NOTE";
+
+/** All doc types accepted on the MAIN_CARRIAGE step (union of every mode's
+ *  requirement plus the optional booking confirmation). */
+export const MAIN_CARRIAGE_ACCEPTED_DOCS = [
+  "BILL_LADING",
+  "AWB_AIR_WAYBILL",
+  "CMR_ROAD_NOTE",
+  "RAIL_CONSIGNMENT_NOTE",
+  "BOOKING_CONFIRMATION",
+];
+
+/** Mode-specific required-doc slots for the MAIN_CARRIAGE step. */
+export function mainCarriageRequiredSlots(transportMode?: string | null): string[] {
+  const m = (transportMode || "").trim().toUpperCase();
+  switch (m) {
+    case "OCEAN":
+    case "SEA":
+    case "OCEAN_FREIGHT":
+    case "MARITIME":
+    case "SEA_FREIGHT":
+    case "RORO":
+    case "FERRY":
+      return ["BILL_LADING"];
+    case "AIR":
+    case "AIR_FREIGHT":
+    case "AIR_CARGO":
+      return ["AWB_AIR_WAYBILL"];
+    case "TRUCK":
+    case "ROAD":
+    case "TRUCKING":
+    case "ROAD_FREIGHT":
+    case "SURFACE":
+      return ["CMR_ROAD_NOTE"];
+    case "RAIL":
+    case "RAIL_FREIGHT":
+    case "TRAIN":
+      return ["RAIL_CONSIGNMENT_NOTE"];
+    default:
+      // MULTIMODAL, INLAND_WATERWAY, unknown or unset — any one main-carriage doc.
+      return [MAIN_CARRIAGE_UNION_GROUP];
+  }
+}
+
+/** Mode-adapted MAIN_CARRIAGE presentation (title + description). */
+export function mainCarriagePresentation(transportMode?: string | null): { title: string; description: string } {
+  const m = (transportMode || "").trim().toUpperCase();
+  switch (m) {
+    case "AIR":
+    case "AIR_FREIGHT":
+    case "AIR_CARGO":
+      return {
+        title: "Main Carriage — Air Waybill",
+        description:
+          "The logistics provider uploads the Air Waybill for the main carriage once the flight departs.",
+      };
+    case "TRUCK":
+    case "ROAD":
+    case "TRUCKING":
+    case "ROAD_FREIGHT":
+    case "SURFACE":
+      return {
+        title: "Main Carriage — CMR Road Note",
+        description:
+          "The logistics provider uploads the CMR / international road waybill covering the main road leg.",
+      };
+    case "RAIL":
+    case "RAIL_FREIGHT":
+    case "TRAIN":
+      return {
+        title: "Main Carriage — Rail Consignment Note",
+        description:
+          "The logistics provider uploads the CIM / SMGS rail consignment note once the train departs.",
+      };
+    case "MULTIMODAL":
+      return {
+        title: "Main Carriage — Through Transport Document",
+        description:
+          "The logistics provider uploads the governing main-carriage document — Bill of Lading, Air Waybill, CMR or rail consignment note.",
+      };
+    default:
+      return {
+        title: "Main Carriage — B/L or AWB",
+        description:
+          "The logistics provider uploads the transport document for the main carriage (Bill of Lading for ocean, Air Waybill for air) once the vessel / flight departs.",
+      };
+  }
+}
+
+/** Does a requirement slot contain a "|" union group? */
+export function isUnionSlot(slot: string): boolean {
+  return slot.includes("|");
+}
+
+/** Expand a slot (single key or union group) to its concrete docType keys. */
+export function expandSlot(slot: string): string[] {
+  return isUnionSlot(slot) ? slot.split("|") : [slot];
+}
+
+/** Human label for a slot — single key → doc label; union → "one of …" list. */
+export function slotLabel(slot: string): string {
+  if (!isUnionSlot(slot)) return SIMPLE_DOC_TYPES[slot]?.label ?? slot;
+  return expandSlot(slot)
+    .map((k) => SIMPLE_DOC_TYPES[k]?.label ?? k)
+    .join(" or ");
+}
+
+/** Is a requirement slot satisfied by the set of uploaded doc types? */
+export function slotSatisfied(slot: string, uploaded: Set<string>): boolean {
+  return expandSlot(slot).some((k) => uploaded.has(k));
+}
 
 export function stepDef(stepKey: string): SimpleStepDef | undefined {
   return SIMPLE_WORKFLOW_STEPS.find((s) => s.stepKey === stepKey);

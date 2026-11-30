@@ -87,12 +87,31 @@ const DOC_LABELS: Record<string, string> = {
   WAREHOUSE_RECEIPT: "Warehouse / Gate-in Receipt",
   BILL_LADING: "Bill of Lading",
   AWB_AIR_WAYBILL: "Air Waybill",
+  RAIL_CONSIGNMENT_NOTE: "Rail Consignment Note (CIM/SMGS)",
   BOOKING_CONFIRMATION: "Booking Confirmation",
   IMPORT_CUSTOMS_DECLARATION: "Import Customs Declaration",
   DUTY_TAX_RECEIPT: "Duty & Tax Receipt",
   PROOF_OF_DELIVERY: "Proof of Delivery (POD)",
   PAYMENT_PROOF: "Payment Proof",
 };
+
+// ── Requirement-slot helpers (mirror of definition.ts semantics) ────────────────────
+// A required-doc slot is either a single docType key or a "|"-joined union
+// group ("BILL_LADING|AWB_AIR_WAYBILL|…") meaning any ONE member satisfies
+// the slot (used for MULTIMODAL main carriage).
+
+function slotLabel(slot: string): string {
+  if (slot.includes("|")) return slot.split("|").map((d) => DOC_LABELS[d] || d).join(" or ");
+  return DOC_LABELS[slot] || slot;
+}
+
+function slotUploaded(slot: string, uploaded: string[]): boolean {
+  return slot.split("|").some((d) => uploaded.includes(d));
+}
+
+function expandSlots(slots: string[]): string[] {
+  return [...new Set(slots.flatMap((s) => s.split("|")))];
+}
 
 const CATEGORY_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   INIT: Zap, DOCUMENTS: FileText, CUSTOMS: Landmark, TRANSPORT: Truck, PAYMENT: Receipt, CLOSURE: ShieldCheck,
@@ -284,8 +303,8 @@ export function SimpleModeScreen({ ustn }: { ustn: string }) {
               <h2 className="text-lg font-semibold">Start Simple Mode for this trade</h2>
               <p className="text-sm text-muted-foreground">
                 This will create the 10-step manual execution workflow: invoice (exporter) → export customs (broker) →
-                pickup & port (trucking) → main carriage B/L (logistics) → import customs (broker) → delivery (trucking)
-                → payment (importer) → close (SGTX).
+                pickup & port (trucking) → main carriage document (logistics — B/L, AWB, CMR or rail note per shipping
+                mode) → import customs (broker) → delivery (trucking) → payment (importer) → close (SGTX).
               </p>
             </div>
             <ol className="text-sm text-muted-foreground space-y-1 list-decimal list-inside">
@@ -348,7 +367,7 @@ function MyActionCard({ state }: { state: SimpleState }) {
             <p className="text-sm font-medium">{step.title}</p>
             {pending.kind === "UPLOAD" && pending.missingDocTypes.length > 0 && (
               <p className="text-xs text-muted-foreground mt-0.5">
-                Still required: {pending.missingDocTypes.map((d) => DOC_LABELS[d] || d).join(", ")}
+                Still required: {pending.missingDocTypes.map((d) => slotLabel(d)).join(", ")}
               </p>
             )}
           </div>
@@ -407,7 +426,7 @@ function PartiesRow({ state }: { state: SimpleState }) {
   const cards: { key: string; label: string; icon: React.ComponentType<{ className?: string }>; party: { gtid: string; legalName: string } | null; field?: "brokerGtid" | "logisticsGtid" | "truckingGtid"; hint?: string }[] = [
     { key: "exporter", label: "Exporter (invoice)", icon: FileText, party: state.parties.exporter },
     { key: "broker", label: "Customs Broker (customs docs)", icon: Landmark, party: state.parties.broker, field: "brokerGtid", hint: "Uploads all customs documents" },
-    { key: "logistics", label: "Logistics Provider (B/L)", icon: Ship, party: state.parties.logistics, field: "logisticsGtid", hint: "Fallback for broker + trucking" },
+    { key: "logistics", label: "Logistics Provider (main carriage)", icon: Ship, party: state.parties.logistics, field: "logisticsGtid", hint: "Fallback for broker + trucking" },
     { key: "trucking", label: "Trucking (road legs)", icon: Truck, party: state.parties.trucking, field: "truckingGtid", hint: "Falls back to logistics provider" },
     { key: "importer", label: "Importer (payment)", icon: Receipt, party: state.parties.importer },
   ];
@@ -546,7 +565,7 @@ function StepCard({ step, ustn }: { step: SimpleStep; ustn: string }) {
           {(step.requiredDocTypes.length > 0 || step.optionalDocTypes.length > 0) && (
             <ul className="space-y-1 text-xs">
               {step.requiredDocTypes.map((dt) => {
-                const uploaded = step.uploadedDocTypes.includes(dt);
+                const uploaded = slotUploaded(dt, step.uploadedDocTypes);
                 return (
                   <li key={dt} className="flex items-center gap-1.5">
                     {uploaded ? (
@@ -555,7 +574,7 @@ function StepCard({ step, ustn }: { step: SimpleStep; ustn: string }) {
                       <Circle className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0" aria-hidden="true" />
                     )}
                     <span className={uploaded ? "text-foreground" : "text-muted-foreground"}>
-                      {DOC_LABELS[dt] || dt}
+                      {slotLabel(dt)}
                       <span className="text-muted-foreground/70">{uploaded ? "" : " — required"}</span>
                     </span>
                   </li>
@@ -648,7 +667,11 @@ function StepActionArea({ step, ustn }: { step: SimpleStep; ustn: string }) {
   const [busy, setBusy] = useState(false);
 
   const selectableDocs = useMemo(
-    () => [...step.missingDocTypes, ...step.optionalDocTypes.filter((d) => !step.uploadedDocTypes.includes(d))],
+    () =>
+      expandSlots([
+        ...step.missingDocTypes,
+        ...step.optionalDocTypes.filter((d) => !step.uploadedDocTypes.includes(d)),
+      ]),
     [step],
   );
 
@@ -754,7 +777,7 @@ function StepActionArea({ step, ustn }: { step: SimpleStep; ustn: string }) {
             <SelectContent>
               {selectableDocs.map((d) => (
                 <SelectItem key={d} value={d} className="text-sm">
-                  {DOC_LABELS[d] || d}{step.missingDocTypes.includes(d) ? " (required)" : " (optional)"}
+                  {DOC_LABELS[d] || d}{slotUploaded(d, step.uploadedDocTypes) || step.optionalDocTypes.includes(d) ? " (optional)" : " (required)"}
                 </SelectItem>
               ))}
             </SelectContent>

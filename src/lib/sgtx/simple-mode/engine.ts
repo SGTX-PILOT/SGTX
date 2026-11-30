@@ -15,6 +15,10 @@ import {
   SIMPLE_DOC_TYPES,
   SIMPLE_UPLOAD_MAX_BYTES,
   SIMPLE_UPLOAD_ALLOWED_MIME,
+  MAIN_CARRIAGE_ACCEPTED_DOCS,
+  mainCarriageRequiredSlots,
+  mainCarriagePresentation,
+  slotSatisfied,
   docTypeLabel,
   stepDef,
   type SimpleRole,
@@ -105,6 +109,26 @@ export function resolveActorRole(
   return null;
 }
 
+/**
+ * Audit attribution for an action on a specific step. When the actor is the
+ * resolved responsible party for THAT step (directly or via fallback), the
+ * step's role is used — so an LSP that is assigned as both trucking AND
+ * logistics is attributed TRUCKING on road legs and LOGISTICS on the main
+ * carriage, instead of everything collapsing to the first tenant match.
+ */
+export function attributeActorRole(
+  actorGtid: string,
+  wf: { exporterGtid?: string | null; importerGtid?: string | null; brokerGtid?: string | null; logisticsGtid?: string | null; truckingGtid?: string | null },
+  stepKey: string,
+): SimpleRole | null {
+  const def = stepDef(stepKey);
+  if (def && def.responsibleRole !== "PLATFORM") {
+    const responsible = resolveResponsibleGtid(def.responsibleRole, wf);
+    if (responsible === actorGtid) return def.responsibleRole;
+  }
+  return resolveActorRole(actorGtid, wf);
+}
+
 // ── Workflow lifecycle ──────────────────────────────────────────────────────────────
 
 export async function ensureWorkflow(tradeId: string): Promise<{ workflow: any; created: boolean }> {
@@ -138,7 +162,14 @@ export async function ensureWorkflow(tradeId: string): Promise<{ workflow: any; 
       description: s.description,
       category: s.category,
       responsibleRole: s.responsibleRole,
-      requiredDocTypes: JSON.stringify(s.requiredDocTypes),
+      // Shipping-mode-aware snapshot: the MAIN_CARRIAGE requirement is
+      // derived from the trade's transportMode (B/L for ocean, AWB for air,
+      // CMR for road, rail note for rail, any-one-of for multimodal). The
+      // engine still resolves requirements dynamically at runtime so
+      // workflows created before this change stay correct.
+      requiredDocTypes: JSON.stringify(
+        s.stepKey === "MAIN_CARRIAGE" ? mainCarriageRequiredSlots(trade.transportMode) : s.requiredDocTypes,
+      ),
       optionalDocTypes: JSON.stringify(s.optionalDocTypes),
       confirmationOnly: s.confirmationOnly,
       autoComplete: s.autoComplete,
@@ -183,7 +214,12 @@ export async function submitDocument(actor: SimpleActor, input: SubmitDocInput) 
   assertStepIsCurrent(workflow, step);
 
   const def = stepDef(step.stepKey)!;
-  const accepted = [...def.requiredDocTypes, ...def.optionalDocTypes];
+  // MAIN_CARRIAGE accepts every mode's transport document — WHICH one is
+  // required depends on the trade's shipping mode (see effectiveRequiredSlots).
+  const accepted =
+    step.stepKey === "MAIN_CARRIAGE"
+      ? MAIN_CARRIAGE_ACCEPTED_DOCS
+      : [...def.requiredDocTypes, ...def.optionalDocTypes];
   if (!accepted.includes(input.docType)) {
     throw new SimpleModeError(
       "DOC_TYPE_NOT_ACCEPTED",
@@ -216,7 +252,7 @@ export async function submitDocument(actor: SimpleActor, input: SubmitDocInput) 
     }
   }
 
-  const actorRole = resolveActorRole(actor.gtid, workflow) ?? undefined;
+  const actorRole = attributeActorRole(actor.gtid, workflow, step.stepKey) ?? undefined;
 
   await logEvent(workflow.id, {
     action: "DOC_UPLOADED",
@@ -290,6 +326,7 @@ function mapDocTypeToCanonical(simpleType: string): string {
     WAREHOUSE_RECEIPT: "LOGISTICS_ADDENDUM",
     BILL_LADING: "BILL_LADING",
     AWB_AIR_WAYBILL: "BILL_LADING",
+    RAIL_CONSIGNMENT_NOTE: "LOGISTICS_ADDENDUM",
     BOOKING_CONFIRMATION: "LOGISTICS_ADDENDUM",
     DUTY_TAX_RECEIPT: "CUSTOMS_DECL",
     PROOF_OF_DELIVERY: "LOGISTICS_ADDENDUM",
@@ -304,15 +341,36 @@ async function maybeCompleteStepAfterUpload(workflowId: string, stepKey: string)
   const def = stepDef(stepKey)!;
   if (def.confirmationOnly || def.autoComplete) return;
 
+  // Shipping-mode-aware requirements: MAIN_CARRIAGE is resolved from the
+  // trade's transportMode at RUNTIME (not the creation-time snapshot), so
+  // legacy workflows created before mode-awareness also gate correctly.
+  const wf = await db.simpleWorkflow.findUnique({ where: { id: workflowId } });
+  if (!wf) return;
+  const trade = await db.trade.findUnique({ where: { id: wf.tradeId }, select: { transportMode: true } });
+  const requiredSlots = effectiveRequiredSlots(step, trade?.transportMode ?? null);
+
   const uploads = await db.simpleWorkflowEvent.findMany({
     where: { workflowId, stepKey, action: "DOC_UPLOADED" },
     select: { docType: true },
   });
   const uploaded = new Set(uploads.map((u: any) => u.docType));
-  const allPresent = def.requiredDocTypes.every((t) => uploaded.has(t));
+  const allPresent = requiredSlots.every((slot) => slotSatisfied(slot, uploaded));
   if (!allPresent) return;
 
   await completeStep(workflowId, stepKey, { via: "UPLOAD", byGtid: null, note: null, auto: true });
+}
+
+/** Effective required-doc slots for a step row — mode-aware for MAIN_CARRIAGE. */
+function effectiveRequiredSlots(step: { stepKey: string; requiredDocTypes: string | null }, transportMode: string | null): string[] {
+  if (step.stepKey === "MAIN_CARRIAGE") {
+    return mainCarriageRequiredSlots(transportMode);
+  }
+  try {
+    const parsed = JSON.parse(step.requiredDocTypes || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
 
 // ── Milestone confirmation (trucking pickups / deliveries, payment) ─────────────────
@@ -331,7 +389,7 @@ export async function confirmStep(actor: SimpleActor, input: ConfirmInput) {
     );
   }
 
-  const actorRole = resolveActorRole(actor.gtid, workflow) ?? undefined;
+  const actorRole = attributeActorRole(actor.gtid, workflow, step.stepKey) ?? undefined;
   await logEvent(workflow.id, {
     action: "STEP_CONFIRMED",
     stepKey: step.stepKey,
@@ -450,7 +508,7 @@ async function completeStep(
     stepKey,
     seq: step.seq,
     actorGtid: byGtid,
-    actorRole: byGtid ? resolveActorRole(byGtid, wf) : "PLATFORM",
+    actorRole: byGtid ? (attributeActorRole(byGtid, wf, stepKey) ?? "PLATFORM") : "PLATFORM",
     note: opts.note ?? `Step ${step.seq}/10 complete — auto-advanced by SGTX`,
   });
 
@@ -634,14 +692,18 @@ export async function getWorkflowState(ustn: string, callerGtid: string | null) 
     const def = stepDef(s.stepKey)!;
     const responsibleGtid = resolveResponsibleGtid(def.responsibleRole, wf);
     const docEvents = events.filter((e: any) => e.stepKey === s.stepKey && e.action === "DOC_UPLOADED");
-    const requiredDocTypes: string[] = JSON.parse(s.requiredDocTypes || "[]");
+    // Mode-aware required slots (MAIN_CARRIAGE adapts to trade.transportMode).
+    const requiredDocTypes: string[] = effectiveRequiredSlots(s, trade?.transportMode ?? null);
     const optionalDocTypes: string[] = JSON.parse(s.optionalDocTypes || "[]");
     const uploadedTypes = new Set(docEvents.map((e: any) => e.docType));
+    // Mode-adapted presentation for the main-carriage step.
+    const presentation =
+      s.stepKey === "MAIN_CARRIAGE" ? mainCarriagePresentation(trade?.transportMode ?? null) : null;
     return {
       seq: s.seq,
       stepKey: s.stepKey,
-      title: s.title,
-      description: s.description,
+      title: presentation?.title ?? s.title,
+      description: presentation?.description ?? s.description,
       category: s.category,
       responsibleRole: def.responsibleRole,
       responsibleLabel: resolveResponsibleLabel(def.responsibleRole, wf),
@@ -649,7 +711,9 @@ export async function getWorkflowState(ustn: string, callerGtid: string | null) 
       requiredDocTypes,
       optionalDocTypes,
       uploadedDocTypes: [...uploadedTypes],
-      missingDocTypes: requiredDocTypes.filter((t) => !uploadedTypes.has(t)),
+      // Group-aware: a "A|B|C" union slot is missing only when NONE of its
+      // members has been uploaded.
+      missingDocTypes: requiredDocTypes.filter((slot) => !slotSatisfied(slot, uploadedTypes)),
       documents: docEvents.map((e: any) => ({
         docType: e.docType,
         docLabel: docTypeLabel(e.docType || ""),
