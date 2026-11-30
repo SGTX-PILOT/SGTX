@@ -308,7 +308,7 @@ export async function runFullAudit(): Promise<FullAuditReport> {
         { label: "Jurisdictions covered", value: String(stats.jurisdictionCount), hint: "provider coverage union" },
         { label: "Tenants", value: String(Math.max(tenants, 0)), hint: "live database" },
         { label: "Trades", value: String(Math.max(trades, 0)), hint: "live database" },
-        { label: "Tables", value: sqliteTables > 0 ? String(sqliteTables) : "—", hint: "local SQLite (prod mirror: Turso 503)" },
+        { label: "Tables", value: sqliteTables > 0 ? String(sqliteTables) : "—", hint: "live connected database (Turso cloud and local mirror kept in sync by ensure-db/schema-guard)" },
         { label: "POC runs", value: String(Math.max(pocRuns, 0)), hint: "persisted evidence" },
       ],
     },

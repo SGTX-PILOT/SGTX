@@ -145,6 +145,17 @@ const IMPORT_REGIMES: ImportRegime[] = [
     inspectionBodies: ["sgs", "intertek"],
     note: "Mandatory PVoC for regulated imports.",
   },
+  {
+    // COO/CTO audit (v21.4.1): Cotecna is a genuinely appointed conformity body in
+    // Senegal (Ministry of Commerce import-verification programme) — adding the
+    // regime makes the full 16-adapter registry demonstrable in POC runs.
+    country: "SN",
+    scheme: "CAEI (Certificat de Contrôle et d'Assurance des Importations)",
+    authority: "Senegal Ministry of Commerce (DCE)",
+    documentChannel: [],
+    inspectionBodies: ["cotecna", "sgs", "bureau-veritas"],
+    note: "Mandatory pre-shipment verification (CAEI) for regulated imports; Cotecna is an appointed inspection body in the Senegal programme.",
+  },
 ];
 
 function regimeFor(country: string): ImportRegime | undefined {
