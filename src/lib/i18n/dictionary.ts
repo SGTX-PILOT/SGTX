@@ -1,23 +1,23 @@
 // SGTX i18n dictionary — minimal translation table for ~20 key UI strings.
-// Used by `useLocale()` + `t()` in ./index.ts. Locales: en, ar, fr, zh.
-// (FIX-12 — i18n + Arabic RTL support)
+// Used by `useLocale()` + `t()` in ./index.ts. Locales: en, ar, fr.
+// (FIX-12 — i18n + Arabic RTL support; English-only policy: the zh locale was
+// removed per platform language policy — English is the working language.)
 //
 // Notes:
 //   • English is the source of truth.
 //   • Arabic translations are written for an RTL layout (dir="rtl").
-//   • French and Chinese cover the same key set.
+//   • French covers the same key set.
 //   • Missing keys gracefully fall back to English.
 
-export type Locale = "en" | "ar" | "fr" | "zh";
+export type Locale = "en" | "ar" | "fr";
 
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: "English",
   ar: "العربية",
   fr: "Français",
-  zh: "中文",
 };
 
-export const LOCALE_ORDER: Locale[] = ["en", "ar", "fr", "zh"];
+export const LOCALE_ORDER: Locale[] = ["en", "ar", "fr"];
 
 // ~20 key UI strings — used in landing page, auth, and portal headers.
 export type DictKey =
@@ -114,28 +114,5 @@ export const dict: Dict = {
     trackShipment: "Suivre une expédition",
     verifyGtid: "Vérifier le GTID",
     sovereignTradeOs: "Système d'exploitation commercial souverain",
-  },
-  zh: {
-    getStarted: "开始使用",
-    login: "登录",
-    join: "加入",
-    signInToSgtx: "登录 SGTX",
-    commandCenter: "指挥中心",
-    regulatoryOversight: "监管监督",
-    newTradeRequest: "新建贸易请求",
-    tradeReadiness: "贸易就绪",
-    smartInbox: "智能收件箱",
-    contractSigning: "合同签署",
-    shipments: "货运",
-    documents: "文档",
-    compliance: "合规",
-    auditTrail: "审计跟踪",
-    search: "搜索",
-    help: "帮助",
-    language: "语言",
-    exportRegulatoryReport: "导出监管报告",
-    trackShipment: "追踪货运",
-    verifyGtid: "验证 GTID",
-    sovereignTradeOs: "主权贸易操作系统",
   },
 };

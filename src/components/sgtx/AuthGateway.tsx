@@ -276,7 +276,7 @@ function ErrorBanner({ message }: { message: string }) {
 }
 
 function LanguageSelector() {
-  // FIX-12 — Wire the language button to cycle through en → ar → fr → zh → en.
+  // FIX-12 — Wire the language button to cycle through en → ar → fr → en.
   // Label shows the current language; dir="rtl" applied on <html> for Arabic.
   const { label, cycleLocale } = useLocale();
   return (

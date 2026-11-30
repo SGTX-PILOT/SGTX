@@ -175,7 +175,7 @@ export const CAPABILITIES: CapabilityTile[] = [
     title: "Reverse Trade",
     tagline: "Returns · distressed · reclaim",
     description:
-      "The逆向 path: returns processing, distressed-cargo dynamic pricing, post-closure reclaim, and broker-liability allocation for reversed shipments.",
+      "The reverse path: returns processing, distressed-cargo dynamic pricing, post-closure reclaim, and broker-liability allocation for reversed shipments.",
     accent: "text-[#8B5CF6]",
   },
   {

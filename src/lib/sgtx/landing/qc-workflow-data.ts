@@ -123,7 +123,7 @@ export const QC_WORKFLOW_STEPS: WorkflowStep[] = [
       { key: "major-defects", label: "Major Defects", type: "number", defaultValue: "0", required: true },
       { key: "minor-defects", label: "Minor Defects", type: "number", defaultValue: "5 (3 label misalignment + 2 carton damage)", required: true },
       { key: "aql-evaluation", label: "AQL Evaluation", type: "textarea", defaultValue: "Acceptance: 5 major, 7 minor. Found: 0 major, 5 minor. 5 ≤ 7 minor acceptance → within acceptance. But defects > 0 → CONDITIONAL (not clean PASS)." },
-      { key: "ai-classification", label: "AI Defect Classification (A2)", type: "textarea", defaultValue: "HF ViT classified: 3× label misalignment (minor — cosmetic,不影响 quality), 2× carton damage (minor — external, product intact). 0 major. Confidence: 94%." },
+      { key: "ai-classification", label: "AI Defect Classification (A2)", type: "textarea", defaultValue: "HF ViT classified: 3× label misalignment (minor — cosmetic, quality unaffected), 2× carton damage (minor — external, product intact). 0 major. Confidence: 94%." },
       { key: "verdict", label: "Verdict", type: "radio", options: ["PASS — 0 defects (clean)", "CONDITIONAL — defects within AQL but action plan required", "FAIL — defects exceed AQL rejection"], required: true, defaultValue: "CONDITIONAL — defects within AQL but action plan required" },
     ],
   },

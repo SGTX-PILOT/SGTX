@@ -60,7 +60,7 @@ import crypto from "crypto";
 // Types
 // ────────────────────────────────────────────────────────────────────────────
 
-export type SupportedLanguage = "en" | "ar" | "fr" | "es" | "zh" | "de";
+export type SupportedLanguage = "en" | "ar" | "fr" | "es" | "de";
 
 export interface TranscriptionResult {
   text: string;

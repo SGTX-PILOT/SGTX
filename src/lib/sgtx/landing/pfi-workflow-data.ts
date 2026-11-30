@@ -51,7 +51,7 @@ export const PFI_WORKFLOW_STEPS: WorkflowStep[] = [
     number: 3, id: "bank-comparison", name: "Bank vs PFI Competitive Comparison Matrix",
     specRef: "§16.8.6.9", purpose: "Side-by-side comparison: why PFI wins (faster, flexible, niche expertise) vs why Bank wins (lower rate, regulatory cover). Decision matrix helps borrower choose.",
     icon: Scale, governorGate: "G1U6 (intent — competitive positioning)", creativeFeature: "SVG side-by-side comparison matrix with winner badges",
-    aiSuggestion: "PFI wins on: approval speed (2.1h vs 48h), flexibility (custom terms), niche expertise (distressed cargo). Bank wins on: rate (6.5% vs 12%), regulatory cover (Basel III),规模 (larger loans). For distressed cargo: PFI is ONLY option (bank declined). Decision: PFI wins (no competition).",
+    aiSuggestion: "PFI wins on: approval speed (2.1h vs 48h), flexibility (custom terms), niche expertise (distressed cargo). Bank wins on: rate (6.5% vs 12%), regulatory cover (Basel III), scale (larger loans). For distressed cargo: PFI is ONLY option (bank declined). Decision: PFI wins (no competition).",
     fields: [
       { key: "comparison", label: "Comparison Summary", type: "textarea", defaultValue: "PFI: 12% yield, 2.1h approval, distressed cargo expertise, no regulatory overhead. Bank: N/A (declined — quality dispute + collateral depreciation). PFI is sole financier. Borrower has no alternative." },
       { key: "pfi-advantages", label: "PFI Advantages", type: "textarea", defaultValue: "✓ Faster approval (2.1h vs 48h committee). ✓ Flexible terms (custom repayment). ✓ Niche expertise (distressed cargo bridge). ✓ No banking regulations. ✓ Non-custodial (FeeLock instruction)." },

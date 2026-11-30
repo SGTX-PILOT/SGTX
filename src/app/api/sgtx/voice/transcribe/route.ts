@@ -46,7 +46,7 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     endpoint: "POST /api/sgtx/voice/transcribe",
-    body: { audioBase64: "string (base64 or raw bytes)", language: "en|ar|fr|es|zh|de (default en)" },
+    body: { audioBase64: "string (base64 or raw bytes)", language: "en|ar|fr|es|de (default en)" },
     returns: {
       transcript: "{ text, confidence, language, durationMs, words, simulated }",
     },

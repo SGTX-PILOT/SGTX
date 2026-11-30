@@ -236,7 +236,7 @@ const JURISDICTION_OVERRIDES: Record<string, JurisdictionOverride> = {
       { category: "FX_CONTROLS", severity: "MANDATORY", title: "SAFE Registration", description: "State Administration of Foreign Exchange registration", evidenceField: "safe_registration", status: "PENDING", jurisdictionNote: "Critical — SAFE controls all FX flows" },
       { category: "REGULATORY", severity: "MANDATORY", title: "PBoC Compliance", description: "People's Bank of China compliance", evidenceField: "pboc_compliance", status: "PENDING" },
       { category: "LICENCES", severity: "MANDATORY", title: "MOFCOM Approval", description: "Ministry of Commerce approval for foreign financing", evidenceField: "mofcom_approval", status: "PENDING" },
-      { category: "DOCUMENTATION", severity: "MANDATORY", title: "Customs Declaration (单一窗口)", description: "Single-window customs declaration", evidenceField: "single_window", status: "PENDING" },
+      { category: "DOCUMENTATION", severity: "MANDATORY", title: "Customs Declaration (Single Window)", description: "Single-window customs declaration", evidenceField: "single_window", status: "PENDING" },
       { category: "REGULATORY", severity: "MANDATORY", title: "Crypto Prohibition (PBoC)", description: "PBoC bans crypto; must affirm non-use", evidenceField: "crypto_prohibition", status: "PENDING" },
     ],
     approvalPath: "Manual review — SAFE + PBoC + MOFCOM + Tier 4",

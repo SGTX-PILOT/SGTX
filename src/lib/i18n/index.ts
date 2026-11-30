@@ -59,7 +59,7 @@ function writeLocale(l: Locale): void {
 export interface UseLocaleResult {
   locale: Locale;
   setLocale: (l: Locale) => void;
-  /** Cycle through en → ar → fr → zh → en */
+  /** Cycle through en → ar → fr → en */
   cycleLocale: () => void;
   t: (key: DictKey) => string;
   label: string;

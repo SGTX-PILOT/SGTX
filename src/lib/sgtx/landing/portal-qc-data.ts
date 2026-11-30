@@ -581,7 +581,7 @@ export const DEFECT_DETECTION = {
   defectsDetected: 6,
   aiConfidence: 94.2,
   defects: [
-    { id: "D01", type: "Surface Damage", severity: "minor", aiConfidence: 96, humanConfirmed: true, pallet: "P07-03", photo: "IMG_0847_01.jpg", aiAssessment: "Dented carton corner —不影响内容" },
+    { id: "D01", type: "Surface Damage", severity: "minor", aiConfidence: 96, humanConfirmed: true, pallet: "P07-03", photo: "IMG_0847_01.jpg", aiAssessment: "Dented carton corner — contents unaffected" },
     { id: "D02", type: "Temperature Excursion", severity: "major", aiConfidence: 91, humanConfirmed: true, pallet: "P07-08", photo: "IMG_0847_02.jpg", aiAssessment: "Reefer temp spike +0.8°C for 12min — cold chain breach suspected" },
     { id: "D03", type: "Label Damage", severity: "minor", aiConfidence: 88, humanConfirmed: true, pallet: "P07-12", photo: "IMG_0847_03.jpg", aiAssessment: "SSCC label partially torn — re-print required" },
     { id: "D04", type: "Contamination", severity: "critical", aiConfidence: 97, humanConfirmed: true, pallet: "P07-15", photo: "IMG_0847_04.jpg", aiAssessment: "Foreign object (metal shaving) detected on pallet surface — quarantine recommended" },

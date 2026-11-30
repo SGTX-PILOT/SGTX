@@ -10,7 +10,7 @@
 //
 // Usage in a cockpit component:
 //   const { t, locale, dir, isRtl } = useCockpitLocale();
-//   t("nav.home")        // -> "Home" / "الرئيسية" / "Accueil" / "主页"
+//   t("nav.home")        // -> "Home" / "الرئيسية" / "Accueil"
 //   dir                  // -> "ltr" or "rtl" (Arabic)
 //   isRtl                // -> boolean
 //

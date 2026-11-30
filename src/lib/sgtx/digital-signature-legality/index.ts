@@ -445,7 +445,7 @@ const LEGALITY_REGISTRY: Record<string, Record<SignatureType, LegalityEntry>> = 
         "PRC Electronic Signature Law 2005 Art. 14 + OSCCA accreditation regime + Cryptography Law 2020",
       requirements: [
         "Issued by an OSCCA-accredited CA (Electronic Certification Service Authority)",
-        "Backed by a Qualified Certificate (电子认证证书)",
+        "Backed by a Qualified Certificate (electronic certification)",
         "Created using SM2/SM3 cryptography (Chinese national crypto standards)",
         "Subject undergoes face-to-face or video identity proofing per CA policy",
       ],

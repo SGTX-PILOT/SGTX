@@ -141,11 +141,11 @@ function GlobalHeader() {
   const router = useRouter();
   const { locale, setLocale } = useLocale();
   const [langOpen, setLangOpen] = useState(false);
+  // English-only policy: only locales with real dictionaries are offered
+  // (en/ar/fr). Previously listed 11 options incl. zh/ja/hi/ru which all
+  // silently fell back to English — misleading UI.
   const languages = [
     { code: "en", label: "English" }, { code: "ar", label: "العربية" }, { code: "fr", label: "Français" },
-    { code: "es", label: "Español" }, { code: "de", label: "Deutsch" }, { code: "zh", label: "中文" },
-    { code: "ja", label: "日本語" }, { code: "hi", label: "हिन्दी" }, { code: "ru", label: "Русский" },
-    { code: "pt", label: "Português" }, { code: "sw", label: "Kiswahili" },
   ];
 
   return (
