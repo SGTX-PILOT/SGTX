@@ -161,18 +161,18 @@ export const ADDON_DESCRIPTORS: AddonDescriptor[] = [
 export async function ensureAddonsSeeded(): Promise<void> {
   for (const d of ADDON_DESCRIPTORS) {
     try {
+      // NOTE (root-cause fix 2026-12-01): the AddonActivation model has NO
+      // name/description/category/authorityLevel columns — descriptor
+      // metadata lives in ADDON_DESCRIPTORS (code-defined, canonical); only
+      // the activation STATE is persisted. Writes must use `configJson`.
       await db.addonActivation.upsert({
         where: { addonId: d.addonId },
         create: {
           addonId: d.addonId,
-          name: d.name,
-          description: d.description,
-          category: d.category,
           isActive: false,
           multisigRequired: d.multisigRequired,
           multisigApproved: !d.multisigRequired,
-          config: JSON.stringify(d.defaultConfig),
-          authorityLevel: d.authorityLevel,
+          configJson: JSON.stringify(d.defaultConfig),
         },
         update: {},
             }) as any;
@@ -204,7 +204,7 @@ export async function listAddons(): Promise<{ ok: boolean; addons: AddonCard[] }
       ...d,
       isActive: row?.isActive ?? false,
       multisigApproved: row?.multisigApproved ?? !d.multisigRequired,
-      config: row ? safeParseConfig(row.config) : d.defaultConfig,
+      config: row ? safeParseConfig(row.configJson) : d.defaultConfig,
       activatedAt: row?.activatedAt?.toISOString() ?? null,
       deactivatedAt: row?.deactivatedAt?.toISOString() ?? null,
       activatedByGtid: row?.activatedByGtid ?? null,
@@ -287,7 +287,7 @@ export async function activateAddon(params: {
       ...descriptor,
       isActive: updated.isActive,
       multisigApproved: updated.multisigApproved,
-      config: safeParseConfig(updated.config),
+      config: safeParseConfig(updated.configJson),
       activatedAt: updated.activatedAt?.toISOString() ?? null,
       deactivatedAt: updated.deactivatedAt?.toISOString() ?? null,
       activatedByGtid: updated.activatedByGtid,
@@ -325,7 +325,7 @@ export async function deactivateAddon(params: {
       ...descriptor,
       isActive: updated.isActive,
       multisigApproved: updated.multisigApproved,
-      config: safeParseConfig(updated.config),
+      config: safeParseConfig(updated.configJson),
       activatedAt: updated.activatedAt?.toISOString() ?? null,
       deactivatedAt: updated.deactivatedAt?.toISOString() ?? null,
       activatedByGtid: updated.activatedByGtid,
@@ -345,7 +345,7 @@ export async function getAddonConfig(addonId: string): Promise<{
   if (!descriptor) return { ok: false, error: `unknown addon "${addonId}"` };
   await ensureAddonsSeeded();
     const row = await db.addonActivation.findUnique({ where: { addonId } }) as any;
-  return { ok: true, config: row ? safeParseConfig(row.config) : descriptor.defaultConfig };
+  return { ok: true, config: row ? safeParseConfig(row.configJson) : descriptor.defaultConfig };
 }
 
 /**
@@ -367,11 +367,11 @@ export async function updateAddonConfig(params: {
     const existing = await db.addonActivation.findUnique({ where: { addonId: params.addonId } }) as any;
   if (!existing) return { ok: false, error: "addon row not found" };
 
-  const oldConfig = existing.config;
+  const oldConfig = existing.configJson;
   const newConfigJson = JSON.stringify(params.config);
   const updated = await db.addonActivation.update({
     where: { addonId: params.addonId },
-    data: { config: newConfigJson },
+    data: { configJson: newConfigJson },
     }) as any;
 
   // Record a ConfigurationHistory entry (Part 12C.11 audit trail).
@@ -389,5 +389,5 @@ export async function updateAddonConfig(params: {
     logger.error("[activation] ConfigurationHistory write failed:", e);
   }
 
-  return { ok: true, config: safeParseConfig(updated.config) };
+  return { ok: true, config: safeParseConfig(updated.configJson) };
 }

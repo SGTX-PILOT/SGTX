@@ -84,8 +84,8 @@ datasource db {
 
 out = header + src2
 models = re.findall(r"^model (\w+)", out, re.M)
-if len(models) != 503:
-    print(f"ERROR: expected 503 models, found {len(models)} — aborting without writing", file=sys.stderr)
+if len(models) != 507:
+    print(f"ERROR: expected 507 models, found {len(models)} — aborting without writing", file=sys.stderr)
     sys.exit(1)
 DST.write_text(out)
 print(f"schema-postgres.prisma regenerated: {len(models)} models, {fixed} alias-relation map fixes")
