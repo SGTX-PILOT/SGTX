@@ -484,6 +484,18 @@ async function completeStep(
   const wfNow = await db.simpleWorkflow.findUnique({ where: { id: workflowId } });
   if (wfNow) await notifyResponsibleParty(wfNow, nextStep);
 
+  // Dismiss the completed step's hand-off notification — the party acted, so
+  // the `[Simple Mode <stepKey>]` item must leave their inbox. Without this,
+  // inboxes accumulate stale items for steps that are long done.
+  await db.inboxItem.updateMany({
+    where: {
+      tradeId: wf.tradeId,
+      dismissed: false,
+      title: { startsWith: `[Simple Mode ${stepKey}]` },
+    },
+    data: { dismissed: true },
+  }).catch(() => undefined);
+
   // Cascade through platform autoComplete steps (TRADE_CLOSED).
   await advanceIfAuto(workflowId);
 }

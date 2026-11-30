@@ -62,6 +62,10 @@ import {
   Archive, RefreshCw, Link2, Hand, Trash2, Inbox, Scale,
 } from "lucide-react";
 import { fmtDate, fmtDateTime, fmtMoney, statusLabel } from "@/lib/cockpit/format";
+import { SimpleModeLauncher } from "@/components/sgtx/simple-mode/SimpleModeLauncher";
+
+// Tenant types that act as manual-execution parties in Simple Mode.
+const SIMPLE_MODE_PORTAL_TYPES = ["TRD", "CBR", "LSP", "ADM"];
 import { cn } from "@/lib/utils";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -112,6 +116,12 @@ export default function OperationsPage() {
             {t("ops.subtitle")}
           </p>
         </header>
+
+        {/* Simple Mode — manual execution worklist for the roles that act in
+            the workflow: TRD (exporter/importer), CBR (customs documents) and
+            LSP (logistics + trucking fallback). The launcher lists every trade
+            where this tenant is buyer, seller or an assigned execution party. */}
+        {SIMPLE_MODE_PORTAL_TYPES.includes(tenantType) && <SimpleModeLauncher />}
 
         {isLoading ? (
           <div className="text-sm text-muted-foreground flex items-center gap-2 py-10">

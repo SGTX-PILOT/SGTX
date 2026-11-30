@@ -23,7 +23,7 @@
 // v18 §16.7: Customer Care Chatbot — AI assistant drawer with PIN impersonation
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession, signOut, fetchWithAuth } from "@/lib/cockpit/session";
@@ -82,7 +82,16 @@ export function CockpitShell({ children, roleLabel, tenantName, showAdmin }: She
         const res = await fetchWithAuth(`/api/sgtx/dashboard?tenant=${encodeURIComponent(tenantGtid)}`);
         if (!res.ok) return { count: 0, items: [] as any[] };
         const d = await res.json();
-        const items = d.inboxItems || d.inbox || [];
+        const items: any[] = d.inboxItems || d.inbox || [];
+        // Simple Mode hand-offs ([Simple Mode …] titles) are direct workflow
+        // actions — surface them above the noise even when high-priority
+        // alerts would otherwise push them past the drawer's 20-item window.
+        items.sort((a: any, b: any) => {
+          const aSm = typeof a?.title === "string" && a.title.startsWith("[Simple Mode ") ? 1 : 0;
+          const bSm = typeof b?.title === "string" && b.title.startsWith("[Simple Mode ") ? 1 : 0;
+          if (aSm !== bSm) return bSm - aSm;
+          return (b?.priority ?? 0) - (a?.priority ?? 0);
+        });
         return { count: items.length, items };
       } catch {
         return { count: 0, items: [] as any[] };
@@ -352,6 +361,21 @@ function InboxDrawer({ items, tenantGtid, onClose, onDismiss }: {
   onClose: () => void;
   onDismiss: (itemId: string) => void;
 }) {
+  const router = useRouter();
+  // Item → route resolution. Simple Mode hand-offs ([Simple Mode STEPKEY]
+  // titles created by the simple-mode engine) deep-link into the manual
+  // execution workspace; other trade-scoped items go to the trade workspace.
+  const openItem = (item: any) => {
+    const ustn = item?.trade?.ustn || item?.ustn;
+    if (typeof item?.title === "string" && item.title.startsWith("[Simple Mode ") && ustn) {
+      router.push(`/trades/${encodeURIComponent(ustn)}/simple-mode`);
+    } else if (ustn) {
+      router.push(`/trades/${encodeURIComponent(ustn)}`);
+    } else {
+      router.push("/home");
+    }
+    onClose();
+  };
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-label="Smart Inbox">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
@@ -377,12 +401,18 @@ function InboxDrawer({ items, tenantGtid, onClose, onDismiss }: {
                 <p className="text-xs mt-1">You're all caught up.</p>
               </div>
             ) : (
-              items.slice(0, 20).map((item: any, i: number) => (
-                <div key={item.id || i} className="glass-card-hover p-3 rounded-lg border border-border bg-card/50 hover:bg-card transition">
+              items.slice(0, 20).map((item: any, i: number) => {
+                const ustn = item.trade?.ustn || item.ustn;
+                const isSimpleMode = typeof item.title === "string" && item.title.startsWith("[Simple Mode ");
+                return (
+                <div
+                  key={item.id || i}
+                  className="glass-card-hover p-3 rounded-lg border border-border bg-card/50 hover:bg-card transition"
+                >
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{item.title || item.description || "Untitled"}</p>
-                      {item.ustn && <p className="text-[0.6rem] text-muted-foreground font-mono">{item.ustn}</p>}
+                      {ustn && <p className="text-[0.6rem] text-muted-foreground font-mono">{ustn}</p>}
                     </div>
                     {item.priority != null && (
                       <Badge variant={item.priority >= 90 ? "destructive" : "secondary"} className="text-[0.5rem]">
@@ -399,15 +429,24 @@ function InboxDrawer({ items, tenantGtid, onClose, onDismiss }: {
                         <Clock className="w-3 h-3" /> {new Date(item.deadline).toLocaleDateString()}
                       </span>
                     )}
-                    <button
-                      onClick={() => onDismiss(item.id)}
-                      className="text-[0.6rem] text-muted-foreground hover:text-foreground flex items-center gap-1 ms-auto"
-                    >
-                      <XCircle className="w-3 h-3" /> Dismiss
-                    </button>
+                    <div className="flex items-center gap-2 ms-auto">
+                      <button
+                        onClick={() => openItem(item)}
+                        className="text-[0.65rem] font-medium text-primary hover:underline inline-flex items-center gap-1 min-h-[24px]"
+                      >
+                        {isSimpleMode ? (item.ctaLabel || "Open Simple Mode") : "Open"} →
+                      </button>
+                      <button
+                        onClick={() => onDismiss(item.id)}
+                        className="text-[0.6rem] text-muted-foreground hover:text-foreground flex items-center gap-1"
+                      >
+                        <XCircle className="w-3 h-3" /> Dismiss
+                      </button>
+                    </div>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         </ScrollArea>

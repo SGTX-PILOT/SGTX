@@ -65,7 +65,13 @@ const STATUS_ACTIVE = new Set([
 function deriveAction(item: any, tenantGtid: string): { href: string; actionLabel: string } {
   const ustn = item.trade?.ustn;
   const workspace = ustn ? `/trades/${ustn}` : "/trades";
+  // Simple Mode hand-offs ([Simple Mode STEPKEY] titles) deep-link straight
+  // into the manual-execution workspace where the action actually happens.
+  if (typeof item.title === "string" && item.title.startsWith("[Simple Mode ") && ustn) {
+    return { href: `/trades/${ustn}/simple-mode`, actionLabel: item.ctaLabel || "Open Simple Mode" };
+  }
   switch (item.category || "") {
+    case "NEEDS_DOCUMENT": return { href: ustn ? `/trades/${ustn}/simple-mode` : workspace, actionLabel: "Upload document" };
     case "QUOTE_RESPONSE": return { href: `${workspace}`, actionLabel: "Review quote" };
     case "CONTRACT_SIGN": return { href: `${workspace}`, actionLabel: "Sign contract" };
     case "MILESTONE_CONFIRM": return { href: `${workspace}`, actionLabel: "Confirm milestone" };
@@ -168,8 +174,13 @@ export default function HomePage() {
   const activeTrades = allTrades.filter((t) => STATUS_ACTIVE.has(t.status));
   const inbox = (data?.inbox || []).filter((i) => !i.dismissed);
   const pendingApprovals = inbox.filter((i) => i.category === "NEEDS_APPROVAL" || i.category === "APPROVAL");
-  const blockers = inbox.filter((i) => i.category === "BLOCKER" || i.category === "URGENT" || i.priority === "HIGH");
-  const attention = inbox.filter((i) => i.priority === "HIGH" || i.priority === "MEDIUM").slice(0, 5);
+  const blockers = inbox.filter((i) => i.category === "BLOCKER" || i.category === "URGENT" || (typeof i.priority === "number" ? i.priority >= 85 : i.priority === "HIGH"));
+  // InboxItem.priority is a NUMBER (0-100) — Simple Mode hand-offs arrive at
+  // 70; anything ≥60 belongs in "needs my attention". The old string compare
+  // ("HIGH"/"MEDIUM") never matched a number, so Q1 was always empty.
+  const attention = inbox
+    .filter((i) => (typeof i.priority === "number" ? i.priority >= 60 : i.priority === "HIGH" || i.priority === "MEDIUM"))
+    .slice(0, 5);
   const recentActivity = (data?.activities || []).slice(0, 7);
 
   // Derive role-specific executive cards

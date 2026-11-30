@@ -53,8 +53,27 @@ export async function GET(req: NextRequest) {
     }
     const limit = parseInt(req.nextUrl.searchParams.get("limit") || "20");
     const items = await db.inboxItem.findMany({
-      where: { tenantGtid }, orderBy: { priority: "desc" }, take: limit * 2,
+      // Only live items — dismissed and snoozed ones must not resurface
+      // (same filter as /api/sgtx/inbox and the dashboard slice).
+      where: {
+        tenantGtid,
+        dismissed: false,
+        OR: [{ snoozedUntil: null }, { snoozedUntil: { lt: new Date() } }],
+      },
+      orderBy: { priority: "desc" }, take: limit * 2,
     });
+    // Attach the trade USTN to trade-scoped items so portal surfaces (Smart
+    // Inbox panel, inbox drawer) can deep-link — Simple Mode hand-offs
+    // ([Simple Mode STEPKEY] titles) route to /trades/{ustn}/simple-mode.
+    const tradeIds = [...new Set(items.map((i: any) => i.tradeId).filter(Boolean))] as string[];
+    const tradesById = new Map<string, any>();
+    if (tradeIds.length) {
+      const trades = await db.trade.findMany({
+        where: { id: { in: tradeIds } },
+        select: { id: true, ustn: true },
+      });
+      for (const t of trades) tradesById.set(t.id, t);
+    }
     const now = Date.now();
     const scored = items.map((item: any) => {
       const ageMs = now - new Date(item.createdAt).getTime();
@@ -65,7 +84,8 @@ export async function GET(req: NextRequest) {
       else if (ageHours < 24) urgencyScore = 50;
       const criticalityScore = CATEGORY_CRITICALITY[item.category] || 50;
       const smartPriority = (item.priority * 0.4) + (50 * 0.3) + (urgencyScore * 0.2) + (criticalityScore * 0.1);
-      return { ...item, smartPriority: Math.round(smartPriority * 10) / 10, ageHours: Math.round(ageHours * 10) / 10, handoff: parseHandoffEnvelope(item) };
+      const ustn = item.tradeId ? tradesById.get(item.tradeId)?.ustn ?? null : null;
+      return { ...item, ustn, smartPriority: Math.round(smartPriority * 10) / 10, ageHours: Math.round(ageHours * 10) / 10, handoff: parseHandoffEnvelope(item) };
     }).sort((a: any, b: any) => b.smartPriority - a.smartPriority).slice(0, limit);
     return NextResponse.json({ ok: true, items: scored, count: scored.length });
   } catch (e: any) {

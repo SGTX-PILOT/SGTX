@@ -28,6 +28,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -35,7 +36,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import {
   Inbox, Sparkles, Loader2, ChevronRight, ArrowUp, ArrowDown,
-  ShieldAlert, Banknote, FileText, Gavel, MessageSquare,
+  ShieldAlert, Banknote, FileText, Gavel, MessageSquare, FileUp, PenLine,
 } from "lucide-react";
 
 type SmartInboxItem = {
@@ -67,12 +68,18 @@ type SmartInboxResponse = {
 
 // Category → tab deep-link map. Clicking an item navigates to the matching
 // tab via the onNavigate callback (which setActiveTab in PortalContent).
+// Simple Mode hand-offs ([Simple Mode STEPKEY] titles) instead route to the
+// manual-execution workspace /trades/{ustn}/simple-mode — handled in the row
+// renderer, not here.
 const CATEGORY_TAB: Record<string, string> = {
   DISPUTE: "disputes",
   COMPLIANCE: "compliance",
   REGULATORY_OVERSIGHT: "compliance",
   NEW_OFFER: "quotes",
   NEGOTIATION: "quotes",
+  NEEDS_DOCUMENT: "documents",
+  NEEDS_APPROVAL: "inbox",
+  NEEDS_SIGNATURE: "inbox",
   GENERAL: "inbox",
 };
 
@@ -82,6 +89,8 @@ function categoryIcon(category: string, className: string) {
   if (upper.includes("COMPLIANCE") || upper.includes("REGULATORY")) return <ShieldAlert className={className} />;
   if (upper.includes("NEGOTIATION") || upper.includes("OFFER")) return <Banknote className={className} />;
   if (upper.includes("CONTRACT")) return <FileText className={className} />;
+  if (upper.includes("DOCUMENT")) return <FileUp className={className} />;
+  if (upper.includes("APPROVAL") || upper.includes("SIGNATURE")) return <PenLine className={className} />;
   if (upper.includes("MESSAGE") || upper.includes("CHAT")) return <MessageSquare className={className} />;
   return <Inbox className={className} />;
 }
@@ -130,12 +139,23 @@ function SmartInboxRow({
   item: SmartInboxItem;
   onNavigate?: (tab: string) => void;
 }) {
+  const router = useRouter();
   const tone = categoryTone(item.category);
   const tab = CATEGORY_TAB[item.category?.toUpperCase()] || "inbox";
+  // Simple Mode hand-offs (title prefix "[Simple Mode ") deep-link into the
+  // manual-execution workspace for that trade — the action lives there, not
+  // in a portal tab.
+  const isSimpleMode = typeof item.title === "string" && item.title.startsWith("[Simple Mode ");
+  const simpleModeUstn = item.ustn;
   return (
     <button
       type="button"
       onClick={() => {
+        if (isSimpleMode && simpleModeUstn) {
+          router.push(`/trades/${encodeURIComponent(simpleModeUstn)}/simple-mode`);
+          toast.info("Opening Simple Mode", { description: item.title });
+          return;
+        }
         onNavigate?.(tab);
         toast.info(`Opening ${tab}`, { description: item.title });
       }}
