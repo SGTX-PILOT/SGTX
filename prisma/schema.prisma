@@ -11682,3 +11682,34 @@ model SimpleWorkflowEvent {
   @@index([stepKey])
   @@index([action])
 }
+
+// ═════════════════════════════════════════════════════════════════════════════
+// v21.4 — TECHNOLOGY PROVIDER INTEGRATION FRAMEWORK (TPIF)
+// Evidence store for end-to-end POC orchestration runs (simulated provider
+// adapters: TradeTrust, Enigio, CargoX, SGS, Eurofins, Trella, …). The
+// provider REGISTRY itself is code-defined (src/lib/sgtx/tech-providers/
+// registry.ts — no drift); this table persists each run's plan, timeline and
+// artifacts so the POC evidence is auditable and replayable.
+// ═════════════════════════════════════════════════════════════════════════════
+
+model TechProviderPocRun {
+  id            String    @id @default(cuid())
+  runId         String    @unique
+  scenarioKey   String
+  title         String
+  mode          String    // SEA_FCL | SEA_LCL | AIR | LAND | RAIL | MULTIMODAL
+  originCountry String
+  destCountry   String
+  viewerRole    String?
+  status        String    @default("RUNNING") // RUNNING | COMPLETED | FAILED
+  plan          String?   // JSON — OrchestrationPlan
+  timeline      String?   // JSON — TimelineEvent[]
+  artifacts     String?   // JSON — PocArtifact[]
+  summary       String?   // JSON — run summary
+  durationMs    Int?
+  startedAt     DateTime  @default(now())
+  completedAt   DateTime?
+
+  @@index([scenarioKey])
+  @@index([startedAt])
+}

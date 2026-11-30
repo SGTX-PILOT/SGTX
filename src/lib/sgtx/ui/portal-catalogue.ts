@@ -55,6 +55,7 @@ export const SURFACE_NAMES: Record<string, CatalogueEntry> = {
   "multimodal":    { name: "Multi-Modal Chain Builder",       accent: "#a855f7" },
   "reverse-trade": { name: "Reverse-Trade Lineage Surface",   accent: "#fb7185" },
   "canonical":    { name: "Canonical Architecture Surface",   accent: "#10b981" },
+  "providers":     { name: "Provider Network POC Console",    accent: "#22d3ee" },
 };
 
 /**

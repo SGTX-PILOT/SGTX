@@ -248,7 +248,7 @@ export function CommandPalette() {
             { id: "p12", label: "Marketplace Partner Portal", icon: Network, run: () => openPortal(12) },
           ],
         },
-        // ── Group 3 — Open Surfaces (5) ─────────────────────────────────────
+        // ── Group 3 — Open Surfaces (6) ─────────────────────────────────────
         {
           heading: "Open Surfaces",
           items: [
@@ -257,6 +257,7 @@ export function CommandPalette() {
             { id: "s-multimodal", label: "Multi-Modal Surface", icon: Layers, run: () => openSurface("multimodal") },
             { id: "s-reverse", label: "Reverse-Trade Lineage Surface", icon: RotateCcw, run: () => openSurface("reverse-trade") },
             { id: "s-canonical", label: "Canonical Architecture Surface", icon: ShieldCheck, run: () => openSurface("canonical") },
+            { id: "s-providers", label: "Provider Network POC Console", icon: Network, run: () => openSurface("providers") },
           ],
         },
         // ── Group 4 — Actions (3) ───────────────────────────────────────────

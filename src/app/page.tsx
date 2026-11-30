@@ -29,6 +29,7 @@ import { ProNav } from "./_components/pro/pro-nav";
 import { ProHero } from "./_components/pro/pro-hero";
 import { ProWhy, ProHow, ProPortals, ProCTA } from "./_components/pro/pro-sections";
 import { ProCapabilities } from "./_components/pro/pro-capabilities";
+import { ProProviderNetwork } from "./_components/pro/pro-provider-network";
 import { ProGlobalTrade } from "./_components/pro/pro-global-trade";
 import { ProFilm } from "./_components/pro/pro-film";
 import { ProFooter } from "./_components/pro/pro-footer";
@@ -53,6 +54,7 @@ const RoRoSurface = dynamic(() => import("./_components/cinematic/roro-surface")
 const MultiModalSurface = dynamic(() => import("./_components/cinematic/multimodal-surface").then((m) => m.MultiModalSurface), { ssr: false, loading: () => null });
 const ReverseTradeSurface = dynamic(() => import("./_components/cinematic/reverse-trade-surface").then((m) => m.ReverseTradeSurface), { ssr: false, loading: () => null });
 const CanonicalArchitectureSurface = dynamic(() => import("./_components/cinematic/canonical-architecture-surface").then((m) => m.CanonicalArchitectureSurface), { ssr: false, loading: () => null });
+const ProviderNetworkSurface = dynamic(() => import("./_components/cinematic/provider-network-surface").then((m) => m.ProviderNetworkSurface), { ssr: false, loading: () => null });
 
 export default function LandingPage() {
   const router = useRouter();
@@ -61,7 +63,7 @@ export default function LandingPage() {
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [activePortal, setActivePortal] = useState<number>(1);
   const [openSurface, setOpenSurface] = useState<
-    "air" | "roro" | "multimodal" | "reverse-trade" | "canonical" | null
+    "air" | "roro" | "multimodal" | "reverse-trade" | "canonical" | "providers" | null
   >(null);
 
   const openPortal = useCallback((n: number) => {
@@ -88,7 +90,7 @@ export default function LandingPage() {
   useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent<string>).detail;
-      if (detail === "air" || detail === "roro" || detail === "multimodal" || detail === "reverse-trade" || detail === "canonical") {
+      if (detail === "air" || detail === "roro" || detail === "multimodal" || detail === "reverse-trade" || detail === "canonical" || detail === "providers") {
         setOpenSurface(detail);
       }
     };
@@ -108,6 +110,7 @@ export default function LandingPage() {
         <ProWhy />
         <ProHow onOpenLauncher={openLauncher} />
         <ProPortals onOpenPortal={openPortal} onOpenLauncher={openLauncher} />
+        <ProProviderNetwork onOpenConsole={() => setOpenSurface("providers")} />
         <ProCapabilities onOpenSurface={(k) => setOpenSurface(k)} />
         <ProGlobalTrade />
         <ProCTA onNavigate={navigate} onOpenLauncher={openLauncher} />
@@ -125,12 +128,13 @@ export default function LandingPage() {
         onClose={() => setLauncherOpen(false)}
       />
 
-      {/* 5 surface modals (lazy-loaded, accessible via Cmd+K → "Open Surfaces") */}
+      {/* 5 surface modals + provider POC console (lazy-loaded, accessible via section CTA or Cmd+K → "Open Surfaces") */}
       <AirFreightSurface open={openSurface === "air"} onClose={() => setOpenSurface(null)} />
       <RoRoSurface open={openSurface === "roro"} onClose={() => setOpenSurface(null)} />
       <MultiModalSurface open={openSurface === "multimodal"} onClose={() => setOpenSurface(null)} />
       <ReverseTradeSurface open={openSurface === "reverse-trade"} onClose={() => setOpenSurface(null)} />
       <CanonicalArchitectureSurface open={openSurface === "canonical"} onClose={() => setOpenSurface(null)} />
+      <ProviderNetworkSurface open={openSurface === "providers"} onClose={() => setOpenSurface(null)} />
     </div>
   );
 }

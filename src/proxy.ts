@@ -384,6 +384,25 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/reference/recommendations",
   "/api/v1/identity/access",
   "/api/sgtx/identity/access",
+  // ============ v21.4 — Technology Provider Integration Framework (TPIF) ============
+  // Public on purpose: these are the POC demonstration endpoints for
+  // technology providers (TradeTrust, Enigio, CargoX, SGS, Eurofins, Trella,
+  // …) evaluating integration. SECURITY REVIEW:
+  //   • GET  /api/v1/tech-providers            — read-only registry (100/min/IP)
+  //   • GET  /api/v1/tech-providers/poc/runs   — read-only evidence list (100/min/IP)
+  //   • GET  /api/v1/audit/full                — read-only structural audit (30/min/IP)
+  //   • POST /api/v1/tech-providers/orchestrate — PURE COMPUTATION (jurisdiction
+  //     plan from the request body; no tenant data read, nothing persisted)
+  //   • POST /api/v1/tech-providers/poc         — SIMULATED orchestration run
+  //     (12/min/IP at the route). Writes ONLY a TechProviderPocRun evidence
+  //     row with the caller-supplied scenario parameters — no tenant PII, no
+  //     live trade data, every artifact explicitly marked simulated:true.
+  //     When adapters go live, this endpoint will move behind auth.
+  "/api/v1/tech-providers",
+  "/api/v1/tech-providers/orchestrate",
+  "/api/v1/tech-providers/poc",
+  "/api/v1/tech-providers/poc/runs",
+  "/api/v1/audit/full",
   // v18 §5.2.9 — Public USTN verification (no auth required; 60 req/min/IP)
   "/api/v1/verify/ustn",
   // v18 §8.3.1 — Public release authorization + CRL (terminal queries, no auth)

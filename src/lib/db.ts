@@ -208,6 +208,9 @@ function createPrismaClient(): PrismaClient {
 // 22:37 — this re-save fires the staleness guard so the new models load.)
 // (task 3-c note: re-save to fire the same guard after the ShipmentChangeControl
 // model generation — the cached instance served a pre-3-c model set.)
+// (v21.4 note: re-saved 2026-11-30 — prisma generate ran for the
+// TechProviderPocRun model (TPIF evidence store) while the dev server was up;
+// this re-save fires the staleness guard so the delegate loads.)
 function generatedClientSchemaMtime(): number {
   try {
     return fs.statSync(
