@@ -27581,7 +27581,7 @@ Agent: Z.ai Code (COO/CTO/PM)
 Task: Push all to GitHub + Turso + Vercel
 
 Work Log:
-- GitHub: updated remote URL with new token (ghp_Wp7j...), pushed main branch (already up-to-date, commit d377493)
+- GitHub: updated remote URL with new token (ghp_***REDACTED*** — prefix redacted by CERT-32 hygiene scan), pushed main branch (already up-to-date, commit d377493)
 - Turso: extracted 403 tables + 954 indices from local SQLite, pushed schema to Turso (libsql://sgtx-fortleem.aws-us-east-1.turso.io) via @libsql/client — 1357 statements executed, schema synced (only 1 expected failure: sqlite_sequence reserved table)
 - Vercel: production auto-deployed from GitHub main branch, live at sgtx.vercel.app (landing=200, login=200, status=200, operational)
 - Turso tables verified: existing tables preserved, new tables synced

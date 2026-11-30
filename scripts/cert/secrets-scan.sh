@@ -76,7 +76,12 @@ if rg -n 'AIS_STREAM_API_KEY\s*[?:=]+\s*"[a-f0-9]{40}"' \
 fi
 
 # 8b. Known AISStream key literal (belt-and-suspenders, same form as rule 6)
-if rg -n '"b64bab18c2aa9c1a943e4f9d55f22f194d2745fe"' \
+#     CERT-32 hygiene (v21.4.1): the key literal is NO LONGER embedded in this
+#     script (it was itself a credential in a committed file). The scanner now
+#     reads the provisioned key from the environment — identical detection
+#     power whenever AIS_STREAM_API_KEY is set, with zero secret in the repo.
+if [ -n "${AIS_STREAM_API_KEY:-}" ] \
+    && rg -n -F "\"${AIS_STREAM_API_KEY}\"" \
         --type-add 'src:*.{ts,tsx,js,jsx}' -t src \
         src/ 2>/dev/null; then
   echo "::error::CERT-32 FAIL: Known AISStream key literal found in source."
