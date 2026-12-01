@@ -230,8 +230,9 @@ async function main() {
     await client.query("COMMIT");
   } catch (e) {
     await client.query("ROLLBACK").catch(() => {});
-    console.error(`[neon-mirror-full] ✗ FAILED — transaction rolled back, mirror untouched: ${String(e).slice(0, 400)}`);
-    process.exit(1);
+    // THROW (not process.exit) so the retry runner can re-attempt transient
+    // Neon connection drops. The transaction is rolled back — mirror untouched.
+    throw new Error(`mirror transaction failed (rolled back): ${String(e).slice(0, 400)}`);
   } finally {
     client.release();
     await pool.end();
@@ -269,7 +270,31 @@ function pkOf(table: string, cols: ColMeta[]): string {
   return cols.some((c) => c.name === "id") ? "id" : cols[0].name;
 }
 
-main().catch((e) => {
-  console.error(`[neon-mirror-full] fatal: ${e}`);
+// ── Resilient runner ──────────────────────────────────────────────────────────
+// Neon free-tier computes autosuspend; a cold-start race or transient network
+// drop terminates the connection mid-mirror ("Connection terminated
+// unexpectedly" — observed intermittently 2026-12-01). The mirror is ATOMIC
+// (single transaction: TRUNCATE+INSERT), so a failed attempt leaves the
+// previous mirror fully intact — retrying from scratch is always safe.
+const MAX_ATTEMPTS = 5;
+let attempt = 0;
+async function runWithRetry(): Promise<void> {
+  attempt++;
+  try {
+    await main();
+  } catch (e) {
+    const msg = String(e);
+    const transient = /terminated unexpectedly|ECONNRESET|ETIMEDOUT|EPIPE|connection timeout/i.test(msg);
+    if (transient && attempt < MAX_ATTEMPTS) {
+      const backoff = attempt * 8000;
+      console.log(`[neon-mirror-full] transient failure (attempt ${attempt}/${MAX_ATTEMPTS}) — retrying in ${backoff / 1000}s: ${msg.slice(0, 90)}`);
+      await new Promise((r) => setTimeout(r, backoff));
+      return runWithRetry();
+    }
+    throw e;
+  }
+}
+runWithRetry().catch((e) => {
+  console.error(`[neon-mirror-full] fatal after ${attempt} attempt(s): ${e}`);
   process.exit(1);
 });

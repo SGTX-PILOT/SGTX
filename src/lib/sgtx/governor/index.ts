@@ -345,7 +345,11 @@ function sha256(data: string): string {
 }
 
 async function getPreviousLoomHash(): Promise<string | null> {
-  const last = await db.governorDecision.findFirst({ orderBy: { createdAt: "desc" } });
+  // Deterministic total order (createdAt, then id) — a bare createdAt ordering
+  // is unstable under same-millisecond inserts and can fork the chain.
+  const last = await db.governorDecision.findFirst({
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
   return last?.loomHash || null;
 }
 
@@ -585,7 +589,13 @@ export async function governorDecide(req: GovernorRequest): Promise<GovernorResp
   // Loom hash chain
   const previousHash = await getPreviousLoomHash();
   const decisionId = "dec-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const decisionJson = JSON.stringify({ decisionId, action, actorGtid, verdict: finalVerdict, conditions: allConditions, previousHash });
+  // ROOT-CAUSE FIX (loom chain integrity): normalise actorGtid to null BEFORE
+  // serialising. JSON.stringify({ actorGtid: undefined }) OMITS the key, while
+  // the audit-time recompute reads the stored NULL and serialises
+  // {"actorGtid":null} — a different string, breaking every hash for decisions
+  // created without an actor. Normalising here makes creation-time and
+  // audit-time serialisation byte-identical.
+  const decisionJson = JSON.stringify({ decisionId, action, actorGtid: actorGtid || null, verdict: finalVerdict, conditions: allConditions, previousHash });
   const signature = signEd25519(decisionJson);
   const loomHash = sha256((previousHash || "genesis") + decisionJson + signature);
 
@@ -774,7 +784,9 @@ export async function auditFullLoomChain(): Promise<{
   mismatches: LoomMismatch[];
 }> {
   const decisions = await db.governorDecision.findMany({
-    orderBy: { createdAt: "asc" },
+    // Deterministic total order — MUST match getPreviousLoomHash() ordering
+    // (createdAt, then id) so the audit walks the chain exactly as it was built.
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
 
   const genesisHash = "sha256:" + createHash("sha256").update(JSON.stringify(MODULE_VERSIONS)).digest("hex");

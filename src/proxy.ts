@@ -1354,7 +1354,21 @@ export async function proxy(req: NextRequest) {
     }
     const authHeader = req.headers.get("authorization") || "";
     const providedSecret = authHeader.replace("Bearer ", "");
-    if (providedSecret !== cronSecret) {
+    // Timing-safe comparison (edge-compatible): hash both sides with SHA-256
+    // via Web Crypto, then compare the fixed-length digests. Prevents leaking
+    // secret-prefix information through early-exit string comparison.
+    const [a, b] = await Promise.all([
+      crypto.subtle.digest("SHA-256", new TextEncoder().encode(providedSecret)),
+      crypto.subtle.digest("SHA-256", new TextEncoder().encode(cronSecret)),
+    ]);
+    const timingSafeEqual = (x: ArrayBuffer, y: ArrayBuffer) => {
+      if (x.byteLength !== y.byteLength) return false;
+      const vx = new Uint8Array(x), vy = new Uint8Array(y);
+      let diff = 0;
+      for (let i = 0; i < vx.length; i++) diff |= vx[i] ^ vy[i];
+      return diff === 0;
+    };
+    if (!timingSafeEqual(a, b)) {
       return NextResponse.json({ error: "Unauthorized: invalid cron secret" }, { status: 401 });
     }
     return response;

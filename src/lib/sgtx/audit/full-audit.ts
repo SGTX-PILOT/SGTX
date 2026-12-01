@@ -160,7 +160,10 @@ export async function runFullAudit(): Promise<FullAuditReport> {
       (async () => {
         try {
           const rows = await (db as any).$queryRawUnsafe(
-            "SELECT count(*) AS n FROM sqlite_master WHERE type='table'",
+            // Count application tables only — exclude SQLite internal tables
+            // (sqlite_*) and libsql/Turso frame tables (_cf_*), consistent with
+            // schema-guard methodology so audit and guard always agree.
+            "SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'",
           );
           return Number(rows?.[0]?.n ?? 0);
         } catch { return -1; }
