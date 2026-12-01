@@ -19,6 +19,17 @@ for i in $(seq 1 60); do
   code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/ 2>/dev/null)
   if [ "$code" = "200" ]; then echo "healthy after ${i}s"; break; fi
 done
+# TQ-1 FIX (audit 2026-12-01): warm up the engine routes before testing. The
+# health check only proves "/" compiles; engine endpoints compile lazily on
+# first hit, and a slow first compile used to eat the per-test curl timeouts,
+# causing intermittent 39/41 false failures (observed twice during audit).
+for warm in party-identity/catalog shipment/list eir/workflow/list vessel-disruption/list; do
+  for t in 1 2 3 4 5 6; do
+    wcode=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 "http://localhost:3000/api/sgtx/$warm" 2>/dev/null)
+    if [ "$wcode" != "000" ] && [ "$wcode" != "" ]; then echo "warm: $warm → $wcode"; break; fi
+    sleep 2
+  done
+done
 DL=$(curl -s --max-time 30 -X POST -H "Content-Type: application/json" -d '{"portal_id":"trader-seller"}' http://localhost:3000/api/v1/auth/demo-login)
 TOK=$(echo "$DL" | grep -o '"session_token":"[^"]*"' | cut -d'"' -f4)
 CSRF=$(echo "$TOK" | cut -d. -f2 | base64 -d 2>/dev/null | grep -o '"csrf":"[^"]*"' | cut -d'"' -f4)

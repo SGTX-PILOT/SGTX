@@ -1,0 +1,1021 @@
+{
+  "detectedAt": "2026-12-01T18:24:19.338Z",
+  "db": "/home/z/my-project/db/custom.db",
+  "integrityCheck": "ok",
+  "missingTables": [],
+  "shrunkTables": [
+    {
+      "table": "Tenant",
+      "highWaterRows": 55,
+      "liveRows": 0
+    },
+    {
+      "table": "Employee",
+      "highWaterRows": 34,
+      "liveRows": 0
+    },
+    {
+      "table": "Trade",
+      "highWaterRows": 25,
+      "liveRows": 0
+    },
+    {
+      "table": "Shipment",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeContainer",
+      "highWaterRows": 17,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeDraft",
+      "highWaterRows": 25,
+      "liveRows": 0
+    },
+    {
+      "table": "Document",
+      "highWaterRows": 12,
+      "liveRows": 0
+    },
+    {
+      "table": "Activity",
+      "highWaterRows": 529,
+      "liveRows": 0
+    },
+    {
+      "table": "TimelineEvent",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeMessage",
+      "highWaterRows": 5,
+      "liveRows": 0
+    },
+    {
+      "table": "InboxItem",
+      "highWaterRows": 96,
+      "liveRows": 0
+    },
+    {
+      "table": "Dispute",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "FinancingRequest",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "FinancingBid",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "FinancierPreference",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "DeFiProtocol",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "StablecoinStatus",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "LabTest",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "QcInspection",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "ServiceQuotation",
+      "highWaterRows": 1164,
+      "liveRows": 0
+    },
+    {
+      "table": "IntegrationHealth",
+      "highWaterRows": 7,
+      "liveRows": 0
+    },
+    {
+      "table": "GovernorDecision",
+      "highWaterRows": 750,
+      "liveRows": 0
+    },
+    {
+      "table": "Jurisdiction",
+      "highWaterRows": 37,
+      "liveRows": 0
+    },
+    {
+      "table": "SuspiciousActivityReport",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "SavedContact",
+      "highWaterRows": 8,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeReadiness",
+      "highWaterRows": 48,
+      "liveRows": 0
+    },
+    {
+      "table": "QesSignature",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "ComplianceScreening",
+      "highWaterRows": 160,
+      "liveRows": 0
+    },
+    {
+      "table": "TrustPassport",
+      "highWaterRows": 6,
+      "liveRows": 0
+    },
+    {
+      "table": "IntegrationConnectorLog",
+      "highWaterRows": 19,
+      "liveRows": 0
+    },
+    {
+      "table": "ArbitrationCase",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "SgtxFeeDispute",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "TriHistory",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "ConsentRecord",
+      "highWaterRows": 92,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeMemoryEvent",
+      "highWaterRows": 31,
+      "liveRows": 0
+    },
+    {
+      "table": "SlaMetric",
+      "highWaterRows": 48,
+      "liveRows": 0
+    },
+    {
+      "table": "ConfigurationHistory",
+      "highWaterRows": 158,
+      "liveRows": 0
+    },
+    {
+      "table": "MarketplacePartner",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "WebhookDeliveryLog",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "PackingPlan",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "DistressedCargoListing",
+      "highWaterRows": 19,
+      "liveRows": 0
+    },
+    {
+      "table": "FeeLock",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "CommodityPackingDefault",
+      "highWaterRows": 12,
+      "liveRows": 0
+    },
+    {
+      "table": "TreatmentRequirement",
+      "highWaterRows": 7,
+      "liveRows": 0
+    },
+    {
+      "table": "CountryMrl",
+      "highWaterRows": 15,
+      "liveRows": 0
+    },
+    {
+      "table": "PortSpecialRule",
+      "highWaterRows": 11,
+      "liveRows": 0
+    },
+    {
+      "table": "CommodityDynamicSchemaCache",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "Port",
+      "highWaterRows": 12,
+      "liveRows": 0
+    },
+    {
+      "table": "PlatformFeatureToggle",
+      "highWaterRows": 27,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeCorridor",
+      "highWaterRows": 12,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeLanePassport",
+      "highWaterRows": 15,
+      "liveRows": 0
+    },
+    {
+      "table": "GovernmentNode",
+      "highWaterRows": 41,
+      "liveRows": 0
+    },
+    {
+      "table": "PortDigitalTwin",
+      "highWaterRows": 27,
+      "liveRows": 0
+    },
+    {
+      "table": "CorridorComplianceGate",
+      "highWaterRows": 34,
+      "liveRows": 0
+    },
+    {
+      "table": "CorridorAnalytics",
+      "highWaterRows": 30,
+      "liveRows": 0
+    },
+    {
+      "table": "RoRoVesselSchedule",
+      "highWaterRows": 9,
+      "liveRows": 0
+    },
+    {
+      "table": "PaymentAggregator",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "SettlementInstruction",
+      "highWaterRows": 19,
+      "liveRows": 0
+    },
+    {
+      "table": "PackingList",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "ColdChainAlert",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "ReInspectionRequest",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "AddonActivation",
+      "highWaterRows": 7,
+      "liveRows": 0
+    },
+    {
+      "table": "GtidResolutionLog",
+      "highWaterRows": 9,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeDigitalTwinScenario",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "Milestone",
+      "highWaterRows": 8,
+      "liveRows": 0
+    },
+    {
+      "table": "NowlunFreightRate",
+      "highWaterRows": 8,
+      "liveRows": 0
+    },
+    {
+      "table": "NowlunPortStatus",
+      "highWaterRows": 34,
+      "liveRows": 0
+    },
+    {
+      "table": "NowlunTransitData",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "BrainEvent",
+      "highWaterRows": 29,
+      "liveRows": 0
+    },
+    {
+      "table": "GlobalMarketPrice",
+      "highWaterRows": 47,
+      "liveRows": 0
+    },
+    {
+      "table": "AgriCommodityPrice",
+      "highWaterRows": 120,
+      "liveRows": 0
+    },
+    {
+      "table": "GeopoliticalEvent",
+      "highWaterRows": 6,
+      "liveRows": 0
+    },
+    {
+      "table": "ShippingSchedule",
+      "highWaterRows": 16,
+      "liveRows": 0
+    },
+    {
+      "table": "WorldwidePortRoute",
+      "highWaterRows": 13448,
+      "liveRows": 0
+    },
+    {
+      "table": "WorldwideRoutesSyncLog",
+      "highWaterRows": 14,
+      "liveRows": 0
+    },
+    {
+      "table": "FineTuningExample",
+      "highWaterRows": 100,
+      "liveRows": 0
+    },
+    {
+      "table": "CountryRegulatoryProfile",
+      "highWaterRows": 20,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeCostObligation",
+      "highWaterRows": 7,
+      "liveRows": 0
+    },
+    {
+      "table": "ReeferPowerTracking",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeEvent",
+      "highWaterRows": 50,
+      "liveRows": 0
+    },
+    {
+      "table": "RoadCorridor",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "ShipmentSeal",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "TransitGuarantee",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "JurisdictionAdapter",
+      "highWaterRows": 10,
+      "liveRows": 0
+    },
+    {
+      "table": "AirCargoShipment",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "Airport",
+      "highWaterRows": 18,
+      "liveRows": 0
+    },
+    {
+      "table": "AirWaybill",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "UldAssignment",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "AirJurisdictionAdapter",
+      "highWaterRows": 10,
+      "liveRows": 0
+    },
+    {
+      "table": "JurisdictionFabric",
+      "highWaterRows": 211,
+      "liveRows": 0
+    },
+    {
+      "table": "RegulatorySource",
+      "highWaterRows": 8,
+      "liveRows": 0
+    },
+    {
+      "table": "ProductRegulatoryProfile",
+      "highWaterRows": 7,
+      "liveRows": 0
+    },
+    {
+      "table": "ClassificationRule",
+      "highWaterRows": 8,
+      "liveRows": 0
+    },
+    {
+      "table": "TariffRule",
+      "highWaterRows": 11,
+      "liveRows": 0
+    },
+    {
+      "table": "OriginRule",
+      "highWaterRows": 9,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeAgreement",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "RegulatoryProductResult",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeLicense",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "TradePermit",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "RegulatoryCertificate",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "SpsRequirement",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "TbtRequirement",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "ControlledGoodsControl",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "SanctionsScreening",
+      "highWaterRows": 19,
+      "liveRows": 0
+    },
+    {
+      "table": "ComplianceConnector",
+      "highWaterRows": 18,
+      "liveRows": 0
+    },
+    {
+      "table": "CustomsOperationV2",
+      "highWaterRows": 5,
+      "liveRows": 0
+    },
+    {
+      "table": "GovConnector",
+      "highWaterRows": 11,
+      "liveRows": 0
+    },
+    {
+      "table": "GovGatewayCall",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "SingleWindowMapping",
+      "highWaterRows": 17,
+      "liveRows": 0
+    },
+    {
+      "table": "MultiAgencyWorkflow",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "WorkflowStep",
+      "highWaterRows": 10,
+      "liveRows": 0
+    },
+    {
+      "table": "GovernmentSubmission",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "TransportGraph",
+      "highWaterRows": 13,
+      "liveRows": 0
+    },
+    {
+      "table": "TransportLeg",
+      "highWaterRows": 7,
+      "liveRows": 0
+    },
+    {
+      "table": "ProviderRelationship",
+      "highWaterRows": 9,
+      "liveRows": 0
+    },
+    {
+      "table": "LogisticsQuoteV2",
+      "highWaterRows": 6,
+      "liveRows": 0
+    },
+    {
+      "table": "LandedCostBreakdown",
+      "highWaterRows": 6,
+      "liveRows": 0
+    },
+    {
+      "table": "ProviderValidation",
+      "highWaterRows": 9,
+      "liveRows": 0
+    },
+    {
+      "table": "GlobalPayment",
+      "highWaterRows": 7,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeFinanceCase",
+      "highWaterRows": 10,
+      "liveRows": 0
+    },
+    {
+      "table": "LcLifecycle",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "GuaranteeRecord",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "InsuranceLifecycle",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "AccountingEntry",
+      "highWaterRows": 8,
+      "liveRows": 0
+    },
+    {
+      "table": "ErpAdapter",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "ReconciliationRecord",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "FinancierRelationship",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "DeliveryAcceptance",
+      "highWaterRows": 6,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeClaim",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "ReturnRecord",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "PostClearanceAction",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "FinalEvidencePackage",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeClosureState",
+      "highWaterRows": 6,
+      "liveRows": 0
+    },
+    {
+      "table": "IntegrationCatalog",
+      "highWaterRows": 10,
+      "liveRows": 0
+    },
+    {
+      "table": "IntegrationGapRecord",
+      "highWaterRows": 5,
+      "liveRows": 0
+    },
+    {
+      "table": "CountryReadiness",
+      "highWaterRows": 330,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeLaneReadiness",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "IntegrationAlert",
+      "highWaterRows": 5,
+      "liveRows": 0
+    },
+    {
+      "table": "CountryActivationWorkflow",
+      "highWaterRows": 10,
+      "liveRows": 0
+    },
+    {
+      "table": "RegulatoryChangeV2",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "ChangePipelineStep",
+      "highWaterRows": 7,
+      "liveRows": 0
+    },
+    {
+      "table": "RegulatorySnapshotVersion",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "E2ETradeGraphValidation",
+      "highWaterRows": 29,
+      "liveRows": 0
+    },
+    {
+      "table": "ProductionReadinessReport",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "TransactionStateVector",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "CanonicalEvent",
+      "highWaterRows": 140,
+      "liveRows": 0
+    },
+    {
+      "table": "PaymentLeg",
+      "highWaterRows": 19,
+      "liveRows": 0
+    },
+    {
+      "table": "FinancialExposure",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "ExternalIdentifier",
+      "highWaterRows": 7,
+      "liveRows": 0
+    },
+    {
+      "table": "BankSettlementGateway",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "ClosurePolicy",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeNegotiation",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "PurchaseOrder",
+      "highWaterRows": 16,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeStageLog",
+      "highWaterRows": 15,
+      "liveRows": 0
+    },
+    {
+      "table": "FxRate",
+      "highWaterRows": 57,
+      "liveRows": 0
+    },
+    {
+      "table": "CountryData",
+      "highWaterRows": 217,
+      "liveRows": 0
+    },
+    {
+      "table": "FreeIntegrationSyncLog",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "ProviderPortCoverage",
+      "highWaterRows": 577,
+      "liveRows": 0
+    },
+    {
+      "table": "ServiceCapabilityDefinition",
+      "highWaterRows": 40,
+      "liveRows": 0
+    },
+    {
+      "table": "CreditAgreement",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "CreditReservation",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "LogisticsRfqHeader",
+      "highWaterRows": 10,
+      "liveRows": 0
+    },
+    {
+      "table": "LogisticsManualCost",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "LogisticsDirectNegotiation",
+      "highWaterRows": 6,
+      "liveRows": 0
+    },
+    {
+      "table": "RouteCorrectionObservation",
+      "highWaterRows": 17,
+      "liveRows": 0
+    },
+    {
+      "table": "DispatchConsolidationProposal",
+      "highWaterRows": 6,
+      "liveRows": 0
+    },
+    {
+      "table": "PortalRegistration",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "TenantWebhookRegistration",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "ProviderClarificationResponse",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "RoadLeg",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "RoadShipment",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "RoadVehicle",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "RoadDriver",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "JurisdictionPack",
+      "highWaterRows": 11,
+      "liveRows": 0
+    },
+    {
+      "table": "GlobalCountry",
+      "highWaterRows": 250,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeTreaty",
+      "highWaterRows": 1057,
+      "liveRows": 0
+    },
+    {
+      "table": "CorridorRelation",
+      "highWaterRows": 30370,
+      "liveRows": 0
+    },
+    {
+      "table": "ProductTariffRule",
+      "highWaterRows": 16142,
+      "liveRows": 0
+    },
+    {
+      "table": "CountryTaxRule",
+      "highWaterRows": 233,
+      "liveRows": 0
+    },
+    {
+      "table": "CountryTradeNeed",
+      "highWaterRows": 15577,
+      "liveRows": 0
+    },
+    {
+      "table": "OpenDataSource",
+      "highWaterRows": 10,
+      "liveRows": 0
+    },
+    {
+      "table": "TradeDataSyncRun",
+      "highWaterRows": 50,
+      "liveRows": 0
+    },
+    {
+      "table": "CommercialRFQ",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "QuorumSignoff",
+      "highWaterRows": 22,
+      "liveRows": 0
+    },
+    {
+      "table": "SettlementObligation",
+      "highWaterRows": 4,
+      "liveRows": 0
+    },
+    {
+      "table": "SagaStep",
+      "highWaterRows": 11,
+      "liveRows": 0
+    },
+    {
+      "table": "InsuranceQuote",
+      "highWaterRows": 7,
+      "liveRows": 0
+    },
+    {
+      "table": "FinancingAuction",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "FraudRadarScan",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "FraudRadarFinding",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "CarbonLedgerEntry",
+      "highWaterRows": 3,
+      "liveRows": 0
+    },
+    {
+      "table": "DocumentCheck",
+      "highWaterRows": 22,
+      "liveRows": 0
+    },
+    {
+      "table": "DiscountOffer",
+      "highWaterRows": 5,
+      "liveRows": 0
+    },
+    {
+      "table": "TraceabilityEvent",
+      "highWaterRows": 14,
+      "liveRows": 0
+    },
+    {
+      "table": "EblCustodyRecord",
+      "highWaterRows": 2,
+      "liveRows": 0
+    },
+    {
+      "table": "ReputationVote",
+      "highWaterRows": 9,
+      "liveRows": 0
+    },
+    {
+      "table": "HsCode",
+      "highWaterRows": 4479,
+      "liveRows": 0
+    },
+    {
+      "table": "ModeFeasibilityAssessment",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "SimpleWorkflow",
+      "highWaterRows": 1,
+      "liveRows": 0
+    },
+    {
+      "table": "SimpleWorkflowStep",
+      "highWaterRows": 10,
+      "liveRows": 0
+    },
+    {
+      "table": "SimpleWorkflowEvent",
+      "highWaterRows": 9,
+      "liveRows": 0
+    },
+    {
+      "table": "TechProviderPocRun",
+      "highWaterRows": 15,
+      "liveRows": 0
+    }
+  ],
+  "highWaterTotal": 88009,
+  "liveTotal": 0,
+  "action": "LOSS REPORT + forensic archive written; restore must NOT proceed silently. Investigate loss-reports/ before any restore."
+}

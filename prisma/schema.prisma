@@ -14,6 +14,11 @@ model Tenant {
   id              String   @id @default(cuid())
   gtid            String   @unique // SGTX-{COUNTRY}-{TYPE}-{SEQ}-{CHECKSUM}
   legalName       String
+  // PV-1 remediation (audit 2026-12-01): explicit synthetic-participant label.
+  // Every tenant in the platform is a simulated participant (Report PV); rows
+  // named after real institutions MUST carry this label to prevent any
+  // misreading as institutional participation, approval or connectivity.
+  simulationLabel String?  // "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)" when set
   type            String   // TRD | LSP | SHIP | LAB | QC | CBR | BANK | PFI | GOV | ADM | MKT
   country         String   // ISO 3166-1 alpha2
   traderMode      String   @default("NONE") // BUY | SELL | DUAL | NONE
@@ -910,6 +915,23 @@ model IntegrationHealth {
 }
 
 // ===== Part 1: Governor & Loom =====
+// L-1 remediation (audit 2026-12-01): in-database integrity/audit-trail events.
+// Records chain repairs, data corrections and labeling remediations so future
+// auditors querying the database alone can discover the repair boundary and
+// every material data correction (references evidence files in-repo).
+model IntegrityEvent {
+  id              String   @id
+  eventType       String   // CHAIN_REPAIR | DATA_CORRECTION | DATA_LABELING | ...
+  severity        String   // HIGH | MEDIUM | LOW
+  title           String
+  description     String
+  evidenceRefs    String?  // semicolon-separated evidence paths
+  chainHeadBefore String?
+  chainHeadAfter  String?
+  occurredAt      String
+  recordedAt      String
+}
+
 model GovernorDecision {
   id              String   @id @default(cuid())
   decisionId      String   @unique // dec-xxxxx
