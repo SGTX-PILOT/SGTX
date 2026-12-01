@@ -1,0 +1,211 @@
+{
+  "remediatedAt": "2026-12-01T19:57:44.095Z",
+  "finding": "INT-1 + INT-2 (P1) — fabricated production-integration statuses corrected to DOCUMENTED",
+  "scope": "LOCAL dev DB only (audit branch); production DB untouched",
+  "before": {
+    "govConnectors": [
+      {
+        "id": "gc_eg_nafeza",
+        "systemName": "Nafeza",
+        "status": "PRODUCTION_CONNECTED",
+        "mode": "PRODUCTION",
+        "sandboxEnabled": 1,
+        "productionEnabled": 1,
+        "credentialsConfigured": 1,
+        "certificationStatus": "GRANTED",
+        "legalAgreement": "Nafeza Integration Agreement v3.2",
+        "lastSuccessAt": "2026-08-21T18:21:54.178Z"
+      },
+      {
+        "id": "gc_eg_cargox",
+        "systemName": "CargoX",
+        "status": "PRODUCTION_CONNECTED",
+        "mode": "PRODUCTION",
+        "sandboxEnabled": 1,
+        "productionEnabled": 1,
+        "credentialsConfigured": 1,
+        "certificationStatus": "GRANTED",
+        "legalAgreement": "CargoX ACI Provider Agreement",
+        "lastSuccessAt": "2026-08-21T18:21:54.178Z"
+      },
+      {
+        "id": "gc_eg_plant_quarantine",
+        "systemName": "Plant Quarantine Authority",
+        "status": "DEGRADED",
+        "mode": "PRODUCTION",
+        "sandboxEnabled": 0,
+        "productionEnabled": 1,
+        "credentialsConfigured": 0,
+        "certificationStatus": null,
+        "legalAgreement": null,
+        "lastSuccessAt": "2024-06-01T00:00:00.000Z"
+      },
+      {
+        "id": "gc_eg_nfsa",
+        "systemName": "NFSA",
+        "status": "OUTAGE",
+        "mode": "PRODUCTION",
+        "sandboxEnabled": 0,
+        "productionEnabled": 1,
+        "credentialsConfigured": 1,
+        "certificationStatus": null,
+        "legalAgreement": null,
+        "lastSuccessAt": "2024-07-01T00:00:00.000Z"
+      },
+      {
+        "id": "gc_us_cbp_ace",
+        "systemName": "CBP ACE",
+        "status": "PRODUCTION_CONNECTED",
+        "mode": "PRODUCTION",
+        "sandboxEnabled": 1,
+        "productionEnabled": 1,
+        "credentialsConfigured": 1,
+        "certificationStatus": "GRANTED",
+        "legalAgreement": "CBP ACE Partner Agreement",
+        "lastSuccessAt": "2026-08-21T18:21:54.178Z"
+      },
+      {
+        "id": "gc_sa_fasah",
+        "systemName": "FASAH",
+        "status": "PRODUCTION_CONNECTED",
+        "mode": "PRODUCTION",
+        "sandboxEnabled": 1,
+        "productionEnabled": 1,
+        "credentialsConfigured": 1,
+        "certificationStatus": "GRANTED",
+        "legalAgreement": "ZATCA FASAH Agreement",
+        "lastSuccessAt": "2026-08-21T18:21:54.178Z"
+      }
+    ],
+    "integrationCatalog": [
+      {
+        "id": "cat_eg_nafeza_api",
+        "systemName": "Nafeza",
+        "status": "PRODUCTION_CONNECTED"
+      },
+      {
+        "id": "cat_eg_insurance",
+        "systemName": "AIG Egypt",
+        "status": "PRODUCTION_CONNECTED"
+      },
+      {
+        "id": "cat_eg_trucking",
+        "systemName": "Delta Freight",
+        "status": "PRODUCTION_CONNECTED"
+      }
+    ]
+  },
+  "after": {
+    "govConnectors": [
+      {
+        "id": "gc_eg_cargox",
+        "systemName": "CargoX",
+        "status": "DOCUMENTED",
+        "certificationStatus": "NONE"
+      },
+      {
+        "id": "gc_eg_eca",
+        "systemName": "Export Control Authority",
+        "status": "NOT_DISCOVERED",
+        "certificationStatus": null
+      },
+      {
+        "id": "gc_eg_eos",
+        "systemName": "EOS",
+        "status": "MANUAL_ONLY",
+        "certificationStatus": null
+      },
+      {
+        "id": "gc_eg_eta",
+        "systemName": "ETA",
+        "status": "PORTAL_ONLY",
+        "certificationStatus": "PENDING"
+      },
+      {
+        "id": "gc_eg_goeic",
+        "systemName": "GOEIC",
+        "status": "PORTAL_ONLY",
+        "certificationStatus": null
+      },
+      {
+        "id": "gc_eg_nafeza",
+        "systemName": "Nafeza",
+        "status": "DOCUMENTED",
+        "certificationStatus": "NONE"
+      },
+      {
+        "id": "gc_eg_nfsa",
+        "systemName": "NFSA",
+        "status": "DOCUMENTED",
+        "certificationStatus": "NONE"
+      },
+      {
+        "id": "gc_eg_plant_quarantine",
+        "systemName": "Plant Quarantine Authority",
+        "status": "DOCUMENTED",
+        "certificationStatus": "NONE"
+      },
+      {
+        "id": "gc_eu_aes",
+        "systemName": "AES",
+        "status": "CERTIFICATION_PENDING",
+        "certificationStatus": "PENDING"
+      },
+      {
+        "id": "gc_sa_fasah",
+        "systemName": "FASAH",
+        "status": "DOCUMENTED",
+        "certificationStatus": "NONE"
+      },
+      {
+        "id": "gc_us_cbp_ace",
+        "systemName": "CBP ACE",
+        "status": "DOCUMENTED",
+        "certificationStatus": "NONE"
+      }
+    ],
+    "integrationCatalog": [
+      {
+        "id": "cat_ae_customs_missing",
+        "status": "NOT_DISCOVERED"
+      },
+      {
+        "id": "cat_eg_broker",
+        "status": "MANUAL_ONLY"
+      },
+      {
+        "id": "cat_eg_eta_portal",
+        "status": "PORTAL_ONLY"
+      },
+      {
+        "id": "cat_eg_export_control",
+        "status": "NOT_DISCOVERED"
+      },
+      {
+        "id": "cat_eg_insurance",
+        "status": "DOCUMENTED (INT-2 remediation: no AIG Egypt connection; metadata only)"
+      },
+      {
+        "id": "cat_eg_nafeza_api",
+        "status": "DOCUMENTED (INT-2 remediation: no authorized API connection; metadata only)"
+      },
+      {
+        "id": "cat_eg_nfsa_outage",
+        "status": "OUTAGE"
+      },
+      {
+        "id": "cat_eg_sps_phyto",
+        "status": "DEGRADED"
+      },
+      {
+        "id": "cat_eg_trucking",
+        "status": "DOCUMENTED (INT-2 remediation: Delta Freight is a SYNTHETIC demo tenant, not a connected carrier system)"
+      },
+      {
+        "id": "cat_sa_fasah",
+        "status": "SANDBOX_CONNECTED"
+      }
+    ]
+  },
+  "supplementary": "NFSA (OUTAGE/production) also corrected — all GovConnector production claims now DOCUMENTED"
+}

@@ -1,0 +1,286 @@
+{
+  "remediatedAt": "2026-12-01T19:58:08.562Z",
+  "finding": "PV-1 (P2) — simulated participants now carry explicit synthetic labels",
+  "column": "Tenant.simulationLabel TEXT (additive, nullable)",
+  "labelValue": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)",
+  "institutionNamedRowsLabeled": 11,
+  "allRowsLabeled": 55,
+  "sample": [
+    {
+      "gtid": "DEMO-EG-CBR-001",
+      "legalName": "Demo Egypt Customs Broker",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "DEMO-US-CBR-001",
+      "legalName": "Demo US Customs Broker 1",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "DEMO-US-CBR-002",
+      "legalName": "Demo US Customs Broker 2",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-CBR-001",
+      "legalName": "Nile Customs Brokerage",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-DE-LAB-000017-4E5F",
+      "legalName": "Hamburg Analytical GmbH",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-DE-QC-000029-6F8A",
+      "legalName": "Bremen Quality Partners",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-DE-SHP-000058-2B3C",
+      "legalName": "Hapag-Lloyd Northern",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-DE-TRD-001234-5B6C",
+      "legalName": "European Importer GmbH",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-BNK-000007-1F8D",
+      "legalName": "Commercial International Bank",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-CBR-000009-5E7B",
+      "legalName": "Pyramid Customs Brokers",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-GOV-000001-9A0B",
+      "legalName": "Egyptian Customs Authority",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-GOV-000004-2D6E",
+      "legalName": "Central Bank of Egypt",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-GOV-000012-7F3A",
+      "legalName": "National Food Safety Authority",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-LAB-000014-6F4D",
+      "legalName": "Cairo Analytical Laboratory",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-LAB-000041-2B7E",
+      "legalName": "Alexandria Food Lab",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-LAB-000058-9C1D",
+      "legalName": "Giza Analytics Centre",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-LSP-000120-4C7D",
+      "legalName": "Delta Freight & Forwarding",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-PFI-000011-3C2E",
+      "legalName": "Sovereign Capital Partners",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-QC-000022-8A1C",
+      "legalName": "Nile Quality Inspectors",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-QC-000046-7D3F",
+      "legalName": "Pyramid Inspection Services",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-SHP-000031-9E8F",
+      "legalName": "Maersk Levant Line",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-TRD-002139-7F3A",
+      "legalName": "Strawberry Export Co.",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-TRD-002140-B2C1",
+      "legalName": "Rotterdam Fruits BV",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-TRD-008842-1A2B",
+      "legalName": "Nile Foods Group",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-TRD-473288-3FC5",
+      "legalName": "Sahara Exports Ltd",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-TRD-491767-220B",
+      "legalName": "Nile Valley Trading Co.",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-TRD-634813-51DD",
+      "legalName": "Cairo Fresh Exports",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-TRD-729272-7941",
+      "legalName": "Test Company 4",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-TRD-896326-DC7C",
+      "legalName": "Alexandria Foods International",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-EG-TRD-957961-9DF3",
+      "legalName": "Sahara Exports Ltd 2",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-ES-LAB-000007-9E2A",
+      "legalName": "Valencia Lab Analítico",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-ES-QC-000014-5F7B",
+      "legalName": "Madrid Inspection Bureau",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-FIN-NBE-001",
+      "legalName": "National Bank of Egypt",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-GOV-EG-001",
+      "legalName": "Egyptian Customs Authority",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-KE-LAB-000003-7B8D",
+      "legalName": "Nairobi Agri-Lab Ltd",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-KE-QC-000009-4C6E",
+      "legalName": "Mombasa Inspection Services",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-LAB-001",
+      "legalName": "Nile Laboratories LLC",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-LAB-BV-001",
+      "legalName": "Bureau Veritas Egypt",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-LAB-EUROFINS-001",
+      "legalName": "Eurofins Egypt",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-LAB-INTERTEK-001",
+      "legalName": "Intertek Egypt",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-LAB-SGS-001",
+      "legalName": "SGS Egypt",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-LAB-TUV-001",
+      "legalName": "TÜV SÜD Egypt",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-LSP-EG-001",
+      "legalName": "Delta Logistics",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-MA-LAB-000005-1A2C",
+      "legalName": "Casablanca Lab Maroc",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-NL-LAB-000011-8C2B",
+      "legalName": "Rotterdam Bio-Analytical B.V.",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-NL-QC-000018-3D4C",
+      "legalName": "Port of Rotterdam Inspection Co.",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-PFI-001",
+      "legalName": "SGTX Trade Finance Corp",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-QC-001",
+      "legalName": "Cairo QC Services",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-SHIP-MAERSK-001",
+      "legalName": "Maersk Egypt",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-US-TRD-532704-C518",
+      "legalName": "jozour",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-VN-TRD-005521-3D9E",
+      "legalName": "Mekong Fresh",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-ZA-LAB-000012-8E9F",
+      "legalName": "Cape Town Analytical",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-ZA-QC-000021-2D3A",
+      "legalName": "Cape Inspection Bureau",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-ZZ-ADM-000001-A1B2",
+      "legalName": "Platform Admin",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    },
+    {
+      "gtid": "SGTX-ZZ-MKT-000001-C3D4",
+      "legalName": "Marketplace Partner",
+      "simulationLabel": "SYNTHETIC — SIMULATED PARTICIPANT (NO AFFILIATION)"
+    }
+  ],
+  "prismaSchemaUpdate": "pending — see audit branch commit"
+}

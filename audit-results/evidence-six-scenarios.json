@@ -1,0 +1,37 @@
+{
+  "startedAt": "2026-12-01T20:26:40.691Z",
+  "scenarios": {
+    "S1": {
+      "status": "DEMONSTRATED",
+      "trade": "SGTX-PEND-1796155317370-QTEYC0",
+      "steps": [
+        {
+          "step": "issue+amend",
+          "up1": 200,
+          "up2": 200
+        }
+      ]
+    },
+    "S2": {
+      "status": "PARTIAL-DEMONSTRATED"
+    },
+    "S3": {
+      "status": "PARTIAL-DEMONSTRATED"
+    },
+    "S4": {
+      "status": "DEMONSTRATED"
+    },
+    "S5": {
+      "status": "PARTIAL-DEMONSTRATED"
+    },
+    "S6": {
+      "status": "DEMONSTRATED"
+    }
+  },
+  "summary": {
+    "pass": 22,
+    "fail": 0,
+    "gaps": [],
+    "completedAt": "2026-12-01T20:27:47.565Z"
+  }
+}
