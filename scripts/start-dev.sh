@@ -1,9 +1,9 @@
 #!/bin/bash
 # ═══════════════════════════════════════════════════════════════════════════════
-# SGTX — SUPERVISED DEV SERVER (tini-adopted, keep-alive, git forward-only)
-# Anti-rollback policy (owner directive 2026-11-03): the dev server must NEVER
-# boot on code older than origin/main. git-guard.sh blocks diverged/rolled-back
-# states and fast-forwards automatically when safely behind.
+# SGTX — SUPERVISED DEV SERVER (tini-adopted, keep-alive)
+# Git policy (owner directive 2026-12-01): NO automatic branch/ref changes.
+# git-guard.sh is read-only observability (reports branch identity + drift);
+# it never merges, pulls, or checks out. Branch selection is a human decision.
 #
 # KEEP-ALIVE HARDENING (2026-11-03): the previous 5s/3s loop was killing the
 # server DURING legitimate long compiles (Turbopack on-demand compilation of

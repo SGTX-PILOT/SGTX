@@ -1,47 +1,61 @@
 #!/bin/bash
 # ═══════════════════════════════════════════════════════════════════════════════
-# SGTX — GIT FORWARD-ONLY GUARD (anti-rollback)
-# POLICY (owner directive 2026-11-03): the repo must NEVER roll back to an older
-# commit. This guard runs at dev-server start and blocks any state where HEAD
-# is behind origin/main (auto fast-forwards when safe) or diverged (hard stop).
+# SGTX — GIT OBSERVABILITY GUARD (v2 — READ-ONLY, 2026-12-01)
+# ═══════════════════════════════════════════════════════════════════════════════
+# HISTORY / ROOT CAUSE (audit finding: silent branch switching):
+#   v1 of this guard implemented an "anti-rollback" policy that performed
+#   `git merge --ff-only origin/main` whenever HEAD was an ancestor of
+#   origin/main — ON ANY BRANCH. Combined with the dev supervisor invoking
+#   this guard on every server (re)start, a feature branch whose tip was an
+#   ancestor of origin/main was silently fast-forwarded onto a main commit.
+#   This was one of two in-repo root causes of the "silently checked out
+#   main" defect (the other: restore-env.sh §6 `git pull --ff-only`).
+#
+# POLICY (owner directive 2026-12-01 — independent acceptance audit §3):
+#   NO server restart, test runner, or automation script may change
+#   branches or move any git ref automatically. This guard is now strictly
+#   READ-ONLY: it reports branch identity and drift status and exits.
+#   It never merges, pulls, checks out, resets, or pushes.
+#   Drift remediation is a HUMAN decision, performed manually.
 # ═══════════════════════════════════════════════════════════════════════════════
 set -uo pipefail
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJECT_DIR"
 
-# Remote URL must embed auth (configured); fetch quietly, offline-tolerant.
-git fetch origin main --quiet 2>/dev/null || true
-
+BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "detached")"
 LOCAL="$(git rev-parse HEAD 2>/dev/null)"
+
+echo "[git-guard] branch=$BRANCH head=${LOCAL:0:8}"
+
+# Optional connectivity hint only — fetch is a network read, never a mutation
+# of local refs beyond remote-tracking refs (which carry no working-tree state).
+if [ "${SGTX_GIT_GUARD_FETCH:-0}" = "1" ]; then
+  git fetch origin --quiet 2>/dev/null || true
+fi
+
 REMOTE="$(git rev-parse origin/main 2>/dev/null)"
 
 if [ -z "$REMOTE" ]; then
-  echo "[git-guard] WARN: cannot resolve origin/main (offline?) — continuing on $LOCAL"
+  echo "[git-guard] INFO: cannot resolve origin/main (offline / not fetched) — reporting only"
   exit 0
 fi
 
 if [ "$LOCAL" = "$REMOTE" ]; then
-  echo "[git-guard] OK: HEAD == origin/main ($LOCAL)"
+  echo "[git-guard] INFO: HEAD == origin/main ($LOCAL)"
   exit 0
 fi
 
-# HEAD strictly behind origin/main → auto fast-forward (forward-only, never reset)
-if git merge-base --is-ancestor "$LOCAL" "$REMOTE"; then
-  echo "[git-guard] HEAD is BEHIND origin/main — fast-forwarding (forward-only policy)"
-  if git merge --ff-only origin/main >/dev/null 2>&1; then
-    echo "[git-guard] OK: advanced to $(git rev-parse --short HEAD)"
-    exit 0
-  else
-    echo "[git-guard] FAIL: fast-forward blocked by dirty tree — manual intervention required"
-    exit 1
-  fi
-fi
-
-# HEAD ahead (unpushed local commits) → allowed, but flag for push
-if git merge-base --is-ancestor "$REMOTE" "$LOCAL"; then
-  echo "[git-guard] INFO: HEAD is AHEAD of origin/main by $(git rev-list --count origin/main..HEAD) commit(s) — push soon"
+if git merge-base --is-ancestor "$LOCAL" "$REMOTE" 2>/dev/null; then
+  echo "[git-guard] INFO: HEAD is BEHIND origin/main by $(git rev-list --count HEAD..origin/main) commit(s)."
+  echo "[git-guard] INFO: no automatic action taken (read-only policy)."
+  echo "[git-guard] INFO: to update manually: git switch main && git pull --ff-only origin main"
   exit 0
 fi
 
-echo "[git-guard] FAIL: HEAD and origin/main have DIVERGED — rollback forbidden; resolve by merging origin/main forward"
-exit 1
+if git merge-base --is-ancestor "$REMOTE" "$LOCAL" 2>/dev/null; then
+  echo "[git-guard] INFO: HEAD is AHEAD of origin/main by $(git rev-list --count origin/main..HEAD) commit(s) — normal for feature/audit branches"
+  exit 0
+fi
+
+echo "[git-guard] WARN: HEAD and origin/main have DIVERGED — manual resolution required (no automatic action)"
+exit 0

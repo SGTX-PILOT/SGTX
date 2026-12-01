@@ -1,0 +1,6 @@
+# SGTX audit branch sentinel — tracked on audit/v21.4.3-independent-acceptance only.
+# Kept deliberately modified in the working tree so that any non-forced
+# `git checkout main` (external automation) is refused by git.
+# Managed by scripts/audit/branch-guard.sh — see audit-results/branch-guard-log.jsonl
+branch=audit/v21.4.3-independent-acceptance
+base-committed=2026-12-01

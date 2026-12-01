@@ -16,8 +16,9 @@
 #      missing, it restores the full .env from the vault.
 #   3. It generates fresh SGTX_SESSION/REFRESH/CRON/etc. secrets if absent
 #      (so the app never boots with weak/deterministic fallbacks).
-#   4. It does `git fetch && git pull --ff-only` so local is always at the
-#      latest origin/main (prevents "stuck on older git").
+#   4. It REPORTS the current git branch/head identity (read-only — never
+#      pulls or merges; the old auto `git pull --ff-only` was removed
+#      2026-12-01 after the silent-branch-switch root-cause finding).
 #   5. It verifies all 3 databases (local SQLite schema + Turso + Neon) are
 #      reachable before the dev server boots.
 #
@@ -188,20 +189,23 @@ if [ -f "$VAULT_FILE" ]; then
   done < <(grep -E "^[A-Z_]+=." "$ENV_FILE")
 fi
 
-# ── 6. Git: ensure local is at latest origin/main (ff-only, never diverge) ──
+# ── 6. Git: REPORT-ONLY branch identity (never mutate; 2026-12-01 fix) ───────
+# ROOT-CAUSE FIX (audit finding: silent branch switching): §6 previously ran
+# `git pull --ff-only origin main` whenever HEAD was behind origin/main and 0
+# ahead — ON ANY BRANCH. When a feature/audit branch tip was an ancestor of
+# origin/main, `bun run dev` (predev → this script) silently fast-forwarded
+# that branch onto a main commit. Per the 2026-12-01 owner directive, no
+# automation may ever move refs. This section is now strictly read-only.
 if command -v git >/dev/null 2>&1 && [ -d "$PROJECT_DIR/.git" ]; then
-  git -C "$PROJECT_DIR" fetch origin --quiet 2>/dev/null || true
+  BRANCH_NOW="$(git -C "$PROJECT_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "detached")"
   LOCAL=$(git -C "$PROJECT_DIR" rev-parse HEAD 2>/dev/null)
   REMOTE=$(git -C "$PROJECT_DIR" rev-parse origin/main 2>/dev/null)
   if [ -n "$LOCAL" ] && [ -n "$REMOTE" ] && [ "$LOCAL" != "$REMOTE" ]; then
     BEHIND=$(git -C "$PROJECT_DIR" rev-list --count HEAD..origin/main 2>/dev/null)
     AHEAD=$(git -C "$PROJECT_DIR" rev-list --count origin/main..HEAD 2>/dev/null)
-    if [ "${BEHIND:-0}" -gt 0 ] && [ "${AHEAD:-0}" -eq 0 ]; then
-      echo "[restore-env] → local is $BEHIND commit(s) behind origin/main — fast-forwarding…"
-      git -C "$PROJECT_DIR" pull --ff-only origin main --quiet 2>/dev/null \
-        && echo "[restore-env] ✓ updated to latest origin/main" \
-        || echo "[restore-env] ⚠ ff-only pull failed (local has uncommitted changes?)"
-    fi
+    echo "[restore-env] git: branch=$BRANCH_NOW head=${LOCAL:0:8} (vs origin/main ${REMOTE:0:8}: behind=${BEHIND:-?} ahead=${AHEAD:-?}) — report only, no action"
+  else
+    echo "[restore-env] git: branch=$BRANCH_NOW head=${LOCAL:0:8} (matches origin/main)"
   fi
 fi
 
