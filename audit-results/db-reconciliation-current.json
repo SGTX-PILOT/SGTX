@@ -1,0 +1,57 @@
+{
+  "executedAt": "2026-12-01T23:51:10.280Z",
+  "environments": {
+    "local": "db/custom.db (development/test — the only database modified this session)",
+    "productionImage": "git-committed db/backups/safety-snapshot.db @ origin/audit/v21.4.3-independent-acceptance (verified v21.4.3 image; live Turso last verified 2026-12-01 by Report C — credentials lost to session recycle, scripts ready to re-verify)",
+    "neon": "unreachable this session (credential recycle); last verified 2026-12-01: 507 tables, 88,204 rows, 0 mismatches (Report C §4)"
+  },
+  "schemaParity": {
+    "prismaModels": 508,
+    "localTables": 508,
+    "snapshotTables": 508,
+    "localOnlyVsSchema": [
+      "_sgtx_integrity"
+    ],
+    "schemaOnlyVsLocal": [
+      "SgtxIntegrity"
+    ]
+  },
+  "reconciliation": {
+    "identicalTables": 506,
+    "divergentTables": 3,
+    "divergent": [
+      {
+        "table": "GovernorDecision",
+        "kind": "ROW-COUNT",
+        "local": 793,
+        "snapshot": 792,
+        "disposition": "INTENTIONAL",
+        "note": "snapshot 792 (v21.4.3 repaired chain + audit test runs) → local 793 (+1 L-4 verification append via the new atomic primitive, seq 793). Also: local adds the L-4 `seq` column + UNIQUE indexes (seq, previousHash) — production Turso deliberately NOT migrated per addendum §7; migration script scripts/audit/loom-seq-backfill.ts is ready for the owner."
+      },
+      {
+        "table": "IntegrityEvent",
+        "kind": "ROW-COUNT",
+        "local": 4,
+        "snapshot": 3,
+        "disposition": "INTENTIONAL",
+        "note": "L-1 audit-trail table (audit-branch schema): +1 INT-3 correction event this session."
+      },
+      {
+        "table": "GovernorDecision",
+        "kind": "COLUMN-DRIFT",
+        "localOnlyColumns": [
+          "seq"
+        ],
+        "snapshotOnlyColumns": [],
+        "disposition": "INTENTIONAL",
+        "note": "snapshot 792 (v21.4.3 repaired chain + audit test runs) → local 793 (+1 L-4 verification append via the new atomic primitive, seq 793). Also: local adds the L-4 `seq` column + UNIQUE indexes (seq, previousHash) — production Turso deliberately NOT migrated per addendum §7; migration script scripts/audit/loom-seq-backfill.ts is ready for the owner."
+      }
+    ]
+  },
+  "chainStatus": {
+    "decisions": 793,
+    "maxSeq": 793,
+    "orphanedLinks": 0,
+    "forkedPredecessors": 0
+  }
+}

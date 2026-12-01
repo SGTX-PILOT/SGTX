@@ -79,3 +79,49 @@ Local and Turso share a common ancestry (repeatedly mirrored to "zero-drift" dur
 
 ---
 *Artifacts: `scripts/audit-db-reconcile.ts`, `scripts/audit-recovery-test.ts` (audit branch). All database access read-only except the isolated /tmp recovery copy.*
+
+---
+
+## 7. ADDENDUM (2026-12-01, final acceptance §4) — Disposition record & current state
+
+**Taxonomy:** every divergence is classified **INTENTIONAL | UNRESOLVED | DEFECT**. Live Turso/Neon re-verification was not repeatable this session (credential vault lost to the sandbox session recycle); the last live-verified state (2026-12-01, Report C §§2–4) stands as evidence, and the read-only verification scripts are ready to re-run when credentials are restored.
+
+### 7.1 Disposition of all 29 local↔Turso divergent tables (from §3)
+
+| Bucket | Tables | Disposition | Rationale |
+|---|---|---|---|
+| A — production activity since last sync (Turso > local) | Activity, InboxItem, SimpleWorkflowEvent, SimpleWorkflowStep, Document, TechProviderPocRun, Incident, ConfigurationHistory, TradeEvent, SimpleWorkflow | **INTENTIONAL** | Production write path (Vercel traffic) on the system of record. Dev/prod separation is by design; re-sync only at release boundaries. |
+| B — local test-suite activity since last sync (local > Turso) | GovernorDecision, ComplianceScreening, JurisdictionFabric, TradeStageLog, CanonicalEvent, CustomsDeclaration, Dispute, DisputeEvidence, ArbitrationCase, DistressedCargoListing, LogisticsManualCost, LogisticsRfqHeader, Shipment, TradeContainer, TradeMemoryEvent, TransactionStateVector, TriHistory | **INTENTIONAL** | Synthetic `SGTX-E2E*` records from the dev/test suites on the development database. Never production data. |
+| C — divergent record sets | Trade, InboxItem, Shipment, Activity | **INTENTIONAL** | Mixed A+B write paths on the same tables (documented pk-set evidence §3). |
+| D — local-only, never synced | JurisdictionPack (11 local / 0 Turso) | **INTENTIONAL** | Lazy find-or-create provisioning (`src/lib/sgtx/jurisdiction-pack/index.ts`); production provisions on demand. **Absent-pack safety now proven by tests** (`tests/unit/gov/jurisdiction-pack-absent-safety.test.ts`, 6/6 PASS: null resolution, fail-closed customs path AS-20, PACK_NOT_FOUND refusal, no auto-faking). |
+
+**Result: 29/29 divergent tables INTENTIONAL. Zero UNRESOLVED. Zero DEFECT among the data divergences.**
+
+### 7.2 Schema divergences
+
+| Item | Disposition | Detail |
+|---|---|---|
+| D-1 `Trade.buyer_financing_required` (local 82 cols / Turso 81) | **DEFECT (cosmetic, P4, harmless)** | Orphan column from a historical local migration; absent from the Prisma schema, never read/written by Prisma. Present in the local dev lineage (including the committed snapshot). Not removable from production this session (§7 restrictions); cosmetic local cleanup deferred — zero functional impact. |
+| L-4 `GovernorDecision.seq` column + UNIQUE indexes (seq, previousHash) | **INTENTIONAL** | This session's atomic-append remediation, applied to the LOCAL dev DB only. Production Turso deliberately NOT migrated (§7: no production database modification); `scripts/audit/loom-seq-backfill.ts` is idempotent and ready for the owner's post-acceptance migration. |
+| `IntegrityEvent` table (audit-branch schema, 508th table) | **INTENTIONAL** | L-1 in-database audit trail. Local has 4 rows (chain repair + corrections + INT-3). Production has no such table until the audit branch is merged and migrated. |
+| `Tenant.simulationLabel` column | **INTENTIONAL** | PV-1 synthetic-participant labelling (55 tenants labelled). Production application deferred with the branch. |
+
+### 7.3 Current local state vs the committed production image (this session)
+
+`scripts/audit/db-reconcile-current.ts` — baseline: git-committed `db/backups/safety-snapshot.db` @ `origin/audit/v21.4.3-independent-acceptance` (the on-disk snapshot is refreshed automatically by ensure-db on dev restarts and is NOT a stable baseline):
+
+- **506/508 tables identical** (row counts); 508 models = 508 tables (schema parity; `_sgtx_integrity` ↔ model `SgtxIntegrity` via `@@map`).
+- **Divergent (all INTENTIONAL):**
+  - `GovernorDecision` 793 vs 792 (+1 L-4 verification append through the new atomic primitive, seq 793) + the seq/unique-index column drift (§7.2).
+  - `IntegrityEvent` 4 vs 3 (+1 INT-3 correction event).
+  - Content-level (count-invisible) divergences: INT-3 invalidations on `IntegrationCatalog`, `GovConnector`, `IntegrationHealth`, `ProviderValidation` — before/after forensic evidence in `audit-results/remediation-int3.json`.
+- **Chain status (local): 793 decisions, seq 1..793 contiguous, 0 orphaned links, 0 forked predecessors, full hash verification GREEN** (`audit-results/loom-live-verification.json`).
+
+### 7.4 Neon mirror
+
+- Last live-verified 2026-12-01 (Report C §4): 507 tables, 88,204 rows, 0 mismatches, repaired chain present — a transformed point-in-time mirror of local at sync time, not a live replica.
+- This session: unreachable (credential recycle). **UNRESOLVED (verification only)** — re-run `scripts/neon-mirror-full.ts` against the DIRECT endpoint when credentials return; no data action required or performed.
+
+### 7.5 Environment synchronization statement (per §4 requirement)
+
+The environments are **NOT exactly synchronized** — by design and by restriction: local carries this session's audit remediations (L-4 schema + INT-3 invalidations) that production does not, and production carries post-sync production traffic that local does not. No claim of exact synchronization is made. All differences are dispositioned above.
