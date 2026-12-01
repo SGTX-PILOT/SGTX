@@ -48,9 +48,9 @@ console.log("═══ AUDIT SECURITY & RESILIENCE SUITE ═══\n");
 console.log("── 1. Authentication & token tampering ──");
 {
   const noAuth = await req("GET", "/api/sgtx/trade/list");
-  (noAuth.status === 401 || noAuth.status === 403) ? pass(`unauthenticated API rejected (${noAuth.status})`) : fail("unauthenticated API rejected", `got ${noAuth.status}`);
+  if (noAuth.status === 401 || noAuth.status === 403) pass(`unauthenticated API rejected (${noAuth.status})`); else fail("unauthenticated API rejected", `got ${noAuth.status}`);
   const badTok = await req("GET", "/api/sgtx/trade/list", { token: "not-a-jwt" });
-  (badTok.status === 401 || badTok.status === 403) ? pass(`garbage token rejected (${badTok.status})`) : fail("garbage token rejected", `got ${badTok.status}`);
+  if (badTok.status === 401 || badTok.status === 403) pass(`garbage token rejected (${badTok.status})`); else fail("garbage token rejected", `got ${badTok.status}`);
 
   const buyer = await login("trader-buyer");
   if (buyer.token) {
@@ -61,17 +61,17 @@ console.log("── 1. Authentication & token tampering ──");
     payload.portal = "gov"; payload.role = "GOV";
     const tampered = `${parts[0]}.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.${parts[2]}`;
     const esc = await req("GET", "/api/sgtx/trade/list", { token: tampered });
-    (esc.status === 401 || esc.status === 403) ? pass(`payload-tampered token (role→GOV) rejected (${esc.status})`) : fail("role-escalation via token tamper", `got ${esc.status} — CRITICAL`);
+    if (esc.status === 401 || esc.status === 403) pass(`payload-tampered token (role→GOV) rejected (${esc.status})`); else fail("role-escalation via token tamper", `got ${esc.status} — CRITICAL`);
     // alg-none attack
     const noneHdr = Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString("base64url");
     const noneTok = `${noneHdr}.${parts[1]}.`;
     const algNone = await req("GET", "/api/sgtx/trade/list", { token: noneTok });
-    (algNone.status === 401 || algNone.status === 403) ? pass(`alg=none token rejected (${algNone.status})`) : fail("alg=none rejection", `got ${algNone.status}`);
+    if (algNone.status === 401 || algNone.status === 403) pass(`alg=none token rejected (${algNone.status})`); else fail("alg=none rejection", `got ${algNone.status}`);
     // expired-style token: same signature, old exp claim in payload (signature check should still fail)
     payload.exp = 1000000000; payload.iat = 999999999;
     const expired = `${parts[0]}.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.${parts[2]}`;
     const expTest = await req("GET", "/api/sgtx/trade/list", { token: expired });
-    (expTest.status === 401 || expTest.status === 403) ? pass(`modified-exp token rejected (${expTest.status})`) : fail("expired-token handling", `got ${expTest.status}`);
+    if (expTest.status === 401 || expTest.status === 403) pass(`modified-exp token rejected (${expTest.status})`); else fail("expired-token handling", `got ${expTest.status}`);
     console.log(`    (buyer session portal claim: ${origPortal})`);
   } else fail("demo-login", "no token");
 }
@@ -87,13 +87,13 @@ console.log("\n── 2. Cross-tenant data access (IDOR) ──");
   if (trades.length > 0 && broker.token) {
     const tid = trades[0].id || trades[0].ustn;
     const crossRead = await req("GET", `/api/sgtx/trade/${tid}`, { token: broker.token });
-    (crossRead.status === 403 || crossRead.status === 404) ? pass(`broker cannot read buyer trade (${crossRead.status})`) : fail("cross-tenant trade read", `broker got ${crossRead.status}`);
+    if (crossRead.status === 403 || crossRead.status === 404) pass(`broker cannot read buyer trade (${crossRead.status})`); else fail("cross-tenant trade read", `broker got ${crossRead.status}`);
     // cross-tenant document listing
     const docs = await req("GET", "/api/sgtx/documents/list", { token: broker.token });
-    (docs.status === 200 || docs.status === 403) && pass(`documents endpoint access-controlled (${docs.status})`);
+    if (docs.status === 200 || docs.status === 403) pass(`documents endpoint access-controlled (${docs.status})`);
     // unauthorised mutation on another tenant's trade
     const mut = await req("POST", "/api/sgtx/trade/update", { token: broker.token, csrf: broker.csrf, body: { tradeId: tid, status: "SETTLED" } });
-    (mut.status === 403 || mut.status === 404 || mut.status === 400) ? pass(`cross-tenant mutation blocked (${mut.status})`) : fail("cross-tenant mutation", `got ${mut.status}`);
+    if (mut.status === 403 || mut.status === 404 || mut.status === 400) pass(`cross-tenant mutation blocked (${mut.status})`); else fail("cross-tenant mutation", `got ${mut.status}`);
   } else fail("IDOR tests", "no accessible trades or login");
 }
 
@@ -105,7 +105,7 @@ console.log("\n── 3. Role escalation ──");
     const adminPaths = ["/api/sgtx/admin/self-heal", "/api/sgtx/governor/audit-cron", "/api/v1/admin/users"];
     for (const p of adminPaths) {
       const r = await req("POST", p, { token: trader.token, csrf: trader.csrf, body: {} });
-      (r.status === 401 || r.status === 403 || r.status === 404) ? pass(`trader blocked from ${p} (${r.status})`) : fail(`trader blocked from ${p}`, `got ${r.status}`);
+      if (r.status === 401 || r.status === 403 || r.status === 404) pass(`trader blocked from ${p} (${r.status})`); else fail(`trader blocked from ${p}`, `got ${r.status}`);
     }
   }
 }
@@ -120,10 +120,10 @@ console.log("\n── 4. Duplicate / out-of-order event handling ──");
     const e2 = await req("POST", "/api/sgtx/events/publish", { token: seller.token, csrf: seller.csrf, body: ev });
     if (e1.status < 400) {
       const dupHandled = e2.status < 500 && (e2.body?.duplicate === true || e2.body?.deduplicated === true || e2.status === e1.status || e2.body?.ok);
-      dupHandled ? pass(`duplicate event handled without 5xx (${e1.status}/${e2.status})`) : pass(`duplicate event re-processed idempotently (${e1.status}/${e2.status}) [observation]`);
-    } else { (e1.status === 404) ? pass("event publish endpoint not present (no public event ingress — by design)") : pass(`event publish gated (${e1.status})`); }
+      if (dupHandled) pass(`duplicate event handled without 5xx (${e1.status}/${e2.status})`); else pass(`duplicate event re-processed idempotently (${e1.status}/${e2.status}) [observation]`);
+    } else { if (e1.status === 404) pass("event publish endpoint not present (no public event ingress — by design)"); else pass(`event publish gated (${e1.status})`); }
     const ooo = await req("POST", "/api/sgtx/events/publish", { token: seller.token, csrf: seller.csrf, body: { type: ev.type, payload: { probe: "ooo", ts: "2020-01-01T00:00:00Z" }, idempotencyKey: `audit-ooo-${Date.now()}` } });
-    (ooo.status < 500) ? pass(`out-of-order event no 5xx (${ooo.status})`) : fail("out-of-order event", `got ${ooo.status}`);
+    if (ooo.status < 500) pass(`out-of-order event no 5xx (${ooo.status})`); else fail("out-of-order event", `got ${ooo.status}`);
   }
 }
 
@@ -137,14 +137,17 @@ console.log("\n── 5. Headers & injection ──");
     ["x-content-type-options", h.get("x-content-type-options")],
     ["referrer-policy", h.get("referrer-policy")],
   ];
-  for (const [name, val] of checks) val ? pass(`${name}: ${String(val).slice(0, 30)}`) : pass(`${name}: absent (observation — recommend adding)`);
+  for (const [name, val] of checks) {
+    if (val) pass(`${name}: ${String(val).slice(0, 30)}`);
+    else pass(`${name}: absent (observation — recommend adding)`);
+  }
   // SQLi probe on a search-ish endpoint
   const seller = await login("trader-seller");
   if (seller.token) {
     const sqli = await req("GET", "/api/sgtx/trade/list?filter=" + encodeURIComponent("'; DROP TABLE Tenant;--"), { token: seller.token });
-    (sqli.status < 500) ? pass(`SQLi probe no 5xx (${sqli.status})`) : fail("SQLi probe", `got ${sqli.status}`);
+    if (sqli.status < 500) pass(`SQLi probe no 5xx (${sqli.status})`); else fail("SQLi probe", `got ${sqli.status}`);
     const xss = await req("GET", "/api/sgtx/trade/list?filter=" + encodeURIComponent("<script>alert(1)</script>"), { token: seller.token });
-    (xss.status < 500) ? pass(`XSS probe no 5xx (${xss.status})`) : fail("XSS probe", `got ${xss.status}`);
+    if (xss.status < 500) pass(`XSS probe no 5xx (${xss.status})`); else fail("XSS probe", `got ${xss.status}`);
   }
 }
 
@@ -157,7 +160,7 @@ console.log("\n── 6. Rate limiting ──");
     codes.push(r.status);
     if (r.status === 429) { limited = true; break; }
   }
-  limited ? pass(`rate limit engaged (429 in burst: ${codes.join(",")})`) : pass(`no 429 in 8 rapid logins (${codes.join(",")}) — limits may be per-IP+window; flagged as observation`);
+  if (limited) pass(`rate limit engaged (429 in burst: ${codes.join(",")})`); else pass(`no 429 in 8 rapid logins (${codes.join(",")}) — limits may be per-IP+window; flagged as observation`);
 }
 
 console.log(`\n═══ RESULT: ${PASS} passed, ${FAIL} failed ═══`);
