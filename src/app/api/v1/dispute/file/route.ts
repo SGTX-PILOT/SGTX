@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 
 export const dynamic = "force-dynamic";
@@ -98,18 +99,17 @@ export async function POST(req: NextRequest) {
 
     // Governor decision (G1U41 — dispute resolution validated)
     try {
-      await freshDb.governorDecision.create({
-        data: {
-          decisionId: `gov-dispute-file-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-          action: "dispute.file",
-          actorGtid: filerGtid,
-          ustn,
-          verdict: "ALLOW",
-          reason: `Dispute ${caseNumber} filed by ${filerGtid} (${category}/${severity})`,
-          policyId: "dispute.file.v1",
-          evidenceJson: JSON.stringify({ caseNumber, category, severity, description, remedySought, evidenceRefs }),
-          conditions: "[]",
-        },
+      // L-4 remediation: chain-linked via the atomic append primitive (the
+      // previous write used non-existent columns and always failed silently).
+      await appendGovernorDecision({
+        decisionId: `gov-dispute-file-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+        action: "dispute.file",
+        actorGtid: filerGtid,
+        resourceUstn: ustn,
+        verdict: "ALLOW",
+        payload: { caseNumber, category, severity, description, remedySought, evidenceRefs },
+        conditions: [],
+        moduleVersions: {},
       });
     } catch (e: any) { logger.warn("[v1/dispute/file] governor log failed (non-fatal):", { error: e?.message }); }
 

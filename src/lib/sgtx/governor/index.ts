@@ -13,6 +13,7 @@ import { createHash } from "crypto";
 import { runAI } from "@/lib/sgtx/ai/orchestrator";
 import { signWithPlatformKeySync } from "@/lib/sgtx/crypto/platform-key";
 import { logger } from "@/lib/sgtx/logger";
+import { appendGovernorDecision, getChainTip } from "@/lib/sgtx/governor/loom";
 
 // ============ Types ============
 export type Verdict = "ALLOW" | "DENY" | "CONDITIONAL";
@@ -345,12 +346,10 @@ function sha256(data: string): string {
 }
 
 async function getPreviousLoomHash(): Promise<string | null> {
-  // Deterministic total order (createdAt, then id) — a bare createdAt ordering
-  // is unstable under same-millisecond inserts and can fork the chain.
-  const last = await db.governorDecision.findFirst({
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-  });
-  return last?.loomHash || null;
+  // DEPRECATED (L-4 remediation): retained for compatibility; delegates to the
+  // canonical chain-tip reader. New code must use getChainTip()/appendGovernorDecision().
+  const tip = await getChainTip();
+  return tip?.loomHash || null;
 }
 
 function signEd25519(decisionJson: string): string {
@@ -586,32 +585,26 @@ export async function governorDecide(req: GovernorRequest): Promise<GovernorResp
     tenantMessage = await generateTenantMessage(action, finalVerdict, allConditions, actorGtid);
   }
 
-  // Loom hash chain
-  const previousHash = await getPreviousLoomHash();
+  // Loom hash chain — L-4 remediation: ALL appends go through the single
+  // conflict-controlled atomic primitive (unique seq + unique previousHash,
+  // retry-on-conflict). No call site may build its own chain link.
   const decisionId = "dec-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  // ROOT-CAUSE FIX (loom chain integrity): normalise actorGtid to null BEFORE
-  // serialising. JSON.stringify({ actorGtid: undefined }) OMITS the key, while
-  // the audit-time recompute reads the stored NULL and serialises
-  // {"actorGtid":null} — a different string, breaking every hash for decisions
-  // created without an actor. Normalising here makes creation-time and
-  // audit-time serialisation byte-identical.
-  const decisionJson = JSON.stringify({ decisionId, action, actorGtid: actorGtid || null, verdict: finalVerdict, conditions: allConditions, previousHash });
-  const signature = signEd25519(decisionJson);
-  const loomHash = sha256((previousHash || "genesis") + decisionJson + signature);
-
-  // Persist
-  await db.governorDecision.create({
-    data: {
-      decisionId, action, actorGtid: actorGtid || null, actorEmployeeId: actorEmployeeId || null,
-      traderMode: traderMode || null, resourceUstn: resourceUstn || null,
-      payload: payload ? JSON.stringify(payload) : null,
-      verdict: finalVerdict, conditions: JSON.stringify(allConditions),
-      tenantMessage: tenantMessage || null, loomHash, previousHash, signature,
-      moduleVersions: JSON.stringify(MODULE_VERSIONS),
-      // Persist AI confidence (Part 1.4) when the AI consult step ran.
-      aiConfidence: aiSuggestion?.confidence ?? null,
-    },
+  const appended = await appendGovernorDecision({
+    decisionId,
+    action,
+    actorGtid: actorGtid || null,
+    actorEmployeeId: actorEmployeeId || null,
+    traderMode: traderMode || null,
+    resourceUstn: resourceUstn || null,
+    payload: payload ?? null,
+    verdict: finalVerdict,
+    conditions: allConditions,
+    tenantMessage: tenantMessage || null,
+    moduleVersions: MODULE_VERSIONS,
+    // Persist AI confidence (Part 1.4) when the AI consult step ran.
+    aiConfidence: aiSuggestion?.confidence ?? null,
   });
+  const { loomHash, previousHash, signature } = appended;
 
   return {
     decisionId, verdict: finalVerdict, conditions: allConditions, tenantMessage,
@@ -773,7 +766,7 @@ export interface LoomMismatch {
   storedPreviousHash: string | null;
   expectedPreviousHash: string | null;
   timestamp: string;
-  reason: "hash_mismatch" | "previous_hash_mismatch";
+  reason: "hash_mismatch" | "previous_hash_mismatch" | "seq_gap_or_disorder";
 }
 
 export async function auditFullLoomChain(): Promise<{
@@ -782,12 +775,52 @@ export async function auditFullLoomChain(): Promise<{
   genesisHash: string;
   latestHash: string | null;
   mismatches: LoomMismatch[];
+  // L-4 invariants (audit 2026-12-01)
+  orderingMode: "seq" | "legacy-createdAt-id";
+  seqContiguous: boolean;
+  uniquePredecessors: boolean;
+  forkedLinks: number;
 }> {
-  const decisions = await db.governorDecision.findMany({
-    // Deterministic total order — MUST match getPreviousLoomHash() ordering
-    // (createdAt, then id) so the audit walks the chain exactly as it was built.
+  let decisions = await db.governorDecision.findMany({
+    // Deterministic total order — MUST match the append-time ordering.
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
+
+  // L-4: when the chain is seq-migrated, the seq column IS the authoritative
+  // total order (immune to same-millisecond ambiguity). Rows without seq
+  // (pre-migration databases) keep the legacy (createdAt, id) walk.
+  const anySeq = decisions.some((d: any) => d.seq !== null && d.seq !== undefined);
+  const orderingMode: "seq" | "legacy-createdAt-id" = anySeq ? "seq" : "legacy-createdAt-id";
+  if (anySeq) {
+    decisions = [...decisions].sort((a: any, b: any) => {
+      const sa = a.seq ?? Number.MAX_SAFE_INTEGER; // un-numbered stragglers sort last
+      const sb = b.seq ?? Number.MAX_SAFE_INTEGER;
+      if (sa !== sb) return sa - sb;
+      return a.id < b.id ? -1 : 1;
+    });
+  }
+
+  // L-4 invariant: seq must be strictly contiguous 1..N (no gaps, no dupes).
+  let seqContiguous = true;
+  if (anySeq) {
+    const seqs = decisions.map((d: any) => d.seq).filter((v: any) => v !== null && v !== undefined) as number[];
+    const sorted = [...seqs].sort((a, b) => a - b);
+    for (let i = 0; i < sorted.length; i++) {
+      if (sorted[i] !== i + 1) { seqContiguous = false; break; }
+    }
+  }
+
+  // L-4 invariant: every non-genesis predecessor hash must be claimed exactly once.
+  const predecessorClaims = new Map<string, number>();
+  let forkedLinks = 0;
+  for (const d of decisions) {
+    if (d.previousHash) {
+      const n = (predecessorClaims.get(d.previousHash) || 0) + 1;
+      predecessorClaims.set(d.previousHash, n);
+      if (n > 1) forkedLinks++;
+    }
+  }
+  const uniquePredecessors = forkedLinks === 0;
 
   const genesisHash = "sha256:" + createHash("sha256").update(JSON.stringify(MODULE_VERSIONS)).digest("hex");
   let expectedPrevious: string | null = null;
@@ -835,11 +868,39 @@ export async function auditFullLoomChain(): Promise<{
     expectedPrevious = d.loomHash;
   }
 
+  // L-4: seq/linkage consistency — each row's seq must be exactly one greater
+  // than its predecessor's seq (when seq-migrated).
+  if (anySeq) {
+    let prevSeq: number | null = null;
+    for (const d of decisions) {
+      const rowSeq = (d as any).seq ?? null;
+      if (rowSeq !== null && prevSeq !== null && rowSeq !== prevSeq + 1) {
+        mismatches.push({
+          decisionId: d.decisionId,
+          action: d.action,
+          actorGtid: d.actorGtid,
+          storedHash: d.loomHash,
+          recomputedHash: d.loomHash,
+          storedPreviousHash: d.previousHash,
+          expectedPreviousHash: null,
+          timestamp: d.createdAt.toISOString(),
+          reason: "seq_gap_or_disorder",
+        });
+      }
+      if (rowSeq !== null) prevSeq = rowSeq;
+    }
+  }
+
   return {
-    chainVerified: mismatches.length === 0,
+    // chainVerified now also requires the L-4 invariants to hold.
+    chainVerified: mismatches.length === 0 && seqContiguous && uniquePredecessors,
     decisionCount: decisions.length,
     genesisHash,
     latestHash: expectedPrevious,
     mismatches,
+    orderingMode,
+    seqContiguous,
+    uniquePredecessors,
+    forkedLinks,
   };
 }

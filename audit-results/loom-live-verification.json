@@ -1,0 +1,14 @@
+{
+  "target": "local dev DB (db/custom.db — authoritative development database)",
+  "databaseUrl": "file:/home/z/my-project/db/custom.db",
+  "executedAt": "2026-12-01T23:40:48.491Z",
+  "chainVerified": true,
+  "decisionCount": 793,
+  "orderingMode": "seq",
+  "seqContiguous": true,
+  "uniquePredecessors": true,
+  "forkedLinks": 0,
+  "mismatches": 0,
+  "mismatchSample": [],
+  "latestHash": "sha256:88df2bce751a2656d39787fc214038e4fd8fbb38e89dbedd36855fd88680c5de"
+}

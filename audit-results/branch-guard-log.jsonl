@@ -1,3 +1,7 @@
 {"ts":"2026-12-01T22:49:18Z","event":"begin","label":"sentinel-init","branch":"audit/v21.4.3-independent-acceptance","head":"fa687dc7db6e311201662b85cf049fff82c8cdb8"}
 {"ts":"2026-12-01T22:49:18Z","event":"FAIL-BRANCH","label":"sentinel-init","was":"audit/v21.4.3-independent-acceptance","now":"main"}
 {"ts":"2026-12-01T22:49:59Z","event":"sentinel-committed","note":"base sentinel committed on audit branch; working tree kept dirty thereafter"}
+{"ts":"2026-12-01T22:51:24Z","event":"main-restored","note":"a86b7201 cherry-picked onto audit branch; local main reset to d3f357ca == origin/main baseline"}
+{"ts":"2026-12-01T23:13:58Z","event":"begin","label":"l4-db-restore-restart","branch":"audit/v21.4.3-independent-acceptance","head":"92cc16aa9275a5cd140a7d13e6b85d654189ce8b"}
+{"ts":"2026-12-01T23:14:18Z","event":"OK","label":"l4-db-restore-restart","branch":"audit/v21.4.3-independent-acceptance","head":"92cc16aa9275a5cd140a7d13e6b85d654189ce8b"}
+{"ts":"2026-12-01T23:42:50Z","event":"begin","label":"l4-commit","branch":"audit/v21.4.3-independent-acceptance","head":"92cc16aa9275a5cd140a7d13e6b85d654189ce8b"}

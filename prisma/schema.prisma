@@ -945,11 +945,22 @@ model GovernorDecision {
   conditions      String?  // JSON array of conditions
   tenantMessage   String?  // AI-generated plain-language (JSON)
   loomHash        String   // sha256:...
-  previousHash    String?
+  // L-4 remediation (audit 2026-12-01): a chain admits each predecessor hash
+  // EXACTLY ONCE — the UNIQUE index makes duplicate-predecessor inserts (chain
+  // forks from concurrent appends) physically impossible at the database level.
+  // SQLite unique indexes treat NULLs as distinct, so legacy genesis rows and
+  // not-yet-backfilled chains remain valid.
+  previousHash    String?  @unique
   signature       String   // ed25519:...
   pqcSignature    String?  // dilithium3 (optional)
   moduleVersions  String?  // JSON of WASM module versions used
   aiConfidence    Float?
+  // L-4 remediation: monotonic chain sequence — the authoritative total order
+  // of the chain (immune to same-millisecond insert ambiguity that could fork
+  // a bare (createdAt, id) ordering). Assigned atomically by
+  // src/lib/sgtx/governor/loom.ts appendGovernorDecision(); backfilled for
+  // legacy rows by scripts/audit/loom-seq-backfill.ts.
+  seq             Int?     @unique
   createdAt       DateTime @default(now())
 }
 

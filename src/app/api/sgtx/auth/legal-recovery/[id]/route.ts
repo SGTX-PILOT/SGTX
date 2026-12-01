@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/v1/auth";
@@ -182,36 +183,17 @@ async function logResolutionDecision(
   summary: string,
 ): Promise<void> {
   try {
-    const prevDecision = await db.governorDecision.findFirst({
-      orderBy: { createdAt: "desc" },
-    });
-    const prevHash = (prevDecision as any)?.loomHash || null;
     const decisionId = `dec-lrec-resolve-${recoveryRequestId.toLowerCase()}-${Date.now().toString(36)}`;
-    const decisionJson = JSON.stringify({
+    // L-4 remediation: canonical atomic append — conflict-controlled chain
+    // linkage replaces the manual read-tip/hash/insert race.
+    await appendGovernorDecision({
       decisionId,
       action: "legal_recovery_resolved",
       actorGtid,
       verdict,
       conditions: [],
-      previousHash: prevHash,
-    });
-    const signature = signWithPlatformKeySync(decisionId);
-    const loomHash = "sha256:" + createHash("sha256")
-      .update((prevHash || "genesis") + decisionJson + signature)
-      .digest("hex");
-    await db.governorDecision.create({
-      data: {
-        decisionId,
-        action: "legal_recovery_resolved",
-        actorGtid,
-        verdict,
-        conditions: "[]",
-        tenantMessage: summary,
-        loomHash,
-        previousHash: prevHash,
-        signature,
-        moduleVersions: "{}",
-      },
+      tenantMessage: summary,
+      moduleVersions: {},
     });
   } catch (e: any) {
     logger.warn(

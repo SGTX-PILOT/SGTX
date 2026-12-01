@@ -1,0 +1,88 @@
+{
+  "suite": "L-4 isolated concurrency stress",
+  "executedAt": "2026-12-01T23:37:42.260Z",
+  "isolation": "all scenarios ran on throwaway copies of db/backups/safety-snapshot.db in /tmp/sgtx-loom-stress — live databases untouched",
+  "durationMs": 34798,
+  "overall": "PASS",
+  "scenarios": [
+    {
+      "scenario": "S1 concurrent-append (8 workers × 10, simultaneous)",
+      "pass": true,
+      "detail": "80 appends accepted and serialized (0 cleanly rejected under contention); chain verified 872 rows",
+      "metrics": {
+        "appended": 80,
+        "cleanRejects": 0,
+        "chainLength": 872,
+        "total": 872,
+        "hashFails": 0,
+        "linkFails": 0,
+        "seqFails": 0,
+        "forkedLinks": 0
+      }
+    },
+    {
+      "scenario": "S2 forced-race (120ms injected window, 8 × 10)",
+      "pass": true,
+      "detail": "29 conflict-retries, 74 serialized, 6 cleanly rejected after max attempts; chain verified",
+      "metrics": {
+        "appended": 74,
+        "cleanRejects": 6,
+        "conflictRetries": 29,
+        "chainLength": 866,
+        "total": 866,
+        "hashFails": 0,
+        "linkFails": 0,
+        "seqFails": 0,
+        "forkedLinks": 0
+      }
+    },
+    {
+      "scenario": "S3 duplicate-requests (6 workers, SAME decisionId)",
+      "pass": true,
+      "detail": "exactly 1 accepted, 5 workers cleanly rejected by the decisionId unique constraint; chain verified",
+      "metrics": {
+        "accepted": 1,
+        "rejected": 5,
+        "baseCount": 792,
+        "chainLength": 793,
+        "total": 793,
+        "hashFails": 0,
+        "linkFails": 0,
+        "seqFails": 0,
+        "forkedLinks": 0
+      }
+    },
+    {
+      "scenario": "S4 delayed-transaction (1.5s stale tip vs fast writers)",
+      "pass": true,
+      "detail": "delayed writer's stale tip rejected, retried 1×, correctly re-linked; chain verified",
+      "metrics": {
+        "appended": 21,
+        "delayedConflictRetries": 1,
+        "chainLength": 813,
+        "total": 813,
+        "hashFails": 0,
+        "linkFails": 0,
+        "seqFails": 0,
+        "forkedLinks": 0
+      }
+    },
+    {
+      "scenario": "S5 service-interruption (6 × SIGKILL mid-append + recovery)",
+      "pass": true,
+      "detail": "6 kills landed mid-flight; no partial state; post-kill appends continued the chain; verified",
+      "metrics": {
+        "kills": 6,
+        "appendedAfter": 6,
+        "cleanRejectsAfter": 0,
+        "chainLength": 810,
+        "baseCount": 792,
+        "total": 810,
+        "hashFails": 0,
+        "linkFails": 0,
+        "seqFails": 0,
+        "forkedLinks": 0
+      }
+    }
+  ]
+}

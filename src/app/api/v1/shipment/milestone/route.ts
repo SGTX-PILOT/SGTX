@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 
@@ -86,18 +87,15 @@ export async function POST(req: NextRequest) {
     // Governor decision (G1U37 — milestone-triggered payment validation)
     const milestoneId = `milestone-${ustn}-${milestone}-${Date.now()}`;
     try {
-      await freshDb.governorDecision.create({
-        data: {
-          decisionId: milestoneId,
-          action: "milestone.confirm",
-          actorGtid: confirmerGtid,
-          ustn,
-          verdict: "ALLOW",
-          reason: `Milestone ${milestone} confirmed by ${confirmerGtid} via ${confirmationMethod}`,
-          policyId: "milestone.confirm.v1",
-          evidenceJson: JSON.stringify({ milestone, confirmationMethod, containerNo, palletSscc, notes }),
-          conditions: "[]",
-        },
+      await appendGovernorDecision({
+        decisionId: milestoneId,
+        action: "milestone.confirm",
+        actorGtid: confirmerGtid,
+        resourceUstn: ustn,
+        verdict: "ALLOW",
+        payload: { milestone, confirmationMethod, containerNo, palletSscc, notes },
+        conditions: [],
+        moduleVersions: {},
       });
     } catch (e: any) { logger.warn("[v1/shipment/milestone] governor log failed (non-fatal):", { error: e?.message }); }
 

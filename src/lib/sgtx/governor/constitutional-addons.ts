@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { createHash, timingSafeEqual as cryptoTimingSafeEqual } from "crypto";
 import { runAI } from "@/lib/sgtx/ai/orchestrator";
 import { signWithPlatformKeySync } from "@/lib/sgtx/crypto/platform-key";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 
 // ============ Part 1.9/1.13: QES Layer (Egypt Trust Integration) ============
 export type SignatureType = "STANDARD" | "AES" | "QES";
@@ -331,32 +332,21 @@ export async function initiatePasskeyRecovery(params: {
   signatory2Gtid: string;
 }): Promise<{ recoveryId: string; status: string; steps: string[] }> {
   const recoveryId = "PASSKEY-RECOVERY-" + Date.now().toString(36);
-  // CERT-FIX: Use proper Loom chain linkage (get previous hash + compute consistent hash)
-    const prevDecision = await db.governorDecision.findFirst({ orderBy: { createdAt: "desc" } }) as any;
-  const prevHash = prevDecision?.loomHash || null;
-  const recoverySig = signWithPlatformKeySync(recoveryId);
-    const recoveryDecisionJson = JSON.stringify({ decisionId: recoveryId, action: "passkey_recovery", actorGtid: params.tenantGtid, verdict: "CONDITIONAL", previousHash: prevHash }) as any;
-  const recoveryLoomHash = "sha256:" + createHash("sha256").update((prevHash || "genesis") + recoveryDecisionJson + recoverySig).digest("hex");
-
-  // Log as Governor decision (decision_type = 'PASSKEY_RECOVERY')
-  await db.governorDecision.create({
-    data: {
-      decisionId: recoveryId,
-      action: "passkey_recovery",
-      actorGtid: params.tenantGtid,
-      verdict: "CONDITIONAL",
-      conditions: JSON.stringify([
-        "Identity verification – Notarised ID + employment proof",
-        "Platform Governance Authority review – Multisig approval (3/5)",
-        "Recovery code delivery – Registered mail to tenant's registered address",
-        "New device registration – All previous devices revoked",
-      ]),
-      loomHash: recoveryLoomHash,
-      previousHash: prevHash,
-      signature: recoverySig,
-      moduleVersions: "{}",
-    },
-    }) as any;
+  // L-4 remediation: canonical atomic append — conflict-controlled chain
+  // linkage with the audit-identical serialisation (conditions included).
+  await appendGovernorDecision({
+    decisionId: recoveryId,
+    action: "passkey_recovery",
+    actorGtid: params.tenantGtid,
+    verdict: "CONDITIONAL",
+    conditions: [
+      "Identity verification – Notarised ID + employment proof",
+      "Platform Governance Authority review – Multisig approval (3/5)",
+      "Recovery code delivery – Registered mail to tenant's registered address",
+      "New device registration – All previous devices revoked",
+    ],
+    moduleVersions: {},
+  });
   // Revoke all devices
     await db.deviceTrust.updateMany({ where: { tenantGtid: params.tenantGtid }, data: { state: "REVOKED" } }) as any;
     await db.sessionAuditEvent.create({ data: { tenantGtid: params.tenantGtid, eventType: "passkey_recovery", description: "Passkey recovery initiated — all devices revoked, multisig review pending" } }) as any;
@@ -886,27 +876,17 @@ export async function overrideComplianceVerdict(params: {
     }) as any;
 
   // Log as Governor decision
-  // CERT-FIX: Use proper Loom chain linkage
+  // L-4 remediation: canonical atomic append — conflict-controlled chain
+  // linkage with the audit-identical serialisation (conditions included).
   const overrideDecisionId = "dec-override-" + Date.now().toString(36);
-    const overridePrevDecision = await db.governorDecision.findFirst({ orderBy: { createdAt: "desc" } }) as any;
-  const overridePrevHash = overridePrevDecision?.loomHash || null;
-  const overrideSig = signWithPlatformKeySync(params.screeningId);
-    const overrideDecisionJson = JSON.stringify({ decisionId: overrideDecisionId, action: "compliance_override", actorGtid: params.approverGtids[0], verdict: "ALLOW", previousHash: overridePrevHash }) as any;
-  const overrideLoomHash = "sha256:" + createHash("sha256").update((overridePrevHash || "genesis") + overrideDecisionJson + overrideSig).digest("hex");
-
-  await db.governorDecision.create({
-    data: {
-      decisionId: overrideDecisionId,
-      action: "compliance_override",
-      actorGtid: params.approverGtids[0],
-      verdict: "ALLOW",
-      conditions: JSON.stringify([{ condition_id: "override", label: `Override of ${screening.verdict} verdict: ${params.reason}`, status: "met" }]),
-      loomHash: overrideLoomHash,
-      previousHash: overridePrevHash,
-      signature: overrideSig,
-      moduleVersions: "{}",
-    },
-    }) as any;
+  await appendGovernorDecision({
+    decisionId: overrideDecisionId,
+    action: "compliance_override",
+    actorGtid: params.approverGtids[0],
+    verdict: "ALLOW",
+    conditions: [{ condition_id: "override", label: `Override of ${screening.verdict} verdict: ${params.reason}`, status: "met" }],
+    moduleVersions: {},
+  });
 
   return { success: true, requiredApprovals, currentApprovals };
 }

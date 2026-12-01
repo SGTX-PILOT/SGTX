@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 
 export const dynamic = "force-dynamic";
@@ -192,18 +193,16 @@ export async function POST(req: NextRequest) {
 
     // Step 5: Governor decision (audit log)
     try {
-      await freshDb.governorDecision.create({
-        data: {
-          decisionId: `gtid-gen-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-          action: "gtid_generation",
-          actorGtid: caller.gtid,
-          ustn: null,
-          verdict: "ALLOW",
-          reason: `GTID generated for ${entityType} in ${countryCode}: ${gtid}`,
-          policyId: "identity.gtid.generate.v1",
-          evidenceJson: JSON.stringify({ gtid, sequence, checksum, legalName, jurisdiction }),
-          conditions: "[]",
-        },
+      // L-4 remediation: chain-linked via the atomic append primitive (the
+      // previous write used non-existent columns and always failed silently).
+      await appendGovernorDecision({
+        decisionId: `gtid-gen-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+        action: "gtid_generation",
+        actorGtid: caller.gtid,
+        verdict: "ALLOW",
+        payload: { gtid, sequence, checksum, legalName, jurisdiction },
+        conditions: [],
+        moduleVersions: {},
       });
     } catch (e: any) {
       logger.warn("[v1/identity/gtid/generate] Governor log failed (non-fatal):", { error: e?.message });

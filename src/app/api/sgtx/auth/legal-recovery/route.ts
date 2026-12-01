@@ -1,5 +1,6 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/v1/auth";
@@ -320,15 +321,15 @@ export async function POST(req: NextRequest) {
     //    the Loom chain captures the recovery initiation. Conditions remain
     //    "unmet" until the multisig is satisfied and the passkey is reset. ─
     try {
-      const prevDecision = await db.governorDecision.findFirst({
-        orderBy: { createdAt: "desc" },
-      });
-      const prevHash = (prevDecision as any)?.loomHash || null;
       const decisionId = `dec-lrec-${recoveryRequestId.toLowerCase()}`;
-      const decisionJson = JSON.stringify({
+      // L-4 remediation: canonical atomic append — conflict-controlled chain
+      // linkage replaces the manual read-tip/hash/insert race.
+      await appendGovernorDecision({
         decisionId,
         action: "legal_recovery_initiated",
         actorGtid: session.tenantGtid || session.sub || PLATFORM_GOVERNANCE_AUTHORITY,
+        actorEmployeeId: session.employeeId || null,
+        payload: multisigPayload.slice(0, 65_535),
         verdict: "CONDITIONAL",
         conditions: [
           {
@@ -348,47 +349,8 @@ export async function POST(req: NextRequest) {
             status: "unmet",
           },
         ],
-        previousHash: prevHash,
-      });
-      const signature = signWithPlatformKeySync(decisionId);
-      const loomHash = "sha256:" + createHash("sha256")
-        .update((prevHash || "genesis") + decisionJson + signature)
-        .digest("hex");
-      await db.governorDecision.create({
-        data: {
-          decisionId,
-          action: "legal_recovery_initiated",
-          actorGtid:
-            session.tenantGtid || session.sub || PLATFORM_GOVERNANCE_AUTHORITY,
-          actorEmployeeId: session.employeeId || null,
-          traderMode: null,
-          resourceUstn: null,
-          payload: multisigPayload.slice(0, 65_535),
-          verdict: "CONDITIONAL",
-          conditions: JSON.stringify([
-            {
-              condition_id: "MULTISIG_APPROVAL",
-              label: `Multisig approval by ${REQUIRED_APPROVALS} of ${TOTAL_APPROVER_SLOTS} governance officers`,
-              status: "unmet",
-              action_url: `/api/sgtx/auth/legal-recovery/${recoveryRequestId}`,
-            },
-            {
-              condition_id: "REGISTERED_MAIL_DELIVERY",
-              label: `Registered mail ${registeredMail} confirmed delivered`,
-              status: "unmet",
-            },
-            {
-              condition_id: "IN_PERSON_VERIFICATION",
-              label: "In-person verification at designated centre (Egypt Post)",
-              status: "unmet",
-            },
-          ]),
-          tenantMessage: `Legal recovery initiated for ${employee.email}. Awaiting ${REQUIRED_APPROVALS}-of-${TOTAL_APPROVER_SLOTS} multisig approval.`,
-          loomHash,
-          previousHash: prevHash,
-          signature,
-          moduleVersions: "{}",
-        },
+        tenantMessage: `Legal recovery initiated for ${employee.email}. Awaiting ${REQUIRED_APPROVALS}-of-${TOTAL_APPROVER_SLOTS} multisig approval.`,
+        moduleVersions: {},
       });
     } catch (e: any) {
       logger.warn(

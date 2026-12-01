@@ -77,6 +77,7 @@
 
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import {
   getIncotermResponsibility,
   SVC_TRUCKING,
@@ -1827,42 +1828,38 @@ export async function lockFeeDecision(
     const ustn = matched.USTN;
     const finalFee = matched.FINAL_FEE;
 
-    // Compute the LOOM hash (deterministic).
-    const loomHash = computeLoomHash(matched);
+    // Compute the fee lock hash (deterministic, fee-specific — NOT the chain hash).
+    const feeLockHash = computeLoomHash(matched);
 
     // Write a GovernorDecision row (audit trail).
+    // L-4 remediation: FEE_LOCK rows are now FIRST-CLASS chain citizens — they
+    // extend the Loom chain via the conflict-controlled atomic append (unique
+    // seq + unique previousHash) instead of writing an unlinked row with
+    // previousHash=NULL (which broke chain linkage audits whenever the chain
+    // was non-empty).
     const decisionId = `GD-FEELOCK-${ustn}-${Date.now().toString(36).toUpperCase()}`;
     try {
-      await db.governorDecision.create({
-        data: {
-          decisionId,
-          action: "FEE_LOCK",
-          actorGtid: null,
-          actorEmployeeId: null,
-          traderMode: null,
-          resourceUstn: ustn,
-          payload: JSON.stringify({
-            feeDecisionId,
-            ustn,
-            finalFee,
-            finalRate: matched.FINAL_RATE,
-            cfb: matched.CFB,
-            tsec: matched.TSEC,
-            loomHash,
-          }),
-          verdict: "APPROVED",
-          conditions: "Fee Decision validated + locked per §9.30.",
-          tenantMessage: `Fee Decision ${feeDecisionId} locked for ${ustn}.`,
-          loomHash,
-          previousHash: null,
-          signature: `sig-${loomHash}`,
-          pqcSignature: `pqc-${loomHash}`,
-          moduleVersions: JSON.stringify({
-            feeEngine: FEE_POLICY_VERSION,
-            formulaVersion: FEE_FORMULA_VERSION,
-          }),
-          aiConfidence: 1.0,
+      await appendGovernorDecision({
+        decisionId,
+        action: "FEE_LOCK",
+        resourceUstn: ustn,
+        payload: {
+          feeDecisionId,
+          ustn,
+          finalFee,
+          finalRate: matched.FINAL_RATE,
+          cfb: matched.CFB,
+          tsec: matched.TSEC,
+          feeLockHash,
         },
+        verdict: "APPROVED",
+        conditions: [{ condition_id: "fee_lock", label: "Fee Decision validated + locked per §9.30.", status: "met" }],
+        tenantMessage: `Fee Decision ${feeDecisionId} locked for ${ustn}.`,
+        moduleVersions: {
+          feeEngine: FEE_POLICY_VERSION,
+          formulaVersion: FEE_FORMULA_VERSION,
+        },
+        aiConfidence: 1.0,
       });
     } catch (err: any) {
       logger.error("[fee-engine] lockFeeDecision: GovernorDecision write failed", { ustn, error: err?.message });
@@ -1908,7 +1905,7 @@ export async function lockFeeDecision(
     // Mark the decision as LOCKED + write the governor decision ID + loom hash
     // back to the stored FeeCalculation JSON.
     try {
-      const updated = { ...matched, LOCKED: true, GOVERNOR_DECISION_ID: decisionId, LOOM_HASH: loomHash };
+      const updated = { ...matched, LOCKED: true, GOVERNOR_DECISION_ID: decisionId, LOOM_HASH: feeLockHash };
       await db.feeCalculation.update({
         where: { id: matchedRowId },
         data: { providerFeesJson: JSON.stringify(updated) },
@@ -1917,9 +1914,9 @@ export async function lockFeeDecision(
       logger.error("[fee-engine] lockFeeDecision: update decision JSON failed", { ustn, error: err?.message });
     }
 
-    logger.info("[fee-engine] lockFeeDecision complete", { feeDecisionId, ustn, decisionId, loomHash });
+    logger.info("[fee-engine] lockFeeDecision complete", { feeDecisionId, ustn, decisionId, feeLockHash });
 
-    return { locked: true, loomHash, governorDecisionId: decisionId, feeLockId };
+    return { locked: true, loomHash: feeLockHash, governorDecisionId: decisionId, feeLockId };
   } catch (err: any) {
     logger.error("[fee-engine] lockFeeDecision failed", { feeDecisionId, error: err?.message });
     return { locked: false, loomHash: null, governorDecisionId: null, feeLockId: null, error: err?.message || "Unknown error" };

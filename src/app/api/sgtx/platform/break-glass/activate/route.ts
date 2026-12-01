@@ -10,13 +10,12 @@
 //   6. Smart Inbox to all admins + the target tenant
 //   7. Anchor in Loom hash chain (loomHash stored on BreakGlassEvent)
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { db } from "@/lib/db";
 import { createHash } from "crypto";
-import { signWithPlatformKeySync } from "@/lib/sgtx/crypto/platform-key";
 import {
   generateBreakGlassEventId,
   computeBreakGlassLoomHash,
-  getLatestLoomHash,
   TRIGGER_META,
   type BreakGlassTrigger,
   type BreakGlassSeverity,
@@ -155,13 +154,14 @@ export async function POST(req: NextRequest) {
     : { count: 0 };
 
   // 4. Create Governor decision (verdict=DENY) anchored in Loom chain
-  const previousHash = await getLatestLoomHash();
   const decisionId = `dec-bg-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const decisionPayload = {
+  // L-4 remediation: canonical atomic append — conflict-controlled chain
+  // linkage replaces the manual read-tip/hash/insert race.
+  const { loomHash: govLoomHash } = await appendGovernorDecision({
     decisionId,
     action: "break_glass.deny_all",
     actorGtid: initiatedBy,
-    resourceUstn: undefined,
+    resourceUstn: null,
     payload: { targetGtid, eventId, triggerReason: trigger, severity: finalSeverity },
     verdict: "DENY",
     conditions: [
@@ -171,25 +171,8 @@ export async function POST(req: NextRequest) {
         status: "unmet",
       },
     ],
-    previousHash,
-  };
-  const signature = signWithPlatformKeySync(JSON.stringify(decisionPayload));
-  const govLoomHash = sha256((previousHash || "genesis") + JSON.stringify(decisionPayload) + signature);
-  await db.governorDecision.create({
-    data: {
-      decisionId,
-      action: "break_glass.deny_all",
-      actorGtid: initiatedBy,
-      resourceUstn: null,
-      payload: JSON.stringify(decisionPayload.payload),
-      verdict: "DENY",
-      conditions: JSON.stringify(decisionPayload.conditions),
-      tenantMessage: `Tenant ${tenant.legalName} is under break-glass ${eventId}. All actions are denied pending review.`,
-      loomHash: govLoomHash,
-      previousHash,
-      signature,
-      moduleVersions: JSON.stringify({ break_glass: "v1.0.0-emergency" }),
-    },
+    tenantMessage: `Tenant ${tenant.legalName} is under break-glass ${eventId}. All actions are denied pending review.`,
+    moduleVersions: { break_glass: "v1.0.0-emergency" },
   });
 
   // 5. Create P0 Incident

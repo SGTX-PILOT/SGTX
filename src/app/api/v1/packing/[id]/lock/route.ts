@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 import { createHash } from "crypto";
 
@@ -64,18 +65,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const { freshDb } = await import("@/lib/db-fresh");
     const lockId = `packing-lock-${packingPlanId}-${Date.now()}`;
     try {
-      await freshDb.governorDecision.create({
-        data: {
-          decisionId: lockId,
-          action: "packing.lock",
-          actorGtid: lockerGtid,
-          ustn: null,
-          verdict: "ALLOW",
-          reason: `Packing plan ${packingPlanId} locked by ${lockerGtid}`,
-          policyId: "packing.lock.v1",
-          evidenceJson: JSON.stringify({ packingPlanId, palletHash, palletCount: Array.isArray(palletDetails) ? palletDetails.length : 0 }),
-          conditions: "[]",
-        },
+      await appendGovernorDecision({
+        decisionId: lockId,
+        action: "packing.lock",
+        actorGtid: lockerGtid,
+        verdict: "ALLOW",
+        payload: { packingPlanId, palletHash, palletCount: Array.isArray(palletDetails) ? palletDetails.length : 0 },
+        conditions: [],
+        moduleVersions: {},
       });
     } catch (e: any) { logger.warn("[v1/packing/{id}/lock] governor log failed (non-fatal):", { error: e?.message }); }
 

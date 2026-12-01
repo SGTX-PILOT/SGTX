@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 
 export const dynamic = "force-dynamic";
@@ -141,18 +142,16 @@ export async function POST(req: NextRequest) {
 
     // Governor logging (A4 — best-effort)
     try {
-      await freshDb.governorDecision.create({
-        data: {
-          decisionId: `compliance-screen-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-          action: "compliance.screen",
-          actorGtid: caller.gtid,
-          ustn: null,
-          verdict: verdict === "CLEAR" ? "ALLOW" : verdict === "BLOCKED" ? "DENY" : "CONDITIONAL",
-          reason: `Compliance screen for ${targetGtid} (jurisdiction ${jurisdiction}${hsCode ? `, HS ${hsCode}` : ""}) → ${verdict}`,
-          policyId: "compliance.screen.v1",
-          evidenceJson: JSON.stringify({ targetGtid, hsCode, jurisdiction, sanctionsHits, pepHit, kybResult, jurisdictionRisk, hsCodeResult }),
-          conditions: JSON.stringify(conditions),
-        },
+      // L-4 remediation: chain-linked via the atomic append primitive (the
+      // previous write used non-existent columns and always failed silently).
+      await appendGovernorDecision({
+        decisionId: `compliance-screen-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+        action: "compliance.screen",
+        actorGtid: caller.gtid,
+        verdict: verdict === "CLEAR" ? "ALLOW" : verdict === "BLOCKED" ? "DENY" : "CONDITIONAL",
+        payload: { targetGtid, hsCode, jurisdiction, sanctionsHits, pepHit, kybResult, jurisdictionRisk, hsCodeResult },
+        conditions,
+        moduleVersions: {},
       });
     } catch (e: any) { logger.warn("[v1/compliance/screen] governor log failed (non-fatal):", { error: e?.message }); }
 

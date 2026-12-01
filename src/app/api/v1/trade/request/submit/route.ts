@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 import { createHash, randomBytes } from "crypto";
@@ -148,18 +149,15 @@ export async function POST(req: NextRequest) {
     let governorVerdict = "CONDITIONAL";
     let governorReason = "Pending Governor pre-screen validation";
     try {
-      await freshDb.governorDecision.create({
-        data: {
-          decisionId: `gov-trade-submit-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-          action: "trade.request.submit",
-          actorGtid: caller.gtid,
-          ustn: requestUuid,
-          verdict: "CONDITIONAL",
-          reason: `Trade request submitted by buyer ${caller.gtid} for seller ${sellerGtid} — pending full G1U1-G1U8 validation`,
-          policyId: "trade.request.submit.v1",
-          evidenceJson: JSON.stringify({ requestUuid, requestReference, sellerGtid, incoterm, transportMode, commodity, criticality, sellerVerified }),
-          conditions: JSON.stringify(["seller_verified", "incoterm_valid", "transport_valid", "commodity_valid"]),
-        },
+      await appendGovernorDecision({
+        decisionId: `gov-trade-submit-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+        action: "trade.request.submit",
+        actorGtid: caller.gtid,
+        resourceUstn: requestUuid,
+        verdict: "CONDITIONAL",
+        payload: { requestUuid, requestReference, sellerGtid, incoterm, transportMode, commodity, criticality, sellerVerified },
+        conditions: ["seller_verified", "incoterm_valid", "transport_valid", "commodity_valid"],
+        moduleVersions: {},
       });
       governorVerdict = "CONDITIONAL";
       governorReason = "Governor pre-screen: seller verified, pending full validation";

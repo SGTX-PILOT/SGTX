@@ -165,6 +165,13 @@ fi
 LIVE_STATS=$(count_stats "$DB"); LIVE_ROWS="${LIVE_STATS##*:}"
 SNAP_STATS=$(count_stats "$SNAP"); SNAP_ROWS="${SNAP_STATS##*:}"
 if [ "$LIVE_ROWS" -gt "${SNAP_ROWS:-0}" ] 2>/dev/null && [ "$LIVE_ROWS" -gt 0 ] 2>/dev/null; then
+  # WAL safety (L-4, 2026-12-01): checkpoint before snapshotting the live DB.
+  bun -e "
+import { createClient } from '@libsql/client';
+const c = await createClient({ url: 'file:$DB' });
+await c.execute('PRAGMA wal_checkpoint(TRUNCATE)').catch(() => {});
+c.close();
+" 2>/dev/null || true
   cp -f "$DB" "$SNAP"
   # Advance the high-water manifest AFTER the snapshot copy so the snapshot
   # file itself carries the new embedded manifest row (belt and braces).

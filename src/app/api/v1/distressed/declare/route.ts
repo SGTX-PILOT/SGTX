@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 
@@ -85,18 +86,15 @@ export async function POST(req: NextRequest) {
     // Governor decision (G1U40 — distressed cargo declaration validated)
     const declarationId = `distress-${ustn}-${Date.now()}`;
     try {
-      await freshDb.governorDecision.create({
-        data: {
-          decisionId: declarationId,
-          action: "distressed.declare",
-          actorGtid: declarerGtid,
-          ustn,
-          verdict: "ALLOW",
-          reason: `Distressed cargo declared by seller ${declarerGtid} — reason: ${reason}`,
-          policyId: "distressed.declare.v1",
-          evidenceJson: JSON.stringify({ reason, conditionAssessment, aiPriceUsd, triagePath, partialDistress, distressPercentage }),
-          conditions: "[]",
-        },
+      await appendGovernorDecision({
+        decisionId: declarationId,
+        action: "distressed.declare",
+        actorGtid: declarerGtid,
+        resourceUstn: ustn,
+        verdict: "ALLOW",
+        payload: { reason, conditionAssessment, aiPriceUsd, triagePath, partialDistress, distressPercentage },
+        conditions: [],
+        moduleVersions: {},
       });
     } catch (e: any) { logger.warn("[v1/distressed/declare] governor log failed (non-fatal):", { error: e?.message }); }
 

@@ -123,6 +123,13 @@ fi
 # Real copy (not symlink) — a symlink target would be wiped by the next sandbox
 # recycle, leaving latest.db dangling. A real file at least survives within a
 # session and is a valid restore source for ad-hoc `cp latest.db custom.db`.
+# WAL safety: checkpoint before copying the live DB file (see L-4 note below).
+bun -e "
+import { createClient } from '@libsql/client';
+const c = await createClient({ url: 'file:$DB_DST' });
+await c.execute('PRAGMA wal_checkpoint(TRUNCATE)').catch(() => {});
+c.close();
+" 2>/dev/null || true
 cp -f "$DB_DST" "$BACKUP_DIR/latest.db" 2>/dev/null || true
 echo "✓ latest.db → $(basename "$DB_DST") (real copy)"
 
@@ -146,6 +153,15 @@ for (const r of t.rows) { try { n += Number((await c.execute('SELECT COUNT(*) AS
 console.log(n); c.close();
 " 2>/dev/null || echo 0)
   if [ "${DST_STATS##*:}" -gt "$SNAP_ROWS" ]; then
+    # WAL safety (L-4, 2026-12-01): the live DB runs in WAL mode; copying only
+    # the .db file would lose commits still in the -wal sidecar. Checkpoint
+    # (merge + truncate WAL into the main file) BEFORE copying.
+    bun -e "
+import { createClient } from '@libsql/client';
+const c = await createClient({ url: 'file:$DB_DST' });
+await c.execute('PRAGMA wal_checkpoint(TRUNCATE)').catch(() => {});
+c.close();
+" 2>/dev/null || true
     cp -f "$DB_DST" "$SNAP"
     echo "✓ safety-snapshot.db refreshed (${SNAP_ROWS} → ${DST_STATS##*:} rows)"
     echo "  ⚠ Run to make durable: git add -f db/backups/safety-snapshot.db && git commit -m 'chore(db): refresh safety-snapshot' && git push origin main"

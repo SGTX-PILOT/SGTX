@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 
 export const dynamic = "force-dynamic";
@@ -195,30 +196,24 @@ export async function POST(req: NextRequest) {
 
     const decisionId = `gov-${verdict.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-    // Step 4: Loom anchor (simulated — SHA-256 hash of the decision)
-    const { createHash } = await import("crypto");
-    const decisionJson = JSON.stringify({
-      decisionId, action, actorGtid, verdict, policyId: policy.policyId, conditions: policy.conditions,
-    });
-    const loomHash = "sha256:" + createHash("sha256").update(decisionJson).digest("hex");
+    // Step 4: Loom anchor — set from the atomic chain append below (L-4).
+    let loomHash = "sha256:pending";
 
     // Step 5: Persist the Governor decision (best-effort)
     const { freshDb } = await import("@/lib/db-fresh");
     let persisted = false;
     try {
-      await freshDb.governorDecision.create({
-        data: {
-          decisionId,
-          action,
-          actorGtid,
-          ustn: resource.ustn || null,
-          verdict,
-          reason,
-          policyId: policy.policyId,
-          evidenceJson: JSON.stringify({ resource, payload, actorEmployeeId, activeTraderMode }),
-          conditions: JSON.stringify(policy.conditions),
-        },
+      const appended = await appendGovernorDecision({
+        decisionId,
+        action,
+        actorGtid,
+        resourceUstn: resource.ustn || null,
+        verdict,
+        payload: { resource, payload, actorEmployeeId, activeTraderMode, policyId: policy.policyId, reason },
+        conditions: policy.conditions ?? [],
+        moduleVersions: {},
       });
+      loomHash = appended.loomHash;
       persisted = true;
     } catch (e: any) {
       logger.warn("[v1/governor/decision] Governor persist failed (non-fatal):", { error: e?.message });

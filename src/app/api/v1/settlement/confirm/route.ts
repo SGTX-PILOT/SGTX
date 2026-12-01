@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 import { createHash } from "crypto";
@@ -52,18 +53,15 @@ export async function POST(req: NextRequest) {
     // Governor decision (G1U39 — settlement reconciliation verified)
     let governorLogged = false;
     try {
-      await freshDb.governorDecision.create({
-        data: {
-          decisionId: `gov-settlement-confirm-${Date.now()}`,
-          action: "settlement.confirm",
-          actorGtid: bankGtid,
-          ustn,
-          verdict: "ALLOW",
-          reason: `Bank ${bankGtid} confirmed settlement for USTN ${ustn} — ${amount} ${currency} (EndToEndId: ${endToEndId || "N/A"})`,
-          policyId: "settlement.confirm.v1",
-          evidenceJson: JSON.stringify({ manifestId, endToEndId, amount, currency, confirmationHash, gpiUetr, pain002Status }),
-          conditions: "[]",
-        },
+      await appendGovernorDecision({
+        decisionId: `gov-settlement-confirm-${Date.now()}`,
+        action: "settlement.confirm",
+        actorGtid: bankGtid,
+        resourceUstn: ustn,
+        verdict: "ALLOW",
+        payload: { manifestId, endToEndId, amount, currency, confirmationHash, gpiUetr, pain002Status },
+        conditions: [],
+        moduleVersions: {},
       });
       governorLogged = true;
     } catch (e: any) { logger.warn("[v1/settlement/confirm] governor log failed:", { error: e?.message }); }

@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 import { fireSpineEvent } from "@/lib/sgtx/event-spine/wiring";
 
@@ -111,18 +112,15 @@ export async function POST(req: NextRequest) {
     // Governor decision (G1U23 — contract signed)
     let governorVerdict = "ALLOW";
     try {
-      await freshDb.governorDecision.create({
-        data: {
-          decisionId: `gov-contract-sign-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-          action: "contract.sign",
-          actorGtid: signerGtid,
-          ustn,
-          verdict: "ALLOW",
-          reason: `Contract ${contractId} signed by ${signerRole} ${signerGtid}`,
-          policyId: "contract.sign.v1",
-          evidenceJson: JSON.stringify({ contractId, signerRole, qesRequestId, contractHash }),
-          conditions: "[]",
-        },
+      await appendGovernorDecision({
+        decisionId: `gov-contract-sign-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+        action: "contract.sign",
+        actorGtid: signerGtid,
+        resourceUstn: ustn,
+        verdict: "ALLOW",
+        payload: { contractId, signerRole, qesRequestId, contractHash },
+        conditions: [],
+        moduleVersions: {},
       });
     } catch (e: any) { logger.warn("[v1/contract/sign] governor log failed (non-fatal):", { error: e?.message }); }
 

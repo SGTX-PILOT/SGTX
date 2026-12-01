@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { NextRequest, NextResponse } from "next/server";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { logger } from "@/lib/sgtx/logger";
 
 export const dynamic = "force-dynamic";
@@ -194,35 +195,29 @@ export async function POST(req: NextRequest) {
     // Governor decision (audit log)
     let loomHash: string | null = null;
     try {
-      const decisionId = `ustn-gen-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      await freshDb.governorDecision.create({
-        data: {
-          decisionId,
-          action: "ustn_generation",
-          actorGtid: caller.gtid,
-          ustn,
-          verdict: "ALLOW",
-          reason: `USTN generated at contract lock for ${contractId} shipment ${shipmentNumber}`,
-          policyId: "identity.ustn.generate.v18",
-          evidenceJson: JSON.stringify({
-            sellerGtid,
-            buyerGtid,
-            contractId,
-            shipmentNumber,
-            country,
-            year: year2,
-            traderId,
-            sequence,
-          }),
-          conditions: "[]",
+      // L-4 remediation: chain-linked via the atomic append primitive (the
+      // previous write used non-existent columns and always failed silently).
+      const appended = await appendGovernorDecision({
+        decisionId: `ustn-gen-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+        action: "ustn_generation",
+        actorGtid: caller.gtid,
+        resourceUstn: ustn,
+        verdict: "ALLOW",
+        payload: {
+          sellerGtid,
+          buyerGtid,
+          contractId,
+          shipmentNumber,
+          country,
+          year: year2,
+          traderId,
+          sequence,
         },
+        conditions: [],
+        moduleVersions: {},
       });
-      // Compute a simple SHA-256 loom hash for the generation event
-      const { createHash } = await import("crypto");
-      loomHash = "sha256:" + createHash("sha256").update(JSON.stringify({ ustn, contractId, shipmentNumber, sellerGtid, buyerGtid })).digest("hex");
-    } catch (e: any) {
-      logger.warn("[v1/identity/ustn/generate] Governor log failed (non-fatal):", { error: e?.message });
-    }
+      loomHash = appended.loomHash;
+    } catch (e: any) { logger.warn("[v1/identity/ustn/generate] Governor log failed (non-fatal):", { error: e?.message }); }
 
     return NextResponse.json(
       {

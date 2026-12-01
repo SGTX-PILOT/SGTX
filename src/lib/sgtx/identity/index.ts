@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { createHash } from "crypto";
 import { runAI } from "@/lib/sgtx/ai/orchestrator";
 import { signWithPlatformKeySync } from "@/lib/sgtx/crypto/platform-key";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 
 // ============ Part 2.5: Tenant Lifecycle Engine (8-state machine) ============
 export type LifecycleState =
@@ -261,25 +262,17 @@ export async function generateTrustPassport(tenantGtid: string): Promise<{
     : await db.trustPassport.create({ data: { tenantGtid, ...data } });
 
   // Log as Governor decision (Part 2.10.11)
-  // CERT-FIX: Use the same hash chain formula as governorDecide() to prevent chain mismatches.
-  const prevDecision = await db.governorDecision.findFirst({ orderBy: { createdAt: "desc" } });
-  const prevHash = prevDecision?.loomHash || null;
+  // L-4 remediation: single canonical atomic append (unique seq + unique
+  // previousHash, retry-on-conflict). Chain linkage is conflict-controlled —
+  // no more read-tip/insert race.
   const decisionId = "dec-passport-" + Date.now().toString(36);
-  const decisionJson = JSON.stringify({ decisionId, action: "trust_passport_generate", actorGtid: tenantGtid, verdict: "ALLOW", conditions: [], previousHash: prevHash });
-  const govLoomHash = "sha256:" + createHash("sha256").update((prevHash || "genesis") + decisionJson + signature).digest("hex");
-
-  await db.governorDecision.create({
-    data: {
-      decisionId,
-      action: "trust_passport_generate",
-      actorGtid: tenantGtid,
-      verdict: "ALLOW",
-      conditions: "[]",
-      loomHash: govLoomHash,
-      previousHash: prevHash,
-      signature,
-      moduleVersions: "{}",
-    },
+  await appendGovernorDecision({
+    decisionId,
+    action: "trust_passport_generate",
+    actorGtid: tenantGtid,
+    verdict: "ALLOW",
+    conditions: [],
+    moduleVersions: {},
   });
 
   return {

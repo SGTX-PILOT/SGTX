@@ -26,6 +26,7 @@
 
 import { createHash } from "crypto";
 import { db } from "@/lib/db";
+import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
 import { findActiveCertificate } from "./certificates";
 import { findIdempotentResponse, generateGovIdempotencyKey, canonicalJson } from "./idempotency";
 import { isValidNafezaAcid, looksSynthetic } from "./acid";
@@ -306,21 +307,22 @@ export async function governorPrescreenGov(input: GovPrescreenInput): Promise<Go
   // (Part 7.9.3 — 7-year retention).
   let decisionId: string | undefined;
   try {
-    const loomHash = `sha256:${createHash("sha256").update(canonicalJson({ input, verdict, conditions, ts: new Date().toISOString() })).digest("hex")}`;
-    const decision = await db.governorDecision.create({
-      data: {
-        decisionId: `dec-gov-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-        action: "gov.oneclick_orchestrate",
-        actorGtid: input.sellerGtid ?? input.brokerGtid ?? null,
-        resourceUstn: input.ustn,
-        payload: canonicalJson(input),
-        verdict,
-        conditions: JSON.stringify(conditions),
-        loomHash,
-        signature: `ed25519:${loomHash.slice(7, 23)}`,
-      },
+    // L-4 remediation: one-click orchestration decisions are now FIRST-CLASS
+    // chain citizens — appended via the conflict-controlled atomic primitive
+    // (unique seq + unique previousHash) instead of an unlinked row that
+    // broke chain-linkage audits.
+    const decisionIdRaw = `dec-gov-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    await appendGovernorDecision({
+      decisionId: decisionIdRaw,
+      action: "gov.oneclick_orchestrate",
+      actorGtid: input.sellerGtid ?? input.brokerGtid ?? null,
+      resourceUstn: input.ustn,
+      payload: input,
+      verdict,
+      conditions,
+      moduleVersions: {},
     });
-    decisionId = decision.decisionId;
+    decisionId = decisionIdRaw;
   } catch (e) {
     // Governor decision persistence failure is non-fatal — the verdict + conditions
     // still flow back to the caller. We log a CONDITIONAL so the operator knows
