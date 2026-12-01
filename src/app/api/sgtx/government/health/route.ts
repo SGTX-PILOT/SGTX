@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { TRIGGER_MAP } from "@/lib/sgtx/government";
+import { PRODUCTION_AUTHORIZED } from "@/lib/sgtx/gov/integration-mode";
 
 export async function GET() {
   const [logs, integrationHealth] = await Promise.all([
@@ -21,9 +22,22 @@ export async function GET() {
     stats[api].successRate = stats[api].total > 0 ? Math.round((stats[api].success / stats[api].total) * 100) : 0;
   }
 
+  // INT-3 GUARD (audit addendum §2, 2026-12-01): while the platform is not
+  // production-authorized, external integration telemetry is SIMULATED demo
+  // data by construction — relabel at the API boundary so no stored data can
+  // be misrepresented as an operational external connection.
+  const guardedHealth = PRODUCTION_AUTHORIZED
+    ? integrationHealth
+    : integrationHealth.map((row) => ({
+        ...row,
+        name: row.name.startsWith("Simulated — ") ? row.name : `Simulated — ${row.name}`,
+        status: "SIMULATED",
+        lastIncident: "Synthetic demo telemetry — no live external connection (platform not production-authorized)",
+      }));
+
   return NextResponse.json({
     apiStats: stats,
-    integrationHealth,
+    integrationHealth: guardedHealth,
     triggerMap: TRIGGER_MAP,
     recentLogs: logs.slice(0, 20),
     totalCalls: logs.length,
