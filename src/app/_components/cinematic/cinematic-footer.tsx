@@ -21,7 +21,7 @@ export function CinematicFooter({ onNavigate }: Props) {
         <div className="grid grid-cols-1 lg:grid-cols-[1.5fr,1fr,1fr] gap-8">
           {/* Brand — SOLE logo from uploaded Gemini design */}
           <div>
-            <img src="/sgtx-the-logo.png" alt="SGTX" className="h-8 w-auto" style={{ filter: "drop-shadow(0 0 6px rgba(0,212,255,0.2))" }} />
+            <img src="/brand/jozour-sgtx-lockup-transparent.png" alt="SGTX" className="h-8 w-auto" style={{ filter: "drop-shadow(0 0 6px rgba(192,90,46,0.2))" }} />
             <p className="mt-4 text-[11.5px] text-slate-500 leading-relaxed max-w-sm">
               Sovereign Governed Trade Execution Infrastructure.
               Non-custodial. Non-marketplace. Constitutionally bound.

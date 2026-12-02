@@ -32,9 +32,9 @@ const displaySans = Poppins({
 export const metadata: Metadata = {
   title: "SGTX — Sovereign Governed Trade Execution",
   description:
-    "SGTX is a non-custodial, AI-governed, sovereign trade execution engine — the operating system for global trade. One click to ship, one click to import, one click to pay, one universal number to rule the entire transaction.",
-  keywords: ["SGTX", "Sovereign Trade", "USTN", "GTID", "Trade Execution", "Cross-border", "Egypt Trade", "Nafeza"],
-  authors: [{ name: "SGTX Platform" }],
+    "SGTX is a non-custodial, AI-governed, sovereign trade execution engine — the operating system for global trade. One click to ship, one click to import, one click to pay, one universal number to rule the entire transaction. Powered by Jozour.",
+  keywords: ["SGTX", "Sovereign Trade", "USTN", "GTID", "Trade Execution", "Cross-border", "Egypt Trade", "Nafeza", "Jozour"],
+  authors: [{ name: "SGTX Platform — Powered by Jozour" }],
   icons: { icon: "/brand/icon-192.png", apple: "/brand/icon-192.png" },
 };
 

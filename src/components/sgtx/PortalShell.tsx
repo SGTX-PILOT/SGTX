@@ -661,9 +661,9 @@ export function PortalShell({ portal, children }: { portal: PortalConfig; childr
                     active ? "bg-gold/10 text-gold" : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                     collapsed && "justify-center"
                   )}
-                  style={active ? { boxShadow: "inset 2px 0 0 #4FC3E8" } : undefined}
+                  style={active ? { boxShadow: "inset 2px 0 0 #A6B436" } : undefined}
                 >
-                  <Icon className="w-4 h-4 flex-shrink-0" style={active ? { color: "#4FC3E8" } : undefined} />
+                  <Icon className="w-4 h-4 flex-shrink-0" style={active ? { color: "#A6B436" } : undefined} />
                   {!collapsed && <span className="truncate">{tab.label}</span>}
                 </button>
               );

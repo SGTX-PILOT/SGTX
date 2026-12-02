@@ -102,7 +102,7 @@ export interface CanonicalArchitectureSurfaceProps {
 
 // ─── Accent system (NO blue/indigo as primary) ──────────────────────────────
 // Emerald + cyan blend — distinctive canonical-architecture accent.
-const ACCENT_EMERALD = "#2E8BE8"; // primary — brand azure (architectural integrity)
+const ACCENT_EMERALD = "#C05A2E"; // primary — brand azure (architectural integrity)
 const ACCENT_EMERALD_BRIGHT = "#34d399"; // bright highlight
 const ACCENT_CYAN = "#06b6d4"; // canonical clarity
 const ACCENT_CYAN_BRIGHT = "#22d3ee"; // bright highlight

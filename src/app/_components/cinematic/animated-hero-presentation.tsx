@@ -22,7 +22,7 @@ import { motion, AnimatePresence } from "framer-motion";
 //   --ink:  #e8f1f8 (light text)
 //   --mut:  #8fa8bd (muted text)
 //   --teal: #1fc9b0 (teal accent)
-//   --gold: #4FC3E8 (brand cyan — legacy name)
+//   --gold: #A6B436 (brand cyan — legacy name)
 //   --red:  #ff6b6b (red accent)
 //   --line: #1b3a55 (border)
 //

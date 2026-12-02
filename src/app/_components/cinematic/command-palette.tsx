@@ -64,8 +64,8 @@ import {
 
 // ─── Accent system (NO blue/indigo as primary) ─────────────────────────────
 // Emerald + cyan blend — matches the Canonical Evidence section.
-const ACCENT_EMERALD = "#2E8BE8"; // primary — brand azure (architectural integrity)
-const ACCENT_CYAN = "#4FC3E8"; // canonical clarity / hover — brand cyan
+const ACCENT_EMERALD = "#C05A2E"; // primary — brand azure (architectural integrity)
+const ACCENT_CYAN = "#A6B436"; // canonical clarity / hover — brand cyan
 
 // ─── Custom scrollbar (scoped to palette body) ──────────────────────────────
 // Injected once with a stable string so React does not re-render the <style>.

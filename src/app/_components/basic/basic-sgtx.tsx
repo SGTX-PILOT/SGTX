@@ -577,7 +577,7 @@ export function BasicSGTX({
       >
         <div className="flex items-center gap-1.5" style={{ minWidth: 0 }}>
           <img
-            src="/sgtx-the-logo.png"
+            src="/brand/jozour-sgtx-lockup-transparent.png"
             alt=""
             style={{ height: 15, width: 15, objectFit: "contain" }}
           />

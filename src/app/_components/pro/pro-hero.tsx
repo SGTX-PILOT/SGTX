@@ -90,7 +90,7 @@ export function ProHero({ onNavigate, onExplorePortals }: ProHeroProps) {
               <br />
               Settle without custody.{" "}
               <br />
-              <span className="bg-gradient-to-r from-[#4FC3E8] via-[#2E8BE8] to-[#7A3BF0] bg-clip-text text-transparent">Govern without doubt.</span>
+              <span className="bg-gradient-to-r from-[#254441] to-[#C05A2E] dark:from-[#8FB8AA] dark:to-[#E08050] bg-clip-text text-transparent">Govern without doubt.</span>
             </motion.h1>
 
             <motion.p

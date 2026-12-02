@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 // Uses the EXACT uploaded brand imagery (Gemini-generated crystalline hex icon):
 //   • /brand/sgtx-icon-dark.png  — 3D crystalline icon on black (dark UI)
 //   • /brand/sgtx-icon-light.png — 3D crystalline icon on white (light/print)
-//   • /brand/sgtx-logo-full.png  — full horizontal lockup (icon + SGTX + tagline)
+//   • /brand/jozour-sgtx-lockup-transparent.png  — full horizontal lockup (icon + SGTX + tagline)
 //
 // Brand language:
 //   • Hexagonal crystalline structure = sovereignty (constitutional governance)
@@ -107,7 +107,7 @@ interface FullLockupProps {
 
 /**
  * FullLockup — the complete uploaded brand image (icon + SGTX + full tagline).
- * Uses /brand/sgtx-logo-full.png pixel-perfect. Best for hero, footer, CTA.
+ * Uses /brand/jozour-sgtx-lockup-transparent.png pixel-perfect. Best for hero, footer, CTA.
  */
 export function FullLockup({ className = "", maxWidth = 320, glow = true }: FullLockupProps) {
   return (
@@ -120,7 +120,7 @@ export function FullLockup({ className = "", maxWidth = 320, glow = true }: Full
         />
       )}
       <img
-        src="/brand/sgtx-logo-full.png"
+        src="/brand/jozour-sgtx-lockup-transparent.png"
         alt="SGTX — Sovereign Governed Trading Execution"
         className="relative"
         style={{ maxWidth, width: "100%", height: "auto", mixBlendMode: "screen" }}

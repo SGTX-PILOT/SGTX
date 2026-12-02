@@ -198,9 +198,9 @@ type PortalCategory = "trade" | "logistics" | "verification" | "finance" | "gove
 
 const PORTAL_CATEGORIES: Record<PortalCategory, { label: string; accent: string; dot: string; ring: string }> = {
   trade:        { label: "Trade",        accent: "text-primary",             dot: "bg-primary",             ring: "group-hover:border-primary/40" },
-  logistics:    { label: "Logistics",    accent: "text-primary",             dot: "bg-[#4FC3E8]",           ring: "group-hover:border-[#4FC3E8]/40" },
-  verification: { label: "Verification", accent: "text-[#8B5CF6]",           dot: "bg-[#8B5CF6]",           ring: "group-hover:border-[#8B5CF6]/40" },
-  finance:      { label: "Finance",      accent: "text-[#C060E8]",           dot: "bg-[#C060E8]",           ring: "group-hover:border-[#C060E8]/40" },
+  logistics:    { label: "Logistics",    accent: "text-primary",             dot: "bg-[#A6B436]",           ring: "group-hover:border-[#A6B436]/40" },
+  verification: { label: "Verification", accent: "text-[#B85433]",           dot: "bg-[#B85433]",           ring: "group-hover:border-[#B85433]/40" },
+  finance:      { label: "Finance",      accent: "text-[#C05A2E]",           dot: "bg-[#C05A2E]",           ring: "group-hover:border-[#C05A2E]/40" },
   governance:   { label: "Governance",   accent: "text-muted-foreground",   dot: "bg-muted-foreground",   ring: "group-hover:border-muted-foreground/40" },
 };
 

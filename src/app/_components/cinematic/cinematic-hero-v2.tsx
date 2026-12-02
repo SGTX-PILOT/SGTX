@@ -112,7 +112,7 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
             className="flex flex-wrap gap-4 lg:gap-6">
             {[
               { icon: Banknote, title: "Direct Bank Settlement", sub: "ISO 20022 Native", color: "#00d4ff" },
-              { icon: Sliders, title: "Dynamic Fee Engine", sub: "Transparent & Adaptive", color: "#4FC3E8" },
+              { icon: Sliders, title: "Dynamic Fee Engine", sub: "Transparent & Adaptive", color: "#A6B436" },
               { icon: ShieldCheck, title: "Non-Custodial", sub: "You Maintain Control", color: "#10b981" },
             ].map((f, i) => (
               <div key={i} className="flex items-center gap-2.5">
@@ -159,7 +159,7 @@ export function CinematicHeroV2({ onExplorePortals, onNavigate }: CinematicHeroV
           {/* ── 3D Logo (SOLE logo — from uploaded Gemini design) ───────────── */}
           <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
             className="absolute top-[6%] z-20" style={{ filter: "drop-shadow(0 0 20px rgba(0,229,255,0.4))" }}>
-            <img src="/sgtx-the-logo.png" alt="SGTX" className="w-[120px] lg:w-[160px] h-auto" />
+            <img src="/brand/jozour-sgtx-lockup-transparent.png" alt="SGTX" className="w-[120px] lg:w-[160px] h-auto" />
           </motion.div>
 
           {/* ── Chrome "SGTX" text (CSS metallic + 3D extrusion) ─────────────── */}

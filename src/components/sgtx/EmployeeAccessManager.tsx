@@ -167,7 +167,7 @@ function EmployeeRow({ emp, expanded, onToggle, onSave, saving }: {
       <button onClick={onToggle} className="w-full flex items-center gap-3 text-left">
         {expanded ? <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" /> : <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
         <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-          style={{ background: emp.avatarColor || "#2e8be8" }}>
+          style={{ background: emp.avatarColor || "#c05a2e" }}>
           {emp.fullName.charAt(0)}
         </div>
         <div className="flex-1 min-w-0">
