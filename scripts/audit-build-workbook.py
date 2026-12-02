@@ -223,21 +223,26 @@ table(ws, ["Test", "Result", "Evidence"], [
 ], widths=[40, 34, 40])
 
 # ═══ 10. Integration Maturity ═══
-ws = sheet("10-Integration Maturity", "External Integration Maturity (Part 10) — post-remediation honest classification")
-table(ws, ["Integration", "Maturity (corrected)", "Evidence / notes"], [
-    ["TPIF: TradeTrust, Enigio, CargoX, Bolero, WaveBL, essdocs (eBL)", "TESTED WITH SYNTHETIC FIXTURE", "POC adapters, simulated endpoints (api.poc.*.sgtx.dev), 15 persisted POC runs"],
-    ["TPIF: SGS, Bureau Veritas, Intertek, Cotecna, Eurofins, Mérieux (inspection/lab)", "TESTED WITH SYNTHETIC FIXTURE", "Same simulation architecture"],
-    ["TPIF: Trella, Trucknet (trucking); project44, Vizion (tracking)", "TESTED WITH SYNTHETIC FIXTURE", "Same"],
-    ["GovConnector: Nafeza (EG customs)", "DOCUMENTED (was fabricated PRODUCTION_CONNECTED)", "INT-1 remediated — no authorized connection"],
-    ["GovConnector: CargoX (EG)", "DOCUMENTED (was fabricated)", "INT-1 remediated — no wallet onboarding"],
-    ["GovConnector: CBP ACE (US), FASAH (SA)", "DOCUMENTED (was fabricated)", "INT-1 remediated"],
-    ["GovConnector: ETA, GOEIC, Plant Quarantine, NFSA, EOS, Export Control (EG)", "PORTAL_ONLY / DOCUMENTED / DEGRADED→DOCUMENTED", "Honest statuses"],
-    ["GovConnector: EU AES", "DOCUMENTED (certification pending model)", ""],
-    ["IntegrationCatalog (10 entries)", "DOCUMENTED (3 fabricated entries corrected)", "INT-2 remediated"],
-    ["Inngest (jobs)", "CONFIGURED (env keys present; Vercel-cron fallback when absent)", "Local .env wired this session"],
-    ["AIS Stream (vessel tracking)", "CONFIGURED (env key in Vercel; used by tracking features)", ""],
-    ["ALL providers — live endpoint calls", "ZERO — no live provider endpoint contacted", "Mandate §10 respected"],
-], widths=[52, 40, 44], wrap_cols=[0, 2])
+ws = sheet("10-Integration Maturity", "External Integration Maturity (Part 10) — six-field honest classification (final acceptance addendum)")
+# Six separate fields per the final acceptance addendum §6: a provider can be
+# Implemented and Tested and Simulated — while having NO authorized sandbox
+# connection, NO production connection and NO institutional approval.
+table(ws, ["Integration", "Implemented", "Tested", "Simulated", "Authorized sandbox connection", "Production connection", "Institutional approval", "Evidence / notes"], [
+    ["TPIF: TradeTrust, Enigio, CargoX, Bolero, WaveBL, essdocs (eBL)", "YES (POC adapter code)", "YES (synthetic fixtures)", "YES (api.poc.*.sgtx.dev simulators)", "NO", "NO", "NO", "15 persisted POC runs; zero live endpoints"],
+    ["TPIF: SGS, Bureau Veritas, Intertek, Cotecna, Eurofins, Mérieux (inspection/lab)", "YES (POC adapter code)", "YES (synthetic fixtures)", "YES", "NO", "NO", "NO", "Same simulation architecture"],
+    ["TPIF: Trella, Trucknet (trucking); project44, Vizion (tracking)", "YES (POC adapter code)", "YES (synthetic fixtures)", "YES", "NO", "NO", "NO", "Same"],
+    ["GovConnector: Nafeza (EG customs)", "YES (integration design + catalog metadata)", "NO", "NO", "NO (fabricated claims invalidated INT-1/INT-3)", "NO", "NO", "Public documentation catalogued; no agreement, no credentials, no connection"],
+    ["GovConnector: CargoX (EG)", "YES (integration design + catalog metadata)", "NO", "NO", "NO", "NO", "NO", "No ACID wallet onboarding; fabricated claims invalidated INT-1"],
+    ["GovConnector: CBP ACE (US), FASAH (SA)", "YES (integration design + catalog metadata)", "NO", "NO", "NO (FASAH SANDBOX_CONNECTED claim invalidated INT-3)", "NO", "NO", "Fabricated agreements/certs cleared INT-3"],
+    ["GovConnector: ETA, GOEIC, Plant Quarantine, NFSA, EOS, Export Control (EG)", "YES (catalog metadata)", "NO", "NO", "NO (ETA/AES sandbox flags cleared INT-3)", "NO", "NO", "Honest statuses: DOCUMENTED / PORTAL_ONLY / MANUAL_ONLY / NOT_DISCOVERED"],
+    ["GovConnector: EU AES", "YES (catalog metadata)", "NO", "NO", "NO (sandbox/credential flags cleared INT-3; fabricated jurisdiction row flagged)", "NO", "NO", "CERTIFICATION_PENDING claim invalidated INT-3"],
+    ["IntegrationCatalog (10 entries)", "YES (catalog)", "N/A", "N/A", "NO", "NO", "NO", "All fabricated legalAgreements NULL + certifications NONE (INT-3); regression-gated"],
+    ["IntegrationHealth telemetry (7 rows)", "N/A (demo telemetry)", "N/A", "YES — relabelled SIMULATED", "N/A", "N/A", "N/A", "Fabricated OPERATIONAL claims invalidated INT-3 (DB + API-boundary guard)"],
+    ["ProviderValidation credentials (9 rows)", "N/A (demo data)", "N/A", "YES — issuers labelled SYNTHETIC", "N/A", "N/A", "NO (no institutional issuance)", "Fabricated institutional approvals invalidated INT-3"],
+    ["Inngest (jobs)", "YES", "YES (unit/integration tests)", "N/A", "N/A", "CONFIGURED (production env keys)", "N/A", "Vercel-cron fallback when absent"],
+    ["AIS Stream (vessel tracking)", "YES", "YES", "N/A", "N/A", "CONFIGURED", "N/A", "Used by tracking features"],
+    ["ALL external providers — live endpoint calls", "N/A", "N/A", "N/A", "N/A", "ZERO — no live provider endpoint contacted", "N/A", "Mandate §10 respected; verified by tests + blocked-surfaces suite"],
+], widths=[46, 18, 16, 16, 26, 24, 18, 40], wrap_cols=[0, 4, 5, 7])
 
 # ═══ 11. Portal & Route Coverage ═══
 ws = sheet("11-Portal Coverage", "Portal and Route Coverage")
@@ -335,6 +340,18 @@ for wsx in wb.worksheets:
     wsx.cell(row=wsx.max_row + 2, column=2, value="Status: Preparation and controlled proof of concept; not production-authorized.").font = font_caption()
 
 out = "/home/z/my-project/audit-results/F-test-results-workbook.xlsx"
+# ═══ 18. Final Acceptance Closure (addendum) ═══
+ws = sheet("18-Final Closure", "Final Acceptance Addendum — Closure Evidence (2026-12-01)")
+table(ws, ["Requirement", "Status", "Evidence"], [
+    ["§1 L-4 Loom concurrency — elevated P1, resolved", "CLOSED", "Atomic append primitive (unique seq + previousHash, retry, phantom-commit read-back, FULL-checkpoint durability); all 20 append sites unified; isolated stress suite 5/5 × 3 consecutive PASS; live chain 793 decisions verified; production migration script ready (deferred per §7)"],
+    ["§2 Fabricated integration/agreement records invalidated", "CLOSED (local + code; production sync deferred per §7)", "INT-3: catalog agreements/certs cleared, FASAH sandbox claim corrected, GovConnector flags+agreements cleared, IntegrationHealth SIMULATED (DB + API guard), ProviderValidation issuers SYNTHETIC; 16 regression tests; forensic evidence remediation-int3.json"],
+    ["§3 Git branch-switching permanently corrected", "CLOSED", "In-repo mutations removed (git-guard/restore-env read-only); external harness auto-checkout blocked by tracked dirty sentinel; 5 restart tests + 10 P0 clean starts + 4 explicit restart tests — branch unchanged every time; reflog evidence in branch-guard-log.jsonl"],
+    ["§4 Database reconciliation dispositions", "CLOSED", "29/29 divergent tables INTENTIONAL; 0 unresolved; 1 cosmetic defect documented (Trade orphan column); jurisdiction-absent safety 6/6 PASS; no exact-sync claim"],
+    ["§5 Repeatable test stability", "CLOSED", "P0 410/410 across 10 consecutive clean server starts (zero intermittent failures); full battery after final changes: vitest 167/0, e2e 51/51, harmony 181/181, scenarios all-green, simple-mode 200/200, lint clean"],
+    ["§6 Evidence package agreement", "THIS WORKBOOK + addenda", "Six-field separation on tab 10; documents A/B/C/D/G/FINAL-DECISION updated; neutral synthetic participant identities (PV-1 labels)"],
+    ["§7 Restrictions respected", "CONFIRMED", "No banks/clients/institutions/providers contacted; no real data; no deploy, no merge to main, no production DB modification, no production migration; no new product features (only narrowly-scoped defect fixes: governor logger import, restore-env bootstrap order)"],
+], widths=[46, 30, 80], wrap_cols=[0, 2])
+
 wb.save(out)
 print("saved:", out)
 print("tabs:", len(wb.sheetnames), wb.sheetnames)

@@ -32,3 +32,4 @@
 {"ts":"2026-12-02T00:23:11Z","event":"begin","label":"final-evidence-commit","branch":"audit/v21.4.3-independent-acceptance","head":"a400db4fe91b694206ebc48876960a7245685200"}
 {"ts":"2026-12-02T00:23:22Z","event":"begin","label":"final-evidence-commit","branch":"audit/v21.4.3-independent-acceptance","head":"a400db4fe91b694206ebc48876960a7245685200"}
 {"ts":"2026-12-02T00:23:31Z","event":"begin","label":"final-evidence-commit","branch":"audit/v21.4.3-independent-acceptance","head":"a400db4fe91b694206ebc48876960a7245685200"}
+{"ts":"2026-12-02T00:23:32Z","event":"OK-ADVANCED","label":"final-evidence-commit","branch":"audit/v21.4.3-independent-acceptance","head":"9d9483047124250ba6908a54af199c3788afa342","from":"a400db4fe91b694206ebc48876960a7245685200"}

@@ -59,12 +59,27 @@ case "$cmd" in
       "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" "$B" "$H" >> "$LOG_FILE"
     echo "[branch-guard] BEGIN $label: branch=$B head=${H:0:8}"
     ;;
-  check)
+  check|check-advanced)
+    ADVANCE_OK=0
+    [ "$cmd" = "check-advanced" ] && ADVANCE_OK=1
     B="$(branch)"; H="$(headsha)"
     ORIG=$(grep '"event":"begin"' "$LOG_FILE" 2>/dev/null | grep "\"label\":\"$label\"" | tail -1)
     OB=$(echo "$ORIG" | sed -n 's/.*"branch":"\([^"]*\)".*/\1/p')
     OH=$(echo "$ORIG" | sed -n 's/.*"head":"\([^"]*\)".*/\1/p')
     RC=0
+    # check-advanced: the head MAY have advanced via commits made by the
+    # guarded command itself (branch must still be unchanged and the new head
+    # must be a DESCENDANT of the begin head — an external force-move to an
+    # unrelated commit still fails).
+    if [ "$ADVANCE_OK" = "1" ] && [ "$B" = "$OB" ] && [ -n "$OH" ] && [ "$H" != "$OH" ]; then
+      if git merge-base --is-ancestor "$OH" "$H" 2>/dev/null; then
+        printf '{"ts":"%s","event":"OK-ADVANCED","label":"%s","branch":"%s","head":"%s","from":"%s"}\n' \
+          "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" "$B" "$H" "$OH" >> "$LOG_FILE"
+        echo "[branch-guard] ✓ OK-ADVANCED $label: branch=$B head ${OH:0:8} → ${H:0:8} (own commit; branch unchanged)"
+        ensure_sentinel
+        exit 0
+      fi
+    fi
     if [ "$B" != "$OB" ]; then
       printf '{"ts":"%s","event":"FAIL-BRANCH","label":"%s","was":"%s","now":"%s"}\n' \
         "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" "$OB" "$B" >> "$LOG_FILE"
@@ -88,7 +103,7 @@ case "$cmd" in
     echo "[branch-guard] sentinel refreshed ($(branch) @ $(headsha | cut -c1-8))"
     ;;
   *)
-    echo "usage: branch-guard.sh {begin|check|touch-sentinel} <label>" >&2
+    echo "usage: branch-guard.sh {begin|check|check-advanced|touch-sentinel} <label>" >&2
     exit 64
     ;;
 esac
