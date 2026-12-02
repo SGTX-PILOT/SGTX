@@ -180,6 +180,42 @@ const EQUIPMENT_ALIASES: Record<string, string> = {
   "BARGE": "BARGE_INLAND", "BARGEINLAND": "BARGE_INLAND", "INLANDBARGE": "BARGE_INLAND", "RIVERBARGE": "BARGE_INLAND",
   // gensets
   "GENSET": "GENSET_DIESEL", "GENSETDIESEL": "GENSET_DIESEL", "CLIPONGENSET": "GENSET_DIESEL", "POWERPACK": "GENSET_DIESEL",
+
+  // ── v21.4.4 FIX (acceptance screenshot 2026-12-02) — UI vocabularies ──────
+  // Three UI vocabularies predate this canonical module and were never
+  // registered as aliases, so legitimate selections were rejected by
+  // server-side equipment/mode validation with INVALID_EQUIPMENT_FOR_MODE
+  // (e.g. OCEAN + "REEFER" — a cold-chain reefer shipment!):
+  //   1. buyer wizard (src/app/trades/new/page.tsx §3): 20DRY/40DRY/40HC/…
+  //   2. buyer portal (src/components/portals/PortalContent.tsx Step 5):
+  //      STANDARD/HC/REEFER/OPEN_TOP/FLAT_RACK/TANK/DRY_VAN/…
+  //   3. legacy server map (validation/countries.ts MODE_EQUIPMENT_MAP):
+  //      CONTAINER_20/CONTAINER_40REF/…
+  // Keys are PUNCTUATION-FREE because normalizeEquipmentCode strips
+  // [-_\s.]+ before the alias lookup ("CONTAINER_40REF" → "CONTAINER40REF").
+  // reefer spellings (wizard "20REF/40REF", legacy "CONTAINER_*REF")
+  "20REF": "REEFER_20", "40REF": "REEFER_40",
+  "CONTAINER20REF": "REEFER_20", "CONTAINER40REF": "REEFER_40",
+  // tank spellings (no 40ft ISO tank in the §13 catalogue — 20ft canonical)
+  "20TK": "TANK_20", "40TK": "TANK_20",
+  // dry container spellings (portal "STANDARD", legacy "CONTAINER_*")
+  "STANDARD": "DRY_40", "CONTAINER": "DRY_40",
+  "CONTAINER20": "DRY_20", "CONTAINER40": "DRY_40",
+  "CONTAINER40HC": "DRY_40HC", "CONTAINER20HC": "DRY_40HC",
+  // open top bare spelling (wizard 20OT/40OT already resolve)
+  "OPENTOP": "OPEN_TOP_20",
+  // air ULD spellings (wizard + portal) — "ULD_LD6" strips to "ULDLD6"
+  "ULDAKE": "AKE", "ULDLD3": "LD3", "ULDLD6": "LD6", "ULDLD11": "LD11",
+  "ULDPAG": "PMC_PALLET", "ULDPMC": "PMC_PALLET", "ULDPALLET": "PMC_PALLET",
+  "ULDCONTAINER": "AKE", "LD7": "PMC_PALLET", "PAG": "PMC_PALLET",
+  "BULKPALLET": "PMC_PALLET",
+  // rail wagon spellings (wizard + portal; portal uses REEFER_WAGON order)
+  "WAGONDRY": "COVERED_WAGON", "WAGONREEFER": "REEFER_40", "REEFERWAGON": "REEFER_40",
+  "WAGONTANK": "TANK_WAGON", "BOXWAGON": "COVERED_WAGON",
+  // road trailer spellings (wizard + portal)
+  "TRAILERDRY": "BOX_TRAILER", "TRAILERREEFER": "REFRIGERATED_TRUCK",
+  "TRAILERTANK": "TANKER_TRUCK", "TRAILERFLATBED": "FLATBED",
+  "DRYVAN": "BOX_TRAILER",
 };
 
 const CANONICAL_CODES = new Set(EQUIPMENT_TYPES.map((t) => t.code));
@@ -343,24 +379,91 @@ export interface EquipmentModeValidation {
 }
 
 /**
+ * §13 — Ro-Ro rolling cargo units (wizard + portal vocabularies). These are
+ * not carrier equipment in the catalogue sense — they are the cargo itself
+ * (or a terminal roll-trailer) driven/towed aboard a RoRo vessel, whose §8
+ * physical mode is SEA. Keys are punctuation-free (see normalizeEquipmentCode).
+ */
+export const RORO_CARGO_UNITS: ReadonlySet<string> = new Set([
+  "VEHICLE", "HEAVYMACHINERY", "TRAILER", "ROLLINGSTOCK",
+  "BREAKBULKROLLABLE", "MAFITRAILER", "ROLLTRAILER", "MAFI", "VEHICLEDECK",
+]);
+
+/**
+ * §13 — mode-agnostic cargo descriptors. "BULK"/"BREAKBULK" describe a
+ * loading method, not a piece of equipment; the actual carrier (bulk vessel,
+ * tipper truck, hopper wagon, aircraft hold) is mode-specific and selected
+ * at booking. Valid under every physical mode.
+ */
+export const MODE_AGNOSTIC_CARGO: ReadonlySet<string> = new Set([
+  "BULK", "BREAKBULK", "LOOSECARGO",
+]);
+
+/** Punctuation-stripped upper-case key — the alias-table lookup form. */
+function equipmentKey(raw: string): string {
+  return String(raw).trim().toUpperCase().replace(/^(UN|ISO)[- _]?/, "").replace(/[-_\s.]+/g, "");
+}
+
+/** §8 legacy movement-pattern spellings that conflate physical modes. */
+function isMultimodalSpelling(modeUpper: string): boolean {
+  return modeUpper === "MULTIMODAL" || modeUpper === "MULTI_MODAL" || modeUpper === "INTERMODAL";
+}
+
+/**
  * §13 — validate that an equipment code can operate under a transport mode.
  * Mode accepts the §8 spellings and their aliases via normalizeMode
  * (OCEAN→SEA, TRUCK→ROAD, BARGE→INLAND_WATERWAY …).
+ *
+ * v21.4.4 additions (acceptance fix 2026-12-02):
+ *   • MULTIMODAL/INTERMODAL are movement patterns, not physical modes — a
+ *     catalogue entry is accepted when it can operate under ANY leg of the
+ *     chain (the wizard's multimodal list is container family, which is
+ *     SEA/RAIL/ROAD/IW compatible).
+ *   • RoRo rolling units (vehicle, machinery, roll-trailer…) are accepted
+ *     under SEA — they are the cargo towed aboard a RoRo vessel.
+ *   • BULK/BREAKBULK descriptors are accepted under every mode (loading
+ *     method, not equipment).
+ * Unknown equipment codes are still REJECTED — this fix adds legitimate
+ * spellings, it does not weaken the gate.
  */
 export function validateEquipmentForMode(code: string, mode: string): EquipmentModeValidation {
   const entry = getEquipmentByCode(code);
-  if (!entry) {
+  const modeUpper = String(mode ?? "").trim().toUpperCase();
+
+  // §8 conflated movement-pattern values — decompose to any constituent leg.
+  if (isMultimodalSpelling(modeUpper)) {
+    if (entry) return { ok: true };
+    const key = equipmentKey(code);
+    if (RORO_CARGO_UNITS.has(key) || MODE_AGNOSTIC_CARGO.has(key)) return { ok: true };
     return { ok: false, reason: `unknown equipment code: "${code}"` };
   }
+
   const physicalMode = normalizeMode(mode);
   if (!physicalMode) {
     return { ok: false, reason: `unknown or conflated transport mode: "${mode}" (use ROAD | SEA | AIR | RAIL | INLAND_WATERWAY)` };
   }
-  if (entry.compatibleModes.includes(physicalMode)) {
+
+  if (entry) {
+    if (entry.compatibleModes.includes(physicalMode)) {
+      return { ok: true };
+    }
+    return {
+      ok: false,
+      reason: `${entry.code} (${entry.category}) operates under ${entry.compatibleModes.join(" + ")} — not ${physicalMode}`,
+    };
+  }
+
+  // Not a catalogue entry — resolve the rolling-unit / bulk overlays.
+  const key = equipmentKey(code);
+  if (RORO_CARGO_UNITS.has(key)) {
+    if (physicalMode === "SEA") return { ok: true };
+    return {
+      ok: false,
+      reason: `RoRo rolling unit "${code}" moves under SEA (roll-on/roll-off) — not ${physicalMode}`,
+    };
+  }
+  if (MODE_AGNOSTIC_CARGO.has(key)) {
     return { ok: true };
   }
-  return {
-    ok: false,
-    reason: `${entry.code} (${entry.category}) operates under ${entry.compatibleModes.join(" + ")} — not ${physicalMode}`,
-  };
+  return { ok: false, reason: `unknown equipment code: "${code}"` };
 }

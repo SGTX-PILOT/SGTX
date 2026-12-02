@@ -1127,10 +1127,16 @@ function SummarySection({
 }
 
 function SummaryRow({ label, value }: { label: string; value: React.ReactNode }) {
+  // TRUNCATION FIX (acceptance screenshot 2026-12-02): long values were
+  // clipped mid-word with no affordance ("Frozen Strawberrie", "Hamburg (DE").
+  // Now: clean single-line ellipsis + title tooltip with the full text.
+  // (Wrapping was tried first but the narrow summary column breaks long words
+  // mid-word — "OCE/AN" — so ellipsis + tooltip is the polished pattern.)
+  const title = typeof value === "string" || typeof value === "number" ? String(value) : undefined;
   return (
     <div className="flex justify-between gap-3 text-xs">
       <span className="text-muted-foreground flex-shrink-0">{label}</span>
-      <span className="font-medium text-right truncate">{value ?? "—"}</span>
+      <span className="font-medium text-right truncate min-w-0" title={title}>{value ?? "—"}</span>
     </div>
   );
 }
@@ -1155,21 +1161,26 @@ function SummaryRowWithEdit({
   if (!onEditStep || stepNum == null) {
     return <SummaryRow label={label} value={value} />;
   }
+  // TRUNCATION FIX (2026-12-02): clean ellipsis + title tooltip with the
+  // full text; clicking the row still jumps to the owning step for editing.
+  const title = typeof value === "string" || typeof value === "number" ? String(value) : undefined;
   return (
     <button
       type="button"
       onClick={() => onEditStep(stepNum)}
       className="flex justify-between gap-3 text-xs w-full text-left group hover:bg-gold/5 -mx-1 px-1 py-0.5 rounded transition-colors"
       aria-label={`Edit ${label} on step ${stepNum}`}
-      title={`Edit on step ${stepNum}`}
+      title={title ? `${title} — edit on step ${stepNum}` : `Edit on step ${stepNum}`}
     >
       <span className="text-muted-foreground flex-shrink-0 flex items-center gap-1">
         <ChevronRight className="w-2.5 h-2.5 text-gold/0 group-hover:text-gold transition-colors" />
         {label}
       </span>
-      <span className="font-medium text-right truncate flex items-center gap-1.5">
-        {value ?? "—"}
-        <span className="text-[0.5rem] text-gold/0 group-hover:text-gold transition-colors font-mono">S{stepNum}</span>
+      <span className="font-medium text-right min-w-0 flex items-center gap-1.5">
+        {/* value in its own flex-1 item — ellipsis renders on it (not on the
+            flex container, where anonymous items clip without the "…") */}
+        <span className="flex-1 min-w-0 truncate">{value ?? "—"}</span>
+        <span className="text-[0.5rem] text-gold/0 group-hover:text-gold transition-colors font-mono flex-shrink-0">S{stepNum}</span>
       </span>
     </button>
   );
@@ -2269,11 +2280,14 @@ export function NewTradeRequestScreen() {
           console.error("[trade-request] cache invalidation failed (non-blocking):", e);
         }
       } else {
-        setSubmitResult({ ok: false, error: d.error || "Submission failed" });
-        toast.error(d.error || "Submission failed");
+        // UI FIX (acceptance screenshot 2026-12-02): surface the API's
+        // human-readable `message` alongside the machine code — the raw
+        // error string ("INVALID_EQUIPMENT_FOR_MODE") alone is not actionable.
+        setSubmitResult({ ok: false, error: d.error || "Submission failed", message: d.message || null });
+        toast.error(d.error || "Submission failed", { description: d.message || undefined });
       }
     } catch (e: any) {
-      setSubmitResult({ ok: false, error: e.message });
+      setSubmitResult({ ok: false, error: e.message, message: null });
       toast.error("Network error during submission");
     } finally { setSubmitting(false); }
   };
@@ -2359,7 +2373,12 @@ export function NewTradeRequestScreen() {
         setRegPrecheckLoading(false);
         return;
       }
-      const res = await fetch("/api/sgtx/regulatory-precheck", {
+      // CSRF FIX (acceptance screenshot 2026-12-02): /api/sgtx/regulatory-precheck
+      // is a PROTECTED mutation — the proxy verifies the sgtx-session cookie and
+      // then requires the JWT's csrf claim echoed in X-CSRF-Token. Plain fetch
+      // sends the cookie (same-origin) but not the header → 403 "CSRF token
+      // missing or invalid". fetchWithAuth attaches Bearer + X-CSRF-Token.
+      const res = await fetchWithAuth("/api/sgtx/regulatory-precheck", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -3958,7 +3977,15 @@ export function NewTradeRequestScreen() {
                     <p className="text-[0.6rem] text-muted-foreground font-mono">USTN: {submitResult.ustn}</p>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2 text-destructive"><AlertTriangle className="w-4 h-4" /><p className="text-sm">{submitResult.error}</p></div>
+                  <div className="flex items-start gap-2 text-destructive">
+                    <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">{submitResult.message || submitResult.error}</p>
+                      {submitResult.message && (
+                        <p className="text-[0.6rem] font-mono text-muted-foreground mt-0.5">{submitResult.error}</p>
+                      )}
+                    </div>
+                  </div>
                 )}
               </div>
             )}

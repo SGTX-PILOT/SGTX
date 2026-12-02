@@ -51,7 +51,6 @@ import {
   Clock,
   AlertTriangle,
   Bell,
-  Moon,
   MessageSquare,
   HelpCircle,
   Plus,
@@ -79,6 +78,7 @@ import {
   Brain,
   User,
   Calendar,
+  BellOff,
 } from "lucide-react";
 
 // ============================================================
@@ -961,9 +961,9 @@ export function FocusModeBanner({ state, onExit }: { state: FocusState; onExit: 
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
-      className="m-3 p-3 rounded-xl bg-indigo-500/5 border border-indigo-400/30 flex items-center gap-3"
+      className="m-3 p-3 rounded-xl bg-primary/5 border border-primary/30 flex items-center gap-3"
     >
-      <Moon className="w-4 h-4 text-indigo-300 flex-shrink-0" />
+      <BellOff className="w-4 h-4 text-primary flex-shrink-0" />
       <div className="flex-1 min-w-0">
         <p className="text-xs font-semibold text-foreground">
           Focus Mode active until {fmtDateTime(state.endsAt)}
@@ -994,14 +994,17 @@ export function FocusModeButton() {
         size="icon"
         className={cn(
           "h-9 w-9 text-muted-foreground relative",
-          active && "bg-indigo-500/15 text-indigo-300"
+          active && "bg-primary/15 text-primary"
         )}
-        title={active ? "Focus Mode active — click to exit" : "Activate Focus Mode"}
+        title={active ? "Focus Mode active — click to exit" : "Activate Focus Mode (suppress non-critical notifications)"}
         onClick={() => (active ? deactivate() : setOpen(true))}
       >
-        <Moon className="w-4 h-4" />
+        {/* ICON FIX (acceptance screenshot 2026-12-02): was Moon — duplicated
+            the adjacent theme-toggle moon icon in light mode. BellOff matches
+            the function (notification suppression). */}
+        <BellOff className="w-4 h-4" />
         {active && (
-          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
+          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-primary animate-pulse" />
         )}
       </Button>
 
@@ -1009,7 +1012,7 @@ export function FocusModeButton() {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Moon className="w-4 h-4 text-indigo-300" /> Focus Mode
+              <BellOff className="w-4 h-4 text-primary" /> Focus Mode
             </DialogTitle>
             <DialogDescription>
               Suppress all non-critical notifications. Only priority ≥ 90 alerts (contract

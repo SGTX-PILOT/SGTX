@@ -70,8 +70,29 @@ export function validateCountryField(
 }
 
 // ============ Equipment ↔ Transport Mode compatibility ============
-// Mirrors the wizard's mode→equipment map (src/app/trades/new/page.tsx
-// Section 3). Server-side enforcement so programmatic callers can't mismatch.
+// v21.4.4 (acceptance fix 2026-12-02): this module previously enforced a
+// FOURTH divergent equipment vocabulary (CONTAINER_20/BULK/…) that did not
+// match any of the three UI vocabularies, so legitimate selections were
+// rejected with INVALID_EQUIPMENT_FOR_MODE — e.g. the buyer portal's
+// OCEAN + "REEFER" (a cold-chain reefer shipment) failed because "REEFER"
+// was not in this hardcoded OCEAN list.
+//
+// Validation now delegates to the CANONICAL §13 equipment taxonomy
+// (@/lib/sgtx/equipment-taxonomy), which normalizes every legacy spelling
+// (wizard 20REF/40DRY/TRAILER_* …, portal STANDARD/HC/REEFER/DRY_VAN …,
+// legacy CONTAINER_*) and checks mode compatibility against the catalogue's
+// compatibleModes. Strictness is PRESERVED: unknown equipment codes are
+// still rejected; genuinely incompatible pairs (e.g. a curtainsider under
+// AIR) are still rejected.
+import {
+  validateEquipmentForMode as canonicalValidateEquipmentForMode,
+} from "@/lib/sgtx/equipment-taxonomy";
+
+/**
+ * @deprecated Legacy map kept only for backwards compatibility — do NOT add
+ * new codes here. The canonical §13 catalogue (equipment-taxonomy) is the
+ * single source of truth for equipment × mode compatibility.
+ */
 export const MODE_EQUIPMENT_MAP: Record<string, string[]> = {
   OCEAN: ["CONTAINER_20", "CONTAINER_40", "CONTAINER_40HC", "CONTAINER_40REF", "CONTAINER_20REF", "CONTAINER_20HC", "BULK", "TANK", "FLAT_RACK", "OPEN_TOP"],
   AIR: ["ULD_AKE", "ULD_LD6", "ULD_PAG", "BULK_PALLET"],
@@ -83,17 +104,17 @@ export const MODE_EQUIPMENT_MAP: Record<string, string[]> = {
 
 /**
  * Validate that equipmentType is compatible with transportMode.
- * @returns null if valid, or an error message string.
+ * Delegates to the canonical §13 taxonomy validator (alias-tolerant, RoRo
+ * rolling-unit and multimodal aware). Either input missing → null (other
+ * validators handle required-ness).
+ * @returns null if valid, or a human-readable error message string.
  */
 export function validateEquipmentForMode(
   transportMode: string | null | undefined,
   equipmentType: string | null | undefined,
 ): string | null {
   if (!transportMode || !equipmentType) return null; // either missing → skip (other validators handle required-ness)
-  const allowed = MODE_EQUIPMENT_MAP[transportMode.toUpperCase()];
-  if (!allowed) return null; // unknown mode → skip (transportMode validator handles enum)
-  if (!allowed.includes(equipmentType.toUpperCase())) {
-    return `equipment_type "${equipmentType}" is not compatible with transport_mode "${transportMode}". Allowed: ${allowed.join(", ")}`;
-  }
-  return null;
+  const verdict = canonicalValidateEquipmentForMode(equipmentType, transportMode);
+  if (verdict.ok) return null;
+  return verdict.reason ?? `equipment_type "${equipmentType}" is not compatible with transport_mode "${transportMode}".`;
 }

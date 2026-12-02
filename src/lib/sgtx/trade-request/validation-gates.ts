@@ -3,6 +3,9 @@
 // SGTX v17 — Phase 1 Validation Gates (G1U1–G1U33) — Buyer Trade Request
 // ═══════════════════════════════════════════════════════════════════════════════
 //
+// Canonical §13 equipment validation (v21.4.4) — same rule as the server.
+import { validateEquipmentForMode } from "@/lib/sgtx/equipment-taxonomy";
+//
 // Per v17 Section 6 + 15.3 — the buyer workflow runs 33 validation gates before
 // the trade request can be submitted to the seller. Gates are split into:
 //
@@ -251,18 +254,16 @@ export function validatePhase1(state: WizardState): Phase1ValidationResult {
   ));
 
   // ── G1U8 — Equipment type valid for transport mode ─────────────────────────
-  const modeEquipmentMap: Record<string, string[]> = {
-    OCEAN: ["20DRY", "40DRY", "20REF", "40REF", "40HC", "20TK", "40TK", "20OT", "40OT", "20FR", "40FR"],
-    SEA:   ["20DRY", "40DRY", "20REF", "40REF", "40HC", "20TK", "40TK", "20OT", "40OT", "20FR", "40FR"],
-    AIR:   ["ULD_AKE", "ULD_LD6", "ULD_PAG", "ULD_AKE", "ULD_PAG", "ULD_LD3", "BULK_PALLET"],
-    RAIL:  ["WAGON_DRY", "WAGON_REEFER", "WAGON_TANK"],
-    TRUCK: ["TRAILER_DRY", "TRAILER_REEFER", "TRAILER_TANK", "TRAILER_FLATBED"],
-    ROAD:  ["TRAILER_DRY", "TRAILER_REEFER", "TRAILER_TANK", "TRAILER_FLATBED"],
-    RORO:  ["ROLLTRAILER", "MAFI", "VEHICLE_DECK"],
-    MULTIMODAL: ["CONTAINER_20", "CONTAINER_40", "CONTAINER_40HC", "CONTAINER_40REF"],
-  };
-  const allowed = state.transportMode ? modeEquipmentMap[state.transportMode.toUpperCase()] || [] : [];
-  const equipValid = !!state.equipmentType && allowed.includes(state.equipmentType);
+  // v21.4.4 (acceptance fix 2026-12-02): delegates to the canonical §13
+  // equipment-taxonomy validator — the SAME rule the server enforces at
+  // submit time. The previous hardcoded map used a fourth divergent code
+  // list that produced false positives: the AI Container Advisor writes
+  // canonical §13 codes (REEFER_40 …) into the wizard state while the map
+  // only knew legacy spellings (20REF/40REF …), so valid selections were
+  // flagged INVALID_EQUIPMENT_FOR_MODE. Alias-tolerant, RoRo and multimodal
+  // aware; unknown codes still fail.
+  const equipValid = !!state.equipmentType &&
+    validateEquipmentForMode(state.equipmentType, state.transportMode || "").ok;
   gates.push(CRITICAL(
     "G1U8",
     equipValid,

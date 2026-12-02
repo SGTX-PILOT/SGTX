@@ -65,6 +65,8 @@ server.log
 mini-services/tradetrust-verifier/.env
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
 db/custom.db
 # DB-BACKUP: rolling snapshots stay local, but ONE canonical safety snapshot
 # is git-tracked so a full machine loss can never lose the data (2026-10-31
