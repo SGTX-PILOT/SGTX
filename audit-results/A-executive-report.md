@@ -78,3 +78,9 @@ All 55 tenants, 29 trades, all inbox items and POC runs are synthetic/seed/inter
 
 ---
 *Evidence base: audit-results/ (A0, B, C, D, E, F workbook, G, H, IR, PV + evidence JSONs), scripts/audit-* + remediation-* (audit branch). All 513+ checks re-runnable.*
+
+---
+
+## ADDENDUM — FINAL ACCEPTANCE CLOSURE (2026-12-01)
+
+The final acceptance addendum's mandatory requirements are executed and closed on this branch: **L-4 concurrency CLOSED** (atomic append + DB-enforced conflict control; stress 5/5 × 3; live chain verified 793/793), **false integration records NEUTRALIZED** (INT-3 + 16 regression gates + API-boundary guard), **branch isolation PROVEN** (root cause fixed in-repo; external auto-checkout blocked by sentinel; 19 observed restarts with zero branch changes), **all 29 database divergences DISPOSITIONED** (INTENTIONAL; 0 unresolved). Test stability: P0 410/410 across 10 consecutive clean starts; full battery GREEN after all changes (51/51, 181/181, 167/0, 200/200, scenarios green, lint clean). Production baseline d3f357ca untouched. Full detail: FINAL-ACCEPTANCE-DECISION.md (closure addendum) and workbook tab 18.

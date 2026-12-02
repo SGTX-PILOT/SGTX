@@ -56,3 +56,12 @@ All 18 security checks passed: authentication (JWT tamper, alg=none, exp), autho
 
 ---
 *All claims in this report are backed by executable evidence in `scripts/audit-*` on the audit branch and by the F workbook.*
+
+---
+
+## ADDENDUM — FINAL ACCEPTANCE CLOSURE (2026-12-01)
+
+**INT-3 (integration records)**: all residual fabricated claims invalidated — see FINAL-ACCEPTANCE-DECISION closure §2; forensic evidence `remediation-int3.json`; enforced by 16 regression tests + API-boundary SIMULATED guard (`/api/sgtx/integrations`, `/api/sgtx/government/health`).
+**Branch isolation**: silent branch-switching root-caused (in-repo auto-ff instrumentation removed + external harness auto-checkout blocked by tracked dirty sentinel); 19 restarts observed with zero branch changes; main = d3f357ca = deployed baseline throughout.
+**Regression battery (post-changes)**: P0 410/410 (10× clean starts), vitest 167/0, e2e 51/51, harmony 181/181, scenarios green, Simple Mode 200/200, lint clean. No assertion weakened.
+**Defects fixed (narrowly scoped)**: gov/governor.ts missing logger import (latent, surfaced by L-4 refactor's error path); restore-env.sh bootstrap order (runtime secrets now generated before the third-party credential check — a credential-recycled sandbox previously booted without CRON_SECRET, making cron endpoints fail closed 503 and regressing two e2e checks).

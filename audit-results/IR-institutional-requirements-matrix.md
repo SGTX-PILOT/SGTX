@@ -74,3 +74,9 @@
 6. Port/community-system interoperability
 7. Production security posture under real adversarial traffic
 8. Legal/regulatory acceptance of the evidence chain in any jurisdiction
+
+---
+
+## ADDENDUM — SIX-FIELD CLASSIFICATION NOTE (2026-12-01)
+
+Per the final acceptance addendum §6, every external-integration claim is now classified in six separate fields — **Implemented / Tested / Simulated / Authorized sandbox connection / Production connection / Institutional approval** — in workbook tab 10 ("10-Integration Maturity"). Summary across ALL providers: implemented-and-tested POC adapters exist and run against **simulated** endpoints; **no authorized sandbox connection, no production connection and no institutional approval exists for any external provider**. All participant identities in demonstrations are neutral synthetic participants (PV-1 labels, 55/55 tenants).

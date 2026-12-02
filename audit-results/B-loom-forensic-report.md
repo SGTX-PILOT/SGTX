@@ -99,3 +99,16 @@ Verification code written independently; canonical serialization reconstructed f
 
 ---
 *All verification artifacts: `scripts/audit-loom-independent-verify.ts`, `scripts/audit-loom-orphan-search.ts` (audit branch). Evidence sources: `db/backups/loom-repair/` (4 files), git snapshots `1b2d1d58…2e80f9ef`, `db/backups/custom-20261114-234517.db`, live Turso/local/Neon (read-only).*
+
+---
+
+## ADDENDUM — L-4 CLOSURE (2026-12-01, final acceptance)
+
+L-4 (concurrent append race) was elevated to P1 and CLOSED by root cause:
+1. **Single atomic append primitive** (`src/lib/sgtx/governor/loom.ts`): tip-read → canonical serialization → INSERT, guarded by UNIQUE indexes on `seq` (monotonic chain order, immune to same-millisecond ambiguity) and `previousHash` (a predecessor can be claimed exactly once — forks are physically impossible). Losing writers are rejected by the database and retried against the fresh tip (jittered backoff ≤ 8 attempts; busy/timeout/phantom-commit also retried). Durability: read-back verification + FULL WAL checkpoint for local file databases.
+2. **All 20 append sites unified** (previously: 10 sites with 4 different chain disciplines, including rows with no linkage at all — FEE_LOCK, gov.oneclick, and four routes whose writes used non-existent columns and always failed silently).
+3. **Audit invariants extended**: seq contiguity, unique predecessors, fork + seq-gap detection.
+4. **Stress evidence** (isolated copies of the production snapshot; live DBs untouched): 5 scenarios (concurrent, forced-race, duplicates, delayed-transaction, SIGKILL interruption) × 3 consecutive full PASS runs — chain integrity 100% in every scenario of every run.
+5. **Live local chain**: 793 decisions, seq 1..793, 0 orphans, 0 forks, hashes GREEN (`loom-live-verification.json`). Forensic note: one deliberate verification append (seq 793, action `debug.test` — later replaced by the permanent `loom-live-verify.ts` runner) is part of the chain and hash-valid.
+6. **Two storage-layer findings** documented during stress testing: (a) local SQLite files must run WAL journal mode for correct multi-process visibility (applied to the dev DB; backup scripts made WAL-safe); (b) the libsql local-file adapter can ack an INSERT before durability under extreme multi-process contention (phantom commit) — now detected and retried by the primitive. Neither can fork or gap the chain (unique constraints + verification held in all runs); remote Turso acks only after server-side durability.
+7. **Production migration deliberately deferred** per addendum §7 — `scripts/audit/loom-seq-backfill.ts` is idempotent and ready; live Turso loom re-verification script ready (credentials lost to session recycle, documented).

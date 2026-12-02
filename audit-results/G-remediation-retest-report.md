@@ -53,3 +53,9 @@ No existing functionality broken: all five original v21.4.3 suites pass at their
 2. Production-Turso sync of INT-1/INT-2/PV-1 corrections (management decision)
 3. Vercel auto-deploy race root fix
 4. Optional: UI surfacing of `simulationLabel` (currently data-level only)
+
+---
+
+## ADDENDUM — FINAL RETEST (2026-12-01, post L-4 + INT-3)
+
+Full battery re-executed after the final L-4 and integration-registry changes: **P0 engines 410/410 across 10 consecutive clean server starts** (zero intermittent failures; per-run logs `regression-battery/../p0-runs/`), **vitest 167 passed / 0 failed**, **e2e v3 51/51 (100%)**, **harmony sweep 181/181**, **scenario matrix all green** (1 expected honest denial), **Simple Mode 200/200**, **lint clean**, **L-4 stress suite 5/5 × 3 consecutive**. Two environment defects found and fixed during retest (governor logger import; restore-env secret bootstrap order) — no test assertions or authorization checks were weakened. Summary: `regression-battery/BATTERY-SUMMARY.md`.
