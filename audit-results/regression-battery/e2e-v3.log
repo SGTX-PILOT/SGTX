@@ -1,0 +1,99 @@
+============================================
+SGTX E2E Portal Workflow Test Suite (v3 auth-aware)
+============================================
+
+[✓ PASS] Health check — platform is healthy
+[✓ PASS] Readiness check — all dependencies ready
+
+--- Tests 1-12: Portal Dashboard Loading (authenticated sessions) ---
+[✓ PASS] demo-login: trader-buyer session minted
+[✓ PASS] Portal: trader-buyer → European Importer GmbH
+[✓ PASS] demo-login: trader-seller session minted
+[✓ PASS] Portal: trader-seller → Strawberry Export Co.
+[✓ PASS] demo-login: lsp session minted
+[✓ PASS] Portal: lsp → Delta Freight & Forwarding
+[✓ PASS] demo-login: ship session minted
+[✓ PASS] Portal: ship → Maersk Levant Line
+[✓ PASS] demo-login: lab session minted
+[✓ PASS] Portal: lab → Cairo Analytical Laboratory
+[✓ PASS] demo-login: qc session minted
+[✓ PASS] Portal: qc → Nile Quality Inspectors
+[✓ PASS] demo-login: cbr session minted
+[✓ PASS] Portal: cbr → Pyramid Customs Brokers
+[✓ PASS] demo-login: bank session minted
+[✓ PASS] Portal: bank → Commercial International Bank
+[✓ PASS] demo-login: pfi session minted
+[✓ PASS] Portal: pfi → Sovereign Capital Partners
+[✓ PASS] demo-login: gov session minted
+[✓ PASS] Portal: gov → Egyptian Customs Authority
+[✓ PASS] demo-login: admin session minted
+[✓ PASS] Portal: admin → Platform Admin
+[✓ PASS] demo-login: marketplace-partner session minted
+[✓ PASS] Portal: marketplace-partner → Marketplace Partner
+
+--- Test 13: Cross-Portal Trade Flow (Buyer ↔ Seller) ---
+[✓ PASS] Seller sees 27 outbound trades
+[✓ PASS] Buyer sees 24 inbound trades
+[✓ PASS] Shared trade found between buyer and seller (SGTX-PEND-1796154367896-7LYXL7…)
+[✓ PASS] Cross-portal mapping verified — buyer sees seller's trade
+
+--- Test 14: USTN Master Object ---
+[✓ PASS] USTN master object retrievable
+
+--- Test 15: Smart Inbox ---
+[✓ PASS] Seller inbox responds: 0 items
+[✓ PASS] Buyer inbox responds: 0 items
+
+--- Tests 16-18: LSP / Bank / Government portals ---
+[✓ PASS] lsp dashboard OK (authenticated)
+[✓ PASS] bank dashboard OK (authenticated)
+[✓ PASS] gov dashboard OK (authenticated)
+
+--- Test 19: Trust Passport ---
+[✓ PASS] Trust Passport — algorithm: Ed25519
+
+--- Test 20: Dispute Filing (Buyer → Seller) ---
+[✓ PASS] Dispute filed (authenticated + CSRF)
+
+--- Test 21: TRI Score ---
+[✓ PASS] TRI score: 856 (Advanced Trusted)
+
+--- Test 22: Expert List ---
+[✓ PASS] Expert list available
+
+--- Test 23: Addons ---
+[✓ PASS] Addons — 7 platform addons
+
+--- Test 24: Governor Audit ---
+[✓ PASS] Governor audit — 795 decisions in chain
+
+--- Test 25: Reinspection (QC) ---
+[✓ PASS] Reinspection endpoint works
+
+--- Test 26: Self-Healing (Admin) ---
+[✓ PASS] Self-healing anomalies endpoint works
+
+--- Test 27: RIA Compliance ---
+[✓ PASS] RIA special procedures check works
+[✓ PASS] RIA port-rules works (EGALX)
+
+--- Test 28: Open Registry (KYB) ---
+[✓ PASS] Open registry search works (graceful degradation)
+
+--- Test 29: Cross-Portal Disputes List ---
+[✓ PASS] Seller dashboard disputes section responds (15 listed)
+
+--- Test 30: Security Checks ---
+[✓ PASS] Invalid JWT correctly rejected (401)
+[✓ PASS] Wrong cron secret correctly rejected (401)
+[✓ PASS] Mutation without CSRF correctly rejected (403)
+
+============================================
+E2E TEST SUMMARY (v3 auth-aware)
+============================================
+Total Tests: 51
+Passed: 51
+Failed: 0
+Pass Rate: 100.0%
+============================================
+✓ ALL CLEAR

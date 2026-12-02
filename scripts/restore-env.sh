@@ -91,6 +91,30 @@ env_has() { # $1 = key
 # ── 0. Report ───────────────────────────────────────────────────────────────
 echo "[restore-env] checking .env credential health…"
 
+# ── BOOTSTRAP-ORDER FIX (2026-12-01): runtime secrets are generated FIRST.
+# Previously §3 ran after the third-party credential check, which EXITS 1
+# when credentials are missing and no vault exists — so a recycled sandbox
+# could boot the dev server WITHOUT CRON_SECRET / SGTX_SESSION_SECRET etc.
+# (cron endpoints then fail closed with 503 and e2e auth checks regress).
+# Secrets must never depend on third-party credential availability.
+# ── 3. Generate any missing SGTX secrets (deterministic fallback removed) ───
+for secret in "${SECRETS[@]}"; do
+  if ! env_has "$secret"; then
+    NEW_SECRET="$(openssl rand -hex 32)"
+    if [ -f "$ENV_FILE" ]; then
+      sed -i "/^${secret}=/d" "$ENV_FILE"
+    fi
+    echo "${secret}=${NEW_SECRET}" >> "$ENV_FILE"
+    # Also persist to the vault so the secret survives future recycles.
+    if [ -f "$VAULT_FILE" ]; then
+      sed -i "/^${secret}=/d" "$VAULT_FILE"
+      echo "${secret}=${NEW_SECRET}" >> "$VAULT_FILE"
+    fi
+    echo "[restore-env]   + generated fresh $secret (persisted to vault)"
+  fi
+done
+
+
 # ── 1. Check which required credentials are missing from .env ───────────────
 MISSING=()
 for cred in "${REQUIRED_CREDS[@]}"; do
@@ -138,23 +162,6 @@ else
     echo "[restore-env] ✓ .env merged from vault."
   fi
 fi
-
-# ── 3. Generate any missing SGTX secrets (deterministic fallback removed) ───
-for secret in "${SECRETS[@]}"; do
-  if ! env_has "$secret"; then
-    NEW_SECRET="$(openssl rand -hex 32)"
-    if [ -f "$ENV_FILE" ]; then
-      sed -i "/^${secret}=/d" "$ENV_FILE"
-    fi
-    echo "${secret}=${NEW_SECRET}" >> "$ENV_FILE"
-    # Also persist to the vault so the secret survives future recycles.
-    if [ -f "$VAULT_FILE" ]; then
-      sed -i "/^${secret}=/d" "$VAULT_FILE"
-      echo "${secret}=${NEW_SECRET}" >> "$VAULT_FILE"
-    fi
-    echo "[restore-env]   + generated fresh $secret (persisted to vault)"
-  fi
-done
 
 # ── 4. Ensure critical non-secret config is present ─────────────────────────
 ensure_var() { # $1 = key, $2 = default

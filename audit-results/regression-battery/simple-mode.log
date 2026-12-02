@@ -1,0 +1,374 @@
+╔════════════════════════════════════════════════════════════════════════╗
+║  SIMPLE MODE E2E — ALL SHIPPING MODES × FULL 10-STEP WORKFLOW           ║
+╚════════════════════════════════════════════════════════════════════════╝
+  server health: healthy (vv21.4-TPIF)
+    ✓ demo-login as trader-seller (SGTX-EG-TRD-002139-7F3A)
+    ✓ demo-login as trader-buyer (SGTX-DE-TRD-001234-5B6C)
+    ✓ demo-login as cbr (SGTX-EG-CBR-000009-5E7B)
+    ✓ demo-login as lsp (SGTX-EG-LSP-000120-4C7D)
+    ✓ demo-login as gov (SGTX-EG-GOV-000001-9A0B)
+
+════════ MODE OCEAN ═════════════════════════════════════════════
+
+  ── [OCEAN] start workflow ──────────────────────────────────────────
+    ✓ step 1: non-party cannot start (403)
+    ✓ step 1: WORKFLOW_STARTED by exporter
+
+  ── [OCEAN] party assignment ────────────────────────────────────────
+    ✓ broker assigned (SGTX-EG-CBR-000009-5E7B)
+    ✓ logistics assigned (SGTX-EG-LSP-000120-4C7D)
+    ✓ trucking assigned explicitly (SGTX-EG-LSP-000120-4C7D)
+
+  ── [OCEAN] negative gates ──────────────────────────────────────────
+    ✓ gating: current step is 2 (EXPORT_INVOICE)
+    ✓ out-of-order upload rejected (409 STEP_NOT_CURRENT)
+    ✓ wrong-party upload rejected (403 NOT_RESPONSIBLE)
+    ✓ non-party upload rejected (403)
+    ✓ wrong doc type rejected (400 DOC_TYPE_NOT_ACCEPTED)
+    ✓ partial upload keeps step 2 open
+    ✓ confirm on upload-step rejected (400 STEP_NOT_CONFIRMABLE)
+
+  ── [OCEAN] step 2 EXPORT_INVOICE (exporter) ────────────────────────
+    ✓ step 2 complete → advanced to 3
+
+  ── [OCEAN] step 3 EXPORT_CUSTOMS (broker) ──────────────────────────
+    ✓ step 3 complete → advanced to 4
+    ✓ trade synced to IN_EXECUTION
+
+  ── [OCEAN] step 4 TRUCK_PICKUP (trucking/LSP) ──────────────────────
+    ✓ pickup confirmed
+    ✓ step 4 complete → advanced to 5
+
+  ── [OCEAN] step 5 EXPORT_PORT (trucking/LSP) ───────────────────────
+    ✓ port arrival confirmed
+    ✓ step 5 complete → advanced to 6
+
+  ── [OCEAN] step 6 MAIN_CARRIAGE (logistics — BILL_LADING) ──────────
+    ✓ step 6 exposes mode-aware requirements
+    ✓ step 6 initially missing its requirement
+    ✓ main-carriage doc (BILL_LADING) uploaded with file
+    ✓ step 6 complete → advanced to 7
+    ✓ uploaded file hashed (SHA-256 present)
+
+  ── [OCEAN] step 7 IMPORT_CUSTOMS (broker) ──────────────────────────
+    ✓ partial (declaration only) keeps step 7 open
+    ✓ step 7 complete → advanced to 8
+
+  ── [OCEAN] step 8 TRUCK_DELIVERY (trucking/LSP) ────────────────────
+    ✓ step 8 complete → advanced to 9
+    ✓ trade synced to DELIVERED (phase ≥6)
+
+  ── [OCEAN] step 9 PAYMENT_SETTLEMENT (importer) ────────────────────
+
+  ── [OCEAN] step 10 TRADE_CLOSED (platform cascade) ─────────────────
+    ✓ workflow COMPLETED
+    ✓ all 10 steps complete
+    ✓ trade synced to SETTLED phase 8
+    ✓ step 6 title mode-adapted (Main Carriage — B/L or AWB)
+
+  ── [OCEAN] notifications ───────────────────────────────────────────
+    ✓ all Simple-Mode hand-off notifications auto-dismissed
+    ✓ hand-off notifications were generated during the walk
+    ✓ 10 step rows COMPLETED in DB
+    ✓ platform steps completed via AUTO (steps 1 + 10)
+    ✓ audit trail attributes actor roles (PLATFORM, EXPORTER, CUSTOMS_BROKER, TRUCKING, LOGISTICS, IMPORTER)
+    ✓ LSP attributed LOGISTICS on MAIN_CARRIAGE
+    ✓ road-leg actor attributed TRUCKING on TRUCK_DELIVERY
+  ══ MODE OCEAN: cleaned up (SGTX-E2EOCE-00160420261202-P155EU51)
+
+════════ MODE AIR ═══════════════════════════════════════════════
+
+  ── [AIR] start workflow ────────────────────────────────────────────
+    ✓ step 1: non-party cannot start (403)
+    ✓ step 1: WORKFLOW_STARTED by exporter
+
+  ── [AIR] party assignment ──────────────────────────────────────────
+    ✓ broker assigned (SGTX-EG-CBR-000009-5E7B)
+    ✓ logistics assigned (SGTX-EG-LSP-000120-4C7D)
+
+  ── [AIR] step 2 EXPORT_INVOICE (exporter) ──────────────────────────
+    ✓ step 2 complete → advanced to 3
+
+  ── [AIR] step 3 EXPORT_CUSTOMS (broker) ────────────────────────────
+    ✓ step 3 complete → advanced to 4
+    ✓ trade synced to IN_EXECUTION
+
+  ── [AIR] step 4 TRUCK_PICKUP (trucking/LSP) ────────────────────────
+    ✓ pickup confirmed
+    ✓ step 4 complete → advanced to 5
+
+  ── [AIR] step 5 EXPORT_PORT (trucking/LSP) ─────────────────────────
+    ✓ port arrival confirmed
+    ✓ step 5 complete → advanced to 6
+
+  ── [AIR] step 6 MAIN_CARRIAGE (logistics — AWB_AIR_WAYBILL) ────────
+    ✓ step 6 exposes mode-aware requirements
+    ✓ step 6 initially missing its requirement
+    ✓ main-carriage doc (AWB_AIR_WAYBILL) uploaded with file
+    ✓ step 6 complete → advanced to 7
+    ✓ uploaded file hashed (SHA-256 present)
+
+  ── [AIR] step 7 IMPORT_CUSTOMS (broker) ────────────────────────────
+    ✓ partial (declaration only) keeps step 7 open
+    ✓ step 7 complete → advanced to 8
+
+  ── [AIR] step 8 TRUCK_DELIVERY (trucking/LSP) ──────────────────────
+    ✓ step 8 complete → advanced to 9
+    ✓ trade synced to DELIVERED (phase ≥6)
+
+  ── [AIR] step 9 PAYMENT_SETTLEMENT (importer) ──────────────────────
+
+  ── [AIR] step 10 TRADE_CLOSED (platform cascade) ───────────────────
+    ✓ workflow COMPLETED
+    ✓ all 10 steps complete
+    ✓ trade synced to SETTLED phase 8
+    ✓ step 6 title mode-adapted (Main Carriage — Air Waybill)
+
+  ── [AIR] notifications ─────────────────────────────────────────────
+    ✓ all Simple-Mode hand-off notifications auto-dismissed
+    ✓ hand-off notifications were generated during the walk
+    ✓ 10 step rows COMPLETED in DB
+    ✓ platform steps completed via AUTO (steps 1 + 10)
+    ✓ audit trail attributes actor roles (PLATFORM, EXPORTER, CUSTOMS_BROKER, TRUCKING, LOGISTICS, IMPORTER)
+    ✓ LSP attributed LOGISTICS on MAIN_CARRIAGE
+    ✓ road-leg actor attributed TRUCKING on TRUCK_DELIVERY
+  ══ MODE AIR: cleaned up (SGTX-E2EAIR-00161220261202-6S1V6LHG)
+
+════════ MODE TRUCK ═════════════════════════════════════════════
+
+  ── [TRUCK] start workflow ──────────────────────────────────────────
+    ✓ step 1: non-party cannot start (403)
+    ✓ step 1: WORKFLOW_STARTED by exporter
+
+  ── [TRUCK] party assignment ────────────────────────────────────────
+    ✓ broker assigned (SGTX-EG-CBR-000009-5E7B)
+    ✓ logistics assigned (SGTX-EG-LSP-000120-4C7D)
+
+  ── [TRUCK] step 2 EXPORT_INVOICE (exporter) ────────────────────────
+    ✓ step 2 complete → advanced to 3
+
+  ── [TRUCK] step 3 EXPORT_CUSTOMS (broker) ──────────────────────────
+    ✓ step 3 complete → advanced to 4
+    ✓ trade synced to IN_EXECUTION
+
+  ── [TRUCK] step 4 TRUCK_PICKUP (trucking/LSP) ──────────────────────
+    ✓ pickup confirmed
+    ✓ step 4 complete → advanced to 5
+
+  ── [TRUCK] step 5 EXPORT_PORT (trucking/LSP) ───────────────────────
+    ✓ port arrival confirmed
+    ✓ step 5 complete → advanced to 6
+
+  ── [TRUCK] step 6 MAIN_CARRIAGE (logistics — CMR_ROAD_NOTE) ────────
+    ✓ step 6 exposes mode-aware requirements
+    ✓ step 6 initially missing its requirement
+    ✓ main-carriage doc (CMR_ROAD_NOTE) uploaded with file
+    ✓ step 6 complete → advanced to 7
+    ✓ uploaded file hashed (SHA-256 present)
+
+  ── [TRUCK] step 7 IMPORT_CUSTOMS (broker) ──────────────────────────
+    ✓ partial (declaration only) keeps step 7 open
+    ✓ step 7 complete → advanced to 8
+
+  ── [TRUCK] step 8 TRUCK_DELIVERY (trucking/LSP) ────────────────────
+    ✓ step 8 complete → advanced to 9
+    ✓ trade synced to DELIVERED (phase ≥6)
+
+  ── [TRUCK] step 9 PAYMENT_SETTLEMENT (importer) ────────────────────
+
+  ── [TRUCK] step 10 TRADE_CLOSED (platform cascade) ─────────────────
+    ✓ workflow COMPLETED
+    ✓ all 10 steps complete
+    ✓ trade synced to SETTLED phase 8
+    ✓ step 6 title mode-adapted (Main Carriage — CMR Road Note)
+
+  ── [TRUCK] notifications ───────────────────────────────────────────
+    ✓ all Simple-Mode hand-off notifications auto-dismissed
+    ✓ hand-off notifications were generated during the walk
+    ✓ 10 step rows COMPLETED in DB
+    ✓ platform steps completed via AUTO (steps 1 + 10)
+    ✓ audit trail attributes actor roles (PLATFORM, EXPORTER, CUSTOMS_BROKER, TRUCKING, LOGISTICS, IMPORTER)
+    ✓ LSP attributed LOGISTICS on MAIN_CARRIAGE
+    ✓ road-leg actor attributed TRUCKING on TRUCK_DELIVERY
+  ══ MODE TRUCK: cleaned up (SGTX-E2ETRU-00161620261202-BSLCM56J)
+
+════════ MODE RAIL ══════════════════════════════════════════════
+
+  ── [RAIL] start workflow ───────────────────────────────────────────
+    ✓ step 1: non-party cannot start (403)
+    ✓ step 1: WORKFLOW_STARTED by exporter
+
+  ── [RAIL] party assignment ─────────────────────────────────────────
+    ✓ broker assigned (SGTX-EG-CBR-000009-5E7B)
+    ✓ logistics assigned (SGTX-EG-LSP-000120-4C7D)
+
+  ── [RAIL] step 2 EXPORT_INVOICE (exporter) ─────────────────────────
+    ✓ step 2 complete → advanced to 3
+
+  ── [RAIL] step 3 EXPORT_CUSTOMS (broker) ───────────────────────────
+    ✓ step 3 complete → advanced to 4
+    ✓ trade synced to IN_EXECUTION
+
+  ── [RAIL] step 4 TRUCK_PICKUP (trucking/LSP) ───────────────────────
+    ✓ pickup confirmed
+    ✓ step 4 complete → advanced to 5
+
+  ── [RAIL] step 5 EXPORT_PORT (trucking/LSP) ────────────────────────
+    ✓ port arrival confirmed
+    ✓ step 5 complete → advanced to 6
+
+  ── [RAIL] step 6 MAIN_CARRIAGE (logistics — RAIL_CONSIGNMENT_NOTE) ─
+    ✓ step 6 exposes mode-aware requirements
+    ✓ step 6 initially missing its requirement
+    ✓ main-carriage doc (RAIL_CONSIGNMENT_NOTE) uploaded with file
+    ✓ step 6 complete → advanced to 7
+    ✓ uploaded file hashed (SHA-256 present)
+
+  ── [RAIL] step 7 IMPORT_CUSTOMS (broker) ───────────────────────────
+    ✓ partial (declaration only) keeps step 7 open
+    ✓ step 7 complete → advanced to 8
+
+  ── [RAIL] step 8 TRUCK_DELIVERY (trucking/LSP) ─────────────────────
+    ✓ step 8 complete → advanced to 9
+    ✓ trade synced to DELIVERED (phase ≥6)
+
+  ── [RAIL] step 9 PAYMENT_SETTLEMENT (importer) ─────────────────────
+
+  ── [RAIL] step 10 TRADE_CLOSED (platform cascade) ──────────────────
+    ✓ workflow COMPLETED
+    ✓ all 10 steps complete
+    ✓ trade synced to SETTLED phase 8
+    ✓ step 6 title mode-adapted (Main Carriage — Rail Consignment Note)
+
+  ── [RAIL] notifications ────────────────────────────────────────────
+    ✓ all Simple-Mode hand-off notifications auto-dismissed
+    ✓ hand-off notifications were generated during the walk
+    ✓ 10 step rows COMPLETED in DB
+    ✓ platform steps completed via AUTO (steps 1 + 10)
+    ✓ audit trail attributes actor roles (PLATFORM, EXPORTER, CUSTOMS_BROKER, TRUCKING, LOGISTICS, IMPORTER)
+    ✓ LSP attributed LOGISTICS on MAIN_CARRIAGE
+    ✓ road-leg actor attributed TRUCKING on TRUCK_DELIVERY
+  ══ MODE RAIL: cleaned up (SGTX-E2ERAI-00161920261202-XJMIELS7)
+
+════════ MODE RORO ══════════════════════════════════════════════
+
+  ── [RORO] start workflow ───────────────────────────────────────────
+    ✓ step 1: non-party cannot start (403)
+    ✓ step 1: WORKFLOW_STARTED by exporter
+
+  ── [RORO] party assignment ─────────────────────────────────────────
+    ✓ logistics assigned (SGTX-EG-LSP-000120-4C7D)
+
+  ── [RORO] step 2 EXPORT_INVOICE (exporter) ─────────────────────────
+    ✓ step 2 complete → advanced to 3
+
+  ── [RORO] step 3 EXPORT_CUSTOMS (LSP fallback) ─────────────────────
+    ✓ step 3 complete → advanced to 4
+    ✓ trade synced to IN_EXECUTION
+
+  ── [RORO] step 4 TRUCK_PICKUP (trucking/LSP) ───────────────────────
+    ✓ pickup confirmed
+    ✓ step 4 complete → advanced to 5
+
+  ── [RORO] step 5 EXPORT_PORT (trucking/LSP) ────────────────────────
+    ✓ port arrival confirmed
+    ✓ step 5 complete → advanced to 6
+
+  ── [RORO] step 6 MAIN_CARRIAGE (logistics — BILL_LADING) ───────────
+    ✓ step 6 exposes mode-aware requirements
+    ✓ step 6 initially missing its requirement
+    ✓ main-carriage doc (BILL_LADING) uploaded with file
+    ✓ step 6 complete → advanced to 7
+    ✓ uploaded file hashed (SHA-256 present)
+
+  ── [RORO] step 7 IMPORT_CUSTOMS (LSP fallback) ─────────────────────
+    ✓ partial (declaration only) keeps step 7 open
+    ✓ step 7 complete → advanced to 8
+
+  ── [RORO] step 8 TRUCK_DELIVERY (trucking/LSP) ─────────────────────
+    ✓ step 8 complete → advanced to 9
+    ✓ trade synced to DELIVERED (phase ≥6)
+
+  ── [RORO] step 9 PAYMENT_SETTLEMENT (importer) ─────────────────────
+
+  ── [RORO] step 10 TRADE_CLOSED (platform cascade) ──────────────────
+    ✓ workflow COMPLETED
+    ✓ all 10 steps complete
+    ✓ trade synced to SETTLED phase 8
+    ✓ step 6 title mode-adapted (Main Carriage — B/L or AWB)
+
+  ── [RORO] notifications ────────────────────────────────────────────
+    ✓ all Simple-Mode hand-off notifications auto-dismissed
+    ✓ hand-off notifications were generated during the walk
+    ✓ 10 step rows COMPLETED in DB
+    ✓ platform steps completed via AUTO (steps 1 + 10)
+    ✓ audit trail attributes actor roles (PLATFORM, EXPORTER, CUSTOMS_BROKER, TRUCKING, LOGISTICS, IMPORTER)
+    ✓ LSP attributed LOGISTICS on MAIN_CARRIAGE
+    ✓ road-leg actor attributed TRUCKING on TRUCK_DELIVERY
+  ══ MODE RORO: cleaned up (SGTX-E2EROR-00162320261202-7RKADAF8)
+
+════════ MODE MULTIMODAL ════════════════════════════════════════
+
+  ── [MULTIMODAL] start workflow ─────────────────────────────────────
+    ✓ step 1: non-party cannot start (403)
+    ✓ step 1: WORKFLOW_STARTED by exporter
+
+  ── [MULTIMODAL] party assignment ───────────────────────────────────
+    ✓ broker assigned (SGTX-EG-CBR-000009-5E7B)
+    ✓ logistics assigned (SGTX-EG-LSP-000120-4C7D)
+
+  ── [MULTIMODAL] step 2 EXPORT_INVOICE (exporter) ───────────────────
+    ✓ step 2 complete → advanced to 3
+
+  ── [MULTIMODAL] step 3 EXPORT_CUSTOMS (broker) ─────────────────────
+    ✓ step 3 complete → advanced to 4
+    ✓ trade synced to IN_EXECUTION
+
+  ── [MULTIMODAL] step 4 TRUCK_PICKUP (trucking/LSP) ─────────────────
+    ✓ pickup confirmed
+    ✓ step 4 complete → advanced to 5
+
+  ── [MULTIMODAL] step 5 EXPORT_PORT (trucking/LSP) ──────────────────
+    ✓ port arrival confirmed
+    ✓ step 5 complete → advanced to 6
+
+  ── [MULTIMODAL] step 6 MAIN_CARRIAGE (logistics — CMR_ROAD_NOTE) ───
+    ✓ step 6 exposes mode-aware requirements
+    ✓ step 6 initially missing its requirement
+    ✓ union slot: BOOKING_CONFIRMATION alone does not complete step 6
+    ✓ main-carriage doc (CMR_ROAD_NOTE) uploaded with file
+    ✓ step 6 complete → advanced to 7
+    ✓ uploaded file hashed (SHA-256 present)
+
+  ── [MULTIMODAL] step 7 IMPORT_CUSTOMS (broker) ─────────────────────
+    ✓ partial (declaration only) keeps step 7 open
+    ✓ step 7 complete → advanced to 8
+
+  ── [MULTIMODAL] step 8 TRUCK_DELIVERY (trucking/LSP) ───────────────
+    ✓ step 8 complete → advanced to 9
+    ✓ trade synced to DELIVERED (phase ≥6)
+
+  ── [MULTIMODAL] step 9 PAYMENT_SETTLEMENT (importer) ───────────────
+
+  ── [MULTIMODAL] step 10 TRADE_CLOSED (platform cascade) ────────────
+    ✓ workflow COMPLETED
+    ✓ all 10 steps complete
+    ✓ trade synced to SETTLED phase 8
+    ✓ step 6 title mode-adapted (Main Carriage — Through Transport Document)
+
+  ── [MULTIMODAL] notifications ──────────────────────────────────────
+    ✓ all Simple-Mode hand-off notifications auto-dismissed
+    ✓ hand-off notifications were generated during the walk
+    ✓ 10 step rows COMPLETED in DB
+    ✓ platform steps completed via AUTO (steps 1 + 10)
+    ✓ audit trail attributes actor roles (PLATFORM, EXPORTER, CUSTOMS_BROKER, TRUCKING, LOGISTICS, IMPORTER)
+    ✓ LSP attributed LOGISTICS on MAIN_CARRIAGE
+    ✓ road-leg actor attributed TRUCKING on TRUCK_DELIVERY
+  ══ MODE MULTIMODAL: cleaned up (SGTX-E2EMUL-00162620261202-BHYF8B1U)
+
+════════ LEGACY SNAPSHOT COMPAT (AIR trade, old B/L snapshot) ══════════
+    ✓ legacy B/L snapshot on AIR trade: AWB satisfies step 6 via runtime mode resolution
+
+╔════════════════════════════════════════════════════════════════════════╗
+║  RESULT: 200 passed, 0 failed  (27.8s)
+╚════════════════════════════════════════════════════════════════════════╝

@@ -1,0 +1,214 @@
+══════════ 12-PORTAL HARMONY SWEEP ══════════
+
+    ✓ platform health: healthy
+    ✓ registry reports 12 portals (got 12)
+    ✓ database check: ok
+
+── Portal trader-buyer (TRADER_BUYER) [1/12] ──────────────
+    ✓ demo-login OK — tenant European Importer GmbH
+    ✓ JWT claims match registry (TRADER_BUYER / SGTX-DE-TRD-001234-5B6C)
+    ✓ page / 200 (200)
+    ✓ page /home 200 (200)
+    ✓ page /portal?portal_id=trader-buyer 200 (200)
+    ✓ page /trades 200 (200)
+    ✓ page /operations 200 (200)
+    ✓ page /login 200 (200)
+    ✓ inbox 200 (200)
+    ✓ notifications 200 (200)
+    ✓ smart-inbox 200 (200)
+    ✓ dashboard 200 (200)
+    ✓ simple-mode list (404)
+    ✓ API payloads contain no CJK characters
+
+── Portal trader-seller (TRADER_SELLER) [2/12] ─────────────
+    ✓ demo-login OK — tenant Strawberry Export Co.
+    ✓ JWT claims match registry (TRADER_SELLER / SGTX-EG-TRD-002139-7F3A)
+    ✓ page / 200 (200)
+    ✓ page /home 200 (200)
+    ✓ page /portal?portal_id=trader-seller 200 (200)
+    ✓ page /trades 200 (200)
+    ✓ page /operations 200 (200)
+    ✓ page /login 200 (200)
+    ✓ inbox 200 (200)
+    ✓ notifications 200 (200)
+    ✓ smart-inbox 200 (200)
+    ✓ dashboard 200 (200)
+    ✓ simple-mode list (404)
+    ✓ API payloads contain no CJK characters
+
+── Portal lsp (LSP) [3/12] ───────────────────────
+    ✓ demo-login OK — tenant Delta Freight & Forwarding
+    ✓ JWT claims match registry (LSP / SGTX-EG-LSP-000120-4C7D)
+    ✓ page / 200 (200)
+    ✓ page /home 200 (200)
+    ✓ page /portal?portal_id=lsp 200 (200)
+    ✓ page /trades 200 (200)
+    ✓ page /operations 200 (200)
+    ✓ page /login 200 (200)
+    ✓ inbox 200 (200)
+    ✓ notifications 200 (200)
+    ✓ smart-inbox 200 (200)
+    ✓ dashboard 200 (200)
+    ✓ simple-mode list (404)
+    ✓ API payloads contain no CJK characters
+
+── Portal ship (CARRIER) [4/12] ──────────────────────
+    ✓ demo-login OK — tenant Maersk Levant Line
+    ✓ JWT claims match registry (CARRIER / SGTX-EG-SHP-000031-9E8F)
+    ✓ page / 200 (200)
+    ✓ page /home 200 (200)
+    ✓ page /portal?portal_id=ship 200 (200)
+    ✓ page /trades 200 (200)
+    ✓ page /operations 200 (200)
+    ✓ page /login 200 (200)
+    ✓ inbox 200 (200)
+    ✓ notifications 200 (200)
+    ✓ smart-inbox 200 (200)
+    ✓ dashboard 200 (200)
+    ✓ simple-mode list (404)
+    ✓ API payloads contain no CJK characters
+
+── Portal lab (LAB) [5/12] ───────────────────────
+    ✓ demo-login OK — tenant Cairo Analytical Laboratory
+    ✓ JWT claims match registry (LAB / SGTX-EG-LAB-000014-6F4D)
+    ✓ page / 200 (200)
+    ✓ page /home 200 (200)
+    ✓ page /portal?portal_id=lab 200 (200)
+    ✓ page /trades 200 (200)
+    ✓ page /operations 200 (200)
+    ✓ page /login 200 (200)
+    ✓ inbox 200 (200)
+    ✓ notifications 200 (200)
+    ✓ smart-inbox 200 (200)
+    ✓ dashboard 200 (200)
+    ✓ simple-mode list (404)
+    ✓ API payloads contain no CJK characters
+
+── Portal qc (QC) [6/12] ────────────────────────
+    ✓ demo-login OK — tenant Nile Quality Inspectors
+    ✓ JWT claims match registry (QC / SGTX-EG-QC-000022-8A1C)
+    ✓ page / 200 (200)
+    ✓ page /home 200 (200)
+    ✓ page /portal?portal_id=qc 200 (200)
+    ✓ page /trades 200 (200)
+    ✓ page /operations 200 (200)
+    ✓ page /login 200 (200)
+    ✓ inbox 200 (200)
+    ✓ notifications 200 (200)
+    ✓ smart-inbox 200 (200)
+    ✓ dashboard 200 (200)
+    ✓ simple-mode list (404)
+    ✓ API payloads contain no CJK characters
+
+── Portal cbr (CUSTOMS_BROKER) [7/12] ───────────────────────
+    ✓ demo-login OK — tenant Pyramid Customs Brokers
+    ✓ JWT claims match registry (CUSTOMS_BROKER / SGTX-EG-CBR-000009-5E7B)
+    ✓ page / 200 (200)
+    ✓ page /home 200 (200)
+    ✓ page /portal?portal_id=cbr 200 (200)
+    ✓ page /trades 200 (200)
+    ✓ page /operations 200 (200)
+    ✓ page /login 200 (200)
+    ✓ inbox 200 (200)
+    ✓ notifications 200 (200)
+    ✓ smart-inbox 200 (200)
+    ✓ dashboard 200 (200)
+    ✓ simple-mode list (404)
+    ✓ API payloads contain no CJK characters
+
+── Portal bank (BANK) [8/12] ──────────────────────
+    ✓ demo-login OK — tenant Commercial International Bank
+    ✓ JWT claims match registry (BANK / SGTX-EG-BNK-000007-1F8D)
+    ✓ page / 200 (200)
+    ✓ page /home 200 (200)
+    ✓ page /portal?portal_id=bank 200 (200)
+    ✓ page /trades 200 (200)
+    ✓ page /operations 200 (200)
+    ✓ page /login 200 (200)
+    ✓ inbox 200 (200)
+    ✓ notifications 200 (200)
+    ✓ smart-inbox 200 (200)
+    ✓ dashboard 200 (200)
+    ✓ simple-mode list (404)
+    ✓ API payloads contain no CJK characters
+
+── Portal pfi (PRIVATE_FINANCIER) [9/12] ───────────────────────
+    ✓ demo-login OK — tenant Sovereign Capital Partners
+    ✓ JWT claims match registry (PRIVATE_FINANCIER / SGTX-EG-PFI-000011-3C2E)
+    ✓ page / 200 (200)
+    ✓ page /home 200 (200)
+    ✓ page /portal?portal_id=pfi 200 (200)
+    ✓ page /trades 200 (200)
+    ✓ page /operations 200 (200)
+    ✓ page /login 200 (200)
+    ✓ inbox 200 (200)
+    ✓ notifications 200 (200)
+    ✓ smart-inbox 200 (200)
+    ✓ dashboard 200 (200)
+    ✓ simple-mode list (404)
+    ✓ API payloads contain no CJK characters
+
+── Portal gov (REGULATOR) [10/12] ───────────────────────
+    ✓ demo-login OK — tenant Egyptian Customs Authority
+    ✓ JWT claims match registry (REGULATOR / SGTX-EG-GOV-000001-9A0B)
+    ✓ page / 200 (200)
+    ✓ page /home 200 (200)
+    ✓ page /portal?portal_id=gov 200 (200)
+    ✓ page /trades 200 (200)
+    ✓ page /operations 200 (200)
+    ✓ page /login 200 (200)
+    ✓ inbox 200 (200)
+    ✓ notifications 200 (200)
+    ✓ smart-inbox 200 (200)
+    ✓ dashboard 200 (200)
+    ✓ simple-mode list (404)
+    ✓ API payloads contain no CJK characters
+
+── Portal admin (PLATFORM_ADMIN) [11/12] ─────────────────────
+    ✓ demo-login OK — tenant Platform Admin
+    ✓ JWT claims match registry (PLATFORM_ADMIN / SGTX-ZZ-ADM-000001-A1B2)
+    ✓ page / 200 (200)
+    ✓ page /home 200 (200)
+    ✓ page /portal?portal_id=admin 200 (200)
+    ✓ page /trades 200 (200)
+    ✓ page /operations 200 (200)
+    ✓ page /login 200 (200)
+    ✓ inbox 200 (200)
+    ✓ notifications 200 (200)
+    ✓ smart-inbox 200 (200)
+    ✓ dashboard 200 (200)
+    ✓ simple-mode list (404)
+    ✓ API payloads contain no CJK characters
+
+── Portal marketplace-partner (MARKETPLACE_PARTNER) [12/12] ───────
+    ✓ demo-login OK — tenant Marketplace Partner
+    ✓ JWT claims match registry (MARKETPLACE_PARTNER / SGTX-ZZ-MKT-000001-C3D4)
+    ✓ page / 200 (200)
+    ✓ page /home 200 (200)
+    ✓ page /portal?portal_id=marketplace-partner 200 (200)
+    ✓ page /trades 200 (200)
+    ✓ page /operations 200 (200)
+    ✓ page /login 200 (200)
+    ✓ inbox 200 (200)
+    ✓ notifications 200 (200)
+    ✓ smart-inbox 200 (200)
+    ✓ dashboard 200 (200)
+    ✓ simple-mode list (404)
+    ✓ API payloads contain no CJK characters
+
+── Cross-portal trade visibility ────────────────────────────────────────
+    ✓ exporter sees trade list (27 trades)
+    (sampled trade SGTX-PEND-1796154367896-7LYXL7 — brokerAssigned=false, lspAssigned=false)
+    ✓ exporter can read trade SGTX-PEND-1796154367896-… (200)
+    ✓ importer can read trade SGTX-PEND-1796154367896-… (200)
+    ✓ gov (regulator) can read trade SGTX-PEND-1796154367896-… (200)
+    ✓ broker access denied (not a party — IDOR control) (403)
+    ✓ LSP access denied (not a party — IDOR control) (403)
+
+── English-only policy sweep (public pages) ────────────────────────────
+    ✓ / renders without CJK characters
+    ✓ /login renders without CJK characters
+    ✓ /join renders without CJK characters
+    ✓ /landing renders without CJK characters
+
+══════════ RESULT: 181 passed, 0 failed (1.2 min) ══════════

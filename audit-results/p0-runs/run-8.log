@@ -1,0 +1,58 @@
+dev pid=26426, waiting for health...
+healthy after 2s
+warm: party-identity/catalog → 401
+warm: shipment/list → 401
+warm: eir/workflow/list → 401
+warm: vessel-disruption/list → 401
+════ A. §1 PARTY IDENTITY ════
+  PASS: catalog returns 18 roles
+  PASS: assign SHIPPER
+  PASS: duplicate assign -> ROLE_ALREADY_ASSIGNED
+  PASS: unknown role -> UNKNOWN_ROLE
+  PASS: verify beneficiary
+  PASS: holders query returns party
+  PASS: grant POA
+  PASS: check POA valid
+  PASS: revoke role
+════ B. §7 TRANSPORT ORDERS ════
+  PASS: create order (cmx5cthsc0003h7slivqxyabe)
+  PASS: issue order
+  PASS: accept order
+  PASS: complete from ACCEPTED -> 409 INVALID_TRANSITION
+  PASS: gap in stop sequence -> INVALID_STOP_SEQUENCE
+  PASS: create trip with 3 stops (cmx5cti960004h7sljq9po775)
+  PASS: complete trip
+  PASS: order auto-completed after all trips
+  PASS: re-issue COMPLETED -> 409
+════ C. §7 CUSTODY ════
+  PASS: record+confirm CARGO custody
+  PASS: EQUIPMENT without equipmentRef -> 400
+  PASS: record EQUIPMENT custody
+  PASS: chain has currentHolderGtid
+════ D. §15 GATE EVENTS ════
+  PASS: catalog has 7 event types
+  PASS: record gate event ACCEPTED
+  PASS: §27 dedup: repeat -> DUPLICATE + 200
+  PASS: MANUAL without limitations -> LIMITATIONS_REQUIRED
+════ E. §14 EIR ════
+  PASS: issue EMPTY_DEPOT_OUT EIR
+  PASS: acknowledge EIR
+  PASS: acknowledge disputed EIR -> 409
+  PASS: empty-depot-out workflow: events + EIR
+  PASS: workflow emitted 4 gate events
+  PASS: workflow re-run: 4 DUPLICATE events (no re-record)
+════ F. §17.2 VESSEL DISRUPTION ════
+  PASS: ROLLOVER without new vessel -> NEW_VESSEL_REQUIRED
+  PASS: BLANK_SAILING with new vessel -> NEW_VESSEL_FORBIDDEN
+  PASS: PORT_OMISSION without portCode -> PORT_CODE_REQUIRED
+  PASS: declare ROLLOVER full
+  PASS: assess impact (affected=2)
+  PASS: acknowledge
+  PASS: replan with reassessment
+  PASS: close
+  PASS: acknowledge after close -> 409
+
+════════════════════════════════════
+RESULTS: PASS=41 FAIL=0
+scripts/p0-engines-test.sh: line 157: 26426 Killed                  nohup bun run dev > /home/z/my-project/dev.log 2>&1
+=== ALL CLEAR ===

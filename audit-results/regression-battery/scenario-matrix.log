@@ -1,0 +1,33 @@
+╔══ SGTX SCENARIO SUITE — 12 portals × 6 scenarios ══╗
+  login trader-buyer         ✓ SGTX-DE-TRD-001234-5B6C
+  login trader-seller        ✓ SGTX-EG-TRD-002139-7F3A
+  login lsp                  ✓ SGTX-EG-LSP-000120-4C7D
+  login ship                 ✓ SGTX-EG-SHP-000031-9E8F
+  login lab                  ✓ SGTX-EG-LAB-000014-6F4D
+  login qc                   ✓ SGTX-EG-QC-000022-8A1C
+  login cbr                  ✓ SGTX-EG-CBR-000009-5E7B
+  login bank                 ✓ SGTX-EG-BNK-000007-1F8D
+  login pfi                  ✓ SGTX-EG-PFI-000011-3C2E
+  login gov                  ✓ SGTX-EG-GOV-000001-9A0B
+  login admin                ✓ SGTX-ZZ-ADM-000001-A1B2
+  login marketplace-partner  ✓ SGTX-ZZ-MKT-000001-C3D4
+
+═══ S1 — Happy-path initiation: buyer submits fresh trade request (Phase 1.10) ═══
+
+═══ S2 — Logistics coordination: Mode B RFQ (Phase 2.10) ═══
+
+═══ S3 — Financing coordination (Phase 4) ═══
+
+═══ S4 — Distressed cargo: reefer failure mid-voyage (Phase 7) ═══
+
+═══ S5 — Dispute lifecycle (Phase 8) ═══
+
+═══ S6 — Cross-jurisdiction import: Germany ATLAS clearance (Phase 6) ═══
+
+╔══ SCENARIO MATRIX SUMMARY ══╗
+  S1: 26 portal-responses — 2xx:26 4xx:0 5xx/0:0
+  S2: 27 portal-responses — 2xx:27 4xx:0 5xx/0:0
+  S3: 27 portal-responses — 2xx:26 4xx:1 5xx/0:0
+  S4: 26 portal-responses — 2xx:26 4xx:0 5xx/0:0
+  S5: 3 portal-responses — 2xx:3 4xx:0 5xx/0:0
+  S6: 28 portal-responses — 2xx:28 4xx:0 5xx/0:0

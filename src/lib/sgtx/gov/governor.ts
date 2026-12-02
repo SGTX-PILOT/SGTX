@@ -27,6 +27,7 @@
 import { createHash } from "crypto";
 import { db } from "@/lib/db";
 import { appendGovernorDecision } from "@/lib/sgtx/governor/loom";
+import { logger } from "@/lib/sgtx/logger";
 import { findActiveCertificate } from "./certificates";
 import { findIdempotentResponse, generateGovIdempotencyKey, canonicalJson } from "./idempotency";
 import { isValidNafezaAcid, looksSynthetic } from "./acid";
