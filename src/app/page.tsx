@@ -22,8 +22,8 @@
 //   • Custom events — sgtx:open-portal / sgtx:open-surface
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import { useState, useCallback, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, useCallback, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { ProNav } from "./_components/pro/pro-nav";
 import { ProHero } from "./_components/pro/pro-hero";
@@ -61,9 +61,13 @@ const ReverseTradeSurface = dynamic(() => import("./_components/cinematic/revers
 const CanonicalArchitectureSurface = dynamic(() => import("./_components/cinematic/canonical-architecture-surface").then((m) => m.CanonicalArchitectureSurface), { ssr: false, loading: () => null });
 const ProviderNetworkSurface = dynamic(() => import("./_components/cinematic/provider-network-surface").then((m) => m.ProviderNetworkSurface), { ssr: false, loading: () => null });
 
-export default function LandingPage() {
+function LandingPageInner() {
   const router = useRouter();
   const navigate = useCallback((route: string) => router.push(route), [router]);
+  // NAV AUDIT FIX — deep-link params (?surface=air, ?portal=3) so the global
+  // PortalEventsBridge can route Cmd+K surface/portal commands from any other
+  // page back to the landing page and open the right overlay on mount.
+  const searchParams = useSearchParams();
 
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [activePortal, setActivePortal] = useState<number>(1);
@@ -101,6 +105,22 @@ export default function LandingPage() {
     };
     window.addEventListener("sgtx:open-surface", handler);
     return () => window.removeEventListener("sgtx:open-surface", handler);
+  }, []);
+
+  // ── DEEP LINKS (NAV AUDIT FIX) ────────────────────────────────────────────
+  // Open the launcher/surface requested via ?portal= / ?surface= once on
+  // mount (supports the PortalEventsBridge redirect from other routes).
+  useEffect(() => {
+    const surface = searchParams.get("surface");
+    if (surface === "air" || surface === "roro" || surface === "multimodal" || surface === "reverse-trade" || surface === "canonical" || surface === "providers") {
+      setOpenSurface(surface);
+      return;
+    }
+    const portalParam = Number(searchParams.get("portal"));
+    if (Number.isInteger(portalParam) && portalParam >= 1 && portalParam <= 12) {
+      setActivePortal(portalParam);
+      setLauncherOpen(true);
+    }
   }, []);
 
   // ── PRELOAD the default portal (Buyer #1) dashboard chunk on idle ────────
@@ -163,5 +183,15 @@ export default function LandingPage() {
       <CanonicalArchitectureSurface open={openSurface === "canonical"} onClose={() => setOpenSurface(null)} />
       <ProviderNetworkSurface open={openSurface === "providers"} onClose={() => setOpenSurface(null)} />
     </div>
+  );
+}
+
+// useSearchParams requires a Suspense boundary during prerendering — the
+// whole landing page is one client component, so wrap the inner implementation.
+export default function LandingPage() {
+  return (
+    <Suspense fallback={null}>
+      <LandingPageInner />
+    </Suspense>
   );
 }

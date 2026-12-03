@@ -235,7 +235,11 @@ export function RegistrationGateway() {
                 <p className="text-sm text-muted-foreground mb-6">Your tenant is now VERIFIED and ready to trade.</p>
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/10 border border-primary/20 mb-8"><Sparkles className="w-4 h-4 text-primary" /><span className="text-xs font-mono">{gtid}</span></div>
                 <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <button onClick={() => { router.push("/portal"); }} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-gold-gradient text-sovereign font-semibold text-sm hover:opacity-90">Enter Platform <ArrowRight className="w-4 h-4" /></button>
+                  {/* NAV AUDIT FIX — post-auth destination consistency: /login already sends
+                  users to /home (cockpit-first). Onboarding completion previously
+                  sent them to /portal — the same user got two different landing
+                  experiences depending on entry point. Now both land on /home. */}
+                  <button onClick={() => { router.push("/home"); }} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-gold-gradient text-sovereign font-semibold text-sm hover:opacity-90">Enter Platform <ArrowRight className="w-4 h-4" /></button>
                   <button onClick={() => router.push("/")} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg border border-border text-sm font-medium hover:bg-muted/40">Back to Home</button>
                 </div>
               </motion.div>

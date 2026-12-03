@@ -1,5 +1,10 @@
 // SGTX formatting & status helpers
 
+// AUDIT FIX (workflow-order): PHASE_LABELS now derives from the canonical
+// workflow-phases module (single source of truth) instead of being a second,
+// independent 9-entry list that could drift. Canonical model = 10 phases 0–9.
+import { CANONICAL_PHASES } from "@/lib/sgtx/workflow-phases";
+
 export function fmtUsd(n: number | null | undefined): string {
   if (n == null) return "—";
   return n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -32,10 +37,9 @@ export function timeAgo(d: Date | string | null | undefined): string {
   return `${Math.floor(s / 86400)}d ago`;
 }
 
-export const PHASE_LABELS = [
-  "Foundation", "Initiation", "Quote & Logistics", "Contracting",
-  "Financing", "Execution", "Settlement", "Distressed", "Dispute",
-];
+// Derived from the canonical 10-phase model (see workflow-phases.ts).
+// Indexed by phase id (0=Onboard … 9=Close).
+export const PHASE_LABELS: string[] = CANONICAL_PHASES.map((p) => p.label);
 
 export const STATUS_COLORS: Record<string, string> = {
   INITIATED: "#60a5fa", QUOTED: "#60a5fa", NEGOTIATING: "#fbbf24", CONTRACT_SIGNED: "#a78bfa",

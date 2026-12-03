@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fmtUsd, fmtDate, timeAgo, healthColor, healthBand, statusColor, PHASE_LABELS, healthComponents, priorityColor } from "@/lib/sgtx/format";
+import { fmtUsd, fmtDate, timeAgo, healthColor, healthBand, statusColor, healthComponents, priorityColor } from "@/lib/sgtx/format";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { ExternalLink, FileText, TrendingUp, TrendingDown, Minus, AlertTriangle, CheckCircle2, Clock, Activity, ArrowUpRight, Ship, ChevronRight, ChevronUp, ChevronDown, ChevronLeft, Search, FileDown, Sparkles, Loader2 } from "lucide-react";

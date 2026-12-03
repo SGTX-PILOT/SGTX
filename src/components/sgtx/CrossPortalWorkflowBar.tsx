@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { PORTAL_MAP } from "@/lib/sgtx/portal-config";
+// AUDIT FIX (workflow-order): phase labels derive from the canonical
+// workflow-phases module — no second independent label map.
+import { CANONICAL_PHASES } from "@/lib/sgtx/workflow-phases";
 
 // ─── v21.3 §32.6 — Cross-Portal Workflow Bar (station edition) ──────────────
 // Rebuilt on the 68-station registry: stations grouped by phase, per-phase
@@ -43,18 +46,9 @@ interface StationsResponse {
   registry: { totalStations: number; eventCatalogue: number };
 }
 
-const PHASE_LABELS: Record<number, string> = {
-  0: "Phase 0 · Foundation",
-  1: "Phase 1 · Initiation",
-  2: "Phase 2 · Quote",
-  3: "Phase 3 · Contract & Lock",
-  4: "Phase 4 · Financing",
-  5: "Phase 5 · Execution",
-  6: "Phase 6 · Settlement",
-  7: "Phase 7 · Distress",
-  8: "Phase 8 · Disputes",
-  9: "Phase 9 · Closure",
-};
+const PHASE_LABELS: Record<number, string> = Object.fromEntries(
+  CANONICAL_PHASES.map((p) => [p.id, `Phase ${p.id} · ${p.label}`])
+);
 
 const OWNER_SHORT: Record<string, string> = {
   ADM: "Admin", BUY: "Buyer", SEL: "Seller", LSP: "Logistics", SHIP: "Carrier",

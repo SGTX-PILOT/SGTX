@@ -8,6 +8,9 @@ import { ThemeProvider } from "@/components/sgtx/ThemeProvider";
 import { RtlDirectionSync } from "@/components/cockpit/RtlDirectionSync";
 import { ToastFeedbackListener } from "./_components/cinematic/toast-feedback-listener";
 import { CommandPalette } from "./_components/cinematic/command-palette";
+// NAV AUDIT FIX — makes Cmd+K portal/surface commands work on EVERY route
+// (previously only "/" listened; everywhere else the events were dead).
+import { PortalEventsBridge } from "./_components/portal-events-bridge";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -80,6 +83,7 @@ export default function RootLayout({
             ⌘K badge in the nav. Lets users jump to any section, portal,
             surface, or action with the keyboard. */}
         <CommandPalette />
+        <PortalEventsBridge />
       </body>
     </html>
   );

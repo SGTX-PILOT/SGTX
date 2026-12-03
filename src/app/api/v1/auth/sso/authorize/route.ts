@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 // (10 minutes) and SameSite=Lax so it survives the cross-origin redirect.
 //
 // If ZITADEL is not configured (missing env vars), returns 503 with a clear
-// error so the AuthGateway can show a "SSO not configured" tooltip.
+// error so the /login page can show a "SSO not configured" tooltip.
 export async function GET(req: NextRequest) {
   try {
     const cfg = getZitadelConfig();

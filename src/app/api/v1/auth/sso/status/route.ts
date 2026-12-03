@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 //
 // Returns: { configured: boolean, issuer: string }
 //
-// The AuthGateway calls this on mount to decide whether to enable the SSO
+// The /login page calls this on mount to decide whether to enable the SSO
 // button or show a "SSO not configured" tooltip.
 export async function GET(_req: NextRequest) {
   try {
