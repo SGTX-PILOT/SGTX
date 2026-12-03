@@ -58,6 +58,7 @@ export function LspPortalWorkflow() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.8.6.3 · Portal #3 — LSP Workflow (Logistics Operations)"
           title="LSP Workflow — 9-Step Logistics Journey"
           subtitle="RFQ response → clarification Q&A → quote awarded → dispatch planning (VRP) → driver pairing → pickup → in-transit → port delivery → settlement. Governor G5 validates milestones."
@@ -88,8 +89,7 @@ export function LspPortalWorkflow() {
                   <motion.div
                     key={s.id}
                     initial={{ opacity: 0, y: 12 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.03 }}
                     className="p-3 rounded-lg border border-[rgba(6,182,212,0.1)] bg-[rgba(15,23,42,0.5)]"
                   >

@@ -102,6 +102,7 @@ export function LabPortalDashboard() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.8.7 · Portal #5 — LAB (Laboratory)"
           title="LAB Dashboard — Live Preview"
           subtitle="The default post-login landing surface for an authenticated Laboratory (Nile Laboratories, GTID SGTX-EG-26-NL8B-0044, KYB Tier 3, ISO 17025:2017). Web-First device priority."
@@ -149,8 +150,7 @@ export function LabPortalDashboard() {
               <motion.div
                 key={f.name}
                 initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.03 }}
                 className="p-3 rounded-lg border border-[rgba(124,58,237,0.1)] bg-[rgba(15,23,42,0.5)]"
               >
@@ -510,7 +510,7 @@ function TestingJobsPanel() {
       </h3>
       <div className="space-y-2">
         {LAB_TESTING_JOBS.map((job, i) => (
-          <motion.div key={job.id} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} className="p-3 rounded-lg border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.5)]">
+          <motion.div key={job.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="p-3 rounded-lg border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.5)]">
             <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -744,7 +744,7 @@ function LabHealthScoreCard() {
                 <span className="font-mono text-white font-bold">{c.score}</span>
               </div>
               <div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
-                <motion.div initial={{ width: 0 }} whileInView={{ width: `${c.score}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} />
+                <motion.div initial={{ width: 0 }} animate={{ width: `${c.score}%` }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} />
               </div>
             </div>
           );
@@ -874,8 +874,7 @@ function LabAccreditationBadge() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.18)] bg-gradient-to-r from-violet-950/20 to-indigo-950/10"
@@ -937,8 +936,7 @@ function LabQuickActionsStrip() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
       className="p-3 rounded-xl border border-[rgba(124,58,237,0.12)] bg-[rgba(15,23,42,0.55)]"
     >
@@ -994,8 +992,7 @@ function LabChainOfCustodyV2() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.15)] bg-gradient-to-br from-violet-950/15 to-transparent"
@@ -1019,8 +1016,7 @@ function LabChainOfCustodyV2() {
               <div key={c.step} className="flex items-center flex-1 last:flex-none">
                 <motion.div
                   initial={{ opacity: 0, scale: 0.8 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
+                  animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: i * 0.06 }}
                   className="flex flex-col items-center text-center w-24 shrink-0"
                 >
@@ -1089,8 +1085,7 @@ function LabTurnaroundTimeCard() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.01 }}
       transition={{ type: "spring", stiffness: 300, damping: 18 }}
       className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.15)] bg-gradient-to-r from-slate-950/20 to-violet-950/10"
@@ -1133,8 +1128,7 @@ function LabTurnaroundTimeCard() {
             className="h-full rounded-full"
             style={{ background: onTrack ? "linear-gradient(90deg,#10b981,#34d399)" : "linear-gradient(90deg,#f43f5e,#ef4444)" }}
             initial={{ width: 0 }}
-            whileInView={{ width: `${Math.min(pct, 100)}%` }}
-            viewport={{ once: true }}
+            animate={{ width: `${Math.min(pct, 100)}%` }}
             transition={{ duration: 0.8 }}
           />
           {/* Target marker at 100% */}
@@ -1164,8 +1158,7 @@ function LabTestQueueCard() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.15)] bg-[rgba(15,23,42,0.6)]"
@@ -1232,8 +1225,7 @@ function LabMandatoryTestsChecklist() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(124,58,237,0.15)] bg-[rgba(15,23,42,0.6)]"
@@ -1282,8 +1274,7 @@ function LabMandatoryTestsChecklist() {
                   className="h-full rounded-full"
                   style={{ background: complete ? "#10b981" : "#f59e0b" }}
                   initial={{ width: 0 }}
-                  whileInView={{ width: `${pct}%` }}
-                  viewport={{ once: true }}
+                  animate={{ width: `${pct}%` }}
                   transition={{ duration: 0.6 }}
                 />
               </div>

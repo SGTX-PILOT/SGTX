@@ -131,6 +131,7 @@ export function LspPortalDashboard() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.8.6.3 · Portal #3 — LSP (Logistics Service Provider)"
           title="LSP Dashboard — Live Preview"
           subtitle="The default post-login landing surface for an authenticated LSP (Delta Logistics Co., GTID SGTX-EG-26-DL4C-0031, KYB Tier 3). Hybrid device priority — web for dispatch, mobile for drivers."
@@ -178,8 +179,7 @@ export function LspPortalDashboard() {
               <motion.div
                 key={f.name}
                 initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.03 }}
                 className="p-3 rounded-lg border border-[rgba(6,182,212,0.1)] bg-[rgba(15,23,42,0.5)]"
               >
@@ -681,7 +681,7 @@ function RfqInboxPanel() {
       </h3>
       <div className="space-y-2">
         {LSP_RFQS.map((rfq, i) => (
-          <motion.div key={rfq.id} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} className="p-3 rounded-lg border border-[rgba(6,182,212,0.12)] bg-[rgba(15,23,42,0.5)]">
+          <motion.div key={rfq.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="p-3 rounded-lg border border-[rgba(6,182,212,0.12)] bg-[rgba(15,23,42,0.5)]">
             <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -926,7 +926,7 @@ function LspHealthScoreCard() {
                 <span className="font-mono text-white font-bold">{c.score}</span>
               </div>
               <div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
-                <motion.div initial={{ width: 0 }} whileInView={{ width: `${c.score}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} />
+                <motion.div initial={{ width: 0 }} animate={{ width: `${c.score}%` }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} />
               </div>
             </div>
           );

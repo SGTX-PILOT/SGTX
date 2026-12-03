@@ -58,6 +58,7 @@ export function QcPortalWorkflow() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.8.6.6 · Portal #6 — QC Workflow (Inspection Operations)"
           title="QC Workflow — 9-Step Inspection Journey"
           subtitle="Job received → AQL plan → inspector assign → on-site inspection (AR + HF ViT) → defect analysis → report submission → conditional pass → re-inspection → settlement."
@@ -88,8 +89,7 @@ export function QcPortalWorkflow() {
                   <motion.div
                     key={s.id}
                     initial={{ opacity: 0, y: 12 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.03 }}
                     className="p-3 rounded-lg border border-[rgba(20,184,166,0.1)] bg-[rgba(15,23,42,0.5)]"
                   >

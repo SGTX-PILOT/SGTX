@@ -171,6 +171,7 @@ export function CbrPortalWorkflow() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.8.6.7 · Portal #7 — CBR Workflow (Customs Brokerage)"
           title="CBR Workflow — 9-Step Customs Clearance Journey"
           subtitle="Cert request → declaration prep (HS+duty+docs) → physical docs (QR+GPS) → digital seal (Ed25519) → Nafeza filing → clearance tracking → audit (if flagged) → storage → settlement."
@@ -201,8 +202,7 @@ export function CbrPortalWorkflow() {
                   <motion.div
                     key={s.id}
                     initial={{ opacity: 0, y: 12 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.03 }}
                     className="p-3 rounded-lg border border-[rgba(249,115,22,0.1)] bg-[rgba(15,23,42,0.5)]"
                   >

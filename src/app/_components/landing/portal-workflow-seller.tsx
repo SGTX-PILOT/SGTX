@@ -58,6 +58,7 @@ export function SellerPortalWorkflow() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§8 · Portal #2 — Seller Workflow (Phase 2 — Quote, Packing & Logistics)"
           title="Seller Workflow — 8-Step Quote Builder"
           subtitle="Receive buyer request → loading origin → EXW price lock → packing → logistics (3 modes) → multi-shipment → fee calculation → submit quote. Governor G3 validates on submit."
@@ -88,8 +89,7 @@ export function SellerPortalWorkflow() {
                   <motion.div
                     key={s.id}
                     initial={{ opacity: 0, y: 12 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.03 }}
                     className="p-3 rounded-lg border border-[rgba(139,92,246,0.1)] bg-[rgba(15,23,42,0.5)]"
                   >

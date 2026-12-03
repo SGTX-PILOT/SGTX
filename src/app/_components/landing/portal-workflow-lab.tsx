@@ -58,6 +58,7 @@ export function LabPortalWorkflow() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.8.7 · Portal #5 — LAB Workflow (Laboratory Operations)"
           title="LAB Workflow — 9-Step Testing Journey"
           subtitle="Job received → sample receipt (chain-of-custody) → preparation → instrument analysis (GC-MS/HPLC/ICP-MS) → MRL validation → result submission → certificate auto-trigger → QES → settlement."
@@ -88,8 +89,7 @@ export function LabPortalWorkflow() {
                   <motion.div
                     key={s.id}
                     initial={{ opacity: 0, y: 12 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.03 }}
                     className="p-3 rounded-lg border border-[rgba(124,58,237,0.1)] bg-[rgba(15,23,42,0.5)]"
                   >

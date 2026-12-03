@@ -185,6 +185,7 @@ export function BuyerPortalWorkflow() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§6 · Portal #1 — Buyer Workflow (Phase 1 — Trade Initiation)"
           title="Buyer Workflow — 13-Section Trade Request Wizard"
           subtitle="A structured, machine-readable, regulation-aware execution graph. Every section is mandatory. Governor pre-screens G1U1–G1U8 on submit."
@@ -215,8 +216,7 @@ export function BuyerPortalWorkflow() {
                   <motion.div
                     key={s.id}
                     initial={{ opacity: 0, y: 12 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.03 }}
                     className="p-3 rounded-lg border border-[rgba(56,189,248,0.1)] bg-[rgba(15,23,42,0.5)]"
                   >

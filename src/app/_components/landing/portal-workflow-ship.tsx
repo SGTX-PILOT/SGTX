@@ -58,6 +58,7 @@ export function ShipPortalWorkflow() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.8.6.4 · Portal #4 — SHIP Workflow (Ocean Carrier Operations)"
           title="SHIP Workflow — 9-Step Carrier Journey"
           subtitle="Booking received → confirm → gate-in → loading → departure → in-transit (AIS) → arrival → eBL issuance → freight settlement. Governor G5 validates carrier milestones."
@@ -88,8 +89,7 @@ export function ShipPortalWorkflow() {
                   <motion.div
                     key={s.id}
                     initial={{ opacity: 0, y: 12 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.03 }}
                     className="p-3 rounded-lg border border-[rgba(37,99,235,0.1)] bg-[rgba(15,23,42,0.5)]"
                   >

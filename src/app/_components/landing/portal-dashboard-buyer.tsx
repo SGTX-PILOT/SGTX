@@ -267,6 +267,7 @@ export function BuyerPortalDashboard() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.9 · Portal #1 — Trader Portal (Buyer Mode)"
           title="Buyer Dashboard — Live Preview"
           subtitle="The default post-login landing surface for an authenticated Buyer (Nile Harvest Trading Co., GTID SGTX-EG-26-NH3T-0042, KYB Tier 3). Smart Inbox is the default tab."
@@ -316,8 +317,7 @@ export function BuyerPortalDashboard() {
               <motion.div
                 key={f.name}
                 initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04 }}
                 className="p-3 rounded-lg border border-[rgba(56,189,248,0.1)] bg-[rgba(15,23,42,0.5)]"
               >
@@ -1076,8 +1076,7 @@ function TradeHealthScoreCard() {
               <div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
                 <motion.div
                   initial={{ width: 0 }}
-                  whileInView={{ width: `${c.score}%` }}
-                  viewport={{ once: true }}
+                  animate={{ width: `${c.score}%` }}
                   transition={{ duration: 0.8 }}
                   className="h-full rounded-full"
                   style={{ background: color }}

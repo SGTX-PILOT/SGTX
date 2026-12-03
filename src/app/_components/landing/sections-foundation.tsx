@@ -214,20 +214,32 @@ export function ExecutionSequenceSection() {
 }
 
 // Shared section heading
+//
+// `instant` — mount-animation mode for contexts where the heading mounts
+// already inside the viewport (the PortalLauncher modal). Scroll-reveal
+// (`whileInView` + IntersectionObserver) is wrong there: the observer needs
+// extra frames to fire inside a freshly-opened modal, so the heading sat at
+// opacity 0 and popped in seconds later — the "one UI then another UI" flash
+// reported on Explore Portals. Landing sections keep the default
+// scroll-reveal behaviour.
 export function SectionHeading({
   kicker,
   title,
   subtitle,
+  instant = false,
 }: {
   kicker: string;
   title: string;
   subtitle?: string;
+  instant?: boolean;
 }) {
+  const target = { opacity: 1, y: 0 } as const;
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
+      {...(instant
+        ? { animate: target }
+        : { whileInView: target, viewport: { once: true, margin: "-80px" } })}
       transition={{ duration: 0.5 }}
     >
       <p className="text-[10px] font-mono text-blue-400 uppercase tracking-widest mb-1.5">{kicker}</p>

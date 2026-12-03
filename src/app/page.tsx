@@ -35,9 +35,14 @@ import { ProFilm } from "./_components/pro/pro-film";
 import { ProFooter } from "./_components/pro/pro-footer";
 
 // ── PERFORMANCE: Lazy-load PortalLauncher ─────────────────────────────────
-// PortalLauncher statically imports ALL 24 portal components (12 dashboards +
-// 12 workflows = ~10K LOC). Lazy-loading keeps the portal bundle in a separate
-// chunk that only loads when the user actually opens the launcher.
+// PortalLauncher's bundle (launcher + the lazy portal-bundle registry) is kept
+// in a separate chunk. The component is always mounted (open=false), so its
+// chunk starts downloading at hydration and is cached long before a human
+// clicks "Explore Portals" — `loading: () => null` therefore never shows in
+// practice, and avoids flashing an overlay over the landing page on cold
+// loads. The per-portal dashboard chunks are the real click-path latency;
+// those are preloaded for the default portal below and show an honest
+// "Loading portal…" spinner for explicitly-selected other portals.
 const PortalLauncher = dynamic(
   () => import("./_components/cinematic/portal-launcher").then((m) => m.PortalLauncher),
   {
@@ -96,6 +101,28 @@ export default function LandingPage() {
     };
     window.addEventListener("sgtx:open-surface", handler);
     return () => window.removeEventListener("sgtx:open-surface", handler);
+  }, []);
+
+  // ── PRELOAD the default portal (Buyer #1) dashboard chunk on idle ────────
+  // "Explore Portals" opens the launcher on portal #1 (Buyer). Its dashboard
+  // is lazy-loaded per-portal by portal-bundle.tsx; on a cold cache that
+  // download starts only AFTER the launcher opens, adding a "Loading portal…"
+  // phase between the modal and its content — perceived as one UI flashing
+  // into another. Preloading the default portal once the browser is idle
+  // removes that phase for the most common path. Other portals load on
+  // selection (their spinner is honest feedback for an explicit user action).
+  useEffect(() => {
+    let cancelled = false;
+    const preload = () => {
+      if (cancelled) return;
+      import("./_components/landing/portal-dashboard-buyer").catch(() => {});
+    };
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(preload, { timeout: 3500 });
+      return () => { cancelled = true; window.cancelIdleCallback(id); };
+    }
+    const t = setTimeout(preload, 1500);
+    return () => { cancelled = true; clearTimeout(t); };
   }, []);
 
   return (

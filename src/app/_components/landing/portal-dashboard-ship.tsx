@@ -131,6 +131,7 @@ export function ShipPortalDashboard() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.8.6.4 · Portal #4 — SHIP (Shipping Line)"
           title="SHIP Dashboard — Live Preview"
           subtitle="The default post-login landing surface for an authenticated Shipping Line (Maersk Line Egypt, GTID SGTX-EG-26-ML1A-0003, KYB Tier 4). Web-First device priority."
@@ -178,8 +179,7 @@ export function ShipPortalDashboard() {
               <motion.div
                 key={f.name}
                 initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.03 }}
                 className="p-3 rounded-lg border border-[rgba(37,99,235,0.1)] bg-[rgba(15,23,42,0.5)]"
               >
@@ -795,7 +795,7 @@ function BookingRequestsPanel() {
       </h3>
       <div className="space-y-2">
         {SHIP_BOOKING_REQUESTS.map((r, i) => (
-          <motion.div key={r.id} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} className="p-3 rounded-lg border border-[rgba(37,99,235,0.12)] bg-[rgba(15,23,42,0.5)]">
+          <motion.div key={r.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="p-3 rounded-lg border border-[rgba(37,99,235,0.12)] bg-[rgba(15,23,42,0.5)]">
             <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -881,8 +881,7 @@ function VesselScheduleCard() {
             <motion.div
               key={v.voyage}
               initial={{ opacity: 0, x: -6 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, x: 0 }}
               transition={{ delay: i * 0.05 }}
               className="p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(37,99,235,0.06)]"
             >
@@ -1068,7 +1067,7 @@ function ShipHealthScoreCard() {
                 <span className="font-mono text-white font-bold">{c.score}</span>
               </div>
               <div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
-                <motion.div initial={{ width: 0 }} whileInView={{ width: `${c.score}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} />
+                <motion.div initial={{ width: 0 }} animate={{ width: `${c.score}%` }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} />
               </div>
             </div>
           );

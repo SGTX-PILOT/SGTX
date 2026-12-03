@@ -101,6 +101,7 @@ export function PfiPortalDashboard() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.8.6.9 · Portal #9 — FIN (PFI — Private Financier)"
           title="PFI Dashboard — Live Preview"
           subtitle="The default post-login landing surface for a Private Financier (Nile Capital Partners, GTID SGTX-EG-26-NC7P-0011, KYB Tier 4, FIN/PRIVATE). Niche specialization, higher yield, CSV export."
@@ -264,7 +265,7 @@ export function PfiPortalDashboard() {
         {!showFullDashboard && (
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {PFI_PORTAL_FEATURES.map((f, i) => (
-              <motion.div key={f.name} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.03 }} className="p-3 rounded-lg border border-[rgba(245,158,11,0.1)] bg-[rgba(15,23,42,0.5)]">
+              <motion.div key={f.name} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="p-3 rounded-lg border border-[rgba(245,158,11,0.1)] bg-[rgba(15,23,42,0.5)]">
                 <div className="flex items-center justify-between mb-1"><h4 className="text-[11px] font-semibold text-white">{f.name}</h4><span className="text-[10px] font-mono text-slate-500">{f.section}</span></div>
                 <p className="text-[10px] text-slate-400 leading-relaxed">{f.desc}</p>
               </motion.div>))}
@@ -449,7 +450,7 @@ function PfiOpportunitiesPanel() {
       <h3 className="text-[11px] font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><Inbox className="w-3.5 h-3.5 text-amber-400" /> Financing Opportunities — Auto-RFQ + Niche (Bank-Declined)<span className="text-[9px] text-slate-500 font-normal ml-1">(§16.8.6.9)</span></h3>
       <div className="space-y-2">
         {PFI_OPPORTUNITIES.map((o, i) => (
-          <motion.div key={o.id} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} className={`p-3 rounded-lg border ${o.isNiche ? "border-rose-500/20 bg-rose-950/5" : "border-[rgba(245,158,11,0.12)] bg-[rgba(15,23,42,0.5)]"}`}>
+          <motion.div key={o.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className={`p-3 rounded-lg border ${o.isNiche ? "border-rose-500/20 bg-rose-950/5" : "border-[rgba(245,158,11,0.12)] bg-[rgba(15,23,42,0.5)]"}`}>
             <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -498,7 +499,7 @@ function YieldLadderCard() {
             <div key={loan.ustn} className="flex items-center gap-2">
               <div className="w-16 text-[9px] text-slate-400 truncate shrink-0">{loan.borrower.split(" ")[0]}</div>
               <div className="flex-1 h-5 rounded bg-slate-800/50 overflow-hidden relative">
-                <motion.div className="h-full rounded flex items-center justify-end pr-1.5" style={{ background: `${color}40`, borderLeft: `2px solid ${color}` }} initial={{ width: 0 }} whileInView={{ width: `${widthPct}%` }} viewport={{ once: true }} transition={{ duration: 0.6, delay: i * 0.05 }}>
+                <motion.div className="h-full rounded flex items-center justify-end pr-1.5" style={{ background: `${color}40`, borderLeft: `2px solid ${color}` }} initial={{ width: 0 }} animate={{ width: `${widthPct}%` }} transition={{ duration: 0.6, delay: i * 0.05 }}>
                   <span className="text-[9px] font-bold text-white">{loan.yield.toFixed(1)}%</span>
                 </motion.div>
               </div>
@@ -602,7 +603,7 @@ function PfiPortfolioCard({ setShowCsvPreview }: any) {
 // HEALTH + PERFORMANCE + INTEGRATIONS + ACTIVITY + DECISIONS
 // ═══════════════════════════════════════════════════════════════════════════════
 function PfiHealthScoreCard() {
-  return <div className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Trade Health Score <span className="text-[9px] text-slate-500 font-normal">(§16.13.8)</span></h3><div className="space-y-2">{PFI_HEALTH_SCORE.components.map((c) => { const Icon = c.icon; const color = c.score >= 85 ? "#10b981" : c.score >= 70 ? "#f59e0b" : "#ef4444"; return <div key={c.name}><div className="flex items-center justify-between mb-0.5 text-[10px]"><div className="flex items-center gap-1.5"><Icon className="w-3 h-3 text-slate-400" /><span className="text-slate-300">{c.name}</span><span className="text-[10px] text-slate-500 font-mono">({c.weight}%)</span></div><span className="font-mono text-white font-bold">{c.score}</span></div><div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden"><motion.div initial={{ width: 0 }} whileInView={{ width: `${c.score}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} /></div></div>; })}</div><div className="mt-3 pt-2 border-t border-[rgba(245,158,11,0.08)] flex items-center justify-between"><span className="text-[10px] text-slate-400">Composite Total</span><span className="text-lg font-black text-amber-300">{PFI_HEALTH_SCORE.total}</span></div></div>;
+  return <div className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Trade Health Score <span className="text-[9px] text-slate-500 font-normal">(§16.13.8)</span></h3><div className="space-y-2">{PFI_HEALTH_SCORE.components.map((c) => { const Icon = c.icon; const color = c.score >= 85 ? "#10b981" : c.score >= 70 ? "#f59e0b" : "#ef4444"; return <div key={c.name}><div className="flex items-center justify-between mb-0.5 text-[10px]"><div className="flex items-center gap-1.5"><Icon className="w-3 h-3 text-slate-400" /><span className="text-slate-300">{c.name}</span><span className="text-[10px] text-slate-500 font-mono">({c.weight}%)</span></div><span className="font-mono text-white font-bold">{c.score}</span></div><div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden"><motion.div initial={{ width: 0 }} animate={{ width: `${c.score}%` }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} /></div></div>; })}</div><div className="mt-3 pt-2 border-t border-[rgba(245,158,11,0.08)] flex items-center justify-between"><span className="text-[10px] text-slate-400">Composite Total</span><span className="text-lg font-black text-amber-300">{PFI_HEALTH_SCORE.total}</span></div></div>;
 }
 function PfiPerformanceCard() {
   return <div className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.12)] bg-[rgba(15,23,42,0.6)]"><h3 className="text-[11px] font-semibold text-slate-200 mb-3">Performance Dashboard <span className="text-[9px] text-slate-500 font-normal">(§16.8.6.9)</span></h3><div className="space-y-1.5">{PFI_PERFORMANCE.metrics.map((m) => { const Icon = m.icon; return <div key={m.name} className="flex items-center justify-between p-2 rounded-lg bg-[rgba(255,255,255,0.02)]"><div className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-slate-400" /><span className="text-[10px] text-slate-300">{m.name}</span></div><div className="flex items-center gap-2"><span className="text-[10px] font-bold text-white font-mono">{m.value}</span><span className="text-[10px] text-slate-500">vs {m.benchmark}</span><span className={`text-[10px] px-1 py-0.5 rounded ${m.status === "above" ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}`}>{m.status === "above" ? "↑" : "↓"}</span></div></div>; })}</div><div className="mt-2 pt-2 border-t border-[rgba(245,158,11,0.08)]"><p className="text-[10px] text-amber-300 font-semibold">● {PFI_PERFORMANCE.trend}</p><p className="text-[9px] text-slate-400 mt-0.5">{PFI_PERFORMANCE.percentile}</p></div></div>;
@@ -636,8 +637,7 @@ function PfiQuickActionsStrip() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
       className="p-3 rounded-xl border border-[rgba(245,158,11,0.12)] bg-[rgba(15,23,42,0.55)]"
     >
@@ -692,8 +692,7 @@ function PfiOpenRFQsCard() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-[rgba(15,23,42,0.6)]"
@@ -761,8 +760,7 @@ function PfiBidComparisonCard() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-gradient-to-br from-slate-950/15 to-transparent"
@@ -825,8 +823,7 @@ function PfiPortfolioSummaryCard() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-[rgba(15,23,42,0.6)]"
@@ -891,8 +888,7 @@ function PfiRiskReturnScatterPlaceholder() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-gradient-to-br from-slate-950/15 to-transparent"
@@ -917,8 +913,7 @@ function PfiRiskReturnScatterPlaceholder() {
           {points.map((p, i) => (
             <motion.g key={i}
               initial={{ opacity: 0, scale: 0 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: i * 0.05 }}
             >
               <circle cx={p.x} cy={p.y} r="2" fill={p.c} opacity="0.8" stroke={p.c} strokeWidth="0.3" />
@@ -961,8 +956,7 @@ function PfiDeferredPaymentsTracker() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(245,158,11,0.15)] bg-[rgba(15,23,42,0.6)]"

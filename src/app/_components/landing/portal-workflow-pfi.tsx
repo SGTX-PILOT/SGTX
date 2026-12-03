@@ -53,7 +53,7 @@ export function PfiPortalWorkflow() {
             <p className="text-[11px] text-slate-400 mb-3">The 9 steps of the PFI niche financing workflow — each with creative visualizations:</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2">
               {PFI_WORKFLOW_STEPS.map((s, i) => { const Icon = s.icon; return (
-                <motion.div key={s.id} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.03 }} className="p-3 rounded-lg border border-[rgba(245,158,11,0.1)] bg-[rgba(15,23,42,0.5)]">
+                <motion.div key={s.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="p-3 rounded-lg border border-[rgba(245,158,11,0.1)] bg-[rgba(15,23,42,0.5)]">
                   <div className="flex items-center gap-2 mb-1.5"><div className="w-7 h-7 rounded-md bg-amber-500/15 flex items-center justify-center shrink-0"><Icon className="w-3.5 h-3.5 text-amber-300" /></div><span className="text-[9px] font-mono text-slate-500">§{s.number}</span></div>
                   <h4 className="text-[10px] font-semibold text-white leading-tight mb-1">{s.name.split("(")[0].trim()}</h4>
                   {s.creativeFeature && <p className="text-[10px] text-amber-400 font-medium mb-1">✦ {s.creativeFeature.split("(")[0].trim()}</p>}

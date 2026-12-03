@@ -39,7 +39,8 @@ export function MpPortalWorkflow() {
   return (
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
-        <SectionHeading kicker="§16.8.6.12 · Portal #12 — MP Workflow (FINAL WORKFLOW — completes ALL 12 PORTALS!)" title="Marketplace Partner Workflow — Lead to Revenue Journey"
+        <SectionHeading
+          instant kicker="§16.8.6.12 · Portal #12 — MP Workflow (FINAL WORKFLOW — completes ALL 12 PORTALS!)" title="Marketplace Partner Workflow — Lead to Revenue Journey"
           subtitle="Lead submission → qualification tracking → attribution verification → dispute (if any) → webhook config → API keys → sandbox testing → agreement renewal → revenue settlement." />
         <div className="mt-4 mb-6 flex flex-wrap items-center gap-3">
           <button onClick={() => setShowFullWorkflow(!showFullWorkflow)} className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full transition-all hover:shadow-lg hover:shadow-cyan-500/30" style={{ background: 'linear-gradient(135deg, #06b6d4, #c026d3)' }}>
@@ -53,7 +54,7 @@ export function MpPortalWorkflow() {
             <p className="text-[11px] text-slate-400 mb-3">The 9 steps of the Marketplace Partner lead-to-revenue workflow — each with creative visualizations:</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2">
               {MP_WORKFLOW_STEPS.map((s, i) => { const Icon = s.icon; return (
-                <motion.div key={s.id} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.03 }} className="p-3 rounded-lg border border-[rgba(6,182,212,0.1)] bg-[rgba(15,23,42,0.5)]">
+                <motion.div key={s.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="p-3 rounded-lg border border-[rgba(6,182,212,0.1)] bg-[rgba(15,23,42,0.5)]">
                   <div className="flex items-center gap-2 mb-1.5"><div className="w-7 h-7 rounded-md bg-cyan-500/15 flex items-center justify-center shrink-0"><Icon className="w-3.5 h-3.5 text-cyan-300" /></div><span className="text-[9px] font-mono text-slate-500">§{s.number}</span></div>
                   <h4 className="text-[10px] font-semibold text-white leading-tight mb-1">{s.name.split("(")[0].trim()}</h4>
                   {s.creativeFeature && <p className="text-[10px] text-cyan-400 font-medium mb-1">✦ {s.creativeFeature.split("(")[0].trim()}</p>}
@@ -209,7 +210,7 @@ function WebhookDeliveryFlowViz() {
           const delivered = w.status === "delivered";
           const color = delivered ? "#10b981" : "#ef4444";
           return (
-            <motion.div key={i} initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }}
+            <motion.div key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.06 }}
               className="flex items-center gap-2 p-2 rounded-lg" style={{ background: `${color}08`, border: `1px solid ${color}20` }}>
               <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />
               <div className="flex-1 min-w-0">
@@ -277,7 +278,7 @@ function SandboxChecklistViz() {
       <p className="text-[10px] text-cyan-300 font-semibold mb-3">✦ Sandbox Testing Checklist (5/5 passed — ready for production)</p>
       <div className="space-y-1.5">
         {tests.map((t, i) => (
-          <motion.div key={i} initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}
+          <motion.div key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.1 }}
             className="flex items-center gap-2 p-2 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
             <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <p className="text-[10px] text-slate-300">{t.name}</p>

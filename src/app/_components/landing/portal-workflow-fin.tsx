@@ -48,6 +48,7 @@ export function FinPortalWorkflow() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.8.6.8 · §22.2.1 · Portal #8 — FIN Bank Workflow (Creative Financial Modeling)"
           title="FIN Bank Workflow — Interactive Financing Journey"
           subtitle="Risk simulator → GNN sanctions graph → portfolio impact → competitive bid spectrum → AI-optimized rate → bid submission → facility setup → collateral tracker → settlement. Creative SVG visualizations."
@@ -71,7 +72,7 @@ export function FinPortalWorkflow() {
               {FIN_WORKFLOW_STEPS.map((s, i) => {
                 const Icon = s.icon;
                 return (
-                  <motion.div key={s.id} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.03 }}
+                  <motion.div key={s.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
                     className="p-3 rounded-lg border border-[rgba(16,185,129,0.1)] bg-[rgba(15,23,42,0.5)]">
                     <div className="flex items-center gap-2 mb-1.5">
                       <div className="w-7 h-7 rounded-md bg-emerald-500/15 flex items-center justify-center shrink-0"><Icon className="w-3.5 h-3.5 text-emerald-300" /></div>
@@ -363,7 +364,7 @@ function PortfolioImpactViz() {
               </div>
               <div className="relative h-4 rounded bg-slate-800/50 overflow-hidden">
                 <div className="absolute inset-y-0 left-0 bg-slate-600/50 rounded" style={{ width: `${beforePct}%` }} />
-                <motion.div className="absolute inset-y-0 left-0 rounded" style={{ background: improved ? "#10b981" : "#f59e0b" }} initial={{ width: 0 }} whileInView={{ width: `${afterPct}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} />
+                <motion.div className="absolute inset-y-0 left-0 rounded" style={{ background: improved ? "#10b981" : "#f59e0b" }} initial={{ width: 0 }} animate={{ width: `${afterPct}%` }} transition={{ duration: 0.8 }} />
                 {m.metric.includes("Exposure") && <div className="absolute inset-y-0 border-l-2 border-rose-500/50" style={{ left: `${limitPct}%` }} />}
               </div>
               {m.metric.includes("Exposure") && <p className="text-[7px] text-rose-400 mt-0.5">| = $12M limit (73.5% utilized)</p>}
@@ -444,7 +445,7 @@ function AiOptimizerViz() {
       <p className="text-[10px] text-emerald-300 font-semibold mb-3 flex items-center gap-1">✦ AI Bid Optimizer Reasoning Chain</p>
       <div className="space-y-1.5">
         {steps.map((s, i) => (
-          <motion.div key={i} initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}
+          <motion.div key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.1 }}
             className="flex items-start gap-2 p-2 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(16,185,129,0.06)]">
             <div className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0" style={{ background: `${s.color}30`, color: s.color }}>{i + 1}</div>
             <div className="flex-1 min-w-0">

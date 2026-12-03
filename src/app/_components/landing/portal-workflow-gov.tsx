@@ -39,7 +39,8 @@ export function GovPortalWorkflow() {
   return (
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
-        <SectionHeading kicker="§16.8.6.10 · §3.5.14 · Portal #10 — GOV Workflow (Fraud/AML Detection)" title="GOV Workflow — Clearance + Fraud Detection Journey"
+        <SectionHeading
+          instant kicker="§16.8.6.10 · §3.5.14 · Portal #10 — GOV Workflow (Fraud/AML Detection)" title="GOV Workflow — Clearance + Fraud Detection Journey"
           subtitle="Clearance decision → document verification → FRAUD/AML detection (money laundering, non-payment, circular trades) → alert network → SAR → multi-agency → permit → Loom audit → clearance complete." />
         <div className="mt-4 mb-6 flex flex-wrap items-center gap-3">
           <button onClick={() => setShowFullWorkflow(!showFullWorkflow)} className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full transition-all hover:shadow-lg hover:shadow-indigo-500/30" style={{ background: 'linear-gradient(135deg, #4f46e5, #f59e0b)' }}>
@@ -53,7 +54,7 @@ export function GovPortalWorkflow() {
             <p className="text-[11px] text-slate-400 mb-3">The 9 steps of the GOV clearance + fraud detection workflow — each with creative visualizations:</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2">
               {GOV_WORKFLOW_STEPS.map((s, i) => { const Icon = s.icon; return (
-                <motion.div key={s.id} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.03 }} className="p-3 rounded-lg border border-[rgba(79,70,229,0.1)] bg-[rgba(15,23,42,0.5)]">
+                <motion.div key={s.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="p-3 rounded-lg border border-[rgba(79,70,229,0.1)] bg-[rgba(15,23,42,0.5)]">
                   <div className="flex items-center gap-2 mb-1.5"><div className="w-7 h-7 rounded-md bg-indigo-500/15 flex items-center justify-center shrink-0"><Icon className="w-3.5 h-3.5 text-indigo-300" /></div><span className="text-[9px] font-mono text-slate-500">§{s.number}</span></div>
                   <h4 className="text-[10px] font-semibold text-white leading-tight mb-1">{s.name.split("(")[0].trim()}</h4>
                   {s.creativeFeature && <p className="text-[10px] text-indigo-400 font-medium mb-1">✦ {s.creativeFeature.split("(")[0].trim()}</p>}
@@ -180,7 +181,7 @@ function DiscrepancyRadarViz() {
       <p className="text-[10px] text-indigo-300 font-semibold mb-3">✦ AI Document Discrepancy Detection (5 checks, all passed)</p>
       <div className="grid grid-cols-5 gap-2">
         {[{ label: "HS Code", status: "✓", color: "#10b981" }, { label: "Value", status: "✓", color: "#10b981" }, { label: "Origin", status: "✓", color: "#10b981" }, { label: "Sanctions", status: "✓", color: "#10b981" }, { label: "Signature", status: "✓", color: "#10b981" }].map((c, i) => (
-          <motion.div key={i} initial={{ opacity: 0, scale: 0.8 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="p-2 rounded-lg border text-center" style={{ background: `${c.color}10`, borderColor: `${c.color}30` }}>
+          <motion.div key={i} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.1 }} className="p-2 rounded-lg border text-center" style={{ background: `${c.color}10`, borderColor: `${c.color}30` }}>
             <p className="text-sm font-bold" style={{ color: c.color }}>{c.status}</p>
             <p className="text-[10px] text-slate-400 mt-0.5">{c.label}</p>
           </motion.div>
@@ -297,7 +298,7 @@ function FraudAlertNetworkViz() {
       <p className="text-[10px] text-rose-300 font-semibold mb-3">✦ Fraud Alert Network (Affected Parties Notified of Delta Ago Scam)</p>
       <div className="space-y-1.5">
         {FRAUD_ALERT_NETWORK.map((p, i) => (
-          <motion.div key={i} initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}
+          <motion.div key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }}
             className={`flex items-start gap-2 p-2 rounded-lg border ${p.priority >= 90 ? "border-rose-500/20 bg-rose-500/5" : "border-amber-500/15 bg-amber-500/3"}`}>
             <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${p.priority >= 90 ? "bg-rose-400" : "bg-amber-400"} animate-pulse`} />
             <div className="flex-1 min-w-0">

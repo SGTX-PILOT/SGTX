@@ -102,6 +102,7 @@ export function QcPortalDashboard() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.8.6.6 · Portal #6 — QC (Quality Control Inspection)"
           title="QC Dashboard — Live Preview"
           subtitle="The default post-login landing surface for an authenticated QC Provider (Cairo QC Services, GTID SGTX-EG-26-CQ5A-0019, KYB Tier 3, ISO 17020:2012). Hybrid device priority — mobile for inspectors."
@@ -149,8 +150,7 @@ export function QcPortalDashboard() {
               <motion.div
                 key={f.name}
                 initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.03 }}
                 className="p-3 rounded-lg border border-[rgba(20,184,166,0.1)] bg-[rgba(15,23,42,0.5)]"
               >
@@ -505,7 +505,7 @@ function InspectionJobsPanel() {
       </h3>
       <div className="space-y-2">
         {QC_INSPECTION_JOBS.map((job, i) => (
-          <motion.div key={job.id} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} className="p-3 rounded-lg border border-[rgba(20,184,166,0.12)] bg-[rgba(15,23,42,0.5)]">
+          <motion.div key={job.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="p-3 rounded-lg border border-[rgba(20,184,166,0.12)] bg-[rgba(15,23,42,0.5)]">
             <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -748,7 +748,7 @@ function QcHealthScoreCard() {
                 <span className="font-mono text-white font-bold">{c.score}</span>
               </div>
               <div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
-                <motion.div initial={{ width: 0 }} whileInView={{ width: `${c.score}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} />
+                <motion.div initial={{ width: 0 }} animate={{ width: `${c.score}%` }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} />
               </div>
             </div>
           );
@@ -939,8 +939,7 @@ function QcQuickActionsStrip() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
       className="p-3 rounded-xl border border-[rgba(20,184,166,0.12)] bg-[rgba(15,23,42,0.55)]"
     >
@@ -995,8 +994,7 @@ function QcDefectDashboardCard() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(20,184,166,0.15)] bg-[rgba(15,23,42,0.6)]"
@@ -1043,8 +1041,7 @@ function QcDefectDashboardCard() {
                     className="h-full rounded-full"
                     style={{ background: confidenceColor(d.confidence) }}
                     initial={{ width: 0 }}
-                    whileInView={{ width: `${d.confidence}%` }}
-                    viewport={{ once: true }}
+                    animate={{ width: `${d.confidence}%` }}
                     transition={{ duration: 0.6 }}
                   />
                 </div>
@@ -1080,8 +1077,7 @@ function QcPhotoEvidenceGallery() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(20,184,166,0.15)] bg-[rgba(15,23,42,0.6)]"
@@ -1098,8 +1094,7 @@ function QcPhotoEvidenceGallery() {
           <motion.div
             key={p.id}
             initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
+            animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: i * 0.04 }}
             whileHover={{ scale: 1.05 }}
             className={`relative aspect-square rounded-lg border bg-gradient-to-br ${sev(p.severity)} overflow-hidden cursor-pointer group`}
@@ -1143,8 +1138,7 @@ function QcAROverlay24PalletGrid() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(20,184,166,0.15)] bg-gradient-to-br from-cyan-950/15 to-transparent"
@@ -1164,8 +1158,7 @@ function QcAROverlay24PalletGrid() {
             <motion.div
               key={p.id}
               initial={{ opacity: 0, scale: 0.7 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: i * 0.02 }}
               whileHover={{ scale: 1.1 }}
               className="aspect-square rounded-md flex flex-col items-center justify-center border-2 relative"
@@ -1217,8 +1210,7 @@ function QcAgencyLeaderboard() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(20,184,166,0.15)] bg-gradient-to-r from-teal-950/15 to-transparent"
@@ -1255,8 +1247,7 @@ function QcAgencyLeaderboard() {
                     className="h-full rounded-full"
                     style={{ background: a.accent }}
                     initial={{ width: 0 }}
-                    whileInView={{ width: `${a.score}%` }}
-                    viewport={{ once: true }}
+                    animate={{ width: `${a.score}%` }}
                     transition={{ duration: 0.6 }}
                   />
                 </div>

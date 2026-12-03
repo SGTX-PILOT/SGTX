@@ -108,6 +108,7 @@ export function FinPortalDashboard() {
     <section className="px-4 lg:px-6 py-8">
       <div className="max-w-[1400px] mx-auto">
         <SectionHeading
+          instant
           kicker="§16.8.6.8 · Portal #8 — FIN (Financier — Bank)"
           title="Financier Bank Dashboard — Live Preview"
           subtitle="The default post-login landing surface for an authenticated Bank (Cairo Amman Bank, GTID SGTX-EG-26-CA1B-0007, KYB Tier 4, FIN/BANK). Web-First device priority."
@@ -155,8 +156,7 @@ export function FinPortalDashboard() {
               <motion.div
                 key={f.name}
                 initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.03 }}
                 className="p-3 rounded-lg border border-[rgba(16,185,129,0.1)] bg-[rgba(15,23,42,0.5)]"
               >
@@ -508,7 +508,7 @@ function FinancingOpportunitiesPanel() {
       </h3>
       <div className="space-y-2">
         {FIN_OPPORTUNITIES.map((o, i) => (
-          <motion.div key={o.id} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} className="p-3 rounded-lg border border-[rgba(16,185,129,0.12)] bg-[rgba(15,23,42,0.5)]">
+          <motion.div key={o.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="p-3 rounded-lg border border-[rgba(16,185,129,0.12)] bg-[rgba(15,23,42,0.5)]">
             <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -752,7 +752,7 @@ function FinHealthScoreCard() {
                 <span className="font-mono text-white font-bold">{c.score}</span>
               </div>
               <div className="w-full h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
-                <motion.div initial={{ width: 0 }} whileInView={{ width: `${c.score}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} />
+                <motion.div initial={{ width: 0 }} animate={{ width: `${c.score}%` }} transition={{ duration: 0.8 }} className="h-full rounded-full" style={{ background: color }} />
               </div>
             </div>
           );
@@ -857,8 +857,7 @@ function FinQuickActionsStrip() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
       className="p-3 rounded-xl border border-[rgba(16,185,129,0.12)] bg-[rgba(15,23,42,0.55)]"
     >
@@ -911,8 +910,7 @@ function FinFeeLockBadgeCard() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(16,185,129,0.15)] bg-gradient-to-r from-slate-950/15 to-transparent"
@@ -968,8 +966,7 @@ function FinLatePenaltiesAlertCard() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-rose-500/20 bg-rose-950/10"
@@ -1032,8 +1029,7 @@ function FinSettlementQueueCard() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(16,185,129,0.15)] bg-[rgba(15,23,42,0.6)]"
@@ -1098,8 +1094,7 @@ function FinBankSelectionCard() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(16,185,129,0.15)] bg-[rgba(15,23,42,0.6)]"
@@ -1180,8 +1175,7 @@ function FinISO20022PreviewCard() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.005 }}
       transition={{ duration: 0.4 }}
       className="p-3.5 rounded-xl border border-[rgba(16,185,129,0.15)] bg-gradient-to-br from-slate-950/15 to-transparent"
