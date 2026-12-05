@@ -5,5 +5,5 @@ import { generateUstnQrData } from "@/lib/sgtx/ustn";
 export async function GET(req: NextRequest) {
   const ustn = req.nextUrl.searchParams.get("ustn");
   if (!ustn) return NextResponse.json({ error: "ustn required" }, { status: 400 });
-  return NextResponse.json(generateUstnQrData(ustn));
+  return NextResponse.json(await generateUstnQrData(ustn));
 }

@@ -7805,7 +7805,8 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
       {/* 3B.4.9 Container Release Confirmation — REAL signed authorization (CRA) */}
       <Card className="p-4">
         <h3 className="font-semibold text-sm mb-2">3B.4.9 Container Release Confirmation</h3>
-        {!releaseAcknowledged ? (
+        {/* `!== true` (not `!x`) so the "busy" signing state still renders the form with a spinner. */}
+        {releaseAcknowledged !== true ? (
           <div className="flex items-center gap-3">
             <p className="text-xs text-muted-foreground flex-1">
               {releaseContainer
@@ -12018,7 +12019,7 @@ export function NegotiationsScreen({
   // DYNAMIC-6: real respond — PATCH /api/sgtx/negotiation/[id] with
   // ACCEPTED / REJECTED (was: a toast-only "Respond" button).
   const [respondingId, setRespondingId] = useState<string | null>(null);
-  const [respondLoading, setRespondLoading] = useState<string | boolean>(false);
+  const [respondLoading, setRespondLoading] = useState<"ACCEPTED" | "REJECTED" | null>(null);
   const respond = async (n: any, response: "ACCEPTED" | "REJECTED") => {
     if (!n?.id || respondLoading) return;
     setRespondLoading(response);
@@ -12037,7 +12038,7 @@ export function NegotiationsScreen({
       qc.invalidateQueries({ queryKey: ["sgtx-negotiations"] });
     } catch (e: any) {
       toast.error("Could not record response", { description: e?.message || "Please try again." });
-    } finally { setRespondLoading(false); }
+    } finally { setRespondLoading(null); }
   };
 
   return (
@@ -12117,10 +12118,10 @@ export function NegotiationsScreen({
                     <td className="p-2.5 text-right">
                       {respondingId === n?.id ? (
                         <div className="flex gap-1 justify-end">
-                          <Button size="sm" variant="ghost" className="h-7 text-success" disabled={respondLoading} onClick={() => respond(n, "ACCEPTED")}>
+                          <Button size="sm" variant="ghost" className="h-7 text-success" disabled={respondLoading !== null} onClick={() => respond(n, "ACCEPTED")}>
                             {respondLoading === "ACCEPTED" ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : null} Accept
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-7 text-destructive" disabled={respondLoading} onClick={() => respond(n, "REJECTED")}>
+                          <Button size="sm" variant="ghost" className="h-7 text-destructive" disabled={respondLoading !== null} onClick={() => respond(n, "REJECTED")}>
                             {respondLoading === "REJECTED" ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : null} Reject
                           </Button>
                           <Button size="sm" variant="ghost" className="h-7" onClick={() => setRespondingId(null)}>×</Button>

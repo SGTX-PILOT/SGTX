@@ -43,7 +43,10 @@ export async function GET(req: NextRequest) {
         issuedAt: true, expiresAt: true,
       },
     }).catch(() => []);
-    const leaderboard = [];
+    type PassportRow = (typeof passports)[number];
+    // Explicitly typed — an untyped `[]` would be inferred as never[] once the
+    // push happens inside the awaited lookup loop below.
+    const leaderboard: Array<PassportRow & { legalName: string; tenantType: string | null }> = [];
     for (const p of passports) {
       const tenant = p.tenantGtid
         ? await db.tenant.findUnique({

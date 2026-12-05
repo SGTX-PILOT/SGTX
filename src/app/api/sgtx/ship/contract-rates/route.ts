@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     const destPort = String(body?.destPort || "").trim().toUpperCase();
     const rateUsd = Number(body?.rateUsd);
     const counterpartyGtid = body?.counterpartyGtid ? String(body.counterpartyGtid).trim() : null;
-    const containerType = CONTAINER_TYPES.includes(String(body?.containerType || "")) ? String(body.containerType) : "40HC";
+    const containerType = CONTAINER_TYPES.includes(String(body?.containerType || "")) ? String(body?.containerType) : "40HC";
     if (!carrierGtid || !originPort || !destPort) {
       return NextResponse.json({ ok: false, error: "carrierGtid, originPort, destPort required" }, { status: 400 });
     }

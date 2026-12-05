@@ -44,7 +44,6 @@ export async function POST(req: NextRequest) {
 
     const result = await createSettlementInstruction(
       ustn,
-      // @ts-expect-error — argument count mismatch
       numAmount,
       String(currency).toUpperCase(),
       String(beneficiaryIban).replace(/\s+/g, "")

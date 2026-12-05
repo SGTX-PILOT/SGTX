@@ -73,10 +73,10 @@ export async function GET(req: NextRequest) {
     }
     if (plannedHours != null) {
       const corrected = await applyRouteCorrection(laneKey, Number(plannedHours));
-      return NextResponse.json({ ok: true, laneKey, ...corrected });
+      return NextResponse.json({ ok: true, ...corrected });
     }
     const factor = await computeRouteCorrectionFactor(laneKey);
-    return NextResponse.json({ ok: true, laneKey, ...factor });
+    return NextResponse.json({ ok: true, ...factor });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }

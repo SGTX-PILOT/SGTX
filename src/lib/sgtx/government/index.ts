@@ -188,7 +188,7 @@ export async function submitEtaInvoice(input: {
   ustn: string;
   invoiceXml: string;
   invoiceNumber: string;
-}): Promise<{ ok: true; uuid: string; qrCode: string } | { ok: false; reason: string; fallback: string }> {
+}): Promise<{ ok: true; uuid: string; qrCode: string } | { ok: false; simulated?: boolean; reason: string; fallback: string }> {
   const requestBody = { invoice_number: input.invoiceNumber, ustn: input.ustn };
   const idempotencyKey = generateIdempotencyKey(requestBody);
   const logId = await logConnectorCall({ apiName: "ETA", endpoint: "POST /einvoice/v1/documents", ustn: input.ustn, requestBody, idempotencyKey });
@@ -198,9 +198,12 @@ export async function submitEtaInvoice(input: {
     const uuid = crypto.randomUUID();
     const qrCode = "iVBORw0KGgoAAAANSUhEUgAA" + crypto.randomBytes(16).toString("base64").slice(0, 32) + "...";
 
-    await updateConnectorLog(logId, { responseBody: { uuid, qrCode: qrCode.slice(0, 30) + "...", status: "VALID" }, statusCode: 200, status: "SUCCESS" });
+    // PHASE 1 TRUTHFULNESS (2026-12-05): this stub performs NO ETA API call.
+    // It previously logged SUCCESS and returned ok:true, which the gateway
+    // surfaced as GOVERNMENT_ACCEPTED — a fabricated authoritative decision.
+    await updateConnectorLog(logId, { responseBody: { uuid, qrCode: qrCode.slice(0, 30) + "...", status: "SIMULATED" }, statusCode: 200, status: "SIMULATED" });
 
-    return { ok: true, uuid, qrCode };
+    return { ok: false, simulated: true, reason: "ETA submission is SIMULATED — no ETA credentials or e-Seal are configured; nothing was transmitted", fallback: "Submit via the official ETA portal" };
   } catch (e: any) {
     await updateConnectorLog(logId, { status: "FAILED", errorMessage: e.message, retryScheduledAt: new Date(Date.now() + 1000) });
     return { ok: false, reason: e.message, fallback: RETRY_POLICIES.ETA.fallback };

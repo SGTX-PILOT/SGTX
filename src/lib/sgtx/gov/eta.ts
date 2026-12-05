@@ -80,10 +80,13 @@ export async function submitInvoice(
   const response = {
     uuid,
     qrCode,
-    status: "ACCEPTED" as const,
+    status: "ACCEPTED" as const, // SIMULATED acceptance — no ETA API call was made
     submittedAt: new Date().toISOString(),
   };
 
+  // PHASE 1 TRUTHFULNESS (2026-12-05): this stub performs NO ETA API call.
+  // The previous log recorded status SUCCESS against a live-looking endpoint,
+  // implying a real submission. The log now records the true state.
   await logOutbound({
     connectorName: "ETA_INVOICE_SUBMIT",
     endpoint: "POST /v1/eta/invoices/submit",
@@ -91,10 +94,10 @@ export async function submitInvoice(
     payload: { ustn, invoiceData },
     response,
     statusCode: 201,
-    status: "SUCCESS",
+    status: "SIMULATED",
   });
 
-  return response;
+  return { ...response, simulated: true };
 }
 
 // ---------------------------------------------------------------------------

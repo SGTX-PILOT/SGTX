@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
         mandatory.split(",").map((s) => s.trim()).filter(Boolean),
         { ustn: sp.get("ustn") || undefined, tradeId: sp.get("tradeId") || undefined },
       );
-      return NextResponse.json({ ok: true, gate: "G2U18", ...gate });
+      return NextResponse.json({ gate: "G2U18", ...gate });
     }
     const entries = await listManualCostEntries({
       ustn: sp.get("ustn") || undefined,

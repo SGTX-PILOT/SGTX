@@ -34,6 +34,14 @@ export * from "./operation-journal";
 export * from "./cargox-contract";
 export * from "./cargox-client";
 
+// ./certificates (tenant certificate registry) and ./adapter-auth (mTLS
+// inventory) both export `listCertificates`. Two star exports of the same name
+// are ambiguous (TS2308) and export NOTHING, so the name is re-exported
+// explicitly: the tenant registry keeps the plain name, the mTLS inventory is
+// exposed under a distinct alias.
+export { listCertificates } from "./certificates";
+export { listCertificates as listMtlsCertificates } from "./adapter-auth";
+
 // ---------------------------------------------------------------------------
 // Compatibility shims for routes that import names not exported by the real
 // sub-modules. These are TRUTHFUL: they assert no provider outcome.
@@ -72,13 +80,13 @@ export async function generateInvoicePdfA3(params: {
   qrCode: string;
   ublXml: string;
   ustn?: string;
-}): {
+}): Promise<{
   pdfBase64: string;
   pdfHash: string;
   xmpMetadata: string;
   loomHash: string;
   generatedAt: string;
-} {
+}> {
   const { uuid, qrCode, ublXml, ustn } = params;
   const content = [
     `%PDF/A-3 Level B`,

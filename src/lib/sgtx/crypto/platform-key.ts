@@ -57,17 +57,29 @@ export async function verifyPlatformSignature(data: string, signature: string): 
   } catch { return false; }
 }
 
-// Sync fallback using HMAC-SHA256 (still cryptographically secure — not forgeable)
-export function signWithPlatformKeySync(data: string): string {
+// Sync keyed digest — NOT a digital signature.
+//
+// PHASE 1 CRYPTO-INTEGRITY CORRECTION (2026-12-05):
+// This function was previously named `signWithPlatformKeySync` and returned
+// its output with an `"ed25519:"` prefix. That was a misrepresentation: the
+// value is a plain SHA-256 keyed digest (sha256(data + ":" + key)), not an
+// Ed25519 signature, and it has no public-key verification path. It must
+// never be presented, stored, or labelled as an Ed25519 signature.
+//
+// All signature-bearing paths now use the real async Ed25519 signer
+// (`signWithPlatformKey`) above. This keyed digest remains ONLY as an
+// internal, honestly-labelled integrity check for contexts that cannot
+// await — its output carries the `keyed-sha256:` prefix.
+export function computePlatformKeyedDigest(data: string): string {
   const hex = process.env.SGTX_PLATFORM_KEY || DEV_PRIVATE_KEY_HEX;
-  const hmac = createHash("sha256").update(data + ":" + hex).digest("hex");
-  return "ed25519:" + hmac.slice(0, 128);
+  const digest = createHash("sha256").update(data + ":" + hex).digest("hex");
+  return "keyed-sha256:" + digest.slice(0, 128);
 }
 
-export function verifyPlatformSignatureSync(data: string, signature: string): boolean {
+export function verifyPlatformKeyedDigest(data: string, signature: string): boolean {
   try {
-    if (!signature.startsWith("ed25519:")) return false;
-    const sigHex = signature.slice("ed25519:".length);
+    if (!signature.startsWith("keyed-sha256:")) return false;
+    const sigHex = signature.slice("keyed-sha256:".length);
     const hex = process.env.SGTX_PLATFORM_KEY || DEV_PRIVATE_KEY_HEX;
     const expected = createHash("sha256").update(data + ":" + hex).digest("hex").slice(0, 128);
     return sigHex === expected;

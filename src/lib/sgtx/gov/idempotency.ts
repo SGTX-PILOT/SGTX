@@ -20,6 +20,7 @@
 
 import { createHash } from "crypto";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/sgtx/logger";
 
 // ---------------------------------------------------------------------------
 // 1. generateIdempotencyKey — Part 7.7.2 canonical idempotency key
@@ -117,7 +118,7 @@ export interface RetryOptions {
    * timeout). Default: retry on any thrown error.
    */
   isRetryable?: (err: unknown, attempt: number) => boolean;
-  /** Optional logger — defaults to console.error. */
+  /** Optional retry hook — defaults to the structured SGTX logger (`logger.error`). */
   onRetry?: (attempt: number, err: unknown, delayMs: number) => void;
 }
 
@@ -141,7 +142,12 @@ export async function withRetry<T>(
 ): Promise<T> {
   const maxRetries = opts.maxRetries ?? 3;
   const baseDelay = opts.baseDelayMs ?? 1000;
-  const log = opts.onRetry ?? ((a, e, d) => logger.error(`[withRetry/${opts.connectorName}] attempt ${a} failed (retry in ${d}ms):`, e));
+  const log =
+    opts.onRetry ??
+    ((a, e, d) =>
+      logger.error(`[withRetry/${opts.connectorName}] attempt ${a} failed (retry in ${d}ms):`, {
+        error: e instanceof Error ? e.message : String(e),
+      }));
 
   let lastErr: unknown;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {

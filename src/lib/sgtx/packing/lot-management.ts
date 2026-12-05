@@ -57,7 +57,8 @@ export interface LotSummary {
     id: string;
     lotNumber: string;
     ustn: string;
-    tradeId: string;
+    /** Schema `tradeId String?` (Task 10-A) — null when the lot is not yet linked to a trade. */
+    tradeId: string | null;
     shipmentId: string | null;
     containerId: string | null;
     commodity: string;

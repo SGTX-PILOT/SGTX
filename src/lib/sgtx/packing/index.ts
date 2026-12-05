@@ -6,6 +6,7 @@
 
 import { db } from "@/lib/db";
 import crypto from "crypto";
+import { signWithPlatformKey } from "@/lib/sgtx/crypto/platform-key";
 
 // ============ 5.1.2: Weight Calculation Engine ============
 export interface CommodityInput {
@@ -191,7 +192,7 @@ export function generateSscc(companyPrefix: string = "0614141", sequence: number
 }
 
 // ============ 5.3.2: QR Code Content (JSON with verify_url + W3C VC) ============
-export function generateQrPayload(input: {
+export async function generateQrPayload(input: {
   ustn: string;
   palletId: string;
   sscc: string;
@@ -201,7 +202,7 @@ export function generateQrPayload(input: {
   grossWeightKg: number;
   layerSummary?: string;
   coldTreatmentCert?: string;
-}): string {
+}): Promise<string> {
   const verifyUrl = `https://sgtx.io/verify/pallet?sscc=${input.sscc}`;
   const payload: any = {
     ustn: input.ustn,
@@ -230,14 +231,16 @@ export function generateQrPayload(input: {
       type: "Ed25519Signature2018",
       created: new Date().toISOString(),
       verificationMethod: "SGTX-PLATFORM-GOVERNOR",
-      proofValue: "ed25519:" + crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex").slice(0, 64),
+      // PHASE 1 CRYPTO-INTEGRITY CORRECTION (2026-12-05): real Ed25519 proof
+      // value (was a SHA-256 digest mislabelled "ed25519:").
+      proofValue: await signWithPlatformKey(JSON.stringify(payload)),
     },
   };
   payload.verifiable_credential = vc;
   return JSON.stringify(payload);
 }
 
-export function generateQrCodeData(ustn: string, palletId: string, totalCartons: number, layerSummary: string, weightKg: number): string {
+export async function generateQrCodeData(ustn: string, palletId: string, totalCartons: number, layerSummary: string, weightKg: number): Promise<string> {
   // Legacy function — delegates to new JSON payload format
   return generateQrPayload({
     ustn, palletId, sscc: palletId, productName: "Commodity", netWeightKg: weightKg, grossWeightKg: weightKg * 1.05, layerSummary,

@@ -254,7 +254,7 @@ class RLAgentImpl {
       // the direct-lookup path. The adapter returns the proposed action's
       // value/bin as JSON for every inference request.
       const policyAdapter = new PolicyAdapter(candidate.id, proposal.proposedAction);
-      await moduleRegistry.registerAdapter(policyAdapter as any);
+      await moduleRegistry.registerAdapter(policyAdapter);
       policyAdapterId = policyAdapter.id;
 
       // The single held-out test case asserts that the proposed action is the

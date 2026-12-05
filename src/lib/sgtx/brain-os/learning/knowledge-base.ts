@@ -46,6 +46,11 @@ const PRUNE_CONFIDENCE_THRESHOLD = 0.4;
 // Minimum sample size to retain an entry; below this entries are flagged for re-validation
 const MIN_SAMPLE_SIZE = 3;
 
+/** First value that is a non-empty string (unknown-safe narrowing of feedback metadata). */
+function firstNonEmptyString(...values: unknown[]): string | undefined {
+  return values.find((v): v is string => typeof v === "string" && v.length > 0);
+}
+
 class KnowledgeBaseImpl {
   private entries = new Map<string, KnowledgeEntry>();
 
@@ -115,8 +120,10 @@ class KnowledgeBaseImpl {
     // Pattern 3: Group failures by metadata-derived lane (origin→dest) if present
     const laneBuckets = new Map<string, { total: number; failed: number }>();
     for (const f of feedback) {
-      const md = f.metadata || {};
-      const lane = md.lane || md.originDestination || "unknown";
+      // `metadata` values are untyped: only a non-empty string lane is grouped —
+      // anything else (missing, number, object …) falls back to "unknown".
+      const md: Record<string, unknown> = f.metadata ?? {};
+      const lane = firstNonEmptyString(md.lane, md.originDestination) ?? "unknown";
       const bucket = laneBuckets.get(lane) ?? { total: 0, failed: 0 };
       bucket.total += 1;
       if (f.actualOutcome === "failure") bucket.failed += 1;

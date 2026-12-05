@@ -1080,7 +1080,11 @@ function FinSettlementQueueCard() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// POLISH — Bank Selection card (mandated bank per currency)
+// POLISH — Illustrative bank reference card (NOT mandates, NOT connections)
+// PHASE 1 TRUTHFULNESS (2026-12-05): the previous card was titled "Bank
+// Selection (mandated per currency)" with a "6 mandated banks" badge — no
+// bank mandate, relationship or connectivity exists. This is an ILLUSTRATIVE
+// reference list only.
 // ═══════════════════════════════════════════════════════════════════════════════
 function FinBankSelectionCard() {
   const banks = [
@@ -1101,10 +1105,10 @@ function FinBankSelectionCard() {
     >
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <h3 className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
-          <Landmark className="w-3.5 h-3.5 text-emerald-400" /> Bank Selection (mandated per currency)
-          <span className="text-[9px] text-slate-500 font-normal ml-1">(§16.8.6.8 · CBE regulation)</span>
+          <Landmark className="w-3.5 h-3.5 text-amber-400" /> Bank Reference (illustrative — no mandates or connections)
+          <span className="text-[9px] text-slate-500 font-normal ml-1">(reference list only)</span>
         </h3>
-        <span className="text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-mono border border-emerald-500/30">{banks.length} mandated banks</span>
+        <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-mono border border-amber-500/30">illustrative — not connected</span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {banks.map((b) => (

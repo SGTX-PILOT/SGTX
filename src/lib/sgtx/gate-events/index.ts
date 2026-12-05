@@ -386,6 +386,8 @@ export async function getGateEventTimeline(input: { ustn?: string; equipmentRef?
  */
 export async function getGateEventCatalog(): Promise<{
   ok: boolean;
+  /** Present when ok is false (the failure reason). */
+  reason?: string;
   eventTypes?: Array<Record<string, unknown>>;
   evidenceSources?: Array<Record<string, unknown>>;
   provenanceRules?: Array<Record<string, unknown>>;

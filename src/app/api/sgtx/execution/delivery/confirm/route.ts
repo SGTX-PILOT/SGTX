@@ -4,18 +4,34 @@
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
-import { confirmDelivery } from "@/lib/sgtx/execution";
+import { confirmDelivery, type DeliveryPod } from "@/lib/sgtx/execution";
 import { onShipmentDelivered } from "@/lib/sgtx/state-vector/event-spine";
+
+const asString = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+// Field-level POD validation (outcome enum, quantity, receiver, …) lives in
+// confirmDelivery(), which returns a precise POD_INVALID reason. Here we only
+// need to know the pod is a JSON object so that path is reached; anything else
+// is treated as a missing POD (POD_REQUIRED).
+const isPodObject = (v: unknown): v is DeliveryPod =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
 
 export async function POST(req: NextRequest) {
   try {
     const { safeJsonBody } = await import("@/lib/sgtx/safe-json");
     const { data: body, error } = await safeJsonBody(req);
     if (error) return NextResponse.json({ error: `invalid body: ${error}` }, { status: 400 });
-    const govResult = await requireGovernor(req, { action: "sgtx.execution.delivery.confirm", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
+    const actorGtid = asString(body?.actorGtid) || asString(body?.signerGtid);
+    const resourceUstn = asString(body?.ustn);
+    const govResult = await requireGovernor(req, { action: "sgtx.execution.delivery.confirm", actorGtid, resourceUstn, payload: body }); if (govResult) return govResult;
     const { shipmentId, buyerGtid, voiceTranscript, biometricVerified, pod } = body || {};
     if (!shipmentId || !buyerGtid) return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
-    const result = await confirmDelivery({ shipmentId, buyerGtid, voiceTranscript, biometricVerified, pod });
+    const result = await confirmDelivery({
+      shipmentId: String(shipmentId),
+      buyerGtid: String(buyerGtid),
+      voiceTranscript: asString(voiceTranscript),
+      biometricVerified: typeof biometricVerified === "boolean" ? biometricVerified : undefined,
+      pod: isPodObject(pod) ? pod : undefined,
+    });
     if (!result.ok) {
       // §35: POD_REQUIRED / POD_INVALID are policy rejections → 422.
       const status = result.code === "POD_REQUIRED" || result.code === "POD_INVALID" ? 422 : 400;

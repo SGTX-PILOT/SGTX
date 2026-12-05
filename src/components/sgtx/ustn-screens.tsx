@@ -162,12 +162,12 @@ export function UstnMasterScreen() {
             </Card>
           </div>
           <Card className="p-4">
-            <h3 className="font-semibold text-sm mb-2 flex items-center gap-2"><GitBranch className="w-4 h-4 text-gold" /> Blockchain Anchor (3.9)</h3>
+            <h3 className="font-semibold text-sm mb-2 flex items-center gap-2"><GitBranch className="w-4 h-4 text-gold" /> Anchor Record (SIMULATED — no on-chain transaction)</h3>
             <div className="space-y-1 text-xs">
               <div className="p-2 rounded-lg bg-muted/20 break-all"><span className="text-[0.6rem] text-muted-foreground">TXID:</span> <span className="font-mono">{master.blockchain_anchor.txid}</span></div>
               <div className="p-2 rounded-lg bg-muted/20 break-all"><span className="text-[0.6rem] text-muted-foreground">Merkle Root:</span> <span className="font-mono">{master.blockchain_anchor.merkle_root}</span></div>
               <div className="p-2 rounded-lg bg-muted/20"><span className="text-[0.6rem] text-muted-foreground">Network:</span> <span>{master.blockchain_anchor.network}</span></div>
-              <div className="p-2 rounded-lg bg-muted/20 break-all"><span className="text-[0.6rem] text-muted-foreground">PQC Signature:</span> <span className="font-mono">{master.blockchain_anchor.pqc_signature}</span></div>
+              <div className="p-2 rounded-lg bg-muted/20 break-all"><span className="text-[0.6rem] text-muted-foreground">PQC Signature (not configured):</span> <span className="font-mono">{master.blockchain_anchor.pqc_signature}</span></div>
             </div>
           </Card>
           <Card className="p-4">
@@ -199,18 +199,22 @@ export function UstnMasterScreen() {
                 <CheckCircle2 className="w-6 h-6 text-emerald-400" />
               </div>
               <div>
-                <p className="font-display text-lg font-bold text-emerald-400">Anchored on Ethereum</p>
+                <p className="font-display text-lg font-bold text-amber-400">Anchor Record (SIMULATED)</p>
                 <p className="text-xs text-muted-foreground">{blockchain.plain_language}</p>
               </div>
             </div>
             <div className="space-y-2 text-xs">
               <div className="p-2 rounded-lg bg-muted/20 break-all"><span className="text-[0.6rem] text-muted-foreground">TXID:</span> <span className="font-mono">{blockchain.blockchain_anchor.txid}</span></div>
               <div className="p-2 rounded-lg bg-muted/20 break-all"><span className="text-[0.6rem] text-muted-foreground">Merkle Root:</span> <span className="font-mono">{blockchain.blockchain_anchor.merkle_root}</span></div>
-              <div className="p-2 rounded-lg bg-muted/20"><span className="text-[0.6rem] text-muted-foreground">Verified:</span> <span className="text-emerald-400">{blockchain.merkle_proof.verified ? "✓ Valid" : "✗ Invalid"}</span></div>
+              <div className="p-2 rounded-lg bg-muted/20"><span className="text-[0.6rem] text-muted-foreground">Verified:</span> <span className="text-amber-400">{blockchain.merkle_proof.verified ? "Local digest integrity only" : "✗ Digest mismatch"}</span></div>
             </div>
-            <Button variant="outline" size="sm" className="h-8" onClick={() => window.open(blockchain.verification_url, "_blank")}>
-              <Link2 className="w-3.5 h-3.5 mr-1.5" /> Verify on Etherscan
-            </Button>
+            {blockchain.verification_url ? (
+              <Button variant="outline" size="sm" className="h-8" onClick={() => window.open(blockchain.verification_url, "_blank")}>
+                <Link2 className="w-3.5 h-3.5 mr-1.5" /> Verify on Etherscan
+              </Button>
+            ) : (
+              <p className="text-[0.7rem] text-muted-foreground">External verification unavailable — no on-chain transaction exists (simulated local digest).</p>
+            )}
           </Card>
         </motion.div>
       )}

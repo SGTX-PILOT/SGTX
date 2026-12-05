@@ -211,7 +211,7 @@ const EQUIPMENT_ALIASES: Record<string, string> = {
   "BULKPALLET": "PMC_PALLET",
   // rail wagon spellings (wizard + portal; portal uses REEFER_WAGON order)
   "WAGONDRY": "COVERED_WAGON", "WAGONREEFER": "REEFER_40", "REEFERWAGON": "REEFER_40",
-  "WAGONTANK": "TANK_WAGON", "BOXWAGON": "COVERED_WAGON",
+  "WAGONTANK": "TANK_WAGON",
   // road trailer spellings (wizard + portal)
   "TRAILERDRY": "BOX_TRAILER", "TRAILERREEFER": "REFRIGERATED_TRUCK",
   "TRAILERTANK": "TANKER_TRUCK", "TRAILERFLATBED": "FLATBED",

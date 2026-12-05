@@ -264,12 +264,20 @@ export default function AdminPage() {
             </h2>
           </div>
           <div className="grid sm:grid-cols-2 gap-2">
-            <IntegrationRow name="Customs Gateway (Nafeza)" status="connected" />
-            <IntegrationRow name="DCSA Standards" status="connected" />
-            <IntegrationRow name="Shipping Lines (AIS)" status="connected" />
-            <IntegrationRow name="Bank Settlement Gateway" status="connected" />
-            <IntegrationRow name="EU Pesticides Portal" status="connected" />
-            <IntegrationRow name="OFAC SDN Sync" status="connected" />
+            {/* PHASE 1 TRUTHFULNESS CORRECTION (2026-12-05): the previous six
+                rows were hardcoded status="connected" with no data source. No
+                institutional integration is connected or authorized. Statuses
+                below reflect the verified technical state (see
+                docs/architecture/INTEGRATION_CATALOG.md). */}
+            <IntegrationRow name="Customs Gateway (Nafeza)" status="simulated" note="fail-closed BLOCKED — no contract/credentials" />
+            <IntegrationRow name="DCSA Standards" status="reference" note="public standards documentation only" />
+            <IntegrationRow name="Shipping Lines (AIS)" status="configured" note="real stream, no API key — connected:false" />
+            <IntegrationRow name="Bank Settlement Gateway" status="simulated" note="synthetic by design — no bank calls" />
+            <IntegrationRow name="EU Pesticides Portal" status="reference" note="public read-only reference data (FAO/Codex)" />
+            <IntegrationRow name="OFAC SDN Sync" status="notconfigured" note="no sync implemented" />
+            <p className="text-[0.65rem] text-muted-foreground sm:col-span-2 mt-1">
+              No production integration is connected or authorized. Statuses reflect the verified technical state, not aspirations.
+            </p>
           </div>
         </section>
       </div>
@@ -1729,14 +1737,25 @@ function HealthCard({ icon: Icon, label, status, value }: { icon: any; label: st
   );
 }
 
-function IntegrationRow({ name, status }: { name: string; status: string }) {
-  const ok = status === "connected";
+function IntegrationRow({ name, status, note }: { name: string; status: string; note?: string }) {
+  // PHASE 1 TRUTHFULNESS: honest status vocabulary. "connected" is reserved
+  // for evidence-backed live connections (currently none).
+  const meta: Record<string, { label: string; cls: string }> = {
+    connected: { label: "● Connected", cls: "text-emerald-600 dark:text-emerald-400" },
+    simulated: { label: "● Simulated — no live connection", cls: "text-amber-600 dark:text-amber-400" },
+    reference: { label: "● Reference only", cls: "text-amber-600 dark:text-amber-400" },
+    configured: { label: "● Configured — not connected", cls: "text-amber-600 dark:text-amber-400" },
+    notconfigured: { label: "● Not configured", cls: "text-muted-foreground" },
+    offline: { label: "● Offline", cls: "text-red-600 dark:text-red-400" },
+  };
+  const m = meta[status] || meta.offline;
   return (
-    <div className="flex items-center justify-between p-2.5 rounded border border-border bg-card/40">
-      <span className="text-sm">{name}</span>
-      <span className={`text-xs ${ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
-        {ok ? "● Connected" : "● Offline"}
-      </span>
+    <div className="flex items-center justify-between gap-2 p-2.5 rounded border border-border bg-card/40">
+      <div className="min-w-0">
+        <span className="text-sm">{name}</span>
+        {note ? <div className="text-[0.6rem] text-muted-foreground">{note}</div> : null}
+      </div>
+      <span className={`text-xs whitespace-nowrap ${m.cls}`}>{m.label}</span>
     </div>
   );
 }

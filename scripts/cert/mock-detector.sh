@@ -9,8 +9,13 @@ echo "=== CERT-27 Mock / Placeholder Detector ==="
 FAIL=0
 
 # 1. "coming soon" / "placeholder" in production UI (visible user-facing text)
-if rg -i 'coming soon|placeholder' src/app/page.tsx src/components/portals/ src/components/sgtx/ 2>/dev/null; then
-  echo "::error::CERT-27 FAIL: 'coming soon' or 'placeholder' found in production UI."
+# PHASE 1 (C-03): `placeholder=` is a standard HTML input attribute — matching
+# it made this gate fail on legitimate form inputs. Only flag the WORD used as
+# UI text; exclude attribute, identifier and comment positions.
+PLACEHOLDER_UI=$(rg -n -i 'coming soon|placeholder' src/app/page.tsx src/components/portals/ src/components/sgtx/ 2>/dev/null | rg -v 'placeholder\s*[=:,?}]|placeholder$' | rg -v '//|/\*|\*/|:\s+\*' || true)
+if [ -n "$PLACEHOLDER_UI" ]; then
+  echo "$PLACEHOLDER_UI" | head -10
+  echo "::error::CERT-27 FAIL: 'coming soon' or 'placeholder' found in production UI text."
   FAIL=1
 fi
 

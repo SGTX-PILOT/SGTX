@@ -8,7 +8,8 @@ import { mapDomainError } from "@/lib/sgtx/http-error-map";
 // POST /api/sgtx/gov/nafeza/certificate — request a customs certificate from Nafeza
 // Body: { declarationId: string, certificateType: string }
 // certificateType examples: "FORM_D" | "ORIGIN" | "PHYTO" | "HEALTH" | "FUMIGATION"
-// Returns: { ok, certificateId, status, pdfUrl, issuedAt, certificateType }
+// Returns: 501 containment { ok:false, blocked:true, mode, declarationId, certificateType, reason }
+// (issuance is BLOCKED — C-04; requestCertificate() is a blocked-only contract)
 
 export async function POST(req: NextRequest) {
   try {
@@ -30,14 +31,20 @@ export async function POST(req: NextRequest) {
 
     const result = await requestCertificate(declarationId, certificateType);
 
+    // requestCertificate() is a blocked-only contract (see gov/nafeza.ts): the
+    // result is always { ok:false, blocked:true, mode, reason, declarationId,
+    // certificateType }. Structured 501 containment (mirrors /nafeza/declare) —
+    // never a fake 200 with a fabricated certificateId/pdfUrl.
     return NextResponse.json({
-      ok: true,
-      certificateId: result.certificateId,
-      status: result.status,
-      pdfUrl: result.pdfUrl,
-      issuedAt: new Date().toISOString(),
-      certificateType,
-    });
+      ok: false,
+      blocked: true,
+      mode: result.mode,
+      declarationId: result.declarationId,
+      certificateType: result.certificateType,
+      error: "NAFEZA certificate issuance is not implemented",
+      reason: result.reason,
+      contained: true,
+    }, { status: 501 });
   } catch (e: any) {
     logger.error("[gov/nafeza/certificate] error:", e);
     const __mapped = mapDomainError(e);

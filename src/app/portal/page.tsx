@@ -1,11 +1,11 @@
 "use client";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// /portal — the legacy 204-tab portal experience.
+// /portal — the legacy 246-tab portal experience.
 // ═════════════════════════════════════════════════════════════════════════════════
 //
 // This route preserves the full legacy WorkspaceShell + PortalShell +
-// PortalContent experience with all 204 tabs, 6 workspaces, Expert Mode,
+// PortalContent experience with all 246 tabs, 6 workspaces, Expert Mode,
 // Smart Worklist, Active Trade Context Bar, AI Assistant, and all the
 // role-specific screens that were built over months of development.
 //

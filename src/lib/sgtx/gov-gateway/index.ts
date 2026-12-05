@@ -236,14 +236,6 @@ function parseProtocols(raw: unknown): string[] {
   return arr.filter((x) => typeof x === "string" && x.length > 0);
 }
 
-/** Generate a deterministic-feeling government reference for simulated connectors. */
-function makeGovRef(connector: any, op: string): string {
-  const prefix = (str(connector?.systemName).slice(0, 4) || "GOV").toUpperCase();
-  const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  const rand = Math.floor(Math.random() * 900000 + 100000);
-  return `${prefix}-${op.toUpperCase().slice(0, 4)}-${date}-${rand}`;
-}
-
 /**
  * recordCall — persist a GovGatewayCall row. Always defensive: never throws.
  * Returns the row id (or "tmp-…" on failure).
@@ -1020,12 +1012,16 @@ export async function submit(
           governmentReference: r.uuid,
           responsePayload: { uuid: r.uuid, qrCode: r.qrCode, system: "ETA" },
         };
+      } else if ((r as { simulated?: boolean }).simulated) {
+        // PHASE 1 TRUTHFULNESS (2026-12-05): the ETA client is a simulation —
+        // surface SIMULATION_ONLY, never an authoritative status.
+        result = { ok: false, status: "SIMULATION_ONLY", error: r.reason, responsePayload: { simulated: true, authoritative: false, system: "ETA" } };
       } else {
         result = { ok: false, status: "GOVERNMENT_REJECTED", error: r.reason, responsePayload: { fallback: r.fallback } };
       }
     } else {
-      // Non-Egypt / unknown connector — realistic simulation.
-      // Manual/portal-only connectors CANNOT submit electronically.
+      // Non-Egypt / unknown connector. Manual/portal-only connectors CANNOT
+      // submit electronically.
       if (connector.status === "MANUAL_ONLY" || connector.status === "PORTAL_ONLY") {
         result = {
           ok: false,
@@ -1034,41 +1030,26 @@ export async function submit(
           responsePayload: { manual: true, portal: connector.status === "PORTAL_ONLY" },
         };
       } else {
-        // Simulate acceptance ~88% of the time, HOLD ~8%, REJECTED ~4%.
-        const roll = Math.random();
-        const govRef = makeGovRef(connector, operationType);
-        if (roll < 0.88) {
-          result = {
-            ok: true,
-            status: "GOVERNMENT_ACCEPTED",
-            governmentReference: govRef,
-            responsePayload: {
-              system: systemName,
-              reference: govRef,
-              acceptedAt: new Date().toISOString(),
-              message: "declaration accepted by government system (simulated)",
-            },
-          };
-        } else if (roll < 0.96) {
-          result = {
-            ok: true,
-            status: "GOVERNMENT_HOLD",
-            governmentReference: govRef,
-            responsePayload: {
-              system: systemName,
-              reference: govRef,
-              holdReason: "random risk-based inspection selected (simulated)",
-            },
-          };
-        } else {
-          result = {
-            ok: false,
-            status: "GOVERNMENT_REJECTED",
-            governmentReference: govRef,
-            error: "declaration rejected by government system (simulated)",
-            responsePayload: { system: systemName, reference: govRef, reason: "schema/permission violation" },
-          };
-        }
+        // PHASE 1 TRUTHFULNESS CORRECTION (2026-12-05):
+        // The previous implementation generated RANDOM customs outcomes
+        // (~88% ACCEPTED / 8% HOLD / 4% REJECTED via Math.random()), minted a
+        // fake government reference, and recorded the call as SUCCESS —
+        // fabricating authoritative government decisions that never happened.
+        // No SGTX connector holds a verified contract, so no electronic
+        // submission can be performed. The honest result is a clearly-labelled
+        // simulation with NO authoritative status and NO fabricated reference.
+        result = {
+          ok: false,
+          status: "SIMULATION_ONLY",
+          error: "no verified government interface for this connector — electronic submission not performed (simulated environment only)",
+          responsePayload: {
+            system: systemName,
+            simulated: true,
+            authoritative: false,
+            submittedAt: new Date().toISOString(),
+            message: "SGTX has no contract, credentials or authorization for this government system. No submission was transmitted. Use the official portal or a licensed broker; SGTX records the manual fallback.",
+          },
+        };
       }
     }
   } catch (err) {
@@ -1077,6 +1058,7 @@ export async function submit(
     result = { ok: false, status: "GOVERNMENT_REJECTED", error: reason };
   }
 
+  const isSimulation = result.status === "SIMULATION_ONLY";
   const callId = await recordCall({
     connectorId,
     ustn,
@@ -1085,12 +1067,14 @@ export async function submit(
     requestBody: payload,
     responseBody: result.responsePayload,
     statusCode: result.ok ? 200 : 422,
-    status: result.ok ? "SUCCESS" : "FAILED",
+    status: isSimulation ? "SIMULATED" : result.ok ? "SUCCESS" : "FAILED",
     errorMessage: result.error,
   });
   result.callId = callId;
 
-  if (result.ok) await markConnectorSuccess(connectorId);
+  if (isSimulation) {
+    // Neither success nor failure of a real interface — do not touch health.
+  } else if (result.ok) await markConnectorSuccess(connectorId);
   else await markConnectorError(connectorId, result.error || "submit failed");
 
   return result;
@@ -1111,16 +1095,19 @@ export async function status(
   let govStatus = "SUBMITTED";
 
   if (EGYPT_SYSTEMS.has(str(connector.systemName))) {
-    // Egypt connectors — the existing client functions don't expose a status
-    // query; we return a deterministic placeholder so callers can poll. Real
-    // status polling is wired in production per-system.
+    // PHASE 1 TRUTHFULNESS CORRECTION (2026-12-05): the previous code inferred
+    // status "ACCEPTED" (GOVERNMENT_ACCEPTED) with no remote query — a
+    // fabricated authoritative status. No Egypt connector exposes a verified
+    // status endpoint, so the honest answer is: status unknown, manual
+    // verification required.
     responsePayload = {
       system: connector.systemName,
       reference: governmentReference,
-      status: "ACCEPTED",
-      message: "Egypt connector status query (no remote status endpoint — inferred ACCEPTED)",
+      status: "UNKNOWN",
+      authoritative: false,
+      message: "No verified remote status endpoint for this connector. Status cannot be confirmed by SGTX — verify via the official portal or broker.",
     };
-    govStatus = "GOVERNMENT_ACCEPTED";
+    govStatus = "STATUS_UNKNOWN";
   } else if (connector.status === "MANUAL_ONLY" || connector.status === "PORTAL_ONLY") {
     const callId = await recordCall({
       connectorId,
@@ -1131,18 +1118,17 @@ export async function status(
     });
     return { ok: false, error: "manual status check required — operator must look up status via portal/broker", callId };
   } else {
-    // Simulated — biased toward remaining in the prior state.
-    const roll = Math.random();
-    if (roll < 0.55) govStatus = "GOVERNMENT_ACCEPTED";
-    else if (roll < 0.75) govStatus = "GOVERNMENT_HOLD";
-    else if (roll < 0.85) govStatus = "GOVERNMENT_RELEASED";
-    else if (roll < 0.92) govStatus = "SUBMITTED";
-    else govStatus = "GOVERNMENT_REJECTED";
+    // PHASE 1 TRUTHFULNESS CORRECTION (2026-12-05): the previous code rolled
+    // Math.random() to invent a status (ACCEPTED/HOLD/RELEASED/REJECTED). No
+    // verified interface exists — return an honest unknown, clearly labelled.
+    govStatus = "STATUS_UNKNOWN";
     responsePayload = {
       system: connector.systemName,
       reference: governmentReference,
-      status: govStatus,
+      status: "UNKNOWN",
+      authoritative: false,
       checkedAt: new Date().toISOString(),
+      message: "No verified remote status endpoint — SGTX cannot confirm this status (simulated environment only).",
     };
   }
 
@@ -1152,10 +1138,10 @@ export async function status(
     requestBody: { governmentReference },
     responseBody: responsePayload,
     statusCode: 200,
-    status: "SUCCESS",
+    status: govStatus === "STATUS_UNKNOWN" ? "SIMULATED" : "SUCCESS",
   });
 
-  await markConnectorSuccess(connectorId);
+  if (govStatus !== "STATUS_UNKNOWN") await markConnectorSuccess(connectorId);
   return { ok: true, status: govStatus, governmentReference, responsePayload, callId };
 }
 
@@ -1196,11 +1182,12 @@ export async function amend(
     requestBody: { governmentReference, amendments },
     responseBody: responsePayload,
     statusCode: 200,
-    status: "SUCCESS",
+    status: "SIMULATED",
   });
 
-  await markConnectorSuccess(connectorId);
-  return { ok: true, status: "GOVERNMENT_ACCEPTED", governmentReference, responsePayload, callId };
+  // PHASE 1 TRUTHFULNESS (2026-12-05): no verified amend interface exists —
+  // this is a simulated acknowledgement, NOT a government decision.
+  return { ok: false, status: "SIMULATION_ONLY", error: "no verified amend interface — amendment not transmitted (simulated environment only)", governmentReference, responsePayload: { ...responsePayload, simulated: true, authoritative: false }, callId };
 }
 
 /**
@@ -1240,11 +1227,14 @@ export async function cancel(
     requestBody: { governmentReference, reason },
     responseBody: responsePayload,
     statusCode: 200,
-    status: "SUCCESS",
+    status: "SIMULATED",
   });
 
-  await markConnectorSuccess(connectorId);
-  return { ok: true, status: "GOVERNMENT_REJECTED", governmentReference, responsePayload, callId };
+  // PHASE 1 TRUTHFULNESS (2026-12-05): no verified cancel interface exists —
+  // this is a simulated acknowledgement, NOT a government decision. (The
+  // previous code even returned status GOVERNMENT_REJECTED for a successful
+  // cancel.)
+  return { ok: false, status: "SIMULATION_ONLY", error: "no verified cancel interface — cancellation not transmitted (simulated environment only)", governmentReference, responsePayload: { ...responsePayload, simulated: true, authoritative: false }, callId };
 }
 
 /**
@@ -1272,11 +1262,12 @@ export async function inspect(
     requestBody: { governmentReference },
     responseBody: responsePayload,
     statusCode: 200,
-    status: "SUCCESS",
+    status: "SIMULATED",
   });
 
-  await markConnectorSuccess(connectorId);
-  return { ok: true, status: "GOVERNMENT_HOLD", governmentReference, responsePayload, callId };
+  // PHASE 1 TRUTHFULNESS (2026-12-05): no verified inspection interface —
+  // a simulated inspection request record, NOT a government inspection order.
+  return { ok: false, status: "SIMULATION_ONLY", error: "no verified inspection interface — inspection request not transmitted (simulated environment only)", governmentReference, responsePayload: { ...responsePayload, simulated: true, authoritative: false }, callId };
 }
 
 /**
@@ -1343,53 +1334,29 @@ export async function release(
     };
   }
 
-  // Simulated release for API connectors. The (simulated) government
-  // response explicitly says `released: true` only ~70% of the time. The
-  // other 30% returns ok:false with NOT_YET_RELEASED — we do NOT fabricate.
-  const roll = Math.random();
-  if (roll < 0.70) {
-    const releaseReference = `REL-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(Math.random() * 900000 + 100000)}`;
-    const releasedAt = new Date().toISOString();
-    const responsePayload = {
-      system: systemName,
-      reference: governmentReference,
-      released: true,
-      releasedAt,
-      releaseReference,
-      releasedBy: str(connector.authority) || "CUSTOMS",
-    };
-    const callId = await recordCall({
-      connectorId,
-      operationType: "RELEASE",
-      requestBody: { governmentReference },
-      responseBody: responsePayload,
-      statusCode: 200,
-      status: "SUCCESS",
-    });
-    await markConnectorSuccess(connectorId);
-    return {
-      ok: true,
-      status: "GOVERNMENT_RELEASED",
-      governmentReference,
-      responsePayload,
-      callId,
-    };
-  }
-
-  // Not yet released — explicit government denial. NEVER fabricate.
+  // PHASE 1 TRUTHFULNESS CORRECTION (2026-12-05):
+  // The previous implementation rolled Math.random() and ~70% of the time
+  // FABRICATED an authoritative government release (status
+  // GOVERNMENT_RELEASED, invented releaseReference, call recorded SUCCESS) —
+  // directly violating this function's own contract ("It MUST NEVER fabricate
+  // a release") and the SGTX authority boundary (release authority rests with
+  // the customs authority, never with SGTX). No verified release interface
+  // exists for any connector, so the only honest outcome is: release cannot
+  // be confirmed by SGTX; the operator must obtain the release document from
+  // the competent authority.
   const callId = await recordCall({
     connectorId,
     operationType: "RELEASE",
     requestBody: { governmentReference },
-    responseBody: { released: false, reason: "government has not yet issued release (simulated)" },
+    responseBody: { released: false, reason: "no verified release interface — SGTX cannot confirm government release" },
     statusCode: 200,
-    status: "SUCCESS",
+    status: "SIMULATED",
   });
   return {
     ok: false,
     status: "NOT_YET_RELEASED",
     governmentReference,
-    error: "government has not yet issued a release — re-poll later",
+    error: "SGTX cannot confirm government release — no verified release interface exists for this connector. Obtain the release document from the competent customs authority (Nafeza) via the official portal or broker.",
     callId,
   };
 }
@@ -1433,11 +1400,13 @@ export async function document(
     requestBody: { docType, payload },
     responseBody: responsePayload,
     statusCode: 200,
-    status: "SUCCESS",
+    status: "SIMULATED",
   });
 
-  await markConnectorSuccess(connectorId);
-  return { ok: true, status: "GOVERNMENT_ACCEPTED", governmentReference: docRef, responsePayload, callId };
+  // PHASE 1 TRUTHFULNESS (2026-12-05): no verified interface exists — a
+  // simulated acknowledgement with a LOCAL tracking reference, NOT a
+  // government-issued reference or decision.
+  return { ok: false, status: "SIMULATION_ONLY", error: "no verified interface for this operation — not transmitted (simulated environment only)", governmentReference: docRef, responsePayload: { ...responsePayload, simulated: true, authoritative: false }, callId };
 }
 
 /**
@@ -1571,11 +1540,13 @@ export async function payment(
     requestBody: paymentDetails,
     responseBody: responsePayload,
     statusCode: 200,
-    status: "SUCCESS",
+    status: "SIMULATED",
   });
 
-  await markConnectorSuccess(connectorId);
-  return { ok: true, status: "GOVERNMENT_ACCEPTED", governmentReference: payRef, responsePayload, callId };
+  // PHASE 1 TRUTHFULNESS (2026-12-05): no verified interface exists — a
+  // simulated acknowledgement with a LOCAL tracking reference, NOT a
+  // government-issued reference or decision.
+  return { ok: false, status: "SIMULATION_ONLY", error: "no verified interface for this operation — not transmitted (simulated environment only)", governmentReference: payRef, responsePayload: { ...responsePayload, simulated: true, authoritative: false }, callId };
 }
 
 /**

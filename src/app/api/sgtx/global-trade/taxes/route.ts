@@ -23,10 +23,11 @@ export async function GET(req: NextRequest) {
       for (const r of rows) {
         const key = r.countryIso2;
         const prev = latest.get(key);
-        // prefer open-ended (effectiveTo null) then latest effectiveFrom
+        // prefer open-ended (effectiveTo null) then latest effectiveFrom.
+        // effectiveFrom is nullable — an undated rule never outranks a dated one.
         const better = !prev ||
           (prev.effectiveTo !== null && r.effectiveTo === null) ||
-          (prev.effectiveTo === r.effectiveTo && r.effectiveFrom > prev.effectiveFrom);
+          (prev.effectiveTo === r.effectiveTo && (r.effectiveFrom?.getTime() ?? 0) > (prev.effectiveFrom?.getTime() ?? 0));
         if (better) latest.set(key, r);
       }
       return NextResponse.json({

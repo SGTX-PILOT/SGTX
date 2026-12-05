@@ -13,10 +13,16 @@ import { recordGateEvent } from "@/lib/sgtx/gate-events";
 
 export const dynamic = "force-dynamic";
 
+// limitations / metadata are a string | string-keyed object at the type boundary.
+const isStringOrRecord = (v: unknown): v is string | Record<string, unknown> =>
+  typeof v === "string" || (typeof v === "object" && v !== null && !Array.isArray(v));
+
 export async function POST(req: NextRequest) {
   try {
     const { data: body, error } = await safeJsonBody(req);
     if (error) return NextResponse.json({ ok: false, error: `invalid body: ${error}` }, { status: 400 });
+    const limitations = body?.limitations;
+    const metadata = body?.metadata;
     const result = await recordGateEvent({
       ustn: String(body?.ustn || ""),
       gateLocation: body?.gateLocation ? String(body.gateLocation) : undefined,
@@ -25,7 +31,7 @@ export async function POST(req: NextRequest) {
       sourceSystem: body?.sourceSystem ? String(body.sourceSystem) : undefined,
       messageRef: body?.messageRef ? String(body.messageRef) : undefined,
       operatorGtid: body?.operatorGtid ? String(body.operatorGtid) : undefined,
-      limitations: body?.limitations ?? undefined,
+      limitations: isStringOrRecord(limitations) ? limitations : undefined,
       equipmentRef: body?.equipmentRef ? String(body.equipmentRef) : undefined,
       driverId: body?.driverId ? String(body.driverId) : undefined,
       vehicleRef: body?.vehicleRef ? String(body.vehicleRef) : undefined,
@@ -34,7 +40,7 @@ export async function POST(req: NextRequest) {
       custodyTransferId: body?.custodyTransferId ? String(body.custodyTransferId) : undefined,
       eventTime: body?.eventTime ? String(body.eventTime) : undefined,
       idempotencyKey: body?.idempotencyKey ? String(body.idempotencyKey) : undefined,
-      metadata: body?.metadata ?? undefined,
+      metadata: isStringOrRecord(metadata) ? metadata : undefined,
     });
     if (!result.ok) {
       return NextResponse.json({ ok: false, error: result.reason, code: result.code }, { status: 400 });
