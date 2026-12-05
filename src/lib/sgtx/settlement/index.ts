@@ -7,7 +7,6 @@
 import { db } from "@/lib/db";
 import crypto from "crypto";
 import { signWithPlatformKey } from "@/lib/sgtx/crypto/platform-key";
-import { signWithPlatformKey } from "@/lib/sgtx/crypto/platform-key";
 
 export const CANCEL_WINDOW_HOURS = 1; // buyer can cancel auto-payment within 1h
 export const LATE_FEE_RATE_PER_DAY = 0.001; // 0.1% per day
