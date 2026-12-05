@@ -236,7 +236,7 @@ export async function advancePackState(input: {
 }) {
   try {
     const gate = assertClassAGate(input.approvers);
-    if (!gate.ok) return { ok: false as const, ...gate };
+    if (!gate.ok) return { ...gate, ok: false as const };
 
     const pack = await db.jurisdictionPack.findUnique({ where: { packId: input.packId } });
     if (!pack) return { ok: false as const, error: "PACK_NOT_FOUND" };
@@ -358,8 +358,9 @@ export interface ReadinessEvaluationItem {
 
 export interface CustomsPathCheck {
   ok: boolean;
-  origin: { country: string; adapterId: string | null; classification: string | null };
-  destination: { country: string; adapterId: string | null; classification: string | null };
+  /** `adapterId` is null when the country has no registered customs adapter (Class A/B/C). */
+  origin: { country: string; adapterId: string | null };
+  destination: { country: string; adapterId: string | null };
   reason: string;
 }
 
@@ -373,7 +374,7 @@ export function verifyCustomsPathForCorridor(originCountry: string, destinationC
     // broker-confirmed filing — represented by the CBR capability in the
     // customs-gateway adapter family. Any registered adapter for the country
     // (class A/B/C) satisfies "adapter or broker path".
-    return { adapterId: direct?.adapterId ?? null, classification: direct?.classification ?? null };
+    return { adapterId: direct?.adapterId ?? null };
   };
   const origin = { country: originCountry.toUpperCase(), ...check(originCountry) };
   const destination = { country: destinationCountry.toUpperCase(), ...check(destinationCountry) };
@@ -384,7 +385,7 @@ export function verifyCustomsPathForCorridor(originCountry: string, destinationC
     origin,
     destination,
     reason: ok
-      ? `Customs path present both directions (${origin.adapterId} ${origin.classification}; ${destination.adapterId} ${destination.classification}).`
+      ? `Customs path present both directions (${origin.adapterId}; ${destination.adapterId}).`
       : `Fail closed (AS-20): no customs adapter and no broker-in-the-loop path for ${missing.map((m) => m.country).join(" and ")}. Trades on this corridor cannot proceed until a Class A, B or C path exists — the Governor returns this plain-language reason and nothing is auto-faked.`,
   };
 }
@@ -518,7 +519,7 @@ export async function activateCorridor(input: {
     // Authorization BEFORE evaluation — unauthorized callers never trigger the
     // (heavier) readiness evaluation, and quorum failures are unambiguous.
     const gate = assertClassAGate(input.approvers);
-    if (!gate.ok) return { ok: false as const, ...gate };
+    if (!gate.ok) return { ...gate, ok: false as const };
     const evaluation = await evaluateCorridorReadiness(input);
     if (!("corridorId" in evaluation)) return evaluation;
     if (!evaluation.ok) {

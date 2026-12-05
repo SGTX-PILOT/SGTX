@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/v1/auth";
-import { signWithPlatformKeySync } from "@/lib/sgtx/crypto/platform-key";
+import { signWithPlatformKey } from "@/lib/sgtx/crypto/platform-key";
 import { createHash } from "crypto";
 
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
@@ -195,7 +195,7 @@ async function logResolutionDecision(
       conditions: [],
       previousHash: prevHash,
     });
-    const signature = signWithPlatformKeySync(decisionId);
+    const signature = await signWithPlatformKey(decisionId);
     const loomHash = "sha256:" + createHash("sha256")
       .update((prevHash || "genesis") + decisionJson + signature)
       .digest("hex");

@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 import { logger } from "@/lib/sgtx/logger";
-import { brainOrchestrator } from "@/lib/sgtx/brain-os/core/orchestrator";
+import { providerRouter } from "@/lib/sgtx/brain-os/adapters/provider-router";
 import type { AuthorityLevel, InferenceRequest } from "@/lib/sgtx/brain-os/core/types";
 import { bootstrapBrainOS } from "@/lib/sgtx/brain-os/bootstrap";
 
-const VALID_AUTHORITIES: ReadonlySet<AuthorityLevel> = new Set([
+// The orchestrator exposes no `infer()`; the real inference path is the
+// provider router's `route()` (Gemini → OpenAI → Groq → Static → web fallback).
+// Typed against the closed AuthorityLevel union so a level added/removed
+// upstream fails to compile here instead of silently drifting.
+const VALID_AUTHORITIES: ReadonlySet<AuthorityLevel> = new Set<AuthorityLevel>([
   "A0", "A1", "A2", "A3", "A4", "A5",
 ]);
 
@@ -24,7 +28,8 @@ const VALID_AUTHORITIES: ReadonlySet<AuthorityLevel> = new Set([
 //     correlationId?: string,
 //   }
 //
-// Returns: InferenceResult (content, provider, model, latencyMs, tokensIn/Out, costUsd, fallbackUsed)
+// Returns: RouteResult (InferenceResult: content, provider, model, latencyMs,
+// costUsd, fallbackUsed + router `decision` with per-adapter attempts)
 export async function POST(req: NextRequest): Promise<Response> {
   try {
     await bootstrapBrainOS();
@@ -91,7 +96,7 @@ export async function POST(req: NextRequest): Promise<Response> {
           : undefined,
     };
 
-    const result = await brainOrchestrator.infer(inferenceRequest);
+    const result = await providerRouter.route(inferenceRequest);
     return NextResponse.json({
       ok: true,
       result,

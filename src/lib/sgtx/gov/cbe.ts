@@ -125,16 +125,18 @@ export async function getFxRate(
     source: "CBE_DAILY_REFERENCE_RATE" as const,
   };
 
+  // PHASE 1 TRUTHFULNESS (2026-12-05): static reference table — no CBE API
+  // call is made. The log now records the true state.
   await logOutbound({
     connectorName: "CBE_FX_RATE",
     endpoint: `GET /v1/cbe/fx-rates/${fromU}/${toU}`,
     payload: { from: fromU, to: toU },
     response,
     statusCode: 200,
-    status: "SUCCESS",
+    status: "SIMULATED",
   });
 
-  return response;
+  return { ...response, source: "CBE_STATIC_REFERENCE_TABLE (simulated — no live CBE call)" };
 }
 
 // ---------------------------------------------------------------------------

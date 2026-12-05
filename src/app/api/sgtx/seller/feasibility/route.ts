@@ -158,8 +158,9 @@ export async function POST(req: NextRequest) {
     }
 
     // 12. Contract feasibility — Incoterm obligations and seller mode
-    if (trade.incoterm || trade.incoterms) {
-      const term = trade.incoterm || trade.incoterms;
+    // (Trade.incoterm is a single EXW|FCA|FOB|CFR|CIF|DAP|DPU|DDP value.)
+    if (trade.incoterm) {
+      const term = trade.incoterm;
       checks.push({
         dimension: "Contract",
         status: "pass",

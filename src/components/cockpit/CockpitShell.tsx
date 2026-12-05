@@ -28,6 +28,7 @@ import { useState, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession, signOut, fetchWithAuth } from "@/lib/cockpit/session";
 import { useCockpitLocale } from "@/lib/cockpit/use-locale";
+import type { CockpitKey } from "@/lib/cockpit/i18n";
 import {
   Home, Briefcase, Activity, DollarSign, ShieldCheck, Network, Settings,
   LogOut, Menu, X, ChevronDown, Bell, Sparkles, Mic, LifeBuoy, Inbox,
@@ -49,7 +50,7 @@ import { toast } from "sonner";
 // and i18n keys remain a presentation concern of the shell.
 import { COCKPIT_NAV } from "@/lib/sgtx/canonical-navigation-registry";
 
-const NAV_PRESENTATION: Record<string, { key: string; icon: LucideIcon }> = {
+const NAV_PRESENTATION: Record<string, { key: CockpitKey; icon: LucideIcon }> = {
   "/home": { key: "nav.home", icon: Home },
   "/trades": { key: "nav.trades", icon: Briefcase },
   "/operations": { key: "nav.operations", icon: Activity },

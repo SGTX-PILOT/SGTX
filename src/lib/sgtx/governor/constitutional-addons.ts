@@ -5,7 +5,7 @@
 import { db } from "@/lib/db";
 import { createHash, timingSafeEqual as cryptoTimingSafeEqual } from "crypto";
 import { runAI } from "@/lib/sgtx/ai/orchestrator";
-import { signWithPlatformKeySync } from "@/lib/sgtx/crypto/platform-key";
+import { signWithPlatformKey } from "@/lib/sgtx/crypto/platform-key";
 
 // ============ Part 1.9/1.13: QES Layer (Egypt Trust Integration) ============
 export type SignatureType = "STANDARD" | "AES" | "QES";
@@ -334,7 +334,7 @@ export async function initiatePasskeyRecovery(params: {
   // CERT-FIX: Use proper Loom chain linkage (get previous hash + compute consistent hash)
     const prevDecision = await db.governorDecision.findFirst({ orderBy: { createdAt: "desc" } }) as any;
   const prevHash = prevDecision?.loomHash || null;
-  const recoverySig = signWithPlatformKeySync(recoveryId);
+  const recoverySig = await signWithPlatformKey(recoveryId);
     const recoveryDecisionJson = JSON.stringify({ decisionId: recoveryId, action: "passkey_recovery", actorGtid: params.tenantGtid, verdict: "CONDITIONAL", previousHash: prevHash }) as any;
   const recoveryLoomHash = "sha256:" + createHash("sha256").update((prevHash || "genesis") + recoveryDecisionJson + recoverySig).digest("hex");
 
@@ -890,7 +890,7 @@ export async function overrideComplianceVerdict(params: {
   const overrideDecisionId = "dec-override-" + Date.now().toString(36);
     const overridePrevDecision = await db.governorDecision.findFirst({ orderBy: { createdAt: "desc" } }) as any;
   const overridePrevHash = overridePrevDecision?.loomHash || null;
-  const overrideSig = signWithPlatformKeySync(params.screeningId);
+  const overrideSig = await signWithPlatformKey(params.screeningId);
     const overrideDecisionJson = JSON.stringify({ decisionId: overrideDecisionId, action: "compliance_override", actorGtid: params.approverGtids[0], verdict: "ALLOW", previousHash: overridePrevHash }) as any;
   const overrideLoomHash = "sha256:" + createHash("sha256").update((overridePrevHash || "genesis") + overrideDecisionJson + overrideSig).digest("hex");
 

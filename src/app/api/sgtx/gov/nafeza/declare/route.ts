@@ -48,8 +48,7 @@ export async function POST(req: NextRequest) {
       };
     }
 
-  // @ts-expect-error — argument count mismatch
-    const result = await submitDeclaration(ustn, payload as any);
+    const result = await submitDeclaration(ustn, payload);
 
     // Corrective v1 (C-04/Amendment 2): NAFEZA declaration submission is
     // BLOCKED (no official contract/authorization). Structured 501 containment —

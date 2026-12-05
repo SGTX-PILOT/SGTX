@@ -11,6 +11,7 @@ import {
   CARGOX_EGYPT_ACI_ENDPOINT_PATH,
   CARGOX_MAX_DOCUMENT_BYTES,
   CARGOX_MAX_ENVELOPE_BYTES,
+  type EgyptAciEnvelopeRequest,
 } from "@/lib/sgtx/gov/cargox-contract";
 
 const VALID_ACID = "1234567890123456789";
@@ -67,18 +68,18 @@ describe("C-02: Egypt ACI envelope contract — request validation", () => {
   });
 
   it("rejects an envelope exceeding the 100 MB limit", () => {
-    const req = validRequest();
+    const req: EgyptAciEnvelopeRequest = validRequest();
     // ~21 documents × 5MB = 105MB
-    const docs = [];
-    const meta = [];
+    const docs: EgyptAciEnvelopeRequest["documents"] = [];
+    const meta: EgyptAciEnvelopeRequest["documentsMetadata"] = [];
     for (let i = 0; i < 21; i++) {
       const content = new Uint8Array(CARGOX_MAX_DOCUMENT_BYTES);
       docs.push({ filename: `doc-${i}.pdf`, contentType: "application/pdf", content, sha256: sha256Of(content) });
       meta.push({ filename: `doc-${i}.pdf`, documentType: "INV" });
     }
-    (req as any).documents = docs;
-    (req as any).documentsMetadata = meta;
-    const v = validateEgyptAciEnvelopeRequest(req as any);
+    req.documents = docs;
+    req.documentsMetadata = meta;
+    const v = validateEgyptAciEnvelopeRequest(req);
     expect(v.ok).toBe(false);
     expect(v.errors.join(" ")).toMatch(/100 MB/);
   });

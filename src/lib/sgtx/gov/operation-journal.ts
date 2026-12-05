@@ -25,6 +25,14 @@ import { canonicalJson } from "./idempotency";
 
 export { canonicalJson };
 
+/**
+ * Structured metadata for `logger.error` — the logger takes a Record, not a
+ * raw thrown value (which is `unknown` in a catch clause).
+ */
+function errorMeta(e: unknown): { error: string } {
+  return { error: e instanceof Error ? e.message : String(e) };
+}
+
 export type GovOperationState =
   | "PENDING"
   | "COMPLETED"
@@ -124,7 +132,7 @@ export async function beginGovOperation(params: {
     // without a journal row we cannot dedupe or reconcile, so the caller must
     // treat this as blocked. Signal via a duplicate=unknown marker is unsafe —
     // we throw and let the caller block the provider call.
-    logger.error("[operation-journal] beginGovOperation failed (fail-closed):", e);
+    logger.error("[operation-journal] beginGovOperation failed (fail-closed):", errorMeta(e));
     throw new Error(
       "Operation journal unavailable — blocking external provider call (fail-closed, H-03.1).",
     );
@@ -150,7 +158,7 @@ export async function completeGovOperation(
       },
     });
   } catch (e) {
-    logger.error("[operation-journal] completeGovOperation failed:", e);
+    logger.error("[operation-journal] completeGovOperation failed:", errorMeta(e));
   }
 }
 
@@ -173,6 +181,6 @@ export async function markGovOperationUnknown(
       },
     });
   } catch (e) {
-    logger.error("[operation-journal] markGovOperationUnknown failed:", e);
+    logger.error("[operation-journal] markGovOperationUnknown failed:", errorMeta(e));
   }
 }

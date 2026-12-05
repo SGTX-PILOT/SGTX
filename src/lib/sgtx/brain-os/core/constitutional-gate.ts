@@ -151,7 +151,6 @@ export class ConstitutionalGate {
       loomHash: this.computeLoomHash(input, verdict, conditions),
       signature: this.sign(decrypt => decrypt), // simulated Ed25519
       moduleVersions: { ...this.moduleVersions },
-      // @ts-expect-error — Object literal may only specify known properties, and 'aiCon...
       aiConfidence: input.aiDecision?.confidence,
       createdAt: now(),
     };

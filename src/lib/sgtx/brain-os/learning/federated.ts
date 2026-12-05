@@ -231,7 +231,7 @@ class FederatedLearningCoordinatorImpl {
       // compare. Real federated learning would replace this with an adapter
       // that loads the weights into a model runtime.
       const adapter = new FederatedModelAdapter(candidate.id, aggregated);
-      await moduleRegistry.registerAdapter(adapter as any);
+      await moduleRegistry.registerAdapter(adapter);
       policyAdapterId = adapter.id;
 
       // Single held-out test case: the adapter must report the global model's

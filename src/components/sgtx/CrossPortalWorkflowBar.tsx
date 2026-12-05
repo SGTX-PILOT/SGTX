@@ -115,8 +115,10 @@ export function CrossPortalWorkflowBar({ ustn, portalId }: { ustn: string; porta
   const phases = [...new Set(data.stations.map(s => s.phase))].sort((a, b) => a - b);
   // Show the active window by default: phases with any non-NOT_STARTED station
   // plus the current phase; "Show all 10 phases" expands.
+  // (`a || b && (a2 || a3)`: the right operand only ran when status === "NOT_STARTED",
+  // so the READY/ACTIVE checks were unreachable — reduced to the equivalent left operand.)
   const activePhases = phases.filter(p =>
-    data.stations.some(s => s.phase === p && (s.status !== "NOT_STARTED" || s.owns && (s.status === "READY" || s.status === "ACTIVE")))
+    data.stations.some(s => s.phase === p && s.status !== "NOT_STARTED")
   );
   const visiblePhases = showAll || activePhases.length === 0 ? phases : activePhases;
 

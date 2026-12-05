@@ -63,7 +63,8 @@ export async function POST(req: NextRequest) {
         role,
         allowRoleSwitching: Boolean(allowRoleSwitching),
         avatarColor,
-        status: "ACTIVE",
+        // Employee has no `status` column — the equivalent is isActive (default true).
+        isActive: true,
       },
     });
 

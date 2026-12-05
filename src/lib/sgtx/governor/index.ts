@@ -11,7 +11,7 @@
 import { db } from "@/lib/db";
 import { createHash } from "crypto";
 import { runAI } from "@/lib/sgtx/ai/orchestrator";
-import { signWithPlatformKeySync } from "@/lib/sgtx/crypto/platform-key";
+import { signWithPlatformKey } from "@/lib/sgtx/crypto/platform-key";
 import { logger } from "@/lib/sgtx/logger";
 
 // ============ Types ============
@@ -151,6 +151,7 @@ async function getJurisdictionCache(): Promise<Map<string, { tier: string }>> {
     const age = Date.now() - (globalForJur.__sgtxJurCacheAt || 0);
     if (age >= JUR_CACHE_TTL_MS && !globalForJur.__sgtxJurCacheRefresh) {
       globalForJur.__sgtxJurCacheRefresh = hydrateJurisdictionCache()
+        .then(() => undefined)
         .catch(() => {})
         .finally(() => {
           globalForJur.__sgtxJurCacheRefresh = null;
@@ -353,9 +354,16 @@ async function getPreviousLoomHash(): Promise<string | null> {
   return last?.loomHash || null;
 }
 
-function signEd25519(decisionJson: string): string {
-  // Real platform key signature (HMAC-SHA256 with platform key — not forgeable)
-  return signWithPlatformKeySync(decisionJson);
+// PHASE 1 CRYPTO-INTEGRITY CORRECTION (2026-12-05):
+// Governor decisions are now signed with the REAL Ed25519 platform key
+// (@noble/ed25519, async — see platform-key.ts `signWithPlatformKey`).
+// The previous sync wrapper returned a SHA-256 keyed digest mislabelled with
+// an "ed25519:" prefix; that misrepresentation is retired. Decisions created
+// before this fix keep their historical signature values untouched (immutable
+// evidence) — see docs/architecture/LOOM_REMEDIATION.md for the affected-record
+// audit.
+async function signDecisionEd25519(decisionJson: string): Promise<string> {
+  return signWithPlatformKey(decisionJson);
 }
 
 // ============ Tenant Message Generation (Part 1.5) ============
@@ -596,7 +604,7 @@ export async function governorDecide(req: GovernorRequest): Promise<GovernorResp
   // created without an actor. Normalising here makes creation-time and
   // audit-time serialisation byte-identical.
   const decisionJson = JSON.stringify({ decisionId, action, actorGtid: actorGtid || null, verdict: finalVerdict, conditions: allConditions, previousHash });
-  const signature = signEd25519(decisionJson);
+  const signature = await signDecisionEd25519(decisionJson);
   const loomHash = sha256((previousHash || "genesis") + decisionJson + signature);
 
   // Persist

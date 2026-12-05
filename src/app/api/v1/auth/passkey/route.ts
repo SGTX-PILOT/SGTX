@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeJsonBody } from "@/lib/sgtx/safe-json";
+import { logger } from "@/lib/sgtx/logger";
 import { freshDb as db } from "@/lib/db-fresh";
 import { signToken, checkRateLimit, generateCsrfToken } from "@/lib/v1/auth";
 import {

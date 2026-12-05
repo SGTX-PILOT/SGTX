@@ -32,9 +32,9 @@ const SETTLEMENT_ROWS = [
 ] as const;
 
 const HERO_STATS = [
-  { value: "$24B", label: "Trade value routed" },
-  { value: "212", label: "Countries covered" },
-  { value: "12", label: "Purpose-built portals" },
+  { value: "$24B", label: "Trade value routed", accent: false },
+  { value: "212", label: "Countries covered", accent: false },
+  { value: "12", label: "Purpose-built portals", accent: false },
   { value: "0", label: "Funds in custody", accent: true },
 ] as const;
 

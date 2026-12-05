@@ -220,9 +220,9 @@ const PORTALS = [
 ] as const;
 
 const FINAL_STATS = [
-  { value: "5", label: "Freight mode surfaces" },
-  { value: "38", label: "Constitutional points" },
-  { value: "G1–G7", label: "Governor gates" },
+  { value: "5", label: "Freight mode surfaces", accent: false },
+  { value: "38", label: "Constitutional points", accent: false },
+  { value: "G1–G7", label: "Governor gates", accent: false },
   { value: "T+0", label: "Settlement finality", accent: true },
 ] as const;
 

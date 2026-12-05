@@ -52,12 +52,20 @@ const ACCENT_EMERALD = "#34d399";
 const ACCENT_AMBER = "#fbbf24";
 const ACCENT_RED = "#f87171";
 
-const CATEGORY_META: Record<string, { label: string; color: string; icon: typeof FileCheck2 }> = {
-  EBL: { label: "eBL & Transferable Documents", color: "#22d3ee", icon: FileCheck2 },
-  INSPECTION: { label: "Inspection & Conformity", color: "#fbbf24", icon: Microscope },
-  LAB: { label: "Laboratory Testing", color: "#34d399", icon: FlaskConical },
-  TRUCKING: { label: "Trucking & Land Transport", color: "#fb7185", icon: Truck },
-  TRACKING: { label: "Tracking & Visibility", color: "#a78bfa", icon: Radar },
+interface CategoryMeta {
+  label: string;
+  /** Compact header text for the narrow jurisdiction coverage table columns. */
+  shortLabel: string;
+  color: string;
+  icon: typeof FileCheck2;
+}
+
+const CATEGORY_META: Record<string, CategoryMeta> = {
+  EBL: { label: "eBL & Transferable Documents", shortLabel: "eBL / Docs", color: "#22d3ee", icon: FileCheck2 },
+  INSPECTION: { label: "Inspection & Conformity", shortLabel: "Inspection", color: "#fbbf24", icon: Microscope },
+  LAB: { label: "Laboratory Testing", shortLabel: "Lab Testing", color: "#34d399", icon: FlaskConical },
+  TRUCKING: { label: "Trucking & Land Transport", shortLabel: "Trucking", color: "#fb7185", icon: Truck },
+  TRACKING: { label: "Tracking & Visibility", shortLabel: "Tracking", color: "#a78bfa", icon: Radar },
 };
 
 const MODE_LABEL: Record<string, string> = {

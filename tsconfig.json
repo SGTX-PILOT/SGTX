@@ -42,6 +42,7 @@
     "scripts",
     "skills",
     "mini-services",
-    ".next/dev"
+    ".next/dev",
+    "video-work"
   ]
 }

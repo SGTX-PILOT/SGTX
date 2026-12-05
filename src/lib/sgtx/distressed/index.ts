@@ -6,6 +6,7 @@
 
 import { db } from "@/lib/db";
 import crypto from "crypto";
+import { signWithPlatformKey } from "@/lib/sgtx/crypto/platform-key";
 
 export const DISTRESSED_BASE_FEE_RATE = 0.015; // 1.5%
 export const MAX_NEGOTIATION_ROUNDS = 3;
@@ -336,7 +337,9 @@ export async function lockMicrocontract(input: {
   if (mc.status !== "PENDING_FEE") return { ok: false, code: "STATUS", reason: `Microcontract status is ${mc.status}.` };
 
   // G7U6: Fee must be paid before lock (simulated PSP split)
-  const governorSignature = "ed25519:" + crypto.createHash("sha256").update(mc.microUstn + mc.agreedPriceUsd + mc.distressedFeeUsd).digest("hex").slice(0, 64);
+  // PHASE 1 CRYPTO-INTEGRITY CORRECTION (2026-12-05): real Ed25519 platform
+  // signature (was a SHA-256 digest mislabelled "ed25519:").
+  const governorSignature = await signWithPlatformKey(mc.microUstn + "::" + mc.agreedPriceUsd + "::" + mc.distressedFeeUsd);
   const now = new Date();
   await db.microContract.update({
     where: { id: mc.id },

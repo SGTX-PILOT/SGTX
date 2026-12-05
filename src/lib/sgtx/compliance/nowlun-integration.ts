@@ -1,5 +1,8 @@
-// SGTX Nowlun Integration — Freight Pricing, Transit Times, Port Intelligence
-// Scrapes nowlun.com for real-time freight rates, port congestion, and transit data.
+// SGTX Nowlun Reference Dataset — Freight Pricing, Transit Times, Port Intelligence
+// STATIC REFERENCE DATASET (PHASE 1 TRUTHFULNESS CORRECTION, 2026-12-05):
+// This module does NOT scrape nowlun.com and performs NO network calls. It
+// upserts a hardcoded reference dataset into local tables for demo/analysis
+// purposes. Any "live"/"real-time"/"scraped" characterization is inaccurate.
 // Links to SGTX features: freight pricing, transit time estimation, port congestion,
 // force majeure detection, route optimization, and the Brain AI market intelligence.
 
@@ -87,7 +90,7 @@ const NOWLUN_TRANSIT_DATA: NowlunTransitData[] = [
   },
 ];
 
-// Port Pulse data (34 MENA ports with live status — scraped from nowlun.com/port-pulse/table)
+// Port Pulse data (34 MENA ports — STATIC reference snapshot (not live))
 const NOWLUN_PORT_STATUS: NowlunPortStatus[] = [
   { portName: "Mersin", country: "Turkey", status: "NORMAL", advisory: "", updatedAt: "2026-06-15" },
   { portName: "Sokhna Port", country: "Egypt", status: "NORMAL", advisory: "", updatedAt: "2026-06-13" },

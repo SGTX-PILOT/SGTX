@@ -39,7 +39,8 @@ interface ShadowEvaluateResult {
   evaluatedAt: string;
 }
 
-// Resolve a model to its adapter via moduleRegistry
+// Resolve a model to its adapter via moduleRegistry: by adapter id first, then by
+// matching the registered model's name against each adapter's id or model.
 function resolveAdapter(modelId: string): ModelAdapter {
   // Try direct adapter lookup first
   const direct = moduleRegistry.getAdapter(modelId);
@@ -48,12 +49,9 @@ function resolveAdapter(modelId: string): ModelAdapter {
   // Then look up by model name in the adapters list
   const model = modelRegistry.getModel(modelId);
   if (model) {
-    for (const a of moduleRegistry.listAdapters()) {
-      // @ts-expect-error — expression not callable
-      if (a(modelId as any) === model.modelName || a(modelId as any) === model.modelName) {
-        // @ts-expect-error — expression not callable
-        const adapter = moduleRegistry.getAdapter(a(modelId as any));
-        if (adapter) return adapter;
+    for (const adapter of moduleRegistry.listAdapters()) {
+      if (adapter.id === model.modelName || adapter.model === model.modelName) {
+        return adapter;
       }
     }
   }

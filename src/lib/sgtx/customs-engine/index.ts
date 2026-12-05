@@ -381,8 +381,13 @@ export async function submitCustomsOperation(
     if (nextStatus === "GOVERNMENT_ACCEPTED") update.acceptanceTime = new Date();
     if (nextStatus === "SUBMITTED") update.submissionTime = new Date();
     // Build the rich payload to pack into rejectionReason.
+    // PHASE 1 TRUTHFULNESS (2026-12-05): the previous code hardcoded
+    // connectorStatus "PRODUCTION_CONNECTED" on every gateway result. The
+    // honest status is derived from the actual gateway outcome.
     const richPatch: Record<string, unknown> = {
-      connectorStatus: "PRODUCTION_CONNECTED",
+      connectorStatus: gatewayResult.status === "SIMULATION_ONLY" || gatewayResult.status === "NOT_YET_RELEASED"
+        ? "SIMULATION_ONLY"
+        : "DOCUMENTED",
     };
     if (nextStatus === "GOVERNMENT_REJECTED") {
       richPatch.rejectionReason = str(gatewayResult.error) || "rejected by government system";

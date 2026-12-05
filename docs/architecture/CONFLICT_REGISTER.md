@@ -22,6 +22,24 @@
 | C-14 | **Single-window country status field** | `single-window` marks 12/14 countries `OPERATIONAL` | That field describes the *country's* system, not SGTX connectivity — trivially misread as SGTX integration | Part 31.11 | Rename field (`countrySystemStatus`) + explicit "SGTX not connected" note in PHASE 8 | No |
 | C-15 | **Schema/file parity** | 3 schema files × 507 models | Live SQLite boot reports 508 tables vs 507 expected (schema-guard OK but count differs) | Mandate §5 (single authoritative store; no competing stores) | PHASE 4: reconcile the extra table; consolidate schema pipeline | No |
 
+## Executive decisions recorded (PHASE 1 authorization, 5 Dec 2026)
+
+| Decision | Ruling | Effect |
+|---|---|---|
+| **D-1 (resolves C-01/C-02)** | **REJECTED** the proposed 0.03–1.50% selectable envelope. The approved JOZOUR commercial rate is **1.5% of the applicable invoice value, payable by the exporter/trader only**, subject to executed terms and legal/tax requirements. All conflicting historical rates (0.03–1.5% envelope as a *selectable* option, 0.1–2.5% policy layer, 0.144% marketing) are **legacy/inactive** — not active pricing options. CommissionLock remains a required later capability; not claimed as implemented. | Fee unification implementation moves to the financial phase (no fee-rate code changed in PHASE 1). |
+| **D-2 (resolves C-09)** | **APPROVED** integration-truthfulness hotfix for PHASE 1: all seven identified problems corrected; connector-by-connector inventory produced (`INTEGRATION_CATALOG.md`); no connector represented as production-integrated without verifiable evidence. | Delivered in PHASE 1 (13 correction sites — see INTEGRATION_CATALOG §F). |
+| **D-3 (defers C-06)** | **DEFERRED** landing demo portal retirement. No retirement/deletion/replacement in PHASE 2. First establish canonical ownership, route mapping, functional equivalence, permissions, data dependencies and regression coverage; then a separate retirement/consolidation proposal for approval. | Landing demo set untouched in PHASE 1. |
+| **Loom P0 (new)** | Immediate containment authorized in PHASE 1 (not deferred to PHASE 5): block unauthorized direct Loom writes; fee-engine through the governance-controlled path; stop misrepresenting SHA-256 digests as Ed25519; preserve + identify affected records; regression tests; document remediation and outstanding limitations. | Delivered — see `LOOM_REMEDIATION.md`. |
+
+## New conflicts/defects recorded in PHASE 1
+
+| ID | Conflict | Resolution |
+|---|---|---|
+| C-16 | USTN "blockchain anchor" fabricated an Ethereum txid, Dilithium3 PQC signature and public-key string; UI claimed "Anchored on Ethereum" with an Etherscan link | Truthfulness correction in PHASE 1: simulated labelling, link removed, real Ed25519 QR signatures; on-chain anchoring remains an unconfigured optional add-on (§22) |
+| C-17 | 9 additional fake-Ed25519 sites beyond the audited governor path (financing, settlement, distressed, packing VC, USTN QR/verify, legal-recovery, break-glass, constitutional-addons, identity) | All converted to real Ed25519 in PHASE 1; regression test prevents reintroduction |
+| C-18 | `scripts/cert/mock-detector.sh` + CI inline check failed on `placeholder=` HTML attributes (false-positive class), conflicting with the CI-recorded pass (C-03 original) | Pattern refined (attribute/identifier/comment matches excluded; UI-text matches still fail the gate); local exit 0; CI aligned |
+| C-19 | Tradetrust verifier mini-service cannot start without `TRUSTVC_RPC_PROVIDER_URL` / `TRUSTVC_EXPECTED_CHAIN_ID` / `TRUSTVC_EXPECTED_TOKEN_REGISTRY` (external RPC configuration) | 22 tradetrust tests skip conditionally (`describe.skipIf`) with explicit reason; not silent |
+
 ## Open executive decisions (blocking where marked)
 
 1. **C-01** — confirm the single constitutional fee envelope (proposed 0.03–1.50%) and that 1.5% is the per-deal commercial rate for the JOZOUR-facilitated model. *(Blocks PHASE 9 fee unification; not blocking PHASE 1.)*

@@ -19,29 +19,10 @@
 // ZAIAdapter (GLM-4-Plus via the z-ai SDK) has been retired platform-wide.
 // =============================================================================
 
-import type { InferenceRequest, InferenceResult, AuthorityLevel } from "../core/types";
+import type { InferenceRequest, InferenceResult, AuthorityLevel, ModelAdapter } from "../core/types";
 
-/** Uniform contract every model adapter implements. */
-export interface ModelAdapter {
-  /** Stable adapter identifier (e.g. "gemini", "openai", "groq", "static"). */
-  readonly id: string;
-  /** Human-readable adapter name. */
-  readonly name: string;
-  /** Underlying provider family. */
-  readonly provider: string;
-  /** Default model identifier this adapter targets. */
-  readonly model: string;
-  /** Authority level this adapter may serve. */
-  readonly authority: AuthorityLevel;
-  /** True once initialize() has succeeded and healthCheck() last passed. */
-  available: boolean;
-  /** Perform any expensive setup (SDK bootstrap, connection probe). */
-  initialize(): Promise<void>;
-  /** Run an inference request. Throws on failure. */
-  infer(input: InferenceRequest): Promise<InferenceResult>;
-  /** Lightweight liveness probe. */
-  healthCheck(): Promise<{ healthy: boolean; latencyMs: number }>;
-}
+/** Uniform contract every model adapter implements — defined once in core/types (single definition). */
+export type { ModelAdapter };
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -291,17 +272,12 @@ export class OpenAIAdapter implements ModelAdapter {
  * GroqAdapter — talks to Groq's OpenAI-compatible /openai/v1/chat/completions
  * endpoint. Used for fast Llama-family inference.
  */
-// Note: brain-os/core/types.ts defines AuthorityLevel as "A0" | "A1" | "2" |
-// "A3" | "A4" | "A5" — the literal "2" is a pre-existing quirk. We hold it in
-// a typed const for readability.
-const A2_AUTHORITY: AuthorityLevel = "A2";
-
 export class GroqAdapter implements ModelAdapter {
   readonly id = "groq";
   readonly name = "Groq Llama Adapter";
   readonly provider = "groq";
   readonly model: string;
-  readonly authority: AuthorityLevel = A2_AUTHORITY;
+  readonly authority: AuthorityLevel = "A2";
   available = false;
 
   private lastHealthAt = 0;

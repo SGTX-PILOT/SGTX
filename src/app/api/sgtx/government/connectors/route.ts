@@ -25,6 +25,12 @@ async function ensureDemoData(): Promise<void> {
   try {
     const count = await db.integrationCatalog.count();
     if (count > 0) return;
+    // PHASE 1 TRUTHFULNESS CORRECTION (2026-12-05): this seed previously
+    // fabricated a signed Nafeza partnership (legalAgreement + certification
+    // GRANTED) and status PRODUCTION_CONNECTED. SGTX holds NO Nafeza contract,
+    // authorization or credentials (see src/lib/sgtx/gov/nafeza.ts). The seed
+    // now records the honest state: DOCUMENTED, no agreement, no
+    // certification, no enabled production/sandbox access.
     await db.integrationCatalog.create({
       data: {
         connectorId: "CAT-20261020-DEMO1",
@@ -33,24 +39,25 @@ async function ensureDemoData(): Promise<void> {
         systemName: "Nafeza",
         integrationType: "API",
         transportMode: "OCEAN",
-        authentication: "OAUTH2",
-        legalAgreement: "Egyptian Customs Authority — Nafeza API partnership (T&Cs signed 2024-11-08)",
-        certification: "GRANTED",
+        authentication: "NONE",
+        legalAgreement: null,
+        certification: null,
         apiUrl: "https://api.nafeza.gov.eg/v3/declarations",
-        sandboxUrl: "https://sandbox.nafeza.gov.eg/v3/declarations",
-        status: "PRODUCTION_CONNECTED",
+        sandboxUrl: null,
+        status: "DOCUMENTED",
         priority: 80,
         owner: "Egyptian Customs Authority",
         version: "v3",
         notes: JSON.stringify({
           _richData: true,
-          source: "FIX-SHIP-GOV demo seed",
+          source: "PHASE-1 truthful demo seed (2026-12-05)",
+          remediation: "INT-3: previous fabricated partnership/PRODUCTION_CONNECTED claim invalidated — no verifiable evidence of any agreement, approval, sandbox authorization or live connection.",
           protocols: ["REST", "JSON"],
-          apiEnabled: true,
+          apiEnabled: false,
           ediEnabled: false,
           portalEnabled: true,
-          sandboxEnabled: true,
-          productionEnabled: true,
+          sandboxEnabled: false,
+          productionEnabled: false,
         }),
       },
     });
