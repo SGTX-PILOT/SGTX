@@ -94,15 +94,27 @@ function resolveDbConfig(): DbConfig {
   // database — violating the certified policy documented at the top of this
   // file ("NO Turso connection is opened in dev — critical for tenant
   // isolation; local dev must NEVER touch production data").
-  if (process.env.NODE_ENV !== 'production') {
+  //
+  // BUILD-PHASE CARVE-OUT (PHASE 1 CI fix): `next build` collects page data by
+  // importing every route module with NODE_ENV=production but without ever
+  // running a query. The CERT-32 guard at the bottom of this function must
+  // fire at PRODUCTION RUNTIME, not while merely importing modules during the
+  // build — otherwise no CI or Vercel build can ever complete without live
+  // database credentials, which builds must never require. NEXT_PHASE is set
+  // by Next.js itself and only equals 'phase-production-build' inside
+  // `next build`. The Prisma client constructed here performs no I/O at
+  // construction time; a misconfigured real production deployment still hits
+  // the explicit error below on its first request.
+  const isNextBuildPhase = process.env.NEXT_PHASE === 'phase-production-build'
+  if (process.env.NODE_ENV !== 'production' || isNextBuildPhase) {
     if (envUrl.startsWith('file:')) {
       return { mode: 'local-sqlite', url: envUrl }
     }
     // No DATABASE_URL at all — fall back to the conventional local dev SQLite
-    // file. This is dev-only; we explicitly warn.
+    // file. This is dev/build-time only; we explicitly warn.
     console.warn(
       '[SGTX][CERT-32] No DATABASE_URL configured; falling back to local SQLite at file:./db/custom.db. ' +
-      'This is dev-only. Set DATABASE_URL or TURSO_AUTH_TOKEN for production.',
+      'This is dev/build-time only. Set DATABASE_URL or TURSO_AUTH_TOKEN for production.',
     )
     return { mode: 'local-sqlite', url: 'file:./db/custom.db' }
   }
