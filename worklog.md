@@ -38603,3 +38603,40 @@ ESLint 0 errors (3 pre-existing warnings) · Vitest 175 passed / 22 conditional 
 4. Sandbox recycles remain an environmental hazard; vault + boot guards + durable backups mitigate (three recycles weathered to date).
 
 **PHASE 1 — CLOSURE COMPLETE. FINAL ACCEPTANCE PENDING EXECUTIVE REVIEW. PHASE 2 NOT STARTED (mandate §13).**
+
+---
+
+## Session 2026-12-06 (g) — SANDBOX RECYCLE #4 RECOVERY (deepest: vault + durable backups + dev DB + git store)
+
+### Incident
+Sandbox recycled a 4th time (~16:35 UTC), immediately after session (f) completion. Deepest recycle to date — losses:
+- Credential vault (~/.config/sgtx-credentials.env) — WIPED (first time the .config location failed to survive)
+- Durable backups (~/.config/sgtx-backups/: 15:56 DB snapshot + 227MB git bundle from session (f)) — WIPED
+- db/custom.db — WIPED
+- Local git store — rolled back to the 77a5a9c4 era (~13:00 UTC); session-(f)-era local objects gone
+- .git/hooks/pre-push — WIPED (the documented failure mode)
+- Working tree — restored to a ~15:30 snapshot: sessions (c)/(d)/(e) file content present as uncommitted modifications; the session-(f) fix files at their PRE-fix state (db-fresh.ts showed the drifted resolver again)
+
+### Remote state (verified intact — the authoritative record)
+- origin/main @ `354439ed` — protected, unchanged (iron rule intact throughout)
+- origin/v2 @ `4f568c59` — session (f) complete: CI 10/10 green (run 47671102524), preview dpl_8Y2GFT8qPm READY (sgtx-qwlyg7yky-tonsy.vercel.app, operational)
+- PR #8: head `4f568c59`, 19 commits, 5 comments (closure comment posted), mergeable_state clean
+- Vercel production: dpl_CyeaoWUoqi @ `354439ed` (untouched); Neon mirror: 507 tables, consistent with the certified source (session-(e) refresh, 0 mismatches)
+
+### Recovery (all steps verified)
+1. Local git re-synced: mixed tree stashed (`recycle-4-preserve`, incl. the orphaned session-(e) evidence screenshot browser-verify-2026-12-06-e-buyer-portal.png — its local auto-snapshot lineage 8ca3ff18 was lost to the rollback; preserved in the stash), origin/v2 merged into the local main carrier (`82018941`). Parity confirmed: db-fresh.ts carries the certified-resolver import, worklog carries sessions (c)–(f), the 4 dev-isolation regression tests present.
+2. Pre-push guard reinstalled from the committed canonical copy (.githooks/pre-push) — the session-(d) boot-time reinstall defense exists for exactly this; reinstalled manually here, predev would also have done it.
+3. Dev server restarted via `bun run dev`: restore-env honestly reported the missing vault (6 credentials absent, operator re-supply flagged), ensure-db restored custom.db from the git-committed safety-snapshot.db (88,571 rows — the same flow proven at 13:43), schema-guard OK (508 local incl. IntegrityEvent, integrity ok, 55 tenants).
+4. Session-(f) fix re-verified live on the recovered tree: /api/sgtx/health 200; /api/v1/status operational (all services up); ZERO freshDb 401s.
+5. Best-effort backups recreated post-recovery: custom-20261206-164855-recovery.db (quick_check ok, 508 tables, 55 tenants; db/backups/ + ~/.config/sgtx-backups/) + full git bundle sgtx-repo-20261206-164855-recovery.bundle (227MB, all refs).
+
+### Lesson recorded (honest): NO local location is durable
+Recycle #4 took ~/.config — previously believed durable (it survived the first three recycles). Conclusion: only the REMOTE (GitHub + Vercel + Neon + Turso) is proven durable. The local vault and local backups are convenience, not durability. The one LOCAL artifact class that has survived every recycle: files committed to git (the safety-snapshot.db restore proves it). Mitigations unchanged and re-proven: boot-time guards + committed snapshot + remote as the system of record.
+
+### Honest residuals (operator actions)
+1. Five service credentials must be re-supplied once (chat → vault; never committed): GitHub PAT (note: the git-remote-embedded PAT survived and covers git operations), Turso (stale since (e) — needs re-issue anyway), Vercel, Neon, Inngest signkey + AIS key. This session's Vercel verification used the proven substitutes: GitHub-side commit statuses + public URL checks.
+2. Turso DB token stale (pre-existing from (e)) — re-issue required for direct dumps (production runtime unaffected).
+3. AIS_STREAM_API_KEY not re-supplied.
+4. Inngest platform-side sync unverifiable without an `ink_` API key.
+
+**PHASE 1 — REMAINS CLOSED ON THE REMOTE. FINAL ACCEPTANCE PENDING EXECUTIVE REVIEW. PHASE 2 NOT STARTED (mandate §13).**
