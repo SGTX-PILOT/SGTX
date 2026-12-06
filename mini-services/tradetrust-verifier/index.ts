@@ -290,6 +290,13 @@ async function handleVerify(req: IncomingMessage, res: ServerResponse): Promise<
     // malformed proof, etc.). Surface the failure — the SGTX adapter
     // converts this into an UNRESOLVED outcome. We never claim VERIFIED.
     const message = err instanceof Error ? err.message : String(err);
+    // Log to stderr so /tmp/verifier.log captures the root cause (the
+    // response body is returned to the caller, but the verifier's own
+    // log is the diagnostic surface for CI).
+    console.error("[sgtx-tradetrust-verifier] SDK threw:", message);
+    if (err instanceof Error && err.stack) {
+      console.error("[sgtx-tradetrust-verifier] SDK stack:", err.stack.split("\n").slice(0, 5).join("\n"));
+    }
     const result: VerifyResponse = {
       ok: false,
       errors: [`TrustVC SDK error: ${message}`],
