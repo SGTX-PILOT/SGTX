@@ -33,6 +33,8 @@ export interface DashboardCardPayload {
   evidenceClass: string;
   simulated: boolean;
   condition?: string;
+  /** Optional per-card refresh cadence; falls back to the grid-wide DR-8 default. */
+  refresh?: string;
   emptyState: string;
   errorState: string;
   accessibility: string;
@@ -178,7 +180,7 @@ export function DashboardCardGrid({
 
 Definition: ${c.definition}
 Source: ${c.source}
-Refresh: ${c.refresh}
+Refresh: ${c.refresh ?? "event + 30-second polling (DR-8)"}
 ${c.state === "error" ? "State: " + c.errorState : ""}`}
               className="group text-left rounded-xl border border-border/60 bg-card/40 hover:border-gold/50 hover:bg-card/80 transition-all p-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >

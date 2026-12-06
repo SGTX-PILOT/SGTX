@@ -1,11 +1,11 @@
 "use client";
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// /portal — the legacy 204-tab portal experience.
+// /portal — the legacy 246-tab portal experience.
 // ═════════════════════════════════════════════════════════════════════════════════
 //
 // This route preserves the full legacy WorkspaceShell + PortalShell +
-// PortalContent experience with all 204 tabs, 6 workspaces, Expert Mode,
+// PortalContent experience with all 246 tabs, 6 workspaces, Expert Mode,
 // Smart Worklist, Active Trade Context Bar, AI Assistant, and all the
 // role-specific screens that were built over months of development.
 //
@@ -44,6 +44,14 @@ export default function PortalPage() {
     return ROLE_TO_PORTAL[role] || "trader-buyer";
   }, [search, payload]);
 
+  // NAV AUDIT FIX — ?tab= deep link (TabIndexScreen / Cmd+K bridge). Validated
+  // against the resolved portal so an unknown tab id is ignored gracefully.
+  const initialTab = useMemo(() => {
+    const t = search.get("tab");
+    if (!t || !portalId) return undefined;
+    return PORTAL_MAP[portalId]?.tabs?.some((x) => x.id === t) ? t : undefined;
+  }, [search, portalId]);
+
   if (!mounted || !ready) {
     return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">Loading session…</div>;
   }
@@ -62,5 +70,9 @@ export default function PortalPage() {
     );
   }
 
-  return <WorkspaceShell portal={portal} />;
+  // Keying the shell on initialTab forces a remount when the ?tab= param
+  // changes via same-route navigation (e.g. the TabIndexScreen router.push
+  // from /portal → /portal?…&tab=…). Without the key, WorkspaceShell stays
+  // mounted and its mount-only deep-link effect never re-runs.
+  return <WorkspaceShell key={initialTab || "default"} portal={portal} initialTab={initialTab} />;
 }

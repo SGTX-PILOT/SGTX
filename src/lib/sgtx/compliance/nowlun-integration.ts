@@ -1,5 +1,8 @@
-// SGTX Nowlun Integration — Freight Pricing, Transit Times, Port Intelligence
-// Scrapes nowlun.com for real-time freight rates, port congestion, and transit data.
+// SGTX Nowlun Reference Dataset — Freight Pricing, Transit Times, Port Intelligence
+// STATIC REFERENCE DATASET (PHASE 1 TRUTHFULNESS CORRECTION, 2026-12-05):
+// This module does NOT scrape nowlun.com and performs NO network calls. It
+// upserts a hardcoded reference dataset into local tables for demo/analysis
+// purposes. Any "live"/"real-time"/"scraped" characterization is inaccurate.
 // Links to SGTX features: freight pricing, transit time estimation, port congestion,
 // force majeure detection, route optimization, and the Brain AI market intelligence.
 
@@ -47,9 +50,9 @@ export interface NowlunBlogData {
   category: string;
 }
 
-// ============ Data (scraped from nowlun.com) ============
+// ============ Data (static reference snapshot, originally sourced from nowlun.com) ============
 
-// Best Deals from homepage (live rates)
+// Best Deals from homepage (static reference snapshot)
 const NOWLUN_BEST_DEALS: Omit<NowlunFreightRate, "scrapedAt">[] = [
   { originPort: "La Spezia", originCountry: "ITA", destinationPort: "Alexandria Port", destinationCountry: "EGY", containerType: "40HC", priceFrom: 900, currency: "EUR", source: "nowlun.com/en" },
   { originPort: "Nansha", originCountry: "CHN", destinationPort: "Sokhna Port", destinationCountry: "EGY", containerType: "40HC", priceFrom: 8614, currency: "USD", source: "nowlun.com/en" },
@@ -87,7 +90,7 @@ const NOWLUN_TRANSIT_DATA: NowlunTransitData[] = [
   },
 ];
 
-// Port Pulse data (34 MENA ports with live status — scraped from nowlun.com/port-pulse/table)
+// Port Pulse data (34 MENA ports — STATIC reference snapshot (not live))
 const NOWLUN_PORT_STATUS: NowlunPortStatus[] = [
   { portName: "Mersin", country: "Turkey", status: "NORMAL", advisory: "", updatedAt: "2026-06-15" },
   { portName: "Sokhna Port", country: "Egypt", status: "NORMAL", advisory: "", updatedAt: "2026-06-13" },

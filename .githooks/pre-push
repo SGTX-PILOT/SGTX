@@ -1,99 +1,111 @@
 #!/usr/bin/env bash
-# SGTX pre-push guard (HARDENED — blocks ALL rollbacks + non-fast-forwards)
-# -----------------------------------------------------------------------------
-# This hook blocks:
-#   1. ANY branch deletion (local or remote)
-#   2. ANY non-fast-forward push (would require force-push)
-#   3. ANY rollback push (new SHA is ancestor of remote SHA = older commit)
-#   4. ANY push that would move a branch to a commit older than current HEAD
+# SGTX pre-push guard v2 (unified — session 2026-12-06 (d))
+# =============================================================================
+# ROOT-CAUSE GUARD SET. Every rule below exists because a real incident
+# occurred. All blocks exit 1 — no --no-verify bypass for protected refs.
 #
-# There is NO --no-verify bypass for protected operations.
-# The only way to push is a clean fast-forward (new commits on top of existing HEAD).
+#   0. IRON RULE — origin/main must stay at the authorized Phase 1 baseline
+#      (354439ed) until final acceptance. ALL main pushes are blocked.
+#   1. No remote branch deletions (irreversible — admin approval only).
+#   2. No rollback pushes (older commit over newer history → use git revert).
+#   3. No non-fast-forward pushes (diverged → pull --rebase first).
+#   4. No file deletions via push (whitelist: .env untracking, dev- routes,
+#      .zscripts/dev.pid runtime artifact).
+#   5. VERCEL DEPLOYMENT GATE — closes the 3c8d2836 failure class
+#      (2026-12-06: stale archival tree pushed → Vercel preview build FAILED).
+#      Any push to refs/heads/backup/* whose pushed tree does NOT carry a
+#      vercel.json "git.deploymentEnabled" gate for backup/* is blocked.
+#      Archival branches must never trigger Vercel builds: stale trees fail
+#      builds, fresh trees waste build minutes. Semantics verified
+#      empirically 2026-12-06: Vercel reads the gate from the PUSHED branch's
+#      vercel.json (probe/vercel-gate-probe @ 0721c42b created NO deployment
+#      object; every ungated push in the same window did).
+#
+# The canonical copy of this hook lives in .githooks/ (committed);
+# scripts/restore-env.sh reinstalls it into .git/hooks/ on every dev boot so
+# sandbox recycles can no longer silently strip it (root cause of the Dec-6
+# unguarded-push window).
 # =============================================================================
 
-set -e
+set -eu
 
-# Read stdin: lines of "<local ref> <local sha> <remote ref> <remote sha>"
+ZERO="0000000000000000000000000000000000000000"
+
 while read -r local_ref local_sha remote_ref remote_sha; do
-  # Skip branch deletions (local_sha = 0000...)
-  if [ "$local_sha" = "0000000000000000000000000000000000000000" ]; then
-    branch_name="${remote_ref#refs/heads/}"
-    echo "❌ SGTX PRE-PUSH GUARD (HARDENED): blocked DELETION of branch '$branch_name'"
-    echo "All branch deletions are blocked. This is irreversible and forbidden."
-    echo ""
-    echo "If you need to clean up a branch, do it manually on the remote with explicit admin approval."
-    exit 1
-  fi
-
-  # Skip new branches (remote_sha = 0000...)
-  if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
-    branch_name="${remote_ref#refs/heads/}"
-    echo "✓ SGTX PRE-PUSH GUARD: allowing new branch '$branch_name'"
-    continue
-  fi
-
   branch_name="${remote_ref#refs/heads/}"
 
-  # ── CHECK 1: Block rollback (local_sha is OLDER than remote_sha) ────────
-  # git merge-base --is-ancestor X Y returns 0 if X is an ancestor of Y
-  # If local_sha is ancestor of remote_sha → local is OLDER → ROLLBACK
-  if git merge-base --is-ancestor "$local_sha" "$remote_sha" 2>/dev/null; then
-    # Check if they're the same (not a rollback, just a no-op push)
-    if [ "$local_sha" = "$remote_sha" ]; then
-      echo "✓ SGTX PRE-PUSH GUARD: no-op push to '$branch_name' (same SHA)"
-      continue
-    fi
-    echo "❌ SGTX PRE-PUSH GUARD (HARDENED): blocked ROLLBACK of branch '$branch_name'"
-    echo "  Remote HEAD: $remote_sha"
-    echo "  Attempted:   $local_sha (OLDER — would roll back history)"
-    echo ""
-    echo "Rollbacks are FORBIDDEN. Create a new commit on top of HEAD instead."
-    echo "If you need to revert a change, use 'git revert' to create a new commit."
+  # ── CHECK 0: IRON RULE — main is frozen at the authorized baseline ──────
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "❌ SGTX PRE-PUSH GUARD: push to origin/main is FORBIDDEN." >&2
+    echo "   origin/main = 354439ed is the authorized Phase 1 baseline." >&2
+    echo "   No merges/deployments to main before final acceptance." >&2
+    echo "   Push your work to a feature branch instead." >&2
     exit 1
   fi
 
-  # ── CHECK 2: Block non-fast-forward (diverged — would require force-push) ──
-  # If remote_sha is NOT an ancestor of local_sha → they diverged → NON-FF
-  if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
-    echo "❌ SGTX PRE-PUSH GUARD (HARDENED): blocked NON-FAST-FORWARD update to '$branch_name'"
-    echo "  Remote HEAD: $remote_sha"
-    echo "  Attempted:   $local_sha (DIVERGED — would require force-push)"
-    echo ""
-    echo "Force-pushes are FORBIDDEN. Pull and rebase first:"
-    echo "  git pull --rebase origin $branch_name"
+  # ── CHECK 1: block branch deletions ─────────────────────────────────────
+  if [ "$local_sha" = "$ZERO" ]; then
+    echo "❌ SGTX PRE-PUSH GUARD: blocked DELETION of branch '$branch_name'" >&2
+    echo "   Deletions are irreversible — explicit admin approval only." >&2
     exit 1
   fi
 
-  # ── CHECK 3: Verify no files are being deleted in this push ─────────────
-  # Count files that would be removed by this push
-  DELETED_FILES=$(git diff --name-only --diff-filter=D "$remote_sha" "$local_sha" 2>/dev/null | head -20)
-  if [ -n "$DELETED_FILES" ]; then
-    # Whitelist: legitimate security-cleanup deletions
-    #   • .env files being untracked (secrets removed from git — CERT-33)
-    #   • dev-* preview routes being removed (temporary dev pages — CERT audit)
-    #   • .zscripts/dev.pid (runtime artifact, not source)
-    ALLOWED_DELETES='^mini-services/.*\.env$|^src/app/dev-|^\.zscripts/dev\.pid$'
-    BLOCKED_DELETES=$(echo "$DELETED_FILES" | rg -v "$ALLOWED_DELETES" 2>/dev/null || true)
-    if [ -n "$BLOCKED_DELETES" ]; then
-      echo "❌ SGTX PRE-PUSH GUARD (HARDENED): blocked push to '$branch_name' — FILE DELETION DETECTED"
-      echo ""
-      echo "The following files would be DELETED by this push:"
-      echo "$BLOCKED_DELETES"
-      echo ""
-      echo "File deletions are FORBIDDEN via push. If a file must be removed:"
-      echo "  1. Create a new commit that empties the file (not delete it)"
-      echo "  2. Or get explicit admin approval and use --no-verify (blocked for protected branches)"
+  if [ "$remote_sha" = "$ZERO" ]; then
+    # New branch: only the Vercel gate check (CHECK 5) applies.
+    :
+  else
+    # ── CHECK 2: block rollback pushes ────────────────────────────────────
+    if git merge-base --is-ancestor "$local_sha" "$remote_sha" 2>/dev/null; then
+      if [ "$local_sha" = "$remote_sha" ]; then
+        continue # no-op push (identical SHA)
+      fi
+      echo "❌ SGTX PRE-PUSH GUARD: blocked ROLLBACK of branch '$branch_name'" >&2
+      echo "   Remote: $remote_sha → attempted: $local_sha (OLDER)." >&2
+      echo "   Use 'git revert' to create a new commit instead." >&2
       exit 1
     fi
-    # Log the whitelisted deletions for audit trail
-    WHITELISTED=$(echo "$DELETED_FILES" | rg "$ALLOWED_DELETES" 2>/dev/null || true)
-    if [ -n "$WHITELISTED" ]; then
-      echo "✓ SGTX PRE-PUSH GUARD: allowing security-cleanup deletion(s):"
-      echo "$WHITELISTED"
+
+    # ── CHECK 3: block non-fast-forward pushes ────────────────────────────
+    if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+      echo "❌ SGTX PRE-PUSH GUARD: blocked NON-FAST-FORWARD update to '$branch_name'" >&2
+      echo "   Remote: $remote_sha ↔ attempted: $local_sha (DIVERGED)." >&2
+      echo "   Pull and rebase first: git pull --rebase origin $branch_name" >&2
+      exit 1
+    fi
+
+    # ── CHECK 4: block file deletions (whitelisted cleanup excepted) ──────
+    DELETED_FILES=$(git diff --name-only --diff-filter=D "$remote_sha" "$local_sha" 2>/dev/null | head -20 || true)
+    if [ -n "${DELETED_FILES:-}" ]; then
+      ALLOWED_DELETES='^mini-services/.*\.env$|^src/app/dev-|^\.zscripts/dev\.pid$'
+      BLOCKED_DELETES=$(echo "$DELETED_FILES" | grep -Ev "$ALLOWED_DELETES" 2>/dev/null || true)
+      if [ -n "${BLOCKED_DELETES:-}" ]; then
+        echo "❌ SGTX PRE-PUSH GUARD: blocked push to '$branch_name' — FILE DELETION DETECTED:" >&2
+        echo "$BLOCKED_DELETES" >&2
+        echo "   Empty the file in a new commit instead, or get admin approval." >&2
+        exit 1
+      fi
     fi
   fi
 
-  echo "✓ SGTX PRE-PUSH GUARD: allowing fast-forward push to '$branch_name' ($remote_sha → $local_sha)"
+  # ── CHECK 5: Vercel deployment gate for archival branches ───────────────
+  case "$branch_name" in
+    backup/*)
+      VJ=$(git show "$local_sha:vercel.json" 2>/dev/null || true)
+      if ! echo "$VJ" | grep -q 'deploymentEnabled' 2>/dev/null \
+         || ! echo "$VJ" | grep -q '"backup/\*"' 2>/dev/null; then
+        echo "❌ SGTX PRE-PUSH GUARD: push to archival branch '$branch_name' WITHOUT the Vercel deployment gate." >&2
+        echo "   Root cause of the 3c8d2836 failed preview (2026-12-06): a stale" >&2
+        echo "   archival tree triggered a Vercel build that could not succeed." >&2
+        echo "   backup/* branches are archival — they must self-gate. Add to this" >&2
+        echo "   branch's vercel.json:" >&2
+        echo '     "git": { "deploymentEnabled": { "backup/*": false } }' >&2
+        exit 1
+      fi
+      echo "✓ SGTX PRE-PUSH GUARD: backup branch carries the Vercel gate — build will be skipped."
+      ;;
+  esac
+
+  echo "✓ SGTX PRE-PUSH GUARD: allowing push to '$branch_name'"
 done
 
 exit 0

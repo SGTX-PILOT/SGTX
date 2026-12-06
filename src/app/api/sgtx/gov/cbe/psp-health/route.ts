@@ -18,7 +18,6 @@ import { mapDomainError } from "@/lib/sgtx/http-error-map";
 
 export async function GET() {
   try {
-  // @ts-expect-error — argument count mismatch
     const result = await getPspHealth(null as any as any);
     return NextResponse.json({
       ok: true,

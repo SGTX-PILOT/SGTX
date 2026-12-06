@@ -310,7 +310,7 @@ export async function submitViaSingleWindow(
     const submissionId = `SW-${cc}-${Date.now()}-${Math.floor(Math.random() * 9000 + 1000)}`;
     const envelopeId = `ENV-${submissionId}`;
     // No public test APIs exist; structured submission always returns PENDING with manual fallback
-    logger.info("[single-window] submission queued", { cc, declarationType, submissionId });
+    logger.info("[single-window] submission prepared locally (NOT transmitted)", { cc, declarationType, submissionId });
     return {
       ok: true,
       countryCode: cc,
@@ -320,10 +320,11 @@ export async function submitViaSingleWindow(
       protocol: caps.preferredProtocols[0] || "API",
       mappingPathApplied: caps.mappingPath,
       envelopeId,
-      status: caps.status === "OPERATIONAL" ? "PENDING" : "MANUAL_FALLBACK",
-      message: caps.status === "OPERATIONAL"
-        ? `Submission queued for ${caps.systemName}. Government reference will be returned via webhook or polling.`
-        : `No automated connector to ${caps.systemName}. Manual fallback required.`,
+      // PHASE 1 TRUTHFULNESS (2026-12-05): nothing is transmitted. The
+      // previous copy ("queued… reference returned via webhook or polling")
+      // implied a live government channel that does not exist.
+      status: "PREPARED_NOT_TRANSMITTED",
+      message: `Submission prepared locally for ${caps.systemName} — NOT transmitted. No automated government connector exists; submit via the official portal or a licensed broker.`,
       fallback: {
         portalUrl: caps.portalUrl,
         broker: "Licensed customs broker recommended (see portal directory)",

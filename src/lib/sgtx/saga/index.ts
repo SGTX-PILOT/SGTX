@@ -740,7 +740,9 @@ const REQUEST_QC_REINSPECTION: SagaStepDef = {
       str(ctx.context.reason) ??
       `Cold-chain breach on ${ctx.ustn}: recorded temperature excursion requires a QC re-inspection before release.`;
 
-    let requestRow: { id: string; requestId: string; status: string };
+    // Prisma `requestId String?` (optional unique external id) — the row type
+    // mirrors the schema rather than asserting a non-null column.
+    let requestRow: { id: string; requestId: string | null; status: string };
     if (existing) {
       requestRow = existing;
     } else {

@@ -102,7 +102,7 @@ export async function computeTradeCarbonEntry(ustn: string): Promise<CarbonEntry
       transportKg: result.total,
       productionKg: result.productionEmissionsKg,
       cbamApplicable: result.cbamApplicable,
-      cbamGood: result.cbamGood,
+      cbamGood: result.cbamGood ?? null,
       persisted: false,
     };
   }
@@ -112,7 +112,7 @@ export async function computeTradeCarbonEntry(ustn: string): Promise<CarbonEntry
     transportKg: result.total,
     productionKg: result.productionEmissionsKg,
     cbamApplicable: result.cbamApplicable,
-    cbamGood: result.cbamGood,
+    cbamGood: result.cbamGood ?? null,
     persisted: true,
   };
 }

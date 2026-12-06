@@ -304,14 +304,17 @@ async function main() {
   for (const it of inbox) await db.inboxItem.create({ data: it as any });
   console.log(`  ✓ ${inbox.length} inbox items`);
 
+  // PHASE 1 TRUTHFULNESS (2026-12-05): the previous rows claimed OPERATIONAL
+  // health with 98-99.99% uptime for integrations that DO NOT EXIST. These
+  // are synthetic demo telemetry rows and must say so.
   const integ = [
-    { name: "Nafeza (Customs)", category: "CUSTOMS", status: "OPERATIONAL", latencyMs: 380, errorRate: 0.3, uptime30d: 99.96, lastIncident: "No incidents in 30 days" },
-    { name: "CargoX (Documents)", category: "DOCS", status: "OPERATIONAL", latencyMs: 520, errorRate: 0.5, uptime30d: 99.92, lastIncident: "Minor delay 2 days ago" },
-    { name: "ETA (e-Invoice)", category: "PAYMENT", status: "OPERATIONAL", latencyMs: 290, errorRate: 0.2, uptime30d: 99.98, lastIncident: "None" },
-    { name: "PSP — Visa", category: "PAYMENT", status: "DEGRADED", latencyMs: 1450, errorRate: 3.1, uptime30d: 98.80, lastIncident: "Elevated latency since 09:12 UTC" },
-    { name: "PSP — Mastercard", category: "PAYMENT", status: "OPERATIONAL", latencyMs: 410, errorRate: 0.4, uptime30d: 99.94, lastIncident: "None" },
-    { name: "CBE Settlement", category: "BANK", status: "OPERATIONAL", latencyMs: 680, errorRate: 0.1, uptime30d: 99.99, lastIncident: "None" },
-    { name: "AIS Vessel Tracking", category: "LOGISTICS", status: "OPERATIONAL", latencyMs: 240, errorRate: 0.6, uptime30d: 99.91, lastIncident: "Satellite gap 6 days ago" },
+    { name: "Nafeza (Customs)", category: "CUSTOMS", status: "SIMULATED", latencyMs: 0, errorRate: 0, uptime30d: 0, lastIncident: "Synthetic demo telemetry — no live external connection (PHASE-1 truthfulness 2026-12-05)" },
+    { name: "CargoX (Documents)", category: "DOCS", status: "SIMULATED", latencyMs: 0, errorRate: 0, uptime30d: 0, lastIncident: "Synthetic demo telemetry — gated OFF, no live external connection" },
+    { name: "ETA (e-Invoice)", category: "PAYMENT", status: "SIMULATED", latencyMs: 0, errorRate: 0, uptime30d: 0, lastIncident: "Synthetic demo telemetry — stub only, no live external connection" },
+    { name: "PSP — Visa", category: "PAYMENT", status: "SIMULATED", latencyMs: 0, errorRate: 0, uptime30d: 0, lastIncident: "Synthetic demo telemetry — no PSP integration exists" },
+    { name: "PSP — Mastercard", category: "PAYMENT", status: "SIMULATED", latencyMs: 0, errorRate: 0, uptime30d: 0, lastIncident: "Synthetic demo telemetry — no PSP integration exists" },
+    { name: "CBE Settlement", category: "BANK", status: "SIMULATED", latencyMs: 0, errorRate: 0, uptime30d: 0, lastIncident: "Synthetic demo telemetry — static rate table, no live connection" },
+    { name: "AIS Vessel Tracking", category: "LOGISTICS", status: "SIMULATED", latencyMs: 0, errorRate: 0, uptime30d: 0, lastIncident: "Real stream endpoint configured but connected:false (no API key)" },
   ];
   for (const x of integ) await db.integrationHealth.create({ data: x as any });
   console.log(`  ✓ ${integ.length} integrations`);

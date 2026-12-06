@@ -12,7 +12,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { createHash } from "crypto";
-import { signWithPlatformKeySync } from "@/lib/sgtx/crypto/platform-key";
+import { signWithPlatformKey } from "@/lib/sgtx/crypto/platform-key";
 import {
   generateBreakGlassEventId,
   computeBreakGlassLoomHash,
@@ -173,7 +173,7 @@ export async function POST(req: NextRequest) {
     ],
     previousHash,
   };
-  const signature = signWithPlatformKeySync(JSON.stringify(decisionPayload));
+  const signature = await signWithPlatformKey(JSON.stringify(decisionPayload));
   const govLoomHash = sha256((previousHash || "genesis") + JSON.stringify(decisionPayload) + signature);
   await db.governorDecision.create({
     data: {

@@ -82,8 +82,55 @@ async function logOutbound(params: {
       update: {},
     }) as any;
   } catch (e) {
-    logger.error(`[oneclick/logOutbound] failed for ${params.connectorName}:`, e);
+    logger.error(`[oneclick/logOutbound] failed for ${params.connectorName}:`, {
+      error: e instanceof Error ? e.message : String(e),
+    });
   }
+}
+
+// ---------------------------------------------------------------------------
+// Step metadata — persisted in OneClickTrigger.stepsJson (String?)
+//
+// The Prisma model carries NO dedicated paymentAttemptId / etaUuid / etaQr /
+// cbeInstructionId columns (verified in schema.prisma, schema-postgres.prisma
+// and schema-turso.prisma), so per-step artefacts live in this small JSON
+// envelope. The ETA uuid is ALSO mirrored into the existing `etaReference`
+// column so it stays queryable without parsing the JSON. Every field is
+// optional and the parser is defensive: missing/legacy/malformed JSON
+// degrades to an empty envelope instead of throwing.
+// ---------------------------------------------------------------------------
+
+export interface OneClickStepMeta {
+  /** PSP payment attempt that triggered this orchestration (from the verified webhook). */
+  paymentAttemptId?: string;
+  /** ETA e-invoice artefacts (internal simulated surface — asserts no ETA acceptance). */
+  eta?: { uuid: string; qrCode: string };
+  /** CBE settlement instruction reference (internal record — no rails connected). */
+  cbe?: { instructionId: string };
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === "object" && !Array.isArray(v);
+}
+
+function parseStepMeta(raw: string | null | undefined): OneClickStepMeta {
+  if (!raw) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!isPlainObject(parsed)) return {};
+  const meta: OneClickStepMeta = {};
+  if (typeof parsed.paymentAttemptId === "string") meta.paymentAttemptId = parsed.paymentAttemptId;
+  if (isPlainObject(parsed.eta) && typeof parsed.eta.uuid === "string" && typeof parsed.eta.qrCode === "string") {
+    meta.eta = { uuid: parsed.eta.uuid, qrCode: parsed.eta.qrCode };
+  }
+  if (isPlainObject(parsed.cbe) && typeof parsed.cbe.instructionId === "string") {
+    meta.cbe = { instructionId: parsed.cbe.instructionId };
+  }
+  return meta;
 }
 
 // ---------------------------------------------------------------------------
@@ -96,25 +143,45 @@ async function ensureOneClickTrigger(params: {
   triggerType: string;
   feeLockId?: string;
   paymentAttemptId?: string;
-}): Promise<{ id: string; ustn: string; orchestrationStatus: string }> {
-  const existing = await db.oneClickTrigger.findUnique({ where: { ustn: params.ustn } }) as any;
-  if (existing) return { id: existing.id, ustn: existing.ustn, orchestrationStatus: existing.orchestrationStatus };
+}): Promise<{
+  id: string;
+  ustn: string;
+  orchestrationStatus: string | null;
+  /** Step metadata parsed from the persisted `stepsJson` envelope. */
+  stepMeta: OneClickStepMeta;
+}> {
+  const existing = await db.oneClickTrigger.findUnique({ where: { ustn: params.ustn } });
+  if (existing) {
+    return {
+      id: existing.id,
+      ustn: existing.ustn,
+      orchestrationStatus: existing.orchestrationStatus,
+      stepMeta: parseStepMeta(existing.stepsJson),
+    };
+  }
 
+  const stepMeta: OneClickStepMeta = params.paymentAttemptId ? { paymentAttemptId: params.paymentAttemptId } : {};
   const created = await db.oneClickTrigger.create({
     data: {
       ustn: params.ustn,
       tradeId: params.tradeId ?? null,
       triggerType: params.triggerType,
       feeLockId: params.feeLockId ?? null,
-      paymentAttemptId: params.paymentAttemptId ?? null,
       orchestrationStatus: "PENDING",
       // C-03.3: customs-document state starts pending ACID issuance — payment
       // does NOT advance this state.
       aciWorkflowState: "ACID_PENDING",
       cargoxStatus: "NOT_TRIGGERED",
+      // No paymentAttemptId column — persisted in the stepsJson envelope.
+      stepsJson: JSON.stringify(stepMeta),
     },
-  }) as any;
-  return { id: created.id, ustn: created.ustn, orchestrationStatus: created.orchestrationStatus };
+  });
+  return {
+    id: created.id,
+    ustn: created.ustn,
+    orchestrationStatus: created.orchestrationStatus,
+    stepMeta,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -195,7 +262,8 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
   const { ustn } = params;
   if (!ustn) throw new Error("ustn is required");
 
-  // Get-or-create the orchestration state row
+  // Get-or-create the orchestration state row; stepMeta is the persisted
+  // per-step envelope (paymentAttemptId / eta / cbe) that later steps extend.
   const trigger = await ensureOneClickTrigger({
     ustn,
     tradeId: params.tradeId,
@@ -203,11 +271,12 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
     feeLockId: params.feeLockId,
     paymentAttemptId: params.paymentAttemptId,
   });
+  let stepMeta: OneClickStepMeta = trigger.stepMeta;
 
   await db.oneClickTrigger.update({
     where: { id: trigger.id },
     data: { orchestrationStatus: "IN_PROGRESS" },
-  }) as any;
+  });
 
   const errors: Array<{ step: string; message: string }> = [];
   let governorVerdict = "ALLOW";
@@ -310,24 +379,32 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
       await db.oneClickTrigger.update({
         where: { id: trigger.id },
         data: { etaStatus: "IN_PROGRESS" },
-      }) as any;
+      });
       const etaResult = await submitInvoice(ustn, params.invoiceData);
+      const nextMeta: OneClickStepMeta = {
+        ...stepMeta,
+        eta: { uuid: etaResult.uuid, qrCode: etaResult.qrCode },
+      };
       await db.oneClickTrigger.update({
         where: { id: trigger.id },
         data: {
           etaStatus: "COMPLETED",
-          etaUuid: etaResult.uuid,
-          etaQr: etaResult.qrCode,
+          // No etaUuid/etaQr columns — the uuid goes to the existing
+          // etaReference column (queryable); uuid + qrCode go to stepsJson.
+          etaReference: etaResult.uuid,
           etaCompletedAt: new Date(),
+          stepsJson: JSON.stringify(nextMeta),
         },
-      }) as any;
+      });
+      stepMeta = nextMeta;
       result.eta = { uuid: etaResult.uuid, qrCode: etaResult.qrCode };
-    } catch (e: any) {
-      errors.push({ step: "eta", message: e?.message ?? String(e) }) as any;
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : String(e);
+      errors.push({ step: "eta", message });
       await db.oneClickTrigger.update({
         where: { id: trigger.id },
-        data: { etaStatus: "FAILED", errorMessage: `ETA: ${e?.message ?? e}` },
-      }) as any;
+        data: { etaStatus: "FAILED", errorMessage: `ETA: ${message}` },
+      });
     }
   }
 
@@ -337,28 +414,35 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
       await db.oneClickTrigger.update({
         where: { id: trigger.id },
         data: { cbeStatus: "IN_PROGRESS" },
-      }) as any;
+      });
       const cbeResult = await createSettlementInstruction(
         ustn,
         params.settlementAmount,
         params.settlementCurrency ?? "USD",
         params.beneficiaryIban
       );
+      const nextMeta: OneClickStepMeta = {
+        ...stepMeta,
+        cbe: { instructionId: cbeResult.instructionId },
+      };
       await db.oneClickTrigger.update({
         where: { id: trigger.id },
         data: {
           cbeStatus: "COMPLETED",
-          cbeInstructionId: cbeResult.instructionId,
           cbeCompletedAt: new Date(),
+          // No cbeInstructionId column — persisted in the stepsJson envelope.
+          stepsJson: JSON.stringify(nextMeta),
         },
-      }) as any;
+      });
+      stepMeta = nextMeta;
       result.cbe = { instructionId: cbeResult.instructionId, status: cbeResult.status };
-    } catch (e: any) {
-      errors.push({ step: "cbe", message: e?.message ?? String(e) }) as any;
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : String(e);
+      errors.push({ step: "cbe", message });
       await db.oneClickTrigger.update({
         where: { id: trigger.id },
-        data: { cbeStatus: "FAILED", errorMessage: `CBE: ${e?.message ?? e}` },
-      }) as any;
+        data: { cbeStatus: "FAILED", errorMessage: `CBE: ${message}` },
+      });
     }
   }
 
@@ -382,7 +466,7 @@ export async function orchestrateStage1Payment(params: OrchestrateParams): Promi
   await db.oneClickTrigger.update({
     where: { id: trigger.id },
     data: { orchestrationStatus: finalStatus },
-  }) as any;
+  });
 
   result.orchestrationStatus = finalStatus;
 
@@ -421,11 +505,15 @@ export async function getOneClickTriggerStatus(ustn: string): Promise<{
   eta: { status: string; uuid: string | null; completedAt: string | null };
   cbe: { status: string; instructionId: string | null; completedAt: string | null };
 } | null> {
-  const row = await db.oneClickTrigger.findUnique({ where: { ustn } }) as any;
+  const row = await db.oneClickTrigger.findUnique({ where: { ustn } });
   if (!row) return null;
+  // paymentAttemptId / eta qrCode / cbe instructionId have no dedicated
+  // columns — read them back from the stepsJson envelope. The ETA uuid is
+  // taken from the etaReference column first (queryable source of truth).
+  const stepMeta = parseStepMeta(row.stepsJson);
   return {
     ustn: row.ustn,
-    orchestrationStatus: row.orchestrationStatus,
+    orchestrationStatus: row.orchestrationStatus ?? "PENDING",
     aciWorkflowState: row.aciWorkflowState ?? "ACID_PENDING",
     customsDocumentNotice: CUSTOMS_DOCUMENT_NOTICE,
     cargox: {
@@ -435,17 +523,19 @@ export async function getOneClickTriggerStatus(ustn: string): Promise<{
     },
     nafeza: {
       status: row.nafezaStatus ?? "EXTERNAL_IMPORTER_PROCESS",
-      declarationId: row.nafezaDeclarationId,
+      // No nafezaDeclarationId column — the importer's NAFEZA declaration id is
+      // an external artefact SGTX does not persist (C-04).
+      declarationId: null,
       completedAt: row.nafezaCompletedAt ? row.nafezaCompletedAt.toISOString() : null,
     },
     eta: {
-      status: row.etaStatus,
-      uuid: row.etaUuid,
+      status: row.etaStatus ?? "NOT_TRIGGERED",
+      uuid: row.etaReference ?? stepMeta.eta?.uuid ?? null,
       completedAt: row.etaCompletedAt ? row.etaCompletedAt.toISOString() : null,
     },
     cbe: {
-      status: row.cbeStatus,
-      instructionId: row.cbeInstructionId,
+      status: row.cbeStatus ?? "NOT_TRIGGERED",
+      instructionId: stepMeta.cbe?.instructionId ?? null,
       completedAt: row.cbeCompletedAt ? row.cbeCompletedAt.toISOString() : null,
     },
   };

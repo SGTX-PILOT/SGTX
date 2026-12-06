@@ -1088,7 +1088,10 @@ const GOV_CARDS: DashboardCardDef[] = [
     id: "GOV-02", portal: "gov", title: "Live trade monitor",
     definition: "Trades in scope with station status, holds and exceptions, role-redacted.",
     source: "Event spine", scope: "Trades within the authority's legal scope.",
-    drillDownTab: "shipments", emptyState: "No trades in scope.",
+    // AUDIT FIX (duplication): drills into "trade-flow" (National Trade Flow —
+    // the superset screen) now that the duplicate bare "shipments" tab was
+    // removed from the gov portal.
+    drillDownTab: "trade-flow", emptyState: "No trades in scope.",
     accessibility: "In-scope trades with station status and holds (role-redacted).", visibilityObjects: ["milestones"],
   }),
   card({

@@ -1558,18 +1558,18 @@ function buildScenarios(): TestScenario[] {
     },
     {
       id: "connected-integration",
-      label: "Connected Integration",
-      description: "Upsert a PRODUCTION_CONNECTED catalog entry + verify getCatalogByConnectorId returns it.",
+      label: "Catalog Round-Trip (simulated entry)",
+      description: "Upsert a SIMULATED catalog entry + verify getCatalogByConnectorId returns it. (PHASE 1 truthfulness: the previous check wrote PRODUCTION_CONNECTED for a fictitious system, permanently polluting readiness percentages.)",
       run: async () => {
         const upserted = await postJson("/api/sgtx/integrations/catalog", {
           jurisdictionCode: "ZZ",
           authority: "CUSTOMS",
-          systemName: "TEST-CONNECTED",
+          systemName: "TEST-SIMULATED",
           procedure: "EXPORT",
           transportMode: "ROAD",
           integrationType: "API",
-          status: "PRODUCTION_CONNECTED",
-          priority: 90,
+          status: "SIMULATED",
+          priority: 1,
         });
         if (!upserted?.entry?.connectorId) {
           return { pass: false, message: "entry not upserted" };
@@ -1581,7 +1581,7 @@ function buildScenarios(): TestScenario[] {
         const ok = fetched?.entry?.connectorId === cid;
         return {
           pass: ok,
-          message: ok ? `connected entry ${cid} round-tripped` : "round-trip failed",
+          message: ok ? `simulated entry ${cid} round-tripped` : "round-trip failed",
           detail: { connectorId: cid, status: fetched?.entry?.status },
         };
       },
@@ -1652,7 +1652,12 @@ function buildScenarios(): TestScenario[] {
           authority: "CUSTOMS",
           systemName: "TEST-EXPIRED-CERT",
           integrationType: "API",
-          status: "PRODUCTION_CONNECTED",
+          // PHASE 1 truthfulness (evidence-review supplement): the alert query
+          // filters by certification only (getExpiringCertificates), so the
+          // fixture does not need to claim PRODUCTION_CONNECTED. SIMULATED
+          // keeps the test valid without writing a fictitious production
+          // status row into the catalog.
+          status: "SIMULATED",
           certification: "EXPIRED",
           priority: 70,
         });

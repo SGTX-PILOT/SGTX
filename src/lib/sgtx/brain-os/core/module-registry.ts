@@ -1,7 +1,7 @@
 // SGTX Brain OS — Module Registry + Capability Dispatch
 // Every feature registers here. The Brain dispatches capabilities through this registry.
 
-import type { BrainModule } from "./types";
+import type { BrainModule, ModelAdapter } from "./types";
 
 interface RegisteredModule {
   module: BrainModule;
@@ -12,6 +12,9 @@ interface RegisteredModule {
 class ModuleRegistryImpl {
   private modules = new Map<string, RegisteredModule>();
   private capabilityIndex = new Map<string, string>();
+  // Model adapters live in their own index (keyed by adapter.id) so they never
+  // collide with capability modules or the capability index.
+  private adapters = new Map<string, ModelAdapter>();
 
   async register(module: BrainModule): Promise<void> {
     if (this.modules.has(module.id)) return;
@@ -45,6 +48,28 @@ class ModuleRegistryImpl {
 
   listCapabilities(): string[] { return Array.from(this.capabilityIndex.keys()); }
   count(): number { return this.modules.size; }
+
+  // ── Model adapters (learning layer: validation-gate.ts, federated.ts, rl-layer.ts) ──
+  // Async signatures: the learning layer awaits register → validate → always-unregister
+  // (inside a finally block), mirroring the async register() used for modules.
+
+  /** Register a model adapter under its id. Registering an existing id replaces the adapter. */
+  async registerAdapter(adapter: ModelAdapter): Promise<void> {
+    this.adapters.set(adapter.id, adapter);
+  }
+
+  /** Remove a model adapter by id. No-op when the id is unknown. */
+  async unregisterAdapter(id: string): Promise<void> {
+    this.adapters.delete(id);
+  }
+
+  getAdapter(id: string): ModelAdapter | undefined {
+    return this.adapters.get(id);
+  }
+
+  listAdapters(): ModelAdapter[] {
+    return Array.from(this.adapters.values());
+  }
 }
 
 export const moduleRegistry = new ModuleRegistryImpl();

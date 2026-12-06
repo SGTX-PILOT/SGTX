@@ -13,7 +13,7 @@
 // patterns that should NOT be there. They fail the build if a regression
 // re-introduces a P0 security issue.
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -122,5 +122,78 @@ describe('CERT-13: File Dispute workflow is wired', () => {
   it('FileDisputeModal POSTs to /api/sgtx/disputes/file', () => {
     const src = readSource('src/components/sgtx/dispute-screens.tsx');
     expect(src).toMatch(/\/api\/sgtx\/disputes\/file/);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CERT-32 dev isolation (2026-12-06 (f)): a bare TURSO_AUTH_TOKEN must never
+// flip a DEV client to production Turso. Root cause: src/lib/db-fresh.ts carried
+// a DUPLICATED resolver whose bare-token branch ran before the file: check —
+// with TURSO_AUTH_TOKEN in .env (a restore-env REQUIRED_CRED), the "fresh"
+// client connected dev to PRODUCTION Turso (Prisma 401s, incident 2026-12-06
+// 15:28 UTC). The resolver is now imported from src/lib/db.ts (single source
+// of truth); these tests lock both the behaviour and the ordering class.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('CERT-32 dev isolation: bare TURSO_AUTH_TOKEN must not flip dev to production Turso', () => {
+  const ENV_KEYS = ['DATABASE_URL', 'TURSO_AUTH_TOKEN', 'TURSO_LIBSQL_URL', 'NODE_ENV', 'NEXT_PHASE'] as const;
+  // Next.js declares process.env.NODE_ENV read-only (TS2540); widen to a
+  // writable view for the save/restore brackets — same object reference, no copy.
+  const env = process.env as unknown as Record<string, string | undefined>;
+  let saved: Record<string, string | undefined> = {};
+
+  beforeEach(() => {
+    saved = {};
+    for (const k of ENV_KEYS) saved[k] = env[k];
+  });
+  afterEach(() => {
+    for (const k of ENV_KEYS) {
+      if (saved[k] === undefined) delete env[k];
+      else env[k] = saved[k];
+    }
+  });
+
+  it('resolveDbConfig(): dev + file: DATABASE_URL + bare TURSO_AUTH_TOKEN → local SQLite (Priority 3)', async () => {
+    const { resolveDbConfig } = await import('@/lib/db');
+    env.DATABASE_URL = 'file:./db/custom.db';
+    env.TURSO_AUTH_TOKEN = 'regression-fixture-token-not-a-secret';
+    delete env.TURSO_LIBSQL_URL;
+    env.NODE_ENV = 'development';
+    delete env.NEXT_PHASE;
+    expect(resolveDbConfig()).toEqual({ mode: 'local-sqlite', url: 'file:./db/custom.db' });
+  });
+
+  it('resolveDbConfig(): production + bare TURSO_AUTH_TOKEN → Turso (Priority 4 intact)', async () => {
+    const { resolveDbConfig } = await import('@/lib/db');
+    env.DATABASE_URL = 'file:./db/custom.db';
+    env.TURSO_AUTH_TOKEN = 'regression-fixture-token-not-a-secret';
+    delete env.TURSO_LIBSQL_URL;
+    env.NODE_ENV = 'production';
+    delete env.NEXT_PHASE;
+    const cfg = resolveDbConfig();
+    expect(cfg.mode).toBe('turso');
+    expect(cfg.authToken).toBe('regression-fixture-token-not-a-secret');
+  });
+
+  it('db-fresh.ts consumes the certified resolver from ./db (no drifted duplicate)', () => {
+    const src = readSource('src/lib/db-fresh.ts');
+    expect(src).toMatch(/import\s*\{\s*resolveDbConfig\s*\}\s*from\s*["']\.\/db["']/);
+    expect(src).not.toMatch(/function\s+resolveDbConfig\s*\(/);
+    // The old defect: a bare-token branch of its own.
+    expect(src).not.toMatch(/const\s+tursoToken\s*=/);
+  });
+
+  it('ordering lock: the file: check precedes the bare-token branch in db.ts and bpo-finality', () => {
+    const dbSrc = readSource('src/lib/db.ts');
+    const dbFileIdx = dbSrc.indexOf("envUrl.startsWith('file:')");
+    const dbTokenIdx = dbSrc.indexOf('const tursoToken');
+    expect(dbFileIdx).toBeGreaterThan(-1);
+    expect(dbTokenIdx).toBeGreaterThan(dbFileIdx);
+
+    const bpoSrc = readSource('src/lib/sgtx/bpo-finality/index.ts');
+    const bpoFileIdx = bpoSrc.indexOf('envUrl.startsWith("file:")');
+    const bpoTokenIdx = bpoSrc.indexOf('const tursoToken');
+    expect(bpoFileIdx).toBeGreaterThan(-1);
+    expect(bpoTokenIdx).toBeGreaterThan(bpoFileIdx);
   });
 });

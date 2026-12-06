@@ -61,7 +61,7 @@
 //   reading these rows through Prisma sees exactly the same data.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { createClient, type Client } from "@libsql/client";
+import { createClient, type Client, type Row } from "@libsql/client";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
 import { appendEvent } from "@/lib/sgtx/event-spine";
@@ -442,7 +442,7 @@ async function nextObligationId(): Promise<string> {
     sql: "SELECT COUNT(*) AS n FROM SettlementObligation WHERE obligationId LIKE ?",
     args: [`${prefix}%`],
   });
-  const first = result.rows[0] as { n: SqlValue } | undefined;
+  const first: Row | undefined = result.rows[0];
   const sameDay = Number(first?.n ?? 0);
   return `${prefix}${String(sameDay + 1).padStart(3, "0")}`;
 }

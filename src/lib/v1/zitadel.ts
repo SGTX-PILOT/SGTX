@@ -1,7 +1,7 @@
 // SGTX ZITADEL SSO Configuration (FIX-AUTH-COUNTRIES-KYC / Fix 5)
 //
 // Reads ZITADEL OIDC configuration from environment variables. If any of the
-// three required vars are missing, SSO is "not configured" — the AuthGateway
+// three required vars are missing, SSO is "not configured" — the /login page
 // shows a tooltip and does not redirect.
 //
 // Env vars:

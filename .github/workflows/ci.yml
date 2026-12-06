@@ -235,8 +235,12 @@ jobs:
             echo "::warning::CERT-27: $TODO_COUNT TODOs in production code (must be ticketed)"
           fi
           # 2. "coming soon" / "placeholder" in production code (visible UI text)
-          if rg -i 'coming soon|placeholder' src/app/page.tsx src/components/portals/ src/components/sgtx/ 2>/dev/null; then
-            echo "::error::CERT-27 FAIL: 'coming soon' or 'placeholder' found in production UI."
+          # PHASE 1 (C-03): exclude HTML attribute, identifier and comment
+          # positions; only flag the word used as visible UI text.
+          PLACEHOLDER_UI=$(rg -n -i 'coming soon|placeholder' src/app/page.tsx src/components/portals/ src/components/sgtx/ 2>/dev/null | rg -v 'placeholder\s*[=:,?}]|placeholder$' | rg -v '//|/\*|\*/|:\s+\*' || true)
+          if [ -n "$PLACEHOLDER_UI" ]; then
+            echo "$PLACEHOLDER_UI" | head -10
+            echo "::error::CERT-27 FAIL: 'coming soon' or 'placeholder' found in production UI text."
             FAIL=1
           fi
           # 3. setTimeout pretending to process a mutation (heuristic)

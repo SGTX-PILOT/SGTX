@@ -41,6 +41,8 @@ async function ensureDemoData(): Promise<void> {
         acceptanceTime: new Date(Date.now() - 43200000),
         rejectionReason: JSON.stringify({
           _richData: true,
+          simulated: true,
+          source: "PHASE-1 truthful demo seed (2026-12-05) — synthetic record, no real customs submission",
           jurisdictionCode: "EG",
           customsAuthority: "EGYPTIAN_CUSTOMS_AUTHORITY",
           procedure: "EXPORT",
@@ -51,9 +53,9 @@ async function ensureDemoData(): Promise<void> {
           duties: JSON.stringify([]),
           taxes: JSON.stringify([]),
           governmentReferences: JSON.stringify([
-            { authority: "CUSTOMS", type: "EXPORT", reference: "EG-EXP-2026-0042", status: "GOVERNMENT_ACCEPTED" },
+            { authority: "CUSTOMS", type: "EXPORT", reference: "EG-EXP-2026-0042", status: "GOVERNMENT_ACCEPTED", simulated: true, note: "SYNTHETIC DEMO RECORD — not a real customs reference" },
           ]),
-          connectorStatus: "PRODUCTION_CONNECTED",
+          connectorStatus: "SIMULATION_ONLY",
           transportMode: "OCEAN",
           workflowId: "wf-eg-export-001",
           workflowStepId: "step-clearance",

@@ -10,7 +10,9 @@ import { mapDomainError } from "@/lib/sgtx/http-error-map";
 //   blockchainSeal  — (optional) the seal returned by /cargox/submit
 //
 // Behaviour:
-//   - If `acid` is supplied: returns { ok, acid, verified, timestamp }
+//   - If `acid` is supplied: getDocumentStatus() is a blocked-only contract
+//     (no verified provider read exists), so the route returns the structured
+//     block { ok:false, blocked:true, acid, acidValid, mode, reason } as 501.
 //   - If `documentHash` + `blockchainSeal` are supplied: returns { ok, documentHash, verified }
 //   - Otherwise: 400 with usage instructions.
 
@@ -23,12 +25,20 @@ export async function GET(req: NextRequest) {
 
     if (acid) {
       const result = await getDocumentStatus(acid);
+      // Fail-closed containment (mirrors /cargox/submit): the result is always
+      // { ok:false, blocked:true, mode, reason, acidValid } — never fabricate a
+      // `verified` flag that the integration cannot back. acidValid is surfaced
+      // so a malformed ACID can still be told apart from an integration block.
       return NextResponse.json({
-        ok: true,
+        ok: false,
+        blocked: true,
         acid,
-        verified: result.verified,
-        timestamp: result.timestamp,
-      });
+        acidValid: result.acidValid,
+        mode: result.mode,
+        error: "CargoX document-status read is not implemented",
+        reason: result.reason,
+        contained: true,
+      }, { status: 501 });
     }
 
     if (documentHash && blockchainSeal) {

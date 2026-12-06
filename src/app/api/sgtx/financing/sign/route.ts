@@ -4,6 +4,7 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import crypto from "crypto";
+import { signWithPlatformKey } from "@/lib/sgtx/crypto/platform-key";
 
 export async function POST(req: NextRequest) {
   try {
@@ -28,7 +29,9 @@ export async function POST(req: NextRequest) {
     }
 
     const now = new Date();
-    const signatureValue = "ed25519:" + crypto.createHash("sha256").update(agreement.masterContractHash + signerGtid + role + now.toISOString()).digest("hex").slice(0, 64);
+    // PHASE 1 CRYPTO-INTEGRITY CORRECTION (2026-12-05): real Ed25519 platform
+    // signature (was a SHA-256 digest mislabelled "ed25519:").
+    const signatureValue = await signWithPlatformKey(agreement.masterContractHash + "::" + signerGtid + "::" + role + "::" + now.toISOString());
 
     if (role === "BORROWER") {
       if (agreement.request.borrowerGtid !== signerGtid) return NextResponse.json({ error: "Not the borrower" }, { status: 403 });

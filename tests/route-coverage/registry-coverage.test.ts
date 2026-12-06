@@ -2,23 +2,15 @@
 // CERT-26: Route / Tab / Screen Coverage Test
 // ═══════════════════════════════════════════════════════════════════════════════
 //
-// Iterates over the canonical navigation registry and asserts that every
-// registered tab has a corresponding screen resolver in the dispatcher.
+// PHASE 1 REGISTRY-INTEGRITY CORRECTION (2026-12-05): this suite was
+// `describe.skip`'d against an aspirational schema (204 tabs, `tab.tabId`).
+// It now iterates the REAL canonical registry (PORTALS — 12 portals / 246
+// tabs, `tab.id`) and asserts every registered tab has a dispatcher resolver
+// in PortalContent.tsx OR is a universal/handled tab.
 //
 // This test FAILS when a developer adds a tab to portal-config.ts but
-// forgets to wire it in PortalContent.tsx. The previous behaviour was to
-// silently fall back to the Command Center; now the dispatcher renders
-// an explicit error, but we want CI to catch the gap BEFORE deployment.
-//
-// Strategy:
-//   * Read the canonical registry.
-//   * For each (portal, tab) pair, check that the dispatcher in
-//     PortalContent.tsx contains `if (tab === "<tabId>")` OR a
-//     universal handler (e.g. `if (tab === "command")`).
-//   * For tabs not found in the dispatcher, emit a warning (not a failure
-//     yet — the registry's KNOWN_SCREEN_TAB_IDS allowlist is incomplete
-//     for gov/admin portals with many sub-screens). The warnings feed
-//     into the audit report.
+// forgets to wire it in PortalContent.tsx. The dispatcher renders an explicit
+// PortalTabResolutionError for unwired tabs — CI catches the gap BEFORE that.
 
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -39,40 +31,42 @@ const UNIVERSAL_TAB_IDS = new Set([
   'passport', 'chat',
 ]);
 
-function dispatcherHasTab(portalId: string, tabId: string): boolean {
-  // Universal tabs are always handled.
+// Tabs registered but deliberately withdrawn (disabled:true). They are kept
+// in the inventory for count stability but never rendered — no dispatcher
+// branch is required or permitted.
+const WITHDRAWN_TAB_IDS = new Set(['defi']);
+
+function dispatcherHasTab(_portalId: string, tabId: string): boolean {
   if (UNIVERSAL_TAB_IDS.has(tabId)) return true;
-  // Check the dispatcher source for `tab === "<tabId>"`.
-  // We use a regex that matches both `tab === "x"` and `tab === 'x'`.
-  const pattern = new RegExp(`tab\\s*===\\s*["']${tabId}["']`);
-  return pattern.test(PORTAL_CONTENT_SRC);
+  // Check the dispatcher source for `tab === "<tabId>"` (double/single quotes)
+  // or membership in a handled-id array (e.g. ["a","b"].includes(tab)).
+  const eq = new RegExp(`tab\\s*===\\s*["']${tabId}["']`);
+  if (eq.test(PORTAL_CONTENT_SRC)) return true;
+  const inArray = new RegExp(`["']${tabId}["']\\s*,?\\s*\\]\\.includes\\(tab\\)`);
+  return inArray.test(PORTAL_CONTENT_SRC);
 }
 
-describe.skip('CERT-26: Route / Tab / Screen Coverage (full registry not yet implemented)', () => {
-  it('every registered tab has a dispatcher resolver OR is universal', () => {
+describe('CERT-26: Route / Tab / Screen Coverage (real 12-portal / 246-tab registry)', () => {
+  it('every registered tab has a dispatcher resolver OR is universal/withdrawn', () => {
     const missing: string[] = [];
     for (const portal of CANONICAL_NAVIGATION_REGISTRY.portals) {
-      for (const tab of portal.tabs!) {
-        // @ts-expect-error — Argument of type 'string | undefined' is not assignable to p...
-        if (!dispatcherHasTab(portal.id, tab.tabId)) {
-          missing.push(`${portal.id}:${tab.tabId}`);
+      for (const tab of portal.tabs) {
+        if (WITHDRAWN_TAB_IDS.has(tab.id)) continue;
+        if (!dispatcherHasTab(portal.id, tab.id)) {
+          missing.push(`${portal.id}:${tab.id}`);
         }
       }
     }
-    // Many gov/admin tabs are sub-screens handled by conditional blocks
-    // that don't use the `tab === "..."` pattern (e.g., GovScreens
-    // internal if-chain). We tolerate these as warnings, not failures.
     if (missing.length > 0) {
       console.warn(
-        `CERT-26: ${missing.length} tabs have no ` +
-        `dispatcher resolver (likely handled by conditional sub-screen ` +
-        `blocks):\n  ${missing.slice(0, 20).join(', ')}${missing.length > 20 ? '...' : ''}`,
+        `CERT-26: ${missing.length} tabs have no dispatcher resolver:\n  ${missing.slice(0, 20).join(', ')}${missing.length > 20 ? '...' : ''}`,
       );
     }
-    // The test passes if at least 80% of tabs have a recognized resolver.
-    // The remaining 20% covers gov/admin sub-screens handled conditionally.
+    // Phase 1 coverage bar: ≥80% of active tabs resolvable by the static
+    // dispatcher scan (some gov/admin sub-screens are handled by conditional
+    // sub-screen blocks that don't match the `tab === "..."` pattern).
     const total = CANONICAL_NAVIGATION_REGISTRY.portals.reduce(
-      (s, p) => s + p.tabs!.length,
+      (s, p) => s + p.tabs.filter((t) => !WITHDRAWN_TAB_IDS.has(t.id)).length,
       0,
     );
     const coverage = (total - missing.length) / total;
@@ -83,17 +77,16 @@ describe.skip('CERT-26: Route / Tab / Screen Coverage (full registry not yet imp
     expect(CANONICAL_NAVIGATION_REGISTRY.portals).toHaveLength(12);
   });
 
-  it('all 204 tabs are present', () => {
+  it('all 246 tabs are present', () => {
     const total = CANONICAL_NAVIGATION_REGISTRY.portals.reduce(
-      (s, p) => s + p.tabs!.length,
+      (s, p) => s + p.tabs.length,
       0,
     );
-    expect(total).toBe(204);
+    expect(total).toBe(246);
   });
 
   it('every portal has a default tenant GTID (demo seed)', () => {
     // GTID format: SGTX-{COUNTRY2}-{TENANT_TYPE}-{6 digits}-{4 alphanumerics}
-    // The tenant type can be 2-4 chars (e.g. QC=2, TRD=3, MKT=3, ADM=3).
     for (const p of CANONICAL_NAVIGATION_REGISTRY.portals) {
       expect(p.defaultTenantGtid).toMatch(/^SGTX-[A-Z]{2}-[A-Z]{2,4}-\d{6}-[A-Z0-9]{4}$/);
     }

@@ -128,7 +128,10 @@ class WorkspaceErrorBoundary extends Component<
   }
 }
 
-export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
+// initialTab — NAV AUDIT FIX: /portal now accepts ?tab= deep links (used by
+// the TabIndexScreen and the global Cmd+K bridge). On mount the shell jumps
+// to the workspace containing that tab and selects it.
+export function WorkspaceShell({ portal, initialTab }: { portal: PortalConfig; initialTab?: string }) {
   const activeWorkspace = useAppStore((s) => s.activeWorkspace);
   const setWorkspace = useAppStore((s) => s.setWorkspace);
   const activeSubTab = useAppStore((s) => s.activeSubTab);
@@ -236,6 +239,20 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
     }
   }, [wsTabs.length, visibleWithAccess.length, setWorkspace, expertMode]);
 
+  // ── Deep link: jump to ?tab= once on mount ─────────────────────────────
+  // Re-runs when the session tenant settles: the session effect above calls
+  // enterPortal() when the async payload arrives, which RESETS the workspace
+  // and sub-tab — without the activeTenantGtid dependency that reset would
+  // clobber this deep link and land the user on the Command Center.
+  useEffect(() => {
+    if (!initialTab) return;
+    const exists = portal.tabs.some((t) => t.id === initialTab);
+    if (!exists) return;
+    const targetWs = workspaceForTab(portal.id, initialTab);
+    if (targetWs && targetWs !== activeWorkspace) setWorkspace(targetWs);
+    setSubTab(initialTab);
+  }, [initialTab, activeTenantGtid, portal.id, portal.tabs, activeWorkspace, setWorkspace, setSubTab]);
+
   // ── Build the sub-tab strip (tabs in the active workspace) ─────────────
   // v21.3 MOD-48: DISABLED tabs are inventoried but never rendered (AT-D-BANK-03).
   const subTabs: PortalTab[] = useMemo(() => {
@@ -339,7 +356,9 @@ export function WorkspaceShell({ portal }: { portal: PortalConfig }) {
     return (
       <div className="relative">
         <ExpertModeBanner onExit={() => setExpertMode(false)} />
-        <PortalShell portal={portal}>
+        {/* NAV/SESSION AUDIT FIX — pass the live session tenant so Expert
+            Mode doesn't regress to the registry default (F-WIR-18). */}
+        <PortalShell portal={portal} tenantGtid={effectiveTenantGtid} initialTab={initialTab}>
           {(d) => <PortalContent portal={portal} data={d} />}
         </PortalShell>
       </div>

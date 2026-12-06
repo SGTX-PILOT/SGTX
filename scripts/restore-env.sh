@@ -51,15 +51,33 @@ if [ -z "$VAULT_FILE" ]; then
 fi
 
 # ── The 6 third-party credentials that MUST be present ──────────────────────
+# (2026-12-06 (e) root-cause fix: TURSO_LIBSQL_URL is deliberately NOT in this
+# list. It is the db.ts Priority-1 "explicit intent" switch that flips the dev
+# server to PRODUCTION Turso even in dev — merging it into .env here silently
+# violated the certified local-dev isolation policy ("local dev must NEVER
+# touch production data", db.ts header) and, with a stale token, 503'd
+# /api/sgtx/health (Reload env → Turso 401 — incident 2026-12-06 15:2x UTC).
+# The URL lives in the VAULT only; scripts that need it (turso-backup.ts,
+# restore-from-turso.ts, …) export it ad hoc:
+#   export TURSO_LIBSQL_URL="$(grep '^TURSO_LIBSQL_URL=' "$VAULT_FILE" | cut -d= -f2-)"
 REQUIRED_CREDS=(
   GITHUB_TOKEN
   TURSO_AUTH_TOKEN
-  TURSO_LIBSQL_URL
   NEON_DATABASE_URL
   INNGEST_SIGNING_KEY
   VERCEL_TOKEN
   AIS_STREAM_API_KEY
 )
+
+# ── Dev-isolation guard (2026-12-06 (e)) ─────────────────────────────────────
+# TURSO_LIBSQL_URL must never live in .env: its presence flips db.ts into
+# production-Turso mode even in dev. Strip it if a recycled .env carries it.
+# (The vault copy is untouched — this only sanitizes the project .env.)
+if [ -f "$ENV_FILE" ] && grep -q '^TURSO_LIBSQL_URL=' "$ENV_FILE" 2>/dev/null; then
+  sed -i '/^TURSO_LIBSQL_URL=/d' "$ENV_FILE"
+  echo "[restore-env] ⚠ removed TURSO_LIBSQL_URL from .env (dev-isolation guard:"
+  echo "[restore-env]   it flips db.ts to production Turso in dev; scripts export it from the vault)"
+fi
 
 # ── Secrets that must exist (generated if absent) ───────────────────────────
 SECRETS=(
@@ -201,6 +219,24 @@ if command -v git >/dev/null 2>&1 && [ -d "$PROJECT_DIR/.git" ]; then
       git -C "$PROJECT_DIR" pull --ff-only origin main --quiet 2>/dev/null \
         && echo "[restore-env] ✓ updated to latest origin/main" \
         || echo "[restore-env] ⚠ ff-only pull failed (local has uncommitted changes?)"
+    fi
+  fi
+fi
+
+# ── 6b. Git hooks: reinstall the committed pre-push guard ──────────────────
+# ROOT CAUSE (2026-12-06): the sandbox recycles .git/hooks between sessions.
+# The guard's absence opened an unguarded-push window in which a stale
+# archival branch was pushed and FAILED a Vercel preview build (3c8d2836).
+# The canonical guard is committed at .githooks/pre-push — reinstall it into
+# .git/hooks/ on every boot if missing or diverged. (pre-commit is NOT
+# auto-installed: the platform dev-manager auto-snapshots staged db artifacts
+# that the pre-commit secret/db pattern would block — dev boot must not fail.)
+if command -v git >/dev/null 2>&1 && [ -d "$PROJECT_DIR/.git" ]; then
+  if [ -f "$PROJECT_DIR/.githooks/pre-push" ]; then
+    if ! cmp -s "$PROJECT_DIR/.githooks/pre-push" "$PROJECT_DIR/.git/hooks/pre-push" 2>/dev/null; then
+      cp "$PROJECT_DIR/.githooks/pre-push" "$PROJECT_DIR/.git/hooks/pre-push" \
+        && chmod +x "$PROJECT_DIR/.git/hooks/pre-push" \
+        && echo "[restore-env] ✓ pre-push guard reinstalled from .githooks/ (main-freeze + no-rollback + no-non-FF + no-delete + Vercel backup-gate)"
     fi
   fi
 fi

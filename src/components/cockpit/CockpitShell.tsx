@@ -28,11 +28,13 @@ import { useState, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession, signOut, fetchWithAuth } from "@/lib/cockpit/session";
 import { useCockpitLocale } from "@/lib/cockpit/use-locale";
+import type { CockpitKey } from "@/lib/cockpit/i18n";
 import {
   Home, Briefcase, Activity, DollarSign, ShieldCheck, Network, Settings,
   LogOut, Menu, X, ChevronDown, Bell, Sparkles, Mic, LifeBuoy, Inbox,
   XCircle, Clock, Send, Loader2,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,14 +43,25 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { SgtxLogo, SgtxWordmark } from "@/components/sgtx/SgtxLogo";
 import { toast } from "sonner";
 
-const NAV_ITEMS = [
-  { href: "/home", key: "nav.home" as const, icon: Home },
-  { href: "/trades", key: "nav.trades" as const, icon: Briefcase },
-  { href: "/operations", key: "nav.operations" as const, icon: Activity },
-  { href: "/money", key: "nav.money" as const, icon: DollarSign },
-  { href: "/trust", key: "nav.trust" as const, icon: ShieldCheck },
-  { href: "/network", key: "nav.network" as const, icon: Network },
-] as const;
+// NAV AUDIT FIX — the sidebar's routes and order now derive from the canonical
+// navigation registry (src/lib/sgtx/canonical-navigation-registry.ts, the
+// declared "single source of truth" that was previously imported by nothing —
+// CockpitShell duplicated it inline and the two had already drifted). Icons
+// and i18n keys remain a presentation concern of the shell.
+import { COCKPIT_NAV } from "@/lib/sgtx/canonical-navigation-registry";
+
+const NAV_PRESENTATION: Record<string, { key: CockpitKey; icon: LucideIcon }> = {
+  "/home": { key: "nav.home", icon: Home },
+  "/trades": { key: "nav.trades", icon: Briefcase },
+  "/operations": { key: "nav.operations", icon: Activity },
+  "/money": { key: "nav.money", icon: DollarSign },
+  "/trust": { key: "nav.trust", icon: ShieldCheck },
+  "/network": { key: "nav.network", icon: Network },
+};
+
+const NAV_ITEMS = COCKPIT_NAV
+  .filter((n) => n.route !== "/admin" && n.featureState === "available" && NAV_PRESENTATION[n.route])
+  .map((n) => ({ href: n.route, ...NAV_PRESENTATION[n.route] }));
 
 const ADMIN_ITEM = { href: "/admin", key: "nav.admin" as const, icon: Settings } as const;
 

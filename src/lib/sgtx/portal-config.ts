@@ -493,12 +493,14 @@ export const PORTALS: PortalConfig[] = [
     defaultTenantGtid: "SGTX-EG-GOV-000001-9A0B",
     tabs: [
       { id: "command", label: "Command Center", icon: Settings, group: "Overview" },
+      // AUDIT FIX (duplication): the gov portal previously had BOTH
+      // "trade-flow" (National Trade Flow) and "shipments" (Live Trade
+      // Monitor) — two tabs rendering the same ShipmentsVault. The National
+      // Trade Flow screen is the superset (stats cards + One-Click Close USTN
+      // + the vault), so the bare "shipments" duplicate tab was removed.
+      // BLUEPRINT §12C.10 — the regulator's Live Trade Monitor requirement is
+      // fulfilled by the National Trade Flow screen above.
       { id: "trade-flow", label: "National Trade Flow", icon: Ship, group: "Oversight" },
-      // BLUEPRINT §12C.10 — Government portal must have Live Trade Monitor
-      // (Shared Shipments Vault filtered to jurisdiction), Document Verification,
-      // and clearance workflow. These tabs give the regulator real-time visibility
-      // into trades and logistics crossing their border.
-      { id: "shipments", label: "Live Trade Monitor", icon: Ship, group: "Oversight" },
       { id: "milestones", label: "Shipment Milestones", icon: PackageCheck, group: "Oversight" },
       { id: "documents", label: "Document Verification", icon: FileText, group: "Oversight" },
       { id: "disputes", label: "Dispute Oversight", icon: Gavel, group: "Oversight" },

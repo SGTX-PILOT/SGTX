@@ -158,7 +158,7 @@ import {
   ReInspectionScreen,
   PhysicalJobsScreen,
 } from "@/components/sgtx/provider-screens";
-import { fmtUsd, fmtDate, fmtKg, statusColor, healthComponents, PHASE_LABELS } from "@/lib/sgtx/format";
+import { fmtUsd, fmtDate, fmtKg, statusColor, healthComponents } from "@/lib/sgtx/format";
 import { GtidChatScreen } from "@/components/sgtx/common-components";
 import { BrainDecisionPanel, type BrainDecision } from "@/components/sgtx/BrainDecisionPanel";
 import { LoomChainVisualization, deriveLoomEntriesFromActivities } from "@/components/sgtx/LoomChainVisualization";
@@ -171,6 +171,10 @@ import { ReeferTelemetryPanel } from "@/components/sgtx/ReeferTelemetryPanel";
 import { LotManagementPanel } from "@/components/sgtx/LotManagementPanel";
 import { Skeleton, CommandCenterSkeleton, TableSkeleton, CardListSkeleton, EmptyState, TradeLifecycleStepper, ResponsiveTable, SgtxLoader } from "@/components/sgtx/premium-ui";
 import type { PortalConfig } from "@/lib/sgtx/portal-config";
+// AUDIT FIX (workflow-order): canonical 10-phase model — single source of truth
+// for the stepper, the screen phase headers and the status→phase derivation.
+import { CANONICAL_PHASES, derivePhase, ACTIVE_TRADE_STATUSES as ACTIVE_TRADE_STATUSES_CANON, DRAFT_TRADE_STATUSES as DRAFT_TRADE_STATUSES_CANON, HISTORY_TRADE_STATUSES as HISTORY_TRADE_STATUSES_CANON } from "@/lib/sgtx/workflow-phases";
+import type { LifecyclePhase } from "@/components/sgtx/premium-ui";
 import { useAppStore } from "@/store/app-store";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -227,6 +231,32 @@ import type { BuyerChangeImpactInput } from "@/lib/sgtx/seller/change-impact";
 import type { ContractReadinessInput } from "@/lib/sgtx/seller/contract-readiness";
 
 type Data = any;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// AUDIT FIX (workflow-order) — canonical stepper phases, derived from the
+// single-source CANONICAL_PHASES (src/lib/sgtx/workflow-phases.ts). Icons are
+// the only UI-layer concern, so they are mapped here. Every screen header's
+// "Phase N" label now agrees with this list and with the API writes.
+// ═══════════════════════════════════════════════════════════════════════════════
+const PHASE_ICONS: Record<number, typeof Users> = {
+  0: Users,        // Onboard
+  1: ShoppingBag,  // Initiate
+  2: Store,        // Quote
+  3: ShieldCheck,  // Contract
+  4: Banknote,     // Finance
+  5: Ship,         // Execute
+  6: CheckCircle2, // Settle
+  7: AlertTriangle,// Distress
+  8: Gavel,        // Dispute
+  9: CheckCheck,   // Close
+};
+
+const CANONICAL_STEPPER_PHASES: LifecyclePhase[] = CANONICAL_PHASES.map((p) => ({
+  id: p.id,
+  label: p.label,
+  shortLabel: p.shortLabel,
+  icon: PHASE_ICONS[p.id] || CheckCircle2,
+}));
 
 // ============ UNIVERSAL COMMAND CENTER (Part 12G) ============
 // Part 12G.1 — Executive Summary Cards (clickable to navigate),
@@ -513,24 +543,20 @@ export function CommandCenter({ portal, data }: { portal: PortalConfig; data: Da
         <TradeCostCalculator tenantGtid={portal.defaultTenantGtid} />
       )}
 
-      {/* Trade Lifecycle Stepper — unique SGTX phase indicator */}
+      {/* Trade Lifecycle Stepper — canonical SGTX phase indicator.
+          AUDIT FIX (workflow-order): previously a hardcoded 9-phase list with
+          7=Dispute and 8=Close, contradicting every screen header and the API
+          writes (distressed/declare → phase 7, disputes → phase 8). Now derived
+          from the single-source CANONICAL_PHASES (10 phases 0–9) and the
+          current phase is derived from trade STATUS (dynamic) instead of the
+          stale `phase` column. */}
       {trades.length > 0 && (
         <div>
-          <SectionHeader title="Trade Lifecycle" subtitle="Phase 0-8 progression · current phase highlighted in gold" />
+          <SectionHeader title="Trade Lifecycle" subtitle="Phase 0-9 progression · current phase highlighted in gold" />
           <Card className="p-4 sm:p-6">
             <TradeLifecycleStepper
-              currentPhase={Math.max(...trades.map(t => t.phase || 0))}
-              phases={[
-                { id: 0, label: "Onboard", shortLabel: "Onboard", icon: Users },
-                { id: 1, label: "Initiate", shortLabel: "Initiate", icon: ShoppingBag },
-                { id: 2, label: "Quote", shortLabel: "Quote", icon: Store },
-                { id: 3, label: "Contract", shortLabel: "Contract", icon: ShieldCheck },
-                { id: 4, label: "Finance", shortLabel: "Finance", icon: Banknote },
-                { id: 5, label: "Execute", shortLabel: "Execute", icon: Ship },
-                { id: 6, label: "Settle", shortLabel: "Settle", icon: CheckCircle2 },
-                { id: 7, label: "Dispute", shortLabel: "Dispute", icon: Gavel },
-                { id: 8, label: "Close", shortLabel: "Close", icon: CheckCircle2 },
-              ]}
+              currentPhase={Math.max(...trades.map((t) => derivePhase(t)))}
+              phases={CANONICAL_STEPPER_PHASES}
             />
           </Card>
         </div>
@@ -1445,10 +1471,14 @@ export function NewTradeRequestScreen() {
   const queryClient = useQueryClient();
   // ── Step navigation ────────────────────────────────────────────────
   const [step, setStep] = useState(1);
+  // AUDIT FIX (workflow-order): indicator labels are now consistent with the
+  // rendered step headings below (Step 3 previously read "Containers & Cargo"
+  // while its heading said "Containers & Commodities"). Short forms that are
+  // unambiguous abbreviations of the heading are kept for the narrow indicator.
   const STEPS = [
     { id: 1, label: "Parties & Incoterm", desc: "Seller + trade terms" },
     { id: 2, label: "Commodity & Spec", desc: "Product + packaging" },
-    { id: 3, label: "Containers & Cargo", desc: "Cargo + commodities" },
+    { id: 3, label: "Containers & Commodities", desc: "Container plans + cargo" },
     { id: 4, label: "Documentation", desc: "Trigger-driven docs" },
     { id: 5, label: "Transport & Logistics", desc: "Mode + delivery window" },
     { id: 6, label: "Insurance", desc: "Requirement + party" },
@@ -2128,7 +2158,7 @@ export function NewTradeRequestScreen() {
     MX: ["Manzanillo (MXMZL)", "Veracruz (MXVER)"],
   };
 
-  // ── Step 4 helper: update per-container size (40ft/20ft) ────────────
+  // ── Step 3 helper: update per-container size (40ft/20ft) ────────────
   const updateContainerSize = (idx: number, size: string) => setContainers(cs => cs.map((c, i) => i === idx ? { ...c, containerSize: size } : c));
 
   // ── Live order calculation ─────────────────────────────────────────
@@ -5891,7 +5921,7 @@ export function QuoteReviewScreen({ data }: { data: Data }) {
 
   return (
     <div className="space-y-4">
-      <SectionHeader title="Quote Review & Negotiation" subtitle="Phase 3 — Compare delivery options · negotiate · partial acceptance · deadline extension · mutual confirmation" />
+      <SectionHeader title="Quote Review & Negotiation" subtitle="Phase 2 — Compare delivery options · negotiate · partial acceptance · deadline extension · mutual confirmation (contracting begins after confirmation)" />
 
       {deliveryOptions.length === 0 ? (
         <Card className="p-6 text-center text-sm text-muted-foreground">
@@ -7775,7 +7805,8 @@ export function ContractSigningScreen({ data }: { data?: Data }) {
       {/* 3B.4.9 Container Release Confirmation — REAL signed authorization (CRA) */}
       <Card className="p-4">
         <h3 className="font-semibold text-sm mb-2">3B.4.9 Container Release Confirmation</h3>
-        {!releaseAcknowledged ? (
+        {/* `!== true` (not `!x`) so the "busy" signing state still renders the form with a spinner. */}
+        {releaseAcknowledged !== true ? (
           <div className="flex items-center gap-3">
             <p className="text-xs text-muted-foreground flex-1">
               {releaseContainer
@@ -9943,9 +9974,19 @@ function ClearanceDeclarationRow({ d, actorGtid, perspective }: { d: any; actorG
 export function CbrScreens({ data, tab }: { data: Data; tab: string }) {
   const decls = data.customsDecls || [];
   const tenantGtid = data?.tenant?.gtid;
+
+  // AUDIT FIX (duplication/contradiction): the "Certificates of Origin" tab
+  // previously rendered the exact same customs-declaration list as the
+  // Declarations and Clearance tabs — the tab name promised certificates but
+  // delivered declarations three times. It now lists the broker's actual
+  // issued Certificates of Origin (GET /api/sgtx/certificates?issuerGtid=…).
+  if (tab === "certificates") {
+    return <CbrCertificatesScreen tenantGtid={tenantGtid} />;
+  }
+
   return (
     <div className="space-y-4">
-      <SectionHeader title={tab === "declarations" ? "Customs Declarations (Nafeza)" : tab === "certificates" ? "Certificates of Origin" : "Clearance Status"} subtitle="File SAD via Nafeza · EUR.1 · idempotency keys · mTLS" />
+      <SectionHeader title={tab === "declarations" ? "Customs Declarations (Nafeza)" : "Clearance Status"} subtitle="File SAD via Nafeza · EUR.1 · idempotency keys · mTLS" />
       <Card className="overflow-hidden">
         <div className="divide-y divide-border/40">
           {decls.map((d: any) => (
@@ -9953,6 +9994,87 @@ export function CbrScreens({ data, tab }: { data: Data; tab: string }) {
           ))}
           {decls.length === 0 && <p className="text-xs text-muted-foreground text-center py-8">No declarations assigned to you. New customs declarations will appear here once a trader designates you as their broker.</p>}
         </div>
+      </Card>
+    </div>
+  );
+}
+
+// ─── CBR Certificates of Origin (per-issuer list) ───────────────────────────
+function CbrCertificatesScreen({ tenantGtid }: { tenantGtid?: string }) {
+  const qc = useQueryClient();
+  const { data: resp, isLoading } = useQuery({
+    queryKey: ["sgtx-cbr-certificates", tenantGtid],
+    queryFn: async () => {
+      if (!tenantGtid) return { certificates: [] as any[] };
+      try {
+        const r = await fetch(`/api/sgtx/certificates?issuerGtid=${encodeURIComponent(tenantGtid)}`);
+        if (!r.ok) return { certificates: [] as any[] };
+        const j = await r.json();
+        const list = Array.isArray(j?.certificates) ? j.certificates : Array.isArray(j) ? j : [];
+        return { certificates: list };
+      } catch {
+        return { certificates: [] as any[] };
+      }
+    },
+    staleTime: 30_000,
+    enabled: !!tenantGtid,
+  });
+
+  const certs = resp?.certificates || [];
+
+  return (
+    <div className="space-y-4">
+      <SectionHeader
+        title="Certificates of Origin"
+        subtitle="EUR.1 · EUR-MED · A.TR · GSP · COMESA · AfCFTA · REX — issued by this chamber · public verification via /verify/cert"
+        action={
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => qc.invalidateQueries({ queryKey: ["sgtx-cbr-certificates"] })}
+            aria-label="Refresh certificates"
+          >
+            <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh
+          </Button>
+        }
+      />
+      <Card className="p-4">
+        {isLoading ? (
+          <LifecycleLoadingState label="Loading certificates…" />
+        ) : certs.length === 0 ? (
+          <LifecycleEmptyState message="No certificates of origin issued yet. Certificates you generate for your traders' declarations (EUR.1, A.TR, GSP, …) will appear here." />
+        ) : (
+          <div className="overflow-x-auto scroll-gold rounded-md">
+            <table className="w-full text-xs">
+              <thead className="bg-muted/30 text-muted-foreground">
+                <tr>
+                  <th className="text-left font-semibold p-2.5">Certificate</th>
+                  <th className="text-left font-semibold p-2.5">Type</th>
+                  <th className="text-left font-semibold p-2.5">USTN</th>
+                  <th className="text-left font-semibold p-2.5">Route</th>
+                  <th className="text-left font-semibold p-2.5">Commodity</th>
+                  <th className="text-right font-semibold p-2.5">Value</th>
+                  <th className="text-left font-semibold p-2.5">Status</th>
+                  <th className="text-left font-semibold p-2.5">Issued</th>
+                </tr>
+              </thead>
+              <tbody>
+                {certs.map((c: any, idx: number) => (
+                  <tr key={c?.id || c?.certificateNumber || `cert-${idx}`} className="border-t border-border hover:bg-muted/20 transition-colors">
+                    <td className="p-2.5 font-mono text-[0.65rem]">{c?.certificateNumber || "—"}</td>
+                    <td className="p-2.5"><Badge variant="outline" className="text-[0.6rem] font-mono">{c?.certificateType || "—"}</Badge></td>
+                    <td className="p-2.5 font-mono text-[0.65rem]">{c?.ustn || "—"}</td>
+                    <td className="p-2.5 text-[0.65rem]">{c?.originCountry || "?"} → {c?.destinationCountry || "?"}</td>
+                    <td className="p-2.5 truncate max-w-[160px]">{c?.commodity || "—"}{c?.commodityHs ? <span className="text-muted-foreground font-mono text-[0.6rem] ml-1">{c.commodityHs}</span> : null}</td>
+                    <td className="p-2.5 text-right font-medium">{c?.invoiceValue != null ? `${(c.invoiceValue as number).toLocaleString("en-US")} ${c?.currency || "USD"}` : "—"}</td>
+                    <td className="p-2.5"><LifecycleStatusBadge value={c?.status} /></td>
+                    <td className="p-2.5 text-[0.65rem] text-muted-foreground">{fmtLifecycleDate(c?.issueDate || c?.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
     </div>
   );
@@ -10120,6 +10242,10 @@ function LspAssignmentRow({ s, tab, tenantGtid }: { s: any; tab: string; tenantG
   // DYNAMIC-5: the LSP "milestones" tab Confirm button was a no-op (no
   // onClick). It now posts to POST /api/sgtx/milestone/confirm with the
   // next milestone derived from the shipment's current status.
+  // AUDIT FIX (workflow-order): added the missing CUSTOMS_CLEARED case — the
+  // chain previously jumped from ARRIVED straight past customs, so a shipment
+  // sitting in CUSTOMS_CLEARED had no next milestone and its Confirm button
+  // silently disappeared instead of offering RELEASED.
   const nextMilestone = (() => {
     switch (String(s.status || "PLANNED")) {
       case "PLANNED": return "CONTAINER_LOADED";
@@ -10127,6 +10253,7 @@ function LspAssignmentRow({ s, tab, tenantGtid }: { s: any; tab: string; tenantG
       case "DEPARTED": return "IN_TRANSIT";
       case "IN_TRANSIT": return "ARRIVED";
       case "ARRIVED": return "CUSTOMS_CLEARED";
+      case "CUSTOMS_CLEARED": return "RELEASED";
       case "RELEASED": return "DELIVERED";
       default: return null;
     }
@@ -10699,15 +10826,10 @@ export function GovScreens({ data, tab }: { data: Data; tab: string }) {
     staleTime: 30_000,
   });
 
-  if (tab === "integrations") {
-    return (
-      <div className="space-y-4">
-        <SectionHeader title="External Integrations Health" subtitle="Nafeza · CargoX · ETA · PSPs · CBE · AIS — real-time monitoring" />
-        <IntegrationsFull />
-        <InferenceLogScreen />
-      </div>
-    );
-  }
+  // AUDIT FIX (dead code): an `if (tab === "integrations")` branch used to
+  // live here but was unreachable — the tab dispatcher above intercepts the
+  // "integrations" tab id and renders <IntegrationsFull /> directly; GovScreens
+  // is only ever called with trade-flow / customs / fx / food-safety.
   if (tab === "fx") {
     return (
       <div className="space-y-4">
@@ -11451,22 +11573,15 @@ function PortalTabResolutionError({
 // triggered the prior NON-FATAL React-Query stale-state crash).
 // ═══════════════════════════════════════════════════════════════════════════════
 
-const ACTIVE_TRADE_STATUSES = [
-  "PENDING_SELLER_RESPONSE",
-  "QUOTED",
-  "QUOTE_ACCEPTED",
-  "CONTRACT_SIGNED",
-  "IN_EXECUTION",
-  "DISPUTED",
-];
-const DRAFT_TRADE_STATUSES = ["DRAFT", "PENDING_SELLER_RESPONSE"];
-const HISTORY_TRADE_STATUSES = [
-  "SETTLED",
-  "CLOSED",
-  "CANCELLED",
-  "REJECTED",
-  "EXPIRED",
-];
+// AUDIT FIX (workflow-order): the three buyer trade-list buckets now derive
+// from the canonical workflow-phases module. Previously:
+//   • PENDING_SELLER_RESPONSE was in BOTH Active and Drafts — the same trade
+//     appeared in two lists (contradiction).
+//   • BUYER_SUBMITTED, DELIVERED and DISTRESSED appeared in NO list — those
+//     trades were invisible in all three views.
+const ACTIVE_TRADE_STATUSES = [...ACTIVE_TRADE_STATUSES_CANON];
+const DRAFT_TRADE_STATUSES = [...DRAFT_TRADE_STATUSES_CANON];
+const HISTORY_TRADE_STATUSES = [...HISTORY_TRADE_STATUSES_CANON];
 
 function BuyerTradeListBase({
   data,
@@ -11714,13 +11829,17 @@ const STATUS_TO_COMPLETED_STAGES: Record<string, string[]> = {
     "RELEASE", "DELIVERY", "ACCEPTANCE", "SETTLEMENT",
   ],
   CLOSED: TRADE_LIFECYCLE_STAGES_36.map((s) => s.id),
+  // AUDIT FIX (workflow-order): DISPUTED previously ended at SETTLEMENT,
+  // violating the strict-prefix rule stated in the comment above — the stages
+  // immediately before CLAIMS (RECONCILIATION, ACCOUNTING) were omitted.
   DISPUTED: [
     "INTENT", "COUNTERPARTY", "RFQ", "QUOTE", "NEGOTIATION",
     "PO/SO", "PROFORMA", "CONTRACT", "REG_SNAPSHOT", "CLASSIFICATION",
     "ORIGIN", "FTA", "LICENSE", "PERMIT", "CERTIFICATE", "INSURANCE",
     "PACKING", "TRANSPORT", "BOOKING", "EXPORT_CUSTOMS", "SECURITY",
     "EXECUTION", "TRANSIT", "IMPORT_CUSTOMS", "DUTY/TAX", "INSPECTION",
-    "RELEASE", "DELIVERY", "ACCEPTANCE", "SETTLEMENT",
+    "RELEASE", "DELIVERY", "ACCEPTANCE", "SETTLEMENT", "RECONCILIATION",
+    "ACCOUNTING",
   ],
 };
 
@@ -11900,7 +12019,7 @@ export function NegotiationsScreen({
   // DYNAMIC-6: real respond — PATCH /api/sgtx/negotiation/[id] with
   // ACCEPTED / REJECTED (was: a toast-only "Respond" button).
   const [respondingId, setRespondingId] = useState<string | null>(null);
-  const [respondLoading, setRespondLoading] = useState<string | boolean>(false);
+  const [respondLoading, setRespondLoading] = useState<"ACCEPTED" | "REJECTED" | null>(null);
   const respond = async (n: any, response: "ACCEPTED" | "REJECTED") => {
     if (!n?.id || respondLoading) return;
     setRespondLoading(response);
@@ -11919,14 +12038,14 @@ export function NegotiationsScreen({
       qc.invalidateQueries({ queryKey: ["sgtx-negotiations"] });
     } catch (e: any) {
       toast.error("Could not record response", { description: e?.message || "Please try again." });
-    } finally { setRespondLoading(false); }
+    } finally { setRespondLoading(null); }
   };
 
   return (
     <div className="space-y-4 w-full max-w-7xl mx-auto">
       <SectionHeader
         title="Negotiations"
-        subtitle={`Phase 2-3 · buyer-seller back-and-forth on quote terms · ${perspective === "buyer" ? "buyer" : "seller"} view`}
+        subtitle={`Phase 2 · negotiation-round ledger across all trades — respond to open rounds · ${perspective === "buyer" ? "buyer" : "seller"} view (in-context negotiation on a specific quote lives in Quote Review & Negotiation)`}
         action={
           <Button
             size="sm"
@@ -11999,10 +12118,10 @@ export function NegotiationsScreen({
                     <td className="p-2.5 text-right">
                       {respondingId === n?.id ? (
                         <div className="flex gap-1 justify-end">
-                          <Button size="sm" variant="ghost" className="h-7 text-success" disabled={respondLoading} onClick={() => respond(n, "ACCEPTED")}>
+                          <Button size="sm" variant="ghost" className="h-7 text-success" disabled={respondLoading !== null} onClick={() => respond(n, "ACCEPTED")}>
                             {respondLoading === "ACCEPTED" ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : null} Accept
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-7 text-destructive" disabled={respondLoading} onClick={() => respond(n, "REJECTED")}>
+                          <Button size="sm" variant="ghost" className="h-7 text-destructive" disabled={respondLoading !== null} onClick={() => respond(n, "REJECTED")}>
                             {respondLoading === "REJECTED" ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : null} Reject
                           </Button>
                           <Button size="sm" variant="ghost" className="h-7" onClick={() => setRespondingId(null)}>×</Button>
@@ -12029,9 +12148,6 @@ export function NegotiationsScreen({
     </div>
   );
 }
-
-// ─── 2. PurchaseOrdersScreen ──────────────────────────────────────────────────
-// Fetches /api/sgtx/orders/purchase-order?buyerGtid=X.
 
 // DYNAMIC-6 — shared Create PO/SO modal (replaces the two "coming up next"
 // toast-only buttons). Creates a REAL order row via
@@ -12157,324 +12273,143 @@ function CreateOrderModal({
   );
 }
 
-export function PurchaseOrdersScreen({
-  data,
-  perspective = "buyer",
-}: {
-  data: Data;
-  perspective?: "buyer" | "seller";
-}) {
-  const portal = (data as any)?._portal;
-  const buyerGtid = pickTenantGtid(data, portal);
-  const [filterUstn, setFilterUstn] = useState("");
-  const [committedUstn, setCommittedUstn] = useState("");
-  const [showCreate, setShowCreate] = useState(false);
-  const qc = useQueryClient();
 
-  const { data: resp, isLoading, error } = useQuery({
-    queryKey: ["sgtx-purchase-orders", buyerGtid, committedUstn],
-    queryFn: async () => {
-      try {
-        const params = new URLSearchParams();
-        if (buyerGtid) params.set("buyerGtid", buyerGtid);
-        if (committedUstn) params.set("ustn", committedUstn);
-        const r = await fetch(`/api/sgtx/orders/purchase-order${params.toString() ? `?${params.toString()}` : ""}`);
-        if (!r.ok) {
-          const body = await r.text().catch(() => "");
-          return { rows: [], error: `${r.status} ${r.statusText} ${body.slice(0, 200)}` };
-        }
-        const j = await r.json();
-        return { rows: normalizeLifecycleArray(j, "purchaseOrders", "orders", "rows"), error: null as string | null };
-      } catch (e: any) {
-        return { rows: [], error: e?.message || "fetch failed" };
-      }
-    },
-    staleTime: 30_000,
-    enabled: !!buyerGtid,
-  });
+// ═══════════════════════════════════════════════════════════════════════════════
+// AUDIT FIX (duplication): PurchaseOrdersScreen, SalesOrdersScreen and
+// ProformaInvoicesScreen were three structural clones (~140 lines each)
+// differing only by endpoint, labels and field names — guaranteed drift. They
+// are now ONE parameterized OrderDocumentScreen driven by the config registry
+// below: one implementation, three configurations, consistent behavior.
+// ═══════════════════════════════════════════════════════════════════════════════
 
-  const rows = resp?.rows || [];
-  const fetchError = resp?.error || (error as any)?.message || "";
-
-  return (
-    <div className="space-y-4 w-full max-w-7xl mx-auto">
-      <SectionHeader
-        title="Purchase Orders"
-        subtitle={`Phase 3 · buyer-issued POs · ${perspective === "buyer" ? "buyer" : "seller"} view`}
-        action={
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => qc.invalidateQueries({ queryKey: ["sgtx-purchase-orders"] })}
-              aria-label="Refresh purchase orders"
-            >
-              <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => setShowCreate(true)}
-            >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Create PO
-            </Button>
-          </div>
-        }
-      />
-
-      <Card className="p-4 space-y-3">
-        <div className="flex items-end gap-2 flex-wrap">
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs text-muted-foreground">Filter by USTN</Label>
-            <Input
-              placeholder="e.g. USTN-EG-2025-000123"
-              value={filterUstn}
-              onChange={(e) => setFilterUstn(e.target.value)}
-              className="h-8 w-72 text-xs"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") setCommittedUstn(filterUstn.trim());
-              }}
-              aria-label="Filter by USTN"
-            />
-          </div>
-          <Button size="sm" variant="secondary" className="h-8" onClick={() => setCommittedUstn(filterUstn.trim())}>
-            Apply
-          </Button>
-          {committedUstn && (
-            <Button size="sm" variant="ghost" className="h-8" onClick={() => { setFilterUstn(""); setCommittedUstn(""); }}>
-              Clear
-            </Button>
-          )}
-        </div>
-
-        <LifecycleErrorCard message={fetchError} />
-
-        {isLoading ? (
-          <LifecycleLoadingState label="Loading purchase orders…" />
-        ) : rows.length === 0 ? (
-          <LifecycleEmptyState message="No purchase orders yet. POs are issued by the buyer after quote acceptance — they auto-create the matching SalesOrder on the seller side." />
-        ) : (
-          <div className="overflow-x-auto scroll-gold rounded-md">
-            <table className="w-full text-xs">
-              <thead className="bg-muted/30 text-muted-foreground">
-                <tr>
-                  <th className="text-left font-semibold p-2.5">PO Number</th>
-                  <th className="text-left font-semibold p-2.5">USTN</th>
-                  <th className="text-left font-semibold p-2.5">Seller</th>
-                  <th className="text-right font-semibold p-2.5">Total Value</th>
-                  <th className="text-left font-semibold p-2.5">Status</th>
-                  <th className="text-left font-semibold p-2.5">Issued</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((p: any, idx: number) => (
-                  <tr
-                    key={p?.id || p?.poNumber || `po-${idx}`}
-                    className="border-t border-border hover:bg-muted/20 transition-colors"
-                  >
-                    <td className="p-2.5 font-mono text-[0.65rem]">{p?.poNumber || "—"}</td>
-                    <td className="p-2.5 font-mono text-[0.65rem]">{p?.ustn || "—"}</td>
-                    <td className="p-2.5 truncate max-w-[160px]">{p?.sellerGtid || p?.seller?.legalName || "—"}</td>
-                    <td className="p-2.5 text-right font-medium">{fmtUsdCompact(p?.totalValueUsd || p?.totalValue)}</td>
-                    <td className="p-2.5"><LifecycleStatusBadge value={p?.status} /></td>
-                    <td className="p-2.5 text-[0.65rem] text-muted-foreground">{fmtLifecycleDate(p?.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-      {showCreate && (
-        <CreateOrderModal
-          perspective="buyer"
-          data={data}
-          onClose={() => setShowCreate(false)}
-          onCreated={() => {
-            setShowCreate(false);
-            qc.invalidateQueries({ queryKey: ["sgtx-purchase-orders"] });
-          }}
-        />
-      )}
-    </div>
-  );
+interface OrderDocumentConfig {
+  /** TanStack query-key root (cache identity) */
+  key: string;
+  title: string;
+  subtitle: (perspective: "buyer" | "seller") => string;
+  /** GET endpoint (no query string) */
+  endpoint: string;
+  /** tenant query-param name for the perspective */
+  tenantParam: (perspective: "buyer" | "seller") => string;
+  /** possible array keys in the JSON response (normalizeLifecycleArray) */
+  responseKeys: string[];
+  /** row field holding the document number */
+  numberField: string;
+  numberHeader: string;
+  /** counterparty column — fields are tried in order, first non-empty wins */
+  counterparty: (perspective: "buyer" | "seller") => { header: string; fields: string[] };
+  /** amount fields — first non-empty wins */
+  amountFields: string[];
+  amountHeader: string;
+  /** date fields — first non-empty wins */
+  dateFields: string[];
+  dateHeader: string;
+  emptyMessage: string;
+  loadingLabel: string;
+  /** optional create action (PO/SO render CreateOrderModal; PI has none) */
+  create?: { perspective: "buyer" | "seller"; label: string };
 }
 
-// ─── 3. SalesOrdersScreen ─────────────────────────────────────────────────────
-// Fetches /api/sgtx/orders/sales-order?sellerGtid=X.
+const ORDER_DOCUMENT_CONFIGS: Record<"purchase-order" | "sales-order" | "proforma", OrderDocumentConfig> = {
+  "purchase-order": {
+    key: "sgtx-purchase-orders",
+    title: "Purchase Orders",
+    subtitle: (p) => `Phase 3 · buyer-issued POs · ${p === "buyer" ? "buyer" : "seller"} view`,
+    endpoint: "/api/sgtx/orders/purchase-order",
+    tenantParam: () => "buyerGtid",
+    responseKeys: ["purchaseOrders", "orders", "rows"],
+    numberField: "poNumber",
+    numberHeader: "PO Number",
+    counterparty: () => ({ header: "Seller", fields: ["sellerGtid", "seller.legalName"] }),
+    amountFields: ["totalValueUsd", "totalValue"],
+    amountHeader: "Total Value",
+    dateFields: ["createdAt"],
+    dateHeader: "Issued",
+    emptyMessage: "No purchase orders yet. POs are issued by the buyer after quote acceptance — they auto-create the matching SalesOrder on the seller side.",
+    loadingLabel: "purchase orders",
+    create: { perspective: "buyer", label: "Create PO" },
+  },
+  "sales-order": {
+    key: "sgtx-sales-orders",
+    title: "Sales Orders",
+    subtitle: (p) => `Phase 3 · seller-side SOs (auto-created on PO acceptance) · ${p === "seller" ? "seller" : "buyer"} view`,
+    endpoint: "/api/sgtx/orders/sales-order",
+    tenantParam: () => "sellerGtid",
+    responseKeys: ["salesOrders", "orders", "rows"],
+    numberField: "soNumber",
+    numberHeader: "SO Number",
+    counterparty: () => ({ header: "Buyer", fields: ["buyerGtid", "buyer.legalName"] }),
+    amountFields: ["totalValueUsd", "totalValue"],
+    amountHeader: "Total Value",
+    dateFields: ["acceptedDate"],
+    dateHeader: "Accepted",
+    emptyMessage: "No sales orders yet. SOs are auto-created when a buyer accepts a matching PO — they progress PENDING → ACCEPTED → FULFILLED.",
+    loadingLabel: "sales orders",
+    create: { perspective: "seller", label: "Create SO" },
+  },
+  proforma: {
+    key: "sgtx-proformas",
+    title: "Proforma Invoices",
+    subtitle: (p) => `Phase 3 · pre-contract PI · ${p === "buyer" ? "received from seller" : "issued to buyer"}`,
+    endpoint: "/api/sgtx/proforma",
+    tenantParam: (p) => (p === "buyer" ? "buyerGtid" : "sellerGtid"),
+    responseKeys: ["proformas", "proformaInvoices", "invoices", "rows"],
+    numberField: "proformaNumber",
+    numberHeader: "PI Number",
+    counterparty: (p) =>
+      p === "buyer"
+        ? { header: "Counterparty", fields: ["sellerGtid", "seller.legalName"] }
+        : { header: "Counterparty", fields: ["buyerGtid", "buyer.legalName"] },
+    amountFields: ["totalAmount", "totalAmountUsd"],
+    amountHeader: "Total",
+    dateFields: ["validUntil", "expiresAt"],
+    dateHeader: "Valid Until",
+    emptyMessage: "No proforma invoices yet. PIs are issued by the seller pre-contract and progress DRAFT → SENT → ACCEPTED → CONVERTED (commercial invoice).",
+    loadingLabel: "proforma invoices",
+  },
+};
 
-export function SalesOrdersScreen({
-  data,
-  perspective = "seller",
-}: {
-  data: Data;
-  perspective?: "buyer" | "seller";
-}) {
-  const portal = (data as any)?._portal;
-  const sellerGtid = pickTenantGtid(data, portal);
-  const [filterUstn, setFilterUstn] = useState("");
-  const [committedUstn, setCommittedUstn] = useState("");
-  const [showCreate, setShowCreate] = useState(false);
-  const qc = useQueryClient();
-
-  const { data: resp, isLoading, error } = useQuery({
-    queryKey: ["sgtx-sales-orders", sellerGtid, committedUstn],
-    queryFn: async () => {
-      try {
-        const params = new URLSearchParams();
-        if (sellerGtid) params.set("sellerGtid", sellerGtid);
-        if (committedUstn) params.set("ustn", committedUstn);
-        const r = await fetch(`/api/sgtx/orders/sales-order${params.toString() ? `?${params.toString()}` : ""}`);
-        if (!r.ok) {
-          const body = await r.text().catch(() => "");
-          return { rows: [], error: `${r.status} ${r.statusText} ${body.slice(0, 200)}` };
-        }
-        const j = await r.json();
-        return { rows: normalizeLifecycleArray(j, "salesOrders", "orders", "rows"), error: null as string | null };
-      } catch (e: any) {
-        return { rows: [], error: e?.message || "fetch failed" };
-      }
-    },
-    staleTime: 30_000,
-    enabled: !!sellerGtid,
-  });
-
-  const rows = resp?.rows || [];
-  const fetchError = resp?.error || (error as any)?.message || "";
-
-  return (
-    <div className="space-y-4 w-full max-w-7xl mx-auto">
-      <SectionHeader
-        title="Sales Orders"
-        subtitle={`Phase 3 · seller-side SOs (auto-created on PO acceptance) · ${perspective === "seller" ? "seller" : "buyer"} view`}
-        action={
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => qc.invalidateQueries({ queryKey: ["sgtx-sales-orders"] })}
-              aria-label="Refresh sales orders"
-            >
-              <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => setShowCreate(true)}
-            >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Create SO
-            </Button>
-          </div>
-        }
-      />
-
-      <Card className="p-4 space-y-3">
-        <div className="flex items-end gap-2 flex-wrap">
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs text-muted-foreground">Filter by USTN</Label>
-            <Input
-              placeholder="e.g. USTN-EG-2025-000123"
-              value={filterUstn}
-              onChange={(e) => setFilterUstn(e.target.value)}
-              className="h-8 w-72 text-xs"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") setCommittedUstn(filterUstn.trim());
-              }}
-              aria-label="Filter by USTN"
-            />
-          </div>
-          <Button size="sm" variant="secondary" className="h-8" onClick={() => setCommittedUstn(filterUstn.trim())}>
-            Apply
-          </Button>
-          {committedUstn && (
-            <Button size="sm" variant="ghost" className="h-8" onClick={() => { setFilterUstn(""); setCommittedUstn(""); }}>
-              Clear
-            </Button>
-          )}
-        </div>
-
-        <LifecycleErrorCard message={fetchError} />
-
-        {isLoading ? (
-          <LifecycleLoadingState label="Loading sales orders…" />
-        ) : rows.length === 0 ? (
-          <LifecycleEmptyState message="No sales orders yet. SOs are auto-created when a buyer accepts a matching PO — they progress PENDING → ACCEPTED → FULFILLED." />
-        ) : (
-          <div className="overflow-x-auto scroll-gold rounded-md">
-            <table className="w-full text-xs">
-              <thead className="bg-muted/30 text-muted-foreground">
-                <tr>
-                  <th className="text-left font-semibold p-2.5">SO Number</th>
-                  <th className="text-left font-semibold p-2.5">USTN</th>
-                  <th className="text-left font-semibold p-2.5">Buyer</th>
-                  <th className="text-right font-semibold p-2.5">Total Value</th>
-                  <th className="text-left font-semibold p-2.5">Status</th>
-                  <th className="text-left font-semibold p-2.5">Accepted</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((s: any, idx: number) => (
-                  <tr
-                    key={s?.id || s?.soNumber || `so-${idx}`}
-                    className="border-t border-border hover:bg-muted/20 transition-colors"
-                  >
-                    <td className="p-2.5 font-mono text-[0.65rem]">{s?.soNumber || "—"}</td>
-                    <td className="p-2.5 font-mono text-[0.65rem]">{s?.ustn || "—"}</td>
-                    <td className="p-2.5 truncate max-w-[160px]">{s?.buyerGtid || s?.buyer?.legalName || "—"}</td>
-                    <td className="p-2.5 text-right font-medium">{fmtUsdCompact(s?.totalValueUsd || s?.totalValue)}</td>
-                    <td className="p-2.5"><LifecycleStatusBadge value={s?.status} /></td>
-                    <td className="p-2.5 text-[0.65rem] text-muted-foreground">{fmtLifecycleDate(s?.acceptedDate)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-      {showCreate && (
-        <CreateOrderModal
-          perspective="seller"
-          data={data}
-          onClose={() => setShowCreate(false)}
-          onCreated={() => {
-            setShowCreate(false);
-            qc.invalidateQueries({ queryKey: ["sgtx-sales-orders"] });
-          }}
-        />
-      )}
-    </div>
-  );
+/** Resolve a possibly-nested field path ("seller.legalName") — first
+ *  non-empty value wins; returns "—" when nothing resolves. */
+function pickRowField(row: any, fields: string[]): string {
+  for (const f of fields) {
+    const val = f.split(".").reduce((acc: any, k: string) => (acc == null ? undefined : acc[k]), row);
+    if (val != null && String(val).trim() !== "") return String(val);
+  }
+  return "—";
 }
 
-// ─── 4. ProformaInvoicesScreen ────────────────────────────────────────────────
-// Fetches /api/sgtx/proforma?sellerGtid=X (seller) or ?buyerGtid=X (buyer).
-
-export function ProformaInvoicesScreen({
+function OrderDocumentScreen({
   data,
-  perspective = "seller",
+  perspective,
+  kind,
 }: {
   data: Data;
-  perspective?: "buyer" | "seller";
+  perspective: "buyer" | "seller";
+  kind: keyof typeof ORDER_DOCUMENT_CONFIGS;
 }) {
+  const cfg = ORDER_DOCUMENT_CONFIGS[kind];
   const portal = (data as any)?._portal;
   const tenantGtid = pickTenantGtid(data, portal);
-  const filterParam = perspective === "buyer" ? "buyerGtid" : "sellerGtid";
   const [filterUstn, setFilterUstn] = useState("");
   const [committedUstn, setCommittedUstn] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
   const qc = useQueryClient();
 
   const { data: resp, isLoading, error } = useQuery({
-    queryKey: ["sgtx-proformas", perspective, tenantGtid, committedUstn],
+    queryKey: [cfg.key, perspective, tenantGtid, committedUstn],
     queryFn: async () => {
       try {
         const params = new URLSearchParams();
-        if (tenantGtid) params.set(filterParam, tenantGtid);
+        if (tenantGtid) params.set(cfg.tenantParam(perspective), tenantGtid);
         if (committedUstn) params.set("ustn", committedUstn);
-        const r = await fetch(`/api/sgtx/proforma${params.toString() ? `?${params.toString()}` : ""}`);
+        const r = await fetch(`${cfg.endpoint}${params.toString() ? `?${params.toString()}` : ""}`);
         if (!r.ok) {
           const body = await r.text().catch(() => "");
           return { rows: [], error: `${r.status} ${r.statusText} ${body.slice(0, 200)}` };
         }
         const j = await r.json();
-        return { rows: normalizeLifecycleArray(j, "proformas", "proformaInvoices", "invoices", "rows"), error: null as string | null };
+        return { rows: normalizeLifecycleArray(j, ...cfg.responseKeys), error: null as string | null };
       } catch (e: any) {
         return { rows: [], error: e?.message || "fetch failed" };
       }
@@ -12485,21 +12420,29 @@ export function ProformaInvoicesScreen({
 
   const rows = resp?.rows || [];
   const fetchError = resp?.error || (error as any)?.message || "";
+  const cp = cfg.counterparty(perspective);
 
   return (
     <div className="space-y-4 w-full max-w-7xl mx-auto">
       <SectionHeader
-        title="Proforma Invoices"
-        subtitle={`Phase 3 · pre-contract PI · ${perspective === "buyer" ? "received from seller" : "issued to buyer"}`}
+        title={cfg.title}
+        subtitle={cfg.subtitle(perspective)}
         action={
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => qc.invalidateQueries({ queryKey: ["sgtx-proformas"] })}
-            aria-label="Refresh proforma invoices"
-          >
-            <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => qc.invalidateQueries({ queryKey: [cfg.key] })}
+              aria-label={`Refresh ${cfg.title.toLowerCase()}`}
+            >
+              <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh
+            </Button>
+            {cfg.create && (
+              <Button size="sm" onClick={() => setShowCreate(true)}>
+                <Plus className="h-3.5 w-3.5 mr-1" /> {cfg.create.label}
+              </Button>
+            )}
+          </div>
         }
       />
 
@@ -12531,38 +12474,38 @@ export function ProformaInvoicesScreen({
         <LifecycleErrorCard message={fetchError} />
 
         {isLoading ? (
-          <LifecycleLoadingState label="Loading proforma invoices…" />
+          <LifecycleLoadingState label={`Loading ${cfg.loadingLabel}…`} />
         ) : rows.length === 0 ? (
-          <LifecycleEmptyState message="No proforma invoices yet. PIs are issued by the seller pre-contract and progress DRAFT → SENT → ACCEPTED → CONVERTED (commercial invoice)." />
+          <LifecycleEmptyState message={cfg.emptyMessage} />
         ) : (
           <div className="overflow-x-auto scroll-gold rounded-md">
             <table className="w-full text-xs">
               <thead className="bg-muted/30 text-muted-foreground">
                 <tr>
-                  <th className="text-left font-semibold p-2.5">PI Number</th>
+                  <th className="text-left font-semibold p-2.5">{cfg.numberHeader}</th>
                   <th className="text-left font-semibold p-2.5">USTN</th>
-                  <th className="text-left font-semibold p-2.5">Counterparty</th>
-                  <th className="text-right font-semibold p-2.5">Total</th>
+                  <th className="text-left font-semibold p-2.5">{cp.header}</th>
+                  <th className="text-right font-semibold p-2.5">{cfg.amountHeader}</th>
                   <th className="text-left font-semibold p-2.5">Status</th>
-                  <th className="text-left font-semibold p-2.5">Valid Until</th>
+                  <th className="text-left font-semibold p-2.5">{cfg.dateHeader}</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((p: any, idx: number) => (
+                {rows.map((row: any, idx: number) => (
                   <tr
-                    key={p?.id || p?.proformaNumber || `pi-${idx}`}
+                    key={row?.id || row?.[cfg.numberField] || `${kind}-${idx}`}
                     className="border-t border-border hover:bg-muted/20 transition-colors"
                   >
-                    <td className="p-2.5 font-mono text-[0.65rem]">{p?.proformaNumber || "—"}</td>
-                    <td className="p-2.5 font-mono text-[0.65rem]">{p?.ustn || "—"}</td>
-                    <td className="p-2.5 truncate max-w-[160px]">
-                      {perspective === "buyer"
-                        ? (p?.sellerGtid || p?.seller?.legalName || "—")
-                        : (p?.buyerGtid || p?.buyer?.legalName || "—")}
+                    <td className="p-2.5 font-mono text-[0.65rem]">{row?.[cfg.numberField] || "—"}</td>
+                    <td className="p-2.5 font-mono text-[0.65rem]">{row?.ustn || "—"}</td>
+                    <td className="p-2.5 truncate max-w-[160px]">{pickRowField(row, cp.fields)}</td>
+                    <td className="p-2.5 text-right font-medium">
+                      {fmtUsdCompact(cfg.amountFields.map((f) => row?.[f]).find((v) => v != null && v !== ""))}
                     </td>
-                    <td className="p-2.5 text-right font-medium">{fmtUsdCompact(p?.totalAmount || p?.totalAmountUsd)}</td>
-                    <td className="p-2.5"><LifecycleStatusBadge value={p?.status} /></td>
-                    <td className="p-2.5 text-[0.65rem] text-muted-foreground">{fmtLifecycleDate(p?.validUntil || p?.expiresAt)}</td>
+                    <td className="p-2.5"><LifecycleStatusBadge value={row?.status} /></td>
+                    <td className="p-2.5 text-[0.65rem] text-muted-foreground">
+                      {fmtLifecycleDate(cfg.dateFields.map((f) => row?.[f]).find((v) => v != null && v !== ""))}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -12570,8 +12513,51 @@ export function ProformaInvoicesScreen({
           </div>
         )}
       </Card>
+      {showCreate && cfg.create && (
+        <CreateOrderModal
+          perspective={cfg.create.perspective}
+          data={data}
+          onClose={() => setShowCreate(false)}
+          onCreated={() => {
+            setShowCreate(false);
+            qc.invalidateQueries({ queryKey: [cfg.key] });
+          }}
+        />
+      )}
     </div>
   );
+}
+
+// Thin config-driven wrappers — same exported names/signatures as before, so
+// the tab dispatcher and any external consumers keep working unchanged.
+export function PurchaseOrdersScreen({
+  data,
+  perspective = "buyer",
+}: {
+  data: Data;
+  perspective?: "buyer" | "seller";
+}) {
+  return <OrderDocumentScreen data={data} perspective={perspective} kind="purchase-order" />;
+}
+
+export function SalesOrdersScreen({
+  data,
+  perspective = "seller",
+}: {
+  data: Data;
+  perspective?: "buyer" | "seller";
+}) {
+  return <OrderDocumentScreen data={data} perspective={perspective} kind="sales-order" />;
+}
+
+export function ProformaInvoicesScreen({
+  data,
+  perspective = "seller",
+}: {
+  data: Data;
+  perspective?: "buyer" | "seller";
+}) {
+  return <OrderDocumentScreen data={data} perspective={perspective} kind="proforma" />;
 }
 
 // ─── 5. RegulatorySnapshotsScreen (Government portal) ────────────────────────

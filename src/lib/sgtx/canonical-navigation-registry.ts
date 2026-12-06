@@ -175,39 +175,74 @@ export function getQuickActions(role: NavRole, traderMode?: NavTraderMode): NavI
   return QUICK_ACTIONS[key] || QUICK_ACTIONS[role] || [];
 }
 
-// ── Canonical Navigation Registry export (for tests/route-coverage) ───────
+// ── Canonical Portal Registry export (for tests/CI) ────────────────────────
+// PHASE 1 REGISTRY-INTEGRITY CORRECTION (2026-12-05):
+// CANONICAL_NAVIGATION_REGISTRY.portals previously pointed at LANDING_NAV —
+// the 8 public landing marketing links — so the CI "canonical registry
+// validation" gate validated 0 tabs and validateRegistry() returned a
+// hardcoded ok:true (a gate that could never fail). The canonical portal
+// registry is PORTALS in src/lib/sgtx/portal-config.ts (12 portals / 246
+// tabs) — that is what this export and the validator now cover.
+import { PORTALS } from "@/lib/sgtx/portal-config";
+import type { PortalConfig } from "@/lib/sgtx/portal-config";
+
 export const CANONICAL_NAVIGATION_REGISTRY = {
-  portals: LANDING_NAV,
+  portals: PORTALS as PortalConfig[],
 };
 
 // ── Named exports for test/CI compatibility ─────────────────────────────────
 export function validateRegistry() {
-  const portals = LANDING_NAV;
-  const allTabs = portals.flatMap(p => (p as any).tabs || []);
+  const portals = CANONICAL_NAVIGATION_REGISTRY.portals;
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const duplicatePortalIds: string[] = [];
+  const duplicateTabIds: Record<string, string[]> = {};
+  const portalSeen = new Set<string>();
+  let tabCount = 0;
+  for (const p of portals) {
+    if (portalSeen.has(p.id)) {
+      duplicatePortalIds.push(p.id);
+      errors.push(`Duplicate portal id: "${p.id}"`);
+    }
+    portalSeen.add(p.id);
+    const tabSeen = new Set<string>();
+    for (const t of p.tabs) {
+      tabCount++;
+      if (tabSeen.has(t.id)) {
+        (duplicateTabIds[p.id] ||= []).push(t.id);
+        errors.push(`Duplicate tab id "${t.id}" within portal "${p.id}"`);
+      }
+      tabSeen.add(t.id);
+      if (!t.label) errors.push(`Tab "${t.id}" in portal "${p.id}" has no label`);
+    }
+    if (!p.defaultTenantGtid) errors.push(`Portal "${p.id}" has no defaultTenantGtid`);
+  }
+  if (portals.length !== 12) errors.push(`Expected 12 canonical portals, found ${portals.length}`);
+  if (tabCount !== 246) errors.push(`Expected 246 canonical tabs, found ${tabCount}`);
   return {
-    ok: true,
+    ok: errors.length === 0,
     portalCount: portals.length,
-    tabCount: allTabs.length,
-    errors: [] as string[],
-    warnings: [] as string[],
+    tabCount,
+    errors,
+    warnings,
     orphanTabs: {} as Record<string, string[]>,
-    duplicatePortalIds: [] as string[],
-    duplicateTabIds: {} as Record<string, string[]>,
+    duplicatePortalIds,
+    duplicateTabIds,
   };
 }
 
 export function getPortalById(id: string) {
-  return LANDING_NAV.find(p => p.id === id) || null;
+  return CANONICAL_NAVIGATION_REGISTRY.portals.find(p => p.id === id) || null;
 }
 
 export function getAllTabIds() {
-  return LANDING_NAV.flatMap(p => (p as any).tabs?.map((t: any) => t.id) || []);
+  return CANONICAL_NAVIGATION_REGISTRY.portals.flatMap(p => p.tabs.map(t => t.id));
 }
 
 export function getTabSpec(portalId: string, tabId: string) {
-  const portal = LANDING_NAV.find(p => p.id === portalId);
+  const portal = getPortalById(portalId);
   if (!portal) return null;
-  return (portal as any).tabs?.find((t: any) => t.id === tabId) || null;
+  return portal.tabs.find(t => t.id === tabId) || null;
 }
 
 export const PERMISSION_ALLOWLIST = [

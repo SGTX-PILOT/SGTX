@@ -1,4 +1,10 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "backup/*": false,
+      "probe/*": false
+    }
+  },
   "crons": [
     {
       "path": "/api/sgtx/payment/late-fees/cron",

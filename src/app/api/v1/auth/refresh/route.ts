@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     const { data: body, error } = await safeJsonBody(req);
     if (error) return NextResponse.json({ error: `invalid body: ${error}` }, { status: 400 });
     const token = body?.refresh_token || body?.session_token;
-    if (!token) return NextResponse.json({ error: "refresh_token required" }, { status: 400 });
+    if (typeof token !== "string" || !token) return NextResponse.json({ error: "refresh_token required" }, { status: 400 });
     const payload = verifyToken(token);
     if (!payload) return NextResponse.json({ error: "Invalid or expired refresh token" }, { status: 401 });
     if (payload.type && payload.type !== "refresh") {

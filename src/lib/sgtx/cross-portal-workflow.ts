@@ -9,7 +9,10 @@
 
 export type WorkflowPortalId =
   | "trader-buyer" | "trader-seller" | "lsp" | "ship"
-  | "lab" | "qc" | "cbr" | "bank" | "gov";
+  | "lab" | "qc" | "cbr" | "bank" | "gov"
+  // Station owners without a legacy chain step (WS-0.x ADM stations, WS-8.x MP
+  // stations) — mapped by workflow/station-bridge STATION_OWNER_TO_PORTAL.
+  | "admin" | "marketplace-partner";
 
 export type StepStatus = "PENDING" | "ACTIVE" | "DONE" | "BLOCKED" | "SKIPPED";
 
@@ -44,7 +47,8 @@ export function skipMarkerEventFor(step: WorkflowStep): string {
 //                and always satisfied when callerGtid === trade.buyerGtid)
 // trader-seller → TRD with traderMode SELL|DUAL (same note, seller side)
 // lsp → LSP, ship → SHIP, lab → LAB, qc → QC, cbr → CBR,
-// bank → BANK|PFI, gov → GOV (gov owns no step; ADM/GOV may supervise any).
+// bank → BANK|PFI, gov → GOV (gov owns no step; ADM/GOV may supervise any),
+// admin → ADM, marketplace-partner → MKT (station-bridge owners, no legacy step).
 const PORTAL_TENANT_TYPES: Record<WorkflowPortalId, string[]> = {
   "trader-buyer": ["TRD"],
   "trader-seller": ["TRD"],
@@ -55,6 +59,8 @@ const PORTAL_TENANT_TYPES: Record<WorkflowPortalId, string[]> = {
   cbr: ["CBR"],
   bank: ["BANK", "PFI"],
   gov: ["GOV"],
+  admin: ["ADM"],
+  "marketplace-partner": ["MKT"],
 };
 
 export function portalTenantTypes(portalId: string): string[] {

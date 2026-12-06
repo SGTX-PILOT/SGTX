@@ -476,7 +476,9 @@ export async function generateMonthlyStatement(input: {
     generatedAt: new Date().toISOString(),
     }) as any;
   const checksum = "sha256:" + crypto.createHash("sha256").update(statementJson).digest("hex");
-  const signature = "ed25519:" + crypto.createHash("sha256").update(checksum + input.tenantGtid).digest("hex").slice(0, 64);
+  // PHASE 1 CRYPTO-INTEGRITY CORRECTION (2026-12-05): real Ed25519 platform
+  // signature (was a SHA-256 digest mislabelled "ed25519:").
+  const signature = await signWithPlatformKey(checksum + input.tenantGtid);
 
   const statement = await db.monthlyStatement.create({
     data: {

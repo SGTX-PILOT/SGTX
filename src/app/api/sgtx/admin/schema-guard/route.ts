@@ -13,7 +13,6 @@ export async function GET() {
   const status = guard.ok ? 200 : 503;
   return NextResponse.json(
     {
-      ok: guard.ok,
       status: guard.ok ? "HEALTHY" : "DEGRADED",
       ...guard,
     },

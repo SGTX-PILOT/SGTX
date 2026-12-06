@@ -343,8 +343,27 @@ class PortalErrorBoundary extends Component<
   }
 }
 
-export function PortalShell({ portal, children }: { portal: PortalConfig; children: (data: DashboardData) => React.ReactNode }) {
-  const [activeTab, setActiveTab] = useState(portal.tabs[0].id);
+// tenantGtid — NAV/SESSION AUDIT FIX: WorkspaceShell now passes its live
+// session tenant (F-WIR-18 fix) through to Expert Mode. Previously PortalShell
+// always fetched portal.defaultTenantGtid, so the session-tenant correction
+// regressed whenever the user toggled Expert Mode (wrong tenant's data).
+export function PortalShell({
+  portal,
+  children,
+  tenantGtid,
+  initialTab,
+}: {
+  portal: PortalConfig;
+  children: (data: DashboardData) => React.ReactNode;
+  tenantGtid?: string;
+  initialTab?: string;
+}) {
+  const resolvedTenantGtid = tenantGtid || portal.defaultTenantGtid;
+  // Deep link (?tab=…): validate against the portal registry so an unknown
+  // tab id falls back to the first tab.
+  const [activeTab, setActiveTab] = useState(
+    initialTab && portal.tabs.some((t) => t.id === initialTab) ? initialTab : portal.tabs[0].id
+  );
   const router = useRouter();
   const traderMode = useAppStore((s) => s.traderMode);
   const setTraderMode = useAppStore((s) => s.setTraderMode);
@@ -380,10 +399,10 @@ export function PortalShell({ portal, children }: { portal: PortalConfig; childr
   };
 
   const { data, isLoading } = useQuery<DashboardData>({
-    queryKey: ["dashboard", portal.id],
+    queryKey: ["dashboard", portal.id, resolvedTenantGtid],
     queryFn: async () => {
       try {
-        const r = await fetch(`/api/sgtx/dashboard?tenant=${portal.defaultTenantGtid}`);
+        const r = await fetch(`/api/sgtx/dashboard?tenant=${resolvedTenantGtid}`);
         if (!r.ok) return {} as DashboardData;
         return await r.json();
       } catch {
@@ -907,7 +926,7 @@ export function PortalShell({ portal, children }: { portal: PortalConfig; childr
         <AIAssistantFab onAskAI={() => setShowAssistant(true)} />
 
         {/* 12A.8 — Feedback & Help floating action button (every portal page) */}
-        <FeedbackFAB tenantGtid={portal.defaultTenantGtid} portalId={portal.id} />
+        <FeedbackFAB tenantGtid={resolvedTenantGtid} portalId={portal.id} />
       </div>
 
       {/* Inbox drawer */}

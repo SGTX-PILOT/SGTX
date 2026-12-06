@@ -467,8 +467,8 @@ const STRIDE_ASSETS: StrideAsset[] = [
     component: "Government Adapter Layer",
     trustBoundary: "Platform→Government",
     description:
-      "Integrates with sovereign government systems: Nafeza (customs), CargoX (B/L), ETA (e-invoice), CBE (settlement). Each adapter has its own mTLS cert + rate limit + idempotency window.",
-    coverageScore: 90,
+      "Government adapter LAYER (Nafeza/CargoX/ETA/CBE) — SIMULATED/DOCUMENTED ONLY. No mTLS certificates, credentials or live government connections exist (PHASE 1 truthfulness correction 2026-12-05; see integration catalog). Threats below are modelled against the future production adapter design.",
+    coverageScore: 25,
     threats: [
       {
         category: "Spoofing",

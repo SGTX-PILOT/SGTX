@@ -39,8 +39,6 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/release/authorization",
   "/api/sgtx/release/crl",
   "/api/sgtx/release/webhook",
-  "/api/sgtx/onboarding/search-registry",
-  "/api/sgtx/onboarding/verify-registry",
   "/api/sgtx/shipping-lines",
   "/api/sgtx/tenants",
   "/api/sgtx/banks",

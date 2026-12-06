@@ -10,8 +10,10 @@ import { mapDomainError } from "@/lib/sgtx/http-error-map";
 //
 // Query params:
 //   format — "json" (default) | "raw"
-//     json → returns { ok, certificateId, pdfBase64, certificateHash, downloadedAt }
-//     raw  → returns the PDF bytes directly with Content-Type application/pdf
+//     NAFEZA download is BLOCKED (C-04: no official API contract), so BOTH
+//     formats return the structured 501 containment
+//     { ok:false, blocked:true, certificateId, reason, format } — no PDF bytes
+//     or hash are ever fabricated.
 //
 // Per Blueprint 7.2.4, when Nafeza issues a certificate SGTX downloads the PDF
 // and stores it with a SHA-256 hash. This endpoint exposes that download so
@@ -34,26 +36,19 @@ export async function GET(
     const format = new URL(req.url).searchParams.get("format") ?? "json";
     const result = await downloadCertificate(id);
 
-    if (format === "raw") {
-      const pdfBytes = Buffer.from(result.pdfBase64, "base64");
-      return new NextResponse(pdfBytes, {
-        status: 200,
-        headers: {
-          "Content-Type": "application/pdf",
-          "Content-Disposition": `attachment; filename="${id}.pdf"`,
-          "X-Certificate-Hash": result.certificateHash,
-          "X-Certificate-Id": result.certificateId,
-        },
-      });
-    }
-
+    // downloadCertificate() is a blocked-only contract (see gov/index.ts): its
+    // result is always { ok:false, blocked:true, certificateId, reason }. Surface
+    // the block as structured 501 containment (mirrors /nafeza/declare) instead
+    // of decoding a pdfBase64 that does not exist.
     return NextResponse.json({
-      ok: true,
+      ok: false,
+      blocked: true,
       certificateId: result.certificateId,
-      pdfBase64: result.pdfBase64,
-      certificateHash: result.certificateHash,
-      downloadedAt: result.downloadedAt,
-    });
+      error: "NAFEZA certificate download is not implemented",
+      reason: result.reason,
+      contained: true,
+      format,
+    }, { status: 501 });
   } catch (e: any) {
     logger.error("[gov/nafeza/certificate/[id] GET] error:", e);
     const __mapped = mapDomainError(e);

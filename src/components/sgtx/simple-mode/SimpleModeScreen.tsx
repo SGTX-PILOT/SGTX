@@ -272,11 +272,14 @@ export function SimpleModeScreen({ ustn }: { ustn: string }) {
                 <Repeat2 className="w-3.5 h-3.5" aria-hidden="true" /> Act as party:
               </span>
               {DEMO_PARTIES.map((p) => {
-                const active =
+                // Boolean(...) — the `state &&` guards otherwise leak `null | undefined` into `active`,
+                // which is not a valid `aria-pressed` value.
+                const active = Boolean(
                   (p.portalId === "trader-seller" && state && tenantGtid === state.parties.exporter?.gtid) ||
                   (p.portalId === "trader-buyer" && state && tenantGtid === state.parties.importer?.gtid) ||
                   (p.portalId === "cbr" && state && tenantGtid === state.parties.broker?.gtid) ||
-                  (p.portalId === "lsp" && state && (tenantGtid === state.parties.logistics?.gtid || tenantGtid === state.parties.trucking?.gtid));
+                  (p.portalId === "lsp" && state && (tenantGtid === state.parties.logistics?.gtid || tenantGtid === state.parties.trucking?.gtid))
+                );
                 return (
                   <Button
                     key={p.portalId}

@@ -77,6 +77,10 @@
 
 import { db } from "@/lib/db";
 import { logger } from "@/lib/sgtx/logger";
+// PHASE 1 P0 CONTAINMENT (2026-12-05): fee-lock decisions are written to the
+// protected Loom (GovernorDecision) record set ONLY via `governorDecide()` —
+// the single governance-controlled write path. No direct writes.
+import { governorDecide } from "@/lib/sgtx/governor";
 import {
   getIncotermResponsibility,
   SVC_TRUCKING,
@@ -1827,46 +1831,45 @@ export async function lockFeeDecision(
     const ustn = matched.USTN;
     const finalFee = matched.FINAL_FEE;
 
-    // Compute the LOOM hash (deterministic).
-    const loomHash = computeLoomHash(matched);
+    // Document hash of the fee-decision object (deterministic payload evidence).
+    const docHash = computeLoomHash(matched);
 
-    // Write a GovernorDecision row (audit trail).
-    const decisionId = `GD-FEELOCK-${ustn}-${Date.now().toString(36).toUpperCase()}`;
+    // PHASE 1 P0 CONTAINMENT (2026-12-05) — Loom integrity correction:
+    // The previous implementation wrote a GovernorDecision row DIRECTLY with
+    //   • verdict "APPROVED" (outside the ALLOW|DENY|CONDITIONAL enum),
+    //   • previousHash: null (forking the global hash chain on every lock),
+    //   • fabricated `sig-<hash>` / `pqc-<hash>` signature strings.
+    // That path is closed. Fee-lock decisions now pass through
+    // `governorDecide()` — the single permitted, governance-controlled write
+    // path — so the decision is constitutionally evaluated, chained to the
+    // real previous hash, and signed with the real platform Ed25519 key.
+    let governorResult: Awaited<ReturnType<typeof governorDecide>>;
     try {
-      await db.governorDecision.create({
-        data: {
-          decisionId,
-          action: "FEE_LOCK",
-          actorGtid: null,
-          actorEmployeeId: null,
-          traderMode: null,
-          resourceUstn: ustn,
-          payload: JSON.stringify({
-            feeDecisionId,
-            ustn,
-            finalFee,
-            finalRate: matched.FINAL_RATE,
-            cfb: matched.CFB,
-            tsec: matched.TSEC,
-            loomHash,
-          }),
-          verdict: "APPROVED",
-          conditions: "Fee Decision validated + locked per §9.30.",
-          tenantMessage: `Fee Decision ${feeDecisionId} locked for ${ustn}.`,
-          loomHash,
-          previousHash: null,
-          signature: `sig-${loomHash}`,
-          pqcSignature: `pqc-${loomHash}`,
-          moduleVersions: JSON.stringify({
-            feeEngine: FEE_POLICY_VERSION,
-            formulaVersion: FEE_FORMULA_VERSION,
-          }),
-          aiConfidence: 1.0,
+      governorResult = await governorDecide({
+        action: "FEE_LOCK",
+        resourceUstn: ustn,
+        payload: {
+          feeDecisionId,
+          ustn,
+          finalFee,
+          finalRate: matched.FINAL_RATE,
+          cfb: matched.CFB,
+          tsec: matched.TSEC,
+          feeAmount: finalFee,
+          feeRate: matched.FINAL_RATE,
+          docHash,
         },
       });
     } catch (err: any) {
-      logger.error("[fee-engine] lockFeeDecision: GovernorDecision write failed", { ustn, error: err?.message });
+      logger.error("[fee-engine] lockFeeDecision: Governor decision failed — fee lock blocked (fail-closed)", { ustn, error: err?.message });
+      return { locked: false, loomHash: null, governorDecisionId: null, feeLockId: null, error: "Governor decision failed — fee lock blocked (fail-closed)" };
     }
+    if (governorResult.verdict === "DENY") {
+      logger.error("[fee-engine] lockFeeDecision: Governor DENIED the fee lock — lock not performed", { ustn, decisionId: governorResult.decisionId, conditions: governorResult.conditions.map((c) => c.condition_id) });
+      return { locked: false, loomHash: governorResult.loomHash, governorDecisionId: governorResult.decisionId, feeLockId: null, error: "Fee lock denied by Governor" };
+    }
+    const decisionId = governorResult.decisionId;
+    const loomHash = governorResult.loomHash;
 
     // Write / update the FeeLock row.
     let feeLockId: string | null = null;

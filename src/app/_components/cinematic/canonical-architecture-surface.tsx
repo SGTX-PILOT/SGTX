@@ -175,6 +175,9 @@ const SUCCESS_STATUS_META: Record<
   implemented: { label: "IMPLEMENTED", color: ACCENT_EMERALD_BRIGHT, icon: CheckCircle2 },
   partial: { label: "PARTIAL", color: ACCENT_AMBER, icon: AlertTriangle },
   pending: { label: "PENDING", color: ACCENT_RED, icon: CircleDashed },
+  // Amber = honest "designed, not live" — neither verified nor failing.
+  designed_runtime_not_configured: { label: "Designed — runtime not configured", color: ACCENT_AMBER, icon: FileCheck },
+  contained_fail_closed: { label: "Contained — fails closed", color: ACCENT_AMBER, icon: ShieldCheck },
 };
 
 // ─── Custom scrollbar styling scoped to this surface ─────────────────────────

@@ -8,7 +8,10 @@
 // layout; ink = text-foreground, CTA = azure bg-primary):
 //   - Official SgtxLogo + SgtxWordmark header + "Sign in" link
 //   - Glass-panel registration card wrapping the existing RegistrationGateway
-//     6-step wizard (KYC, Country, Entity, Address, Role, Sandbox).
+//     6-step wizard (1 Welcome & GTID, 2 Organization Details, 3 KYB/KYC,
+//     4 Profile Configuration, 5 Create First Resource, 6 Enter Sandbox —
+//     AUDIT FIX: the old comment "(KYC, Country, Entity, Address, Role,
+//     Sandbox)" described a stale step list that didn't match the wizard).
 //   - Footer with trust badges (Ed25519, WasmEdge+OPA, Loom, 24/7).
 //
 // KEEPS the existing RegistrationGateway component untouched — only wraps it

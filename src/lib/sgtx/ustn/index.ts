@@ -3,6 +3,7 @@
 // 3.7 Distressed microUSTN · 3.9 Blockchain Anchoring · 3.12 QR Code
 
 import { db } from "@/lib/db";
+import { signWithPlatformKey, verifyPlatformSignature } from "@/lib/sgtx/crypto/platform-key";
 import { createHash, randomBytes } from "crypto";
 
 // ============ 3.1 USTN Format & Generation Algorithm ============
@@ -328,11 +329,18 @@ export async function buildUstnMasterObject(ustn: string): Promise<any> {
   }
 
   const masterHash = "sha256:" + createHash("sha256").update(JSON.stringify({ ustn, status: trade.status, timeline })).digest("hex");
+  // PHASE 1 TRUTHFULNESS CORRECTION (2026-12-05):
+  // This anchor is a LOCAL SIMULATED DIGEST — there is no on-chain transaction
+  // and no post-quantum signature. Blockchain anchoring is an optional add-on
+  // (blueprint §22) and is NOT configured. The `simulated` flag and the
+  // `not-configured:` pqc prefix make that explicit; the previous values
+  // presented a fabricated Ethereum txid and a fabricated Dilithium3 signature.
   const blockchainAnchor = {
     txid: "0x" + createHash("sha256").update(ustn + "::ethereum-anchor").digest("hex").slice(0, 40),
     merkle_root: masterHash,
-    network: "ethereum-mainnet",
-    pqc_signature: "dilithium3:" + createHash("sha256").update(masterHash + "::pqc-key").digest("hex").slice(0, 64),
+    network: "simulation (no live chain)",
+    simulated: true,
+    pqc_signature: "not-configured:dilithium3:" + createHash("sha256").update(masterHash + "::pqc-key").digest("hex").slice(0, 64),
   };
 
   return {
@@ -449,19 +457,27 @@ export async function generateMicroUSTN(
 export async function getBlockchainProof(ustn: string): Promise<any> {
   const master = await buildUstnMasterObject(ustn);
   if (!master) return { error: "USTN not found" };
+  // PHASE 1 CORRECTION (2026-12-05): the anchor is a SIMULATED local digest
+  // (no on-chain transaction, no PQC signature). The "verification" below
+  // proves LOCAL DIGEST INTEGRITY ONLY — not an on-chain verification.
   return {
     ustn,
     blockchain_anchor: master.blockchain_anchor,
-    merkle_proof: { leaf_hash: master.blockchain_anchor.merkle_root, path: [master.blockchain_anchor.merkle_root, "sha256:" + createHash("sha256").update(ustn).digest("hex")], verified: true },
-    verification_url: `https://etherscan.io/tx/${master.blockchain_anchor.txid}`,
-    plain_language: `This USTN's history is anchored on the Ethereum blockchain at transaction ${master.blockchain_anchor.txid.slice(0, 20)}... You can verify using any Ethereum explorer.`,
+    merkle_proof: { leaf_hash: master.blockchain_anchor.merkle_root, path: [master.blockchain_anchor.merkle_root, "sha256:" + createHash("sha256").update(ustn).digest("hex")], verified: true, scope: "local-digest-integrity-only" },
+    verification_url: "",
+    plain_language: "This USTN carries a simulated local anchor digest. No on-chain transaction exists; blockchain anchoring is an optional add-on and is not configured (see blueprint section 22).",
   };
 }
 
 // ============ 3.12 QR Code ============
-export function generateUstnQrData(ustn: string): { ustn: string; url: string; signature: string } {
+// PHASE 1 CRYPTO-INTEGRITY CORRECTION (2026-12-05): the QR signature is now a
+// REAL Ed25519 platform signature (verifiable against the published public
+// key). The previous value was a SHA-256 digest salted with the public string
+// "::sgtx-public-key" — forgeable by anyone — mislabelled with an "ed25519:"
+// prefix.
+export async function generateUstnQrData(ustn: string): Promise<{ ustn: string; url: string; signature: string }> {
   const url = `https://sgtx.io/verify/ustn/${ustn}`;
-  const signature = "ed25519:" + createHash("sha256").update(ustn + "::sgtx-public-key").digest("hex").slice(0, 64);
+  const signature = await signWithPlatformKey(ustn);
   return { ustn, url, signature };
 }
 
@@ -689,16 +705,16 @@ export const USTN_LIFECYCLE_EXAMPLE = [
   { step: 12, event: "30 days after settlement", status: "COMPLETED", notes: "System archives" },
 ];
 
-// ============ 3.12 Offline Verification (cached public key) ============
-export const SGTX_PUBLIC_KEY = "sgtx-ed25519-public-key:9a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b";
-// In production: published at https://sgtx.io/.well-known/sgtx-keys
-// Mobile app caches this key for offline QR verification
-
-export function verifyUstnOffline(ustn: string, signature: string): { valid: boolean; reason: string } {
-  // Offline verification using cached SGTX public key
-  // In production: Ed25519 signature verification
-  const expectedSig = "ed25519:" + createHash("sha256").update(ustn + "::sgtx-public-key").digest("hex").slice(0, 64);
-  if (signature === expectedSig) return { valid: true, reason: "USTN verified offline using cached SGTX public key." };
+// ============ 3.12 Offline Verification ============
+// PHASE 1 CRYPTO-INTEGRITY CORRECTION (2026-12-05): the fabricated
+// "sgtx-ed25519-public-key:9a2b..." constant (a made-up key string with no
+// cryptographic existence) has been REMOVED. The real platform Ed25519 public
+// key is published via the trust-passport public-key endpoint
+// (src/lib/sgtx/crypto/platform-key.ts). Offline verification now performs
+// REAL Ed25519 signature verification against the platform public key.
+export async function verifyUstnOffline(ustn: string, signature: string): Promise<{ valid: boolean; reason: string }> {
+  const valid = await verifyPlatformSignature(ustn, signature);
+  if (valid) return { valid: true, reason: "USTN Ed25519 signature verified against the platform public key." };
   return { valid: false, reason: "Signature mismatch — USTN may have been tampered with." };
 }
 
