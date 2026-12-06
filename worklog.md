@@ -38550,3 +38550,56 @@ ESLint 0 errors (3 pre-existing warnings) · Vitest 175 passed / 22 conditional 
 - AIS_STREAM_API_KEY not re-supplied.
 - Inngest platform-side sync unverifiable without `ink_` key (endpoint + env verified as substitute).
 - Local-only `IntegrityEvent` table is intentionally absent from both production and the Neon mirror (no-DDL mirror design; matches production structure).
+
+---
+
+## Session 2026-12-06 (f) — PHASE 1 CLOSURE: LAST ISOLATION DEFECT FIXED + BACKUPS RESTORED + FIVE-SERVICE VERIFICATION
+
+### Operator Directive
+"Proceed to next phase." — interpreted per mandate §13 as: drive Phase 1 closure to 100% (the next phase of the program). Phase 2 remains gated on explicit "APPROVE PHASE 1".
+
+### Entry state (verified before any change — cross-checked against sessions (c)/(d)/(e))
+- PR #8 head `a8cf6f0d`, CI 10/10 green (run 47667057896), preview `dpl_4sbtjRNkDv` READY.
+- Production untouched @ `354439ed` (`dpl_CyeaoWUoqi`, Dec 3) — iron rule intact.
+- Neon mirror 507t / 88,587r / 0 mismatches (session (e)); Turso token STALE (platform-side rotation — operator re-issue required); vault restored post-recycle.
+
+### NEW root-cause fix: db-fresh.ts dev→prod isolation defect (last unclosed instance of the session-(e) class)
+- **FOUND**: after the a8cf6f0d checkout, dev.log showed freshDb Prisma 401s (15:28 UTC) from /api/v1/status probes. Root cause: `src/lib/db-fresh.ts` carried a DUPLICATED connection resolver whose bare-TURSO_AUTH_TOKEN branch ran BEFORE the file: check — with TURSO_AUTH_TOKEN in .env (a restore-env REQUIRED_CRED), the "fresh" client (auth/onboarding, status probes) silently connected DEV to PRODUCTION Turso. db.ts had received the Priority-3 fix; the duplicate had drifted. Fail-closed only by luck (stale token).
+- **FIX (at cause)**: db-fresh.ts imports `resolveDbConfig` from ./db — single source of truth; drift impossible by construction. Production behaviour unchanged (bare token → Turso at runtime, priority 4 intact).
+- **REGRESSION LOCKS** (+4 tests, tests/security/cert-32-fixes.test.ts): behavioural dev/prod resolution + static "no local resolver" + ordering lock (file: before bare-token) across db.ts AND bpo-finality resolveSqlConfig — locks the entire drift class.
+- **CI iteration**: `e8abc314` failed Type check (3x TS2540: process.env.NODE_ENV is read-only in the Next.js type system — local tsc is infeasible in the sandbox at the 2GB heap ceiling, so CI is the authoritative type gate and correctly caught it). Fixed via a writable view of the same env object reference → `30dfd6d3`.
+- **Verified end state**: CI run 47670373844 on `30dfd6d3` — **10/10 GREEN** (tsc, ESLint, CERT-27, CERT-32, Build, Vitest 179 passed / 22 conditional skips, Prisma, Registry 12 portals / 246 tabs, E2E Playwright, Vercel check). Preview `dpl_6qarSoabMj` READY @ sgtx-ecyj38ihb-tonsy.vercel.app — /api/v1/status operational, build 30dfd6d3, all services up. Local dev server: /api/sgtx/health 200 (local SQLite), /api/v1/status operational, ZERO freshDb 401s post-fix.
+
+### Backups restored (previous set lost to the 13:43Z sandbox recycle)
+- Local DB snapshot: `db/backups/custom-20261206-155656.db` + durable copy at `~/.config/sgtx-backups/` — PRAGMA quick_check ok, 508 tables, 55 tenants.
+- Full git bundle (all refs): `~/.config/sgtx-backups/sgtx-repo-20261206-155656.bundle` (227MB).
+- Turso direct dump: still BLOCKED by the stale token (residual — operator re-issue required). Neon mirror remains the current production-data backup; read-only sanity check this session: 507 public tables, 55 tenants, 535 Activity rows — consistent with the certified source.
+
+### Five-service verification (this session)
+1. **GitHub** — full read/write exercised (PR #8, branches, check runs, failed-job log pull via API).
+2. **Vercel** — token VALID: production list verified (latest = `dpl_CyeaoWUoqi` READY @ `354439ed` main, Dec 3; NO production deploys since), previews verified with URLs + status. Production https://sgtx.vercel.app → HTTP 200; /api/v1/status → operational, build `354439ed…` (application-level iron-rule proof).
+3. **Turso** — token STALE (carried from (e)); production DB healthy via its own deployment credential (database: up on prod + previews).
+4. **Neon** — VALID; read-only sanity check passed (above).
+5. **Inngest** — carried from (e): endpoint verified on live preview, env keys present in Vercel prod+preview; platform-side sync still needs an `ink_` key (honest residual).
+
+### Hardening (verified this session)
+- `origin/main` @ `354439ed` — protected (GitHub API), unchanged.
+- Unified pre-push guard installed and exercised (3 pushes this session, all fast-forward allows).
+- `.env` gitignored / 0 tracked entries; CERT-32 secrets scan green in CI; no credentials in any committed file (this session's diffs included).
+- vercel.json deployment gating (backup/*, probe/*) active — zero backup/probe deployments since (d)'s matched-pair proof.
+
+### Verification matrix (end state)
+- Production: sgtx.vercel.app → baseline `354439ed` (`dpl_CyeaoWUoqi`, READY), /api/v1/status operational, all services up — UNTOUCHED (iron rule respected throughout).
+- PR #8: draft, NOT merged, head `30dfd6d3` (+ this worklog commit), CI 10/10 green — awaiting executive review.
+- v2 preview: sgtx-ecyj38ihb-tonsy.vercel.app READY, build `30dfd6d3`, operational.
+- Local dev: healthy on local SQLite (certified isolation posture), zero Turso 401s.
+- Neon mirror: consistent with certified source.
+- Backups: local snapshot + full git bundle (durable location) + live Neon mirror; Turso dump blocked by stale token.
+
+### Honest residuals (unchanged — operator actions, none block the acceptance review)
+1. Turso DB token stale — re-issue required for direct dumps/verification (production runtime unaffected — uses its own Vercel-configured credential).
+2. AIS_STREAM_API_KEY not re-supplied (AIS live stream unavailable locally).
+3. Inngest platform-side sync unverifiable without an `ink_` API key (endpoint + env verified as substitute).
+4. Sandbox recycles remain an environmental hazard; vault + boot guards + durable backups mitigate (three recycles weathered to date).
+
+**PHASE 1 — CLOSURE COMPLETE. FINAL ACCEPTANCE PENDING EXECUTIVE REVIEW. PHASE 2 NOT STARTED (mandate §13).**
