@@ -115,7 +115,15 @@ const PUBLIC_ROUTES = new Set([
   // Part 32 — Add-On 10: Broker Liability & Insurance
   "/api/sgtx/broker-liability/list",
   "/api/sgtx/broker-liability/verify",
-  "/api/sgtx/broker-liability/performance",
+  // SECURITY HOTFIX (2026-11-25, CERT-8): /api/sgtx/broker-liability/performance
+  // REMOVED from public access. This endpoint returns broker performance
+  // rollups (declaration error counts, error rates, coverage totals, coverage
+  // gaps, policy counts, ratings) for an arbitrary ?brokerGtid= value and
+  // previously did so with NO authentication — an unauthenticated
+  // cross-tenant data exposure. The route now requires a verified session
+  // (standard protected-path JWT verification below) and enforces
+  // same-tenant authorization in the handler. Verified in
+  // tests/tenant-isolation/performance-endpoints-tenant-isolation.test.ts.
   // Part 32 — Add-On 11: Customs Valuation Intelligence
   "/api/sgtx/valuation/calculate",
   "/api/sgtx/valuation/market-price",
@@ -129,7 +137,15 @@ const PUBLIC_ROUTES = new Set([
   // Part 32 — Add-On 13: Inspection Agency Accreditation
   "/api/sgtx/inspection/accreditations",
   "/api/sgtx/inspection/accredit",
-  "/api/sgtx/inspection/performance",
+  // SECURITY HOTFIX (2026-11-25, CERT-8): /api/sgtx/inspection/performance
+  // REMOVED from public access. This endpoint returns inspection agency
+  // performance rollups (acceptance/override/dispute rates, ratings,
+  // accreditation counts) for an arbitrary ?agencyGtid= value and previously
+  // did so with NO authentication — an unauthenticated cross-tenant data
+  // exposure. The route now requires a verified session (standard
+  // protected-path JWT verification below) and enforces same-tenant
+  // authorization in the handler. Verified in
+  // tests/tenant-isolation/performance-endpoints-tenant-isolation.test.ts.
   // §19 + §20 — Country Payment Profiles + Finance Approval Matrix
   // Public read endpoints: country payment rails, open banking, crypto legal
   // status, FX controls, + finance-approval checklist. Banks + PFIs query
