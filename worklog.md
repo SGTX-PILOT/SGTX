@@ -38460,3 +38460,48 @@ Local corridor-family data matches production for all seeded families (corridors
 - Local `main` is intentionally left 12 commits ahead of origin/main as the carrier of the v2 tree (the dev server runs it); this is structurally safe because the pre-push guard makes main unpushable. Do NOT reset it — the tooling would fight the reset and churn 200 files under the running dev server.
 - Credential vault (~/.config/sgtx-credentials.env) recycled AGAIN — box has only the git-remote-embedded GitHub PAT. Vercel/Turso/Neon/Inngest direct-API verification requires operator re-supply next session. GitHub-side deployment verification (Deployments + statuses API) is a full substitute for Vercel-side checks.
 - Stashes preserved: ops-backup-refresh (superseded manifest timestamp) and patrol-reconciliation-2026-11-28 (archival). Kept deliberately.
+
+---
+
+## Session 2026-12-06 (d) — ROOT-CAUSE CLOSURE: VERCEL DEPLOYMENT GATING
+
+### Operator Directive
+"Fix from root cause."
+
+### Entry state (verified before any change)
+No open deployment error existed — production @ 354439ed READY (untouched), previews 348a8100 / e248d063 / f2da95a7 all READY, CI green on 348a8100. The remediation target was therefore the failure CLASS, not an open incident. All Vercel deployment errors to date decompose into exactly three root causes — each now closed at cause:
+
+1. **Stale-archival-push build failure** (3c8d2836, Dec 6): an archival backup branch whose tree predated the two v2 CI build fixes (9c841c8e, 8032f4f1) was pushed → its `next build` evaluated db.ts without the NEXT_PHASE carve-out → FAILED preview. Session (c) patched that one branch (cherry-picks → e248d063 READY). The CLASS root cause — archival branches triggering Vercel builds AT ALL — is closed today (below).
+2. **COMMIT_AUTHOR_REQUIRED blocks** (7 previews, Dec 5–6): commit author not linked to the Vercel account. Closed account-side Dec 6 (the identical identity SGTX-PILOT <sgtx-pilot@users.noreply.github.com> now builds: 0b58d137, f2da95a7, e248d063, 348a8100, fc086735 all READY/success).
+3. **Guard loss via sandbox recycle** (.git/hooks wiped between sessions): the pre-push protection that would have flagged the archival push was absent in the failure window. Closed today (committed canonical guard + boot-time reinstall).
+
+### Fixes (all on v2, single commit fc086735)
+1. **vercel.json `git.deploymentEnabled` gate** — `{"backup/*": false, "probe/*": false}`: archival and probe branches no longer trigger Vercel deployments. Any new branch cut from v2+ inherits self-gating.
+2. **Unified pre-push guard** (.githooks/pre-push, committed — replaces the split .git/hooks copy): iron-rule main freeze (354439ed) + no-deletion + no-rollback + no-non-fast-forward + no-file-deletion (existing hardened rules preserved) + NEW CHECK 5: any push to refs/heads/backup/* whose pushed tree lacks a vercel.json deploymentEnabled gate for backup/* is blocked at the push layer — protects the 20+ historical backup branches that predate the gate.
+3. **Boot-time hook reinstall** (scripts/restore-env.sh, step 6b): .githooks/pre-push is re-copied into .git/hooks/ on every `bun run dev` if missing/diverged — the recycle-loss failure mode is permanently closed. (pre-commit deliberately NOT auto-installed: the dev-manager auto-snapshot would trip its db-pattern block and break dev boot.)
+
+### Empirical semantics proof (matched-pair, same window, same project)
+- **Negative test**: branch `probe/vercel-gate-probe` @ 0721c42b (cut from 348a8100 + exact self-gate `"probe/vercel-gate-probe": false` — the self-gate is the only variable), pushed 14:34:38 UTC → **ZERO deployment objects ever created** (verified at +97s, +126s, +2m06s, +13m; still 0 at close-out).
+- **Positive control**: v2 @ fc086735 (carries the gate for backup/* and probe/* but NOT for its own name), pushed 14:36:58 UTC → deployment 8327515885 created 14:37:48 (**50 seconds**).
+- Conclusion: **Vercel reads git.deploymentEnabled from the PUSHED branch's vercel.json.** The gate is active immediately for every branch that carries it — no project-settings/dashboard dependency, no Vercel token required.
+- The probe branch is KEPT on origin as standing evidence (gated → zero deployment cost, zero CI cost).
+
+### Pre-push hook test matrix (fabricated-stdin, 5/5 exact-match)
+- T1 push to main → BLOCK ✓ (iron rule)
+- T2 NEW backup branch WITHOUT gate (the exact 3c8d2836 scenario) → BLOCK ✓
+- T3 NEW backup branch WITH gate → ALLOW ✓ (gate verified in pushed tree)
+- T4 rollback push → BLOCK ✓
+- T5 v2 fast-forward update → ALLOW ✓ (subsequently proven live: the fc086735 push passed the installed unified hook)
+
+### Verification matrix (end state)
+- CI run 47661914257 on fc086735: **completed / success** (9/9 gates) — the gate does not break the build.
+- v2 deployment 8327515885 @ fc086735: **success** — preview READY with the gate in place.
+- Production: **untouched @ 354439ed** — no production deployments; iron rule respected throughout.
+- PR #8: head advanced to fc086735 (13 commits), still draft, NOT merged — awaiting executive review.
+- Local dev server (:3000): still running the v2 tree (d5fdecb2 local-main carrier), healthy (GET / 200s in dev.log).
+
+### Honest residuals (unchanged, require operator re-supply or next-phase action)
+- Credential vault (~/.config/sgtx-credentials.env) recycled again — Vercel/Turso/Neon/Inngest direct-API verification unavailable this session; GitHub Deployments/statuses API used as the verified substitute (Vercel bot writes full state there).
+- Neon mirror 1-table drift (507 vs Turso 508) — refresh pending (needs NEON key).
+- Inngest platform-side sync verification — needs `ink_` API key or dashboard access.
+- Historical BLOCKED/FAILED deployments (7 author-attribution blocks + 3c8d2836) remain in Vercel history as immutable records — each superseded by a READY deployment of equal-or-newer content; recurrences impossible (causes closed above).
