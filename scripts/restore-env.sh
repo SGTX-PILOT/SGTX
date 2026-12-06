@@ -205,6 +205,24 @@ if command -v git >/dev/null 2>&1 && [ -d "$PROJECT_DIR/.git" ]; then
   fi
 fi
 
+# ── 6b. Git hooks: reinstall the committed pre-push guard ──────────────────
+# ROOT CAUSE (2026-12-06): the sandbox recycles .git/hooks between sessions.
+# The guard's absence opened an unguarded-push window in which a stale
+# archival branch was pushed and FAILED a Vercel preview build (3c8d2836).
+# The canonical guard is committed at .githooks/pre-push — reinstall it into
+# .git/hooks/ on every boot if missing or diverged. (pre-commit is NOT
+# auto-installed: the platform dev-manager auto-snapshots staged db artifacts
+# that the pre-commit secret/db pattern would block — dev boot must not fail.)
+if command -v git >/dev/null 2>&1 && [ -d "$PROJECT_DIR/.git" ]; then
+  if [ -f "$PROJECT_DIR/.githooks/pre-push" ]; then
+    if ! cmp -s "$PROJECT_DIR/.githooks/pre-push" "$PROJECT_DIR/.git/hooks/pre-push" 2>/dev/null; then
+      cp "$PROJECT_DIR/.githooks/pre-push" "$PROJECT_DIR/.git/hooks/pre-push" \
+        && chmod +x "$PROJECT_DIR/.git/hooks/pre-push" \
+        && echo "[restore-env] ✓ pre-push guard reinstalled from .githooks/ (main-freeze + no-rollback + no-non-FF + no-delete + Vercel backup-gate)"
+    fi
+  fi
+fi
+
 # ── 7. Final credential count ───────────────────────────────────────────────
 FINAL_COUNT=0
 for cred in "${REQUIRED_CREDS[@]}"; do
