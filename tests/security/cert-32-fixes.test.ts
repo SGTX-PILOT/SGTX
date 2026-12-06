@@ -137,36 +137,39 @@ describe('CERT-13: File Dispute workflow is wired', () => {
 
 describe('CERT-32 dev isolation: bare TURSO_AUTH_TOKEN must not flip dev to production Turso', () => {
   const ENV_KEYS = ['DATABASE_URL', 'TURSO_AUTH_TOKEN', 'TURSO_LIBSQL_URL', 'NODE_ENV', 'NEXT_PHASE'] as const;
+  // Next.js declares process.env.NODE_ENV read-only (TS2540); widen to a
+  // writable view for the save/restore brackets — same object reference, no copy.
+  const env = process.env as unknown as Record<string, string | undefined>;
   let saved: Record<string, string | undefined> = {};
 
   beforeEach(() => {
     saved = {};
-    for (const k of ENV_KEYS) saved[k] = process.env[k];
+    for (const k of ENV_KEYS) saved[k] = env[k];
   });
   afterEach(() => {
     for (const k of ENV_KEYS) {
-      if (saved[k] === undefined) delete process.env[k];
-      else process.env[k] = saved[k];
+      if (saved[k] === undefined) delete env[k];
+      else env[k] = saved[k];
     }
   });
 
   it('resolveDbConfig(): dev + file: DATABASE_URL + bare TURSO_AUTH_TOKEN → local SQLite (Priority 3)', async () => {
     const { resolveDbConfig } = await import('@/lib/db');
-    process.env.DATABASE_URL = 'file:./db/custom.db';
-    process.env.TURSO_AUTH_TOKEN = 'regression-fixture-token-not-a-secret';
-    delete process.env.TURSO_LIBSQL_URL;
-    process.env.NODE_ENV = 'development';
-    delete process.env.NEXT_PHASE;
+    env.DATABASE_URL = 'file:./db/custom.db';
+    env.TURSO_AUTH_TOKEN = 'regression-fixture-token-not-a-secret';
+    delete env.TURSO_LIBSQL_URL;
+    env.NODE_ENV = 'development';
+    delete env.NEXT_PHASE;
     expect(resolveDbConfig()).toEqual({ mode: 'local-sqlite', url: 'file:./db/custom.db' });
   });
 
   it('resolveDbConfig(): production + bare TURSO_AUTH_TOKEN → Turso (Priority 4 intact)', async () => {
     const { resolveDbConfig } = await import('@/lib/db');
-    process.env.DATABASE_URL = 'file:./db/custom.db';
-    process.env.TURSO_AUTH_TOKEN = 'regression-fixture-token-not-a-secret';
-    delete process.env.TURSO_LIBSQL_URL;
-    process.env.NODE_ENV = 'production';
-    delete process.env.NEXT_PHASE;
+    env.DATABASE_URL = 'file:./db/custom.db';
+    env.TURSO_AUTH_TOKEN = 'regression-fixture-token-not-a-secret';
+    delete env.TURSO_LIBSQL_URL;
+    env.NODE_ENV = 'production';
+    delete env.NEXT_PHASE;
     const cfg = resolveDbConfig();
     expect(cfg.mode).toBe('turso');
     expect(cfg.authToken).toBe('regression-fixture-token-not-a-secret');
