@@ -87,10 +87,28 @@
 | 12 | `customs-operations/route.ts` demo seed | Marked synthetic/simulated. |
 | 13 | `ustn/index.ts` (fabricated Ethereum txid + "Anchored on Ethereum" + fake Dilithium3 PQC + fabricated public key string) | `simulated:true`, honest network/pqc prefixes, Etherscan link removed, real Ed25519 QR signatures, fake key constant removed. |
 
-## G. Bottom line (as of 5 December 2026)
+## G. Bottom line (as of 5 December 2026; touchpoint inventory completed 6 Dec 2026 — see §H)
 
 - **PRODUCTION integrations: 0. SANDBOX integrations: 0. AUTH-TEST integrations: 0.**
-- Real network touchpoints: AIS stream (unkeyed), EU EORI/TARIC (public read-only with synthetic fallback), TrustVC verifier (read-only SDK, currently down pending `TRUSTVC_*` config), FAO Codex reference, CargoX client (gated OFF).
+- Real network-capable touchpoints (complete inventory): AIS stream (unkeyed), EU EORI/TARIC (public read-only with synthetic fallback), TrustVC verifier (read-only SDK, currently down pending `TRUSTVC_*` config), FAO Codex reference, CargoX client (gated OFF), open.er-api.com FX (public, no key, static fallback), World Bank / restcountries reference sync (public, no key), ipapi.co client geolocation (public, no key), AI inference endpoints (Groq/OpenAI/HuggingFace/OpenRouter/NVIDIA — keyed, none configured: dormant).
 - Everything else is simulated or public-reference, and the code now says so.
 
 *Relationship approaches (CRM) are not integration evidence. Project status: preparation and controlled proof of concept; not production-authorized.*
+
+## H. Evidence-review supplement (6 December 2026) — additional touchpoints inventoried + residual polish
+
+A full `fetch()`-target scan of `src/` was performed during the Phase 1 final-acceptance evidence review. Four network-capable endpoint families not previously enumerated were found. None is an institutional integration, none claims production connection, and the §G bottom line is unchanged:
+
+| Endpoint | Class | Evidence / actual state |
+|---|---|---|
+| open.er-api.com (FX rates) | **PUBLIC-REFERENCE (no key)** | `api/sgtx/fx/rates/route.ts` calls the free public FX API (8s timeout); static fallback table when unreachable (`source: "static"`). Money-portal wording corrected to "public reference rates" (was "live rates"). |
+| api.worldbank.org / restcountries / flagcdn | **READ-ONLY (public reference sync)** | `onboarding/worldbank-indicators-sync.ts`, `onboarding/restcountries-sync.ts`; public no-key country/indicator data; flag images referenced by URL (no API call). |
+| ipapi.co | **PUBLIC-REFERENCE (no key)** | `RegistrationGateway.tsx` client-side country hint on the registration form. |
+| AI inference endpoints (Groq, OpenAI, HuggingFace, OpenRouter, NVIDIA) | **CONFIGURED-ENDPOINT (keyed, dormant)** | `ai/providers.ts`, `ai/multi-provider.ts`, `ai/fallback-chain.ts`; all fail closed without their `*_API_KEY` env vars (none configured) and fall back to local heuristics. Not institutional integrations. |
+
+Residual truthfulness polish applied in the same review (comment/label/fixture text only, no behaviour change):
+
+1. `compliance/nowlun-integration.ts` — two inner comments still said "scraped from nowlun.com" / "live rates"; now "static reference snapshot".
+2. `money/page.tsx` — FX section said "live rates"; now "public reference rates + simulated CBE dispatch" (the settlement posts to the SIMULATED `gov/cbe` module).
+3. `integration-screens.tsx` — the "Expired Certificate" readiness fixture wrote `status: "PRODUCTION_CONNECTED"` for a fictitious ZZ test system; `getExpiringCertificates()` filters by certification only, so the fixture now writes `SIMULATED` (test remains valid; no fictitious production-status rows are written).
+4. `WorldwideRoutesDashboard.tsx` — header said "live prices" for the static reference route dataset; now "reference prices".

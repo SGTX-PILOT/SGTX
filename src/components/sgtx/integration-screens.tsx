@@ -1652,7 +1652,12 @@ function buildScenarios(): TestScenario[] {
           authority: "CUSTOMS",
           systemName: "TEST-EXPIRED-CERT",
           integrationType: "API",
-          status: "PRODUCTION_CONNECTED",
+          // PHASE 1 truthfulness (evidence-review supplement): the alert query
+          // filters by certification only (getExpiringCertificates), so the
+          // fixture does not need to claim PRODUCTION_CONNECTED. SIMULATED
+          // keeps the test valid without writing a fictitious production
+          // status row into the catalog.
+          status: "SIMULATED",
           certification: "EXPIRED",
           priority: 70,
         });

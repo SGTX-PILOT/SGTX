@@ -1930,7 +1930,8 @@ function FxSettlementSection({ financierGtid: _financierGtid }: { financierGtid:
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Each FX pair is fetched in parallel; refetch every 60s for live rates.
+  // Each FX pair is fetched in parallel; refetch every 60s (public reference
+  // rates from open.er-api.com with a static fallback — not an institutional feed).
   const ratesQ = useQuery({
     queryKey: ["money-fx-rates"],
     queryFn: async () => {
@@ -1996,13 +1997,13 @@ function FxSettlementSection({ financierGtid: _financierGtid }: { financierGtid:
   const rates = ratesQ.data || [];
 
   return (
-    <Section title="FX settlement (live rates + CBE dispatch)" count={rates.length} icon={ArrowRightLeft}>
+    <Section title="FX settlement (public reference rates + simulated CBE dispatch)" count={rates.length} icon={ArrowRightLeft}>
       <div className="space-y-3">
-        {/* Live FX rates grid */}
+        {/* FX reference rates grid */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {ratesQ.isLoading ? (
             <div className="col-span-full flex items-center gap-2 text-xs text-muted-foreground py-2">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Fetching live FX rates…
+              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Fetching FX reference rates…
             </div>
           ) : ratesQ.isError ? (
             <p className="col-span-full text-xs text-red-500">FX rate endpoint unavailable.</p>

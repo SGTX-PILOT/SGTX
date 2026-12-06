@@ -794,7 +794,7 @@ export function WorldwideRoutesDashboard() {
               Worldwide Port Routes
             </h1>
             <p className="text-xs text-muted-foreground">
-              All shipping lines · live prices · transit times · Brain-synced
+              All shipping lines · reference prices · transit times · Brain-synced
             </p>
           </div>
         </div>

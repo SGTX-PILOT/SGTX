@@ -50,9 +50,9 @@ export interface NowlunBlogData {
   category: string;
 }
 
-// ============ Data (scraped from nowlun.com) ============
+// ============ Data (static reference snapshot, originally sourced from nowlun.com) ============
 
-// Best Deals from homepage (live rates)
+// Best Deals from homepage (static reference snapshot)
 const NOWLUN_BEST_DEALS: Omit<NowlunFreightRate, "scrapedAt">[] = [
   { originPort: "La Spezia", originCountry: "ITA", destinationPort: "Alexandria Port", destinationCountry: "EGY", containerType: "40HC", priceFrom: 900, currency: "EUR", source: "nowlun.com/en" },
   { originPort: "Nansha", originCountry: "CHN", destinationPort: "Sokhna Port", destinationCountry: "EGY", containerType: "40HC", priceFrom: 8614, currency: "USD", source: "nowlun.com/en" },
