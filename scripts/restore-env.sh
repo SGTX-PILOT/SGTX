@@ -51,15 +51,33 @@ if [ -z "$VAULT_FILE" ]; then
 fi
 
 # ── The 6 third-party credentials that MUST be present ──────────────────────
+# (2026-12-06 (e) root-cause fix: TURSO_LIBSQL_URL is deliberately NOT in this
+# list. It is the db.ts Priority-1 "explicit intent" switch that flips the dev
+# server to PRODUCTION Turso even in dev — merging it into .env here silently
+# violated the certified local-dev isolation policy ("local dev must NEVER
+# touch production data", db.ts header) and, with a stale token, 503'd
+# /api/sgtx/health (Reload env → Turso 401 — incident 2026-12-06 15:2x UTC).
+# The URL lives in the VAULT only; scripts that need it (turso-backup.ts,
+# restore-from-turso.ts, …) export it ad hoc:
+#   export TURSO_LIBSQL_URL="$(grep '^TURSO_LIBSQL_URL=' "$VAULT_FILE" | cut -d= -f2-)"
 REQUIRED_CREDS=(
   GITHUB_TOKEN
   TURSO_AUTH_TOKEN
-  TURSO_LIBSQL_URL
   NEON_DATABASE_URL
   INNGEST_SIGNING_KEY
   VERCEL_TOKEN
   AIS_STREAM_API_KEY
 )
+
+# ── Dev-isolation guard (2026-12-06 (e)) ─────────────────────────────────────
+# TURSO_LIBSQL_URL must never live in .env: its presence flips db.ts into
+# production-Turso mode even in dev. Strip it if a recycled .env carries it.
+# (The vault copy is untouched — this only sanitizes the project .env.)
+if [ -f "$ENV_FILE" ] && grep -q '^TURSO_LIBSQL_URL=' "$ENV_FILE" 2>/dev/null; then
+  sed -i '/^TURSO_LIBSQL_URL=/d' "$ENV_FILE"
+  echo "[restore-env] ⚠ removed TURSO_LIBSQL_URL from .env (dev-isolation guard:"
+  echo "[restore-env]   it flips db.ts to production Turso in dev; scripts export it from the vault)"
+fi
 
 # ── Secrets that must exist (generated if absent) ───────────────────────────
 SECRETS=(

@@ -38505,3 +38505,48 @@ No open deployment error existed — production @ 354439ed READY (untouched), pr
 - Neon mirror 1-table drift (507 vs Turso 508) — refresh pending (needs NEON key).
 - Inngest platform-side sync verification — needs `ink_` API key or dashboard access.
 - Historical BLOCKED/FAILED deployments (7 author-attribution blocks + 3c8d2836) remain in Vercel history as immutable records — each superseded by a READY deployment of equal-or-newer content; recurrences impossible (causes closed above).
+
+---
+
+## Session 2026-12-06 (e) — CREDENTIAL VERIFICATION + NEON MIRROR REFRESH + DEV-ISOLATION ROOT-CAUSE FIX
+
+### Operator Directive
+"Proceed, and fix all and always check last working procedure in the whole chat history to proceed." — all five credentials re-supplied in-chat (restored to the durable vault; never committed).
+
+### Credential verification matrix (all five, in detail)
+1. **GitHub** — VALID: full repo read/write exercised (PR #8 queries, branch pushes, check-run reads).
+2. **Turso token + URL** — URL reachable; **token STALE**: Turso 401 "invalid JWT token: can't be decoded with any of the existing keys" (signing key rotated/revoked platform-side; not a transcription error — tail verified). Production Turso itself HEALTHY (live production + preview deployments report `database: up` on their own configured credential). **Operator action required: re-issue a fresh Turso DB token.** Latest restorable snapshot: the Dec-6 dump manifest (507 tables / 89,516 rows, committed @ 0b58d137).
+3. **Vercel token + domain** — VALID: deployments listed, deployment detail + events pulled; production sgtx.vercel.app verified serving the authorized baseline 354439ed (`database: up`). Env decrypt not available at this token's scope (ciphertext only) — env presence verified by name/target instead.
+4. **Neon key + API URL** — VALID: full atomic mirror refresh executed (below).
+5. **Inngest signkey** — endpoint verified on the live preview: GET /api/inngest → 200 (6 real cron jobs registered); POST without signature → 401 (production gate ACTIVE); POST with signature + unknown job → 200 no-side-effect. Vercel envs carry INNGEST_SIGNING_KEY + INNGEST_EVENT_KEY (prod+prev). Platform-side polling still unverifiable without an `ink_` API key (honest residual).
+6. AIS_STREAM_API_KEY — NOT re-supplied this session (AIS live stream unavailable locally; residual).
+
+### Neon mirror refresh (residual closed, root cause first)
+- Truth established before action: **production Turso = 507 tables** (Dec-6 dump manifest; the earlier "508" figure included the local-only `IntegrityEvent` audit table). Neon's table SET already matched production exactly — the recorded "1-table drift" was LOCAL-vs-Neon (`IntegrityEvent` is local-only and is skipped by the mirror's no-DDL design, matching production's structure).
+- Real drift was DATA-level (Activity 533 vs local 535, Trade 29 vs 31). Fixed by the documented atomic full refresh: `neon-mirror-full.ts` → **507 tables · 88,587 rows · 270.2s · mismatches: 0**.
+
+### Evidence-integrity closure
+- worklog session (c) referenced `docs/audit-screenshots/deploy-verify-2026-12-06-landing.png`, which existed only on the local main carrier. Added to v2 @ 3d7b0925 via detached worktree (pre-push guard: allow). Preview READY (sgtx-kyrm1ymfp-tonsy.vercel.app), CI 10/10 green.
+
+### NEW root-cause fix: dev→prod DB flip via env hygiene (incident this session)
+- **INCIDENT**: restoring the vault per REQUIRED_CREDS merged `TURSO_LIBSQL_URL` into `.env` → Next.js `Reload env: .env` → db.ts Priority 1 (`TURSO_LIBSQL_URL` = explicit intent, wins even in dev) flipped the dev server to PRODUCTION Turso with the STALE token → `/api/sgtx/health` 503 (Prisma 401). Latent class: every fresh boot with vault creds silently connected local dev to production Turso — a standing violation of the certified isolation policy whenever the token was valid.
+- **FIX (two layers, at cause)**:
+  1. `.env`: `TURSO_LIBSQL_URL` removed (vault retains it; scripts export ad hoc).
+  2. `restore-env.sh`: `TURSO_LIBSQL_URL` removed from REQUIRED_CREDS + new active dev-isolation guard strips it from `.env` on every boot (defense against recycled .env files). db.ts Priority 3 (dev + `file:` DATABASE_URL → local SQLite, token ignored) is now the enforced dev posture.
+- **Verified**: `/api/sgtx/health` → 200 `status: healthy` (local SQLite), `GET /` → 200.
+
+### Local gates (final tree)
+ESLint 0 errors (3 pre-existing warnings) · Vitest 175 passed / 22 conditional skips · Canonical registry 12 portals / 246 tabs OK.
+
+### Verification matrix (end state)
+- Production: sgtx.vercel.app → baseline **354439ed**, `database: up` — UNTOUCHED (iron rule respected throughout).
+- v2 preview: sgtx-kyrm1ymfp @ 3d7b0925 READY, CI 10/10 green, /api/v1/status operational.
+- PR #8: draft, NOT merged, head this commit, awaiting executive review.
+- Local dev server: certified local-SQLite isolation mode, health 200, landing 200.
+- Neon mirror: 507 tables / 88,587 rows, 0 mismatches vs certified source.
+
+### Honest residuals
+- Turso token stale — operator re-issue required; blocks direct production dumps until re-supplied (production runtime unaffected — it uses its own Vercel-configured credential).
+- AIS_STREAM_API_KEY not re-supplied.
+- Inngest platform-side sync unverifiable without `ink_` key (endpoint + env verified as substitute).
+- Local-only `IntegrityEvent` table is intentionally absent from both production and the Neon mirror (no-DDL mirror design; matches production structure).
