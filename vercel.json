@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "probe/vercel-gate-probe": false
+    }
+  },
   "crons": [
     {
       "path": "/api/sgtx/payment/late-fees/cron",
