@@ -1,87 +1,24 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
-
 // ═══════════════════════════════════════════════════════════════════════════════
-// CERT-32 P0 FIX: Removed the hardcoded Turso JWT fallback.
-// (See src/lib/db.ts for the full remediation note.)
+// (2026-12-06 (f) ROOT-CAUSE FIX) Connection resolution is now IMPORTED from
+// src/lib/db.ts — the CERT-32 certified resolver. This file previously
+// DUPLICATED it, and the copy had drifted: its bare-TURSO_AUTH_TOKEN branch
+// ran BEFORE the file: check, so a Turso token in the dev environment
+// (restore-env.sh merges TURSO_AUTH_TOKEN into .env as a REQUIRED_CRED)
+// silently flipped this "fresh" client — and every route importing it
+// (auth/onboarding flows, /api/v1/status probes) — to the PRODUCTION Turso
+// database, violating the certified policy ("local dev must NEVER touch
+// production data", src/lib/db.ts header). Observed live as Prisma 401s from
+// the /api/v1/status freshDb probes (2026-12-06 15:28 UTC) AFTER db.ts had
+// received its Priority-3 dev-isolation fix — the duplicated copy had not.
+// One certified implementation; resolver drift is now impossible by
+// construction. Regression-locked in tests/security/cert-32-fixes.test.ts.
 //
-// This is the "fresh" DB client used by the auth/onboarding flows. It
-// follows the same certified connection resolution as the main `db`:
-//   * Local SQLite when DATABASE_URL=file:...
-//   * Turso when TURSO_AUTH_TOKEN (or TURSO_LIBSQL_URL, or libsql:// URL)
-//     is set
-//   * Explicit error on ambiguous config in production
-//   * No hardcoded credentials.
+// CERT-32 P0 FIX (historical): the hardcoded Turso JWT fallback was removed
+// from both clients — see src/lib/db.ts for the full remediation note.
 // ═══════════════════════════════════════════════════════════════════════════════
-
-const TURSO_HOST = process.env.TURSO_HOST || "sgtx-fortleem.aws-us-east-1.turso.io";
-
-interface DbConfig {
-  mode: "local-sqlite" | "turso";
-  url?: string;
-  authToken?: string;
-}
-
-function resolveDbConfig(): DbConfig {
-  const envUrl = process.env.DATABASE_URL || "";
-  const libsqlUrl = process.env.TURSO_LIBSQL_URL || "";
-
-  if (libsqlUrl.startsWith("libsql://")) {
-    try {
-      const parsed = new URL(libsqlUrl);
-      const authToken =
-        parsed.searchParams.get("authToken") ||
-        process.env.TURSO_AUTH_TOKEN ||
-        "";
-      if (!authToken) {
-        throw new Error(
-          "[SGTX][CERT-32] TURSO_LIBSQL_URL is set but no authToken is available. Set TURSO_AUTH_TOKEN.",
-        );
-      }
-      return { mode: "turso", url: `libsql://${parsed.host}`, authToken };
-    } catch (e: any) {
-      throw new Error(`[SGTX][CERT-32] Invalid TURSO_LIBSQL_URL: ${e.message}`);
-    }
-  }
-
-  if (envUrl.startsWith("libsql://")) {
-    try {
-      const parsed = new URL(envUrl);
-      const authToken =
-        parsed.searchParams.get("authToken") ||
-        process.env.TURSO_AUTH_TOKEN ||
-        "";
-      if (!authToken) {
-        throw new Error(
-          "[SGTX][CERT-32] DATABASE_URL is libsql:// but no authToken is available.",
-        );
-      }
-      return { mode: "turso", url: `libsql://${parsed.host}`, authToken };
-    } catch (e: any) {
-      throw new Error(`[SGTX][CERT-32] Invalid DATABASE_URL: ${e.message}`);
-    }
-  }
-
-  const tursoToken = process.env.TURSO_AUTH_TOKEN || "";
-  if (tursoToken) {
-    return { mode: "turso", url: `libsql://${TURSO_HOST}`, authToken: tursoToken };
-  }
-
-  if (envUrl.startsWith("file:")) {
-    return { mode: "local-sqlite", url: envUrl };
-  }
-
-  if (process.env.NODE_ENV !== "production") {
-    console.warn(
-      "[SGTX][CERT-32] No DATABASE_URL configured; falling back to local SQLite at file:./db/custom.db.",
-    );
-    return { mode: "local-sqlite", url: "file:./db/custom.db" };
-  }
-
-  throw new Error(
-    "[SGTX][CERT-32] No database configuration in production. Set TURSO_AUTH_TOKEN.",
-  );
-}
+import { resolveDbConfig } from "./db";
 
 function createFreshPrismaClient(): PrismaClient {
   const config = resolveDbConfig();

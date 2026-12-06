@@ -38,7 +38,7 @@ const globalForPrisma = globalThis as unknown as {
 
 const TURSO_HOST = process.env.TURSO_HOST || 'sgtx-fortleem.aws-us-east-1.turso.io'
 
-interface DbConfig {
+export interface DbConfig {
   mode: 'local-sqlite' | 'turso'
   // For local-sqlite: the file URL.
   // For turso: the libsql URL + authToken.
@@ -46,7 +46,12 @@ interface DbConfig {
   authToken?: string
 }
 
-function resolveDbConfig(): DbConfig {
+// (2026-12-06 (f)) Exported so src/lib/db-fresh.ts consumes THIS certified
+// resolver instead of a duplicated copy — the duplicate had drifted (its
+// bare-TURSO_AUTH_TOKEN branch ran before the file: check, flipping the dev
+// "fresh" client to production Turso; incident 2026-12-06 15:28 UTC).
+// Single source of truth; regression-locked in tests/security/cert-32-fixes.test.ts.
+export function resolveDbConfig(): DbConfig {
   const envUrl = process.env.DATABASE_URL || ''
   const libsqlUrl = process.env.TURSO_LIBSQL_URL || ''
 
