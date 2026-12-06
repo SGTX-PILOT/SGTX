@@ -38426,3 +38426,37 @@ Local corridor-family data matches production for all seeded families (corridors
 - Git three-way sync: local == origin/main == Vercel production @ 49d475c8 (READY, serving, status operational).
 - Deployment mismatch RESOLVED: d18cabd2 (BLOCKED, unlinked author) superseded by 5153da64 (READY) and 49d475c8 (READY) — both authored as the Vercel-linked identity.
 - Production API verified live: 12 corridors (EGY-DEU/ESP/FRA/GBR/GRC×2/ITA×2/KSA/NLD/POL/UAE), /api/v1/status operational (governor/database/ai/customs all up).
+
+---
+
+## Session 2026-12-06 (c) — VERCEL PUSH + DEPLOYMENT-ERROR REMEDIATION
+
+### Operator Directive
+"Push to Vercel and fix deployment errors."
+
+### Deployment state on entry (verified via GitHub Deployments API — Vercel bot writes deployment statuses there; the Vercel token itself was lost to the vault recycle, see below)
+- Production @ 354439ed (2026-12-03) READY — authorized baseline, untouched throughout.
+- Preview @ 0b58d137 READY (v2 tip at entry).
+- Preview @ 3c8d2836 (backup/local-main-stale-2026-12-06) FAILED — root cause: that stale tree predated the two v2 CI build fixes (9c841c8e restored the lost simple-mode upload route + settlement fix; 8032f4f1 added the db.ts build-phase guard) — its `next build` evaluated db.ts without the NEXT_PHASE carve-out and failed.
+- 7 earlier previews (6ad76c04 → f4ad845a, Dec 5–6) BLOCKED on commit-author attribution. Historical only: identical author identity (SGTX-PILOT <sgtx-pilot@users.noreply.github.com>) now builds successfully — the account-side linkage was fixed between 10:50 and 12:32 on Dec 6.
+
+### Fixes (root-cause, all verified)
+1. v2 advanced 0b58d137 → f2da95a7 (dev integrity-manifest timestamp refresh, cherry-picked WITHOUT the local .zscripts/dev.pid auto-snapshot noise). Pushed; Vercel preview READY; /api/v1/status returns status=operational with build hash f2da95a7… and governor/database/ai/customs all up.
+2. backup/local-main-stale-2026-12-06 advanced 3c8d2836 → e248d063 via `cherry-pick -x` of 9c841c8e + 8032f4f1 (manifest timestamp conflict resolved --theirs). Pushed; the previously-FAILED deployment is now superseded by a READY one serving HTTP 200. Original archive tip 3c8d2836 remains reachable in history.
+3. Pre-push guard REINSTALLED (.git/hooks/pre-push was lost in the sandbox recycle): every push updating refs/heads/main is BLOCKED with an explanatory message — origin/main must stay at 354439ed until Phase 1 final acceptance. Tested: main blocked (exit 1), feature branches allowed (exit 0).
+
+### CI (run 47657470886 on f2da95a7)
+9/9 GREEN: tsc, ESLint, mock-detector (CERT-27), secrets-scan (CERT-32), Build (Next.js standalone), Prisma validate+generate, registry (CERT-4), Vitest, Playwright E2E.
+
+### Verification matrix (end state)
+- v2 preview https://sgtx-eo5ur99xl-tonsy.vercel.app — HTTP 200, /api/v1/status operational, build hash matches f2da95a7.
+- backup preview https://sgtx-neb1pedc8-tonsy.vercel.app — HTTP 200 (was the failed deployment).
+- production https://sgtx.vercel.app — HTTP 200, still baseline 354439ed (no production deploys — iron rule respected).
+- PR #8: draft, base main@354439ed, head f2da95a7, 11 commits, CI 9/9 green — NOT merged, awaiting executive review.
+- Local dev server (:3000) on the v2 tree — browser-verified: landing fully rendered, interactions work, footer present, 0 console errors (screenshot: docs/audit-screenshots/deploy-verify-2026-12-06-landing.png).
+
+### Operational discoveries (this box — important for future sessions)
+- The platform dev-manager pins the repo to `main` and auto-snapshots UUID commits (e.g. 77a5a9c4 touched only .zscripts/dev.pid); it REVERTED a mid-session `git switch` to v2 (reflog HEAD@{1}, 2026-12-06). Workaround: detached temp worktrees (`git worktree add /tmp/x --detach <sha>`) for all branch work; never rely on staying switched.
+- Local `main` is intentionally left 12 commits ahead of origin/main as the carrier of the v2 tree (the dev server runs it); this is structurally safe because the pre-push guard makes main unpushable. Do NOT reset it — the tooling would fight the reset and churn 200 files under the running dev server.
+- Credential vault (~/.config/sgtx-credentials.env) recycled AGAIN — box has only the git-remote-embedded GitHub PAT. Vercel/Turso/Neon/Inngest direct-API verification requires operator re-supply next session. GitHub-side deployment verification (Deployments + statuses API) is a full substitute for Vercel-side checks.
+- Stashes preserved: ops-backup-refresh (superseded manifest timestamp) and patrol-reconciliation-2026-11-28 (archival). Kept deliberately.
