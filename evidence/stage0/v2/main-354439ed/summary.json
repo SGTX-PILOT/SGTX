@@ -1,0 +1,89 @@
+{
+  "analyzerVersion": "2.1.0",
+  "commit": "354439ed4289deff016e1d242daf533d7b818497",
+  "treeSha": "14d70b9a71fd94f9afecd04382c47a4f1177b310",
+  "counts": {
+    "routeFilesRuleB": 1972,
+    "routeFilesRuleA_noRoot": 1971,
+    "rootRouteFile": 1,
+    "explicitExportedMethods": 2413,
+    "frameworkInferredMethods": 1150,
+    "routeMethodPairs": 3563,
+    "mutatingPairs": 2067,
+    "mutatingPairsConfirmed": 409,
+    "mutatingPairsHeuristic": 1658,
+    "mutationUnknownPairs": 1150,
+    "unauthorizedMutationPairs": 198,
+    "unauthorizedPartition": {
+      "PUBLIC_NO_AUTH_SIGNAL": 192,
+      "PUBLIC_HEADER_IDENTITY_ONLY": 6,
+      "PUBLIC_BODY_IDENTITY_ONLY": 0,
+      "PUBLIC_HEADER_AND_BODY_IDENTITY": 0
+    },
+    "jwtProtectedNoRouteGateMutating": 398,
+    "finCorePairs": 394,
+    "finCoreMutatingPairs": 258,
+    "finCoreNonMutatingPairs": 136,
+    "finCoreMutationUnknown": 115,
+    "finBroadPairs": 494,
+    "finBroadMutatingPairs": 315,
+    "syntaxErrorRouteFiles": 0,
+    "localAssertionFiles": 13,
+    "finCoreLocalAssertionFiles": 1,
+    "finBroadLocalAssertionFiles": 1
+  },
+  "governor": {
+    "routeFiles": {
+      "govClaimFiles": 37,
+      "govClaimSites": 72,
+      "gateCallFiles": 545,
+      "gateCallSites": 553,
+      "requireGovernorFiles": 538,
+      "requireGovernorSites": 568,
+      "governorDecideFiles": 7,
+      "governorDecideSites": 11
+    },
+    "wholeTree": {
+      "requireGovernor": {
+        "files": 542,
+        "sites": 555
+      },
+      "governorDecide": {
+        "files": 17,
+        "sites": 25
+      },
+      "govDecisionReferences": {
+        "files": 55,
+        "sites": 138
+      },
+      "verdictLiterals": {
+        "files": 74,
+        "sites": 381
+      }
+    }
+  },
+  "middleware": {
+    "publicRoutesLiteralCount": 269,
+    "cronRoutesLiteralCount": 10,
+    "methodAwarePublicRoutesCount": 3,
+    "pairClasses": {
+      "CRON_SECRET": 31,
+      "JWT_PROTECTED": 2527,
+      "PUBLIC": 1005
+    },
+    "fileClasses": {
+      "CRON_SECRET": 14,
+      "JWT_PROTECTED": 1384,
+      "MIXED": 3,
+      "PUBLIC": 571
+    }
+  },
+  "invariants": {
+    "routeFilesRuleB_equals_ruleA_plus_root": true,
+    "pairs_equals_explicit_plus_inferred": true,
+    "unauth_population_disjoint": true,
+    "finCore_mutating_subset": true,
+    "all_records_have_ids": true,
+    "no_duplicate_pair_ids": true
+  }
+}

@@ -1,0 +1,17 @@
+SGTX Stage 0 Analyzer v2.1.0 — Determinism Proof
+Status: Preparation and controlled proof of concept; not production-authorized.
+
+Two independent runs at pinned commit c3744b86bec594c3eb4fd94846db40350fc8d383:
+  run1: bun tools/security/stage0-analyzer/analyzer.mjs --tree analysis/c3744b86 --repo . --commit c3744b86bec594c3eb4fd94846db40350fc8d383 --out /tmp/stage0-v2-run1 --label determinism-run-1
+  run2: bun tools/security/stage0-analyzer/analyzer.mjs --tree analysis/c3744b86 --repo . --commit c3744b86bec594c3eb4fd94846db40350fc8d383 --out /tmp/stage0-v2-run2 --label determinism-run-2
+
+SHA-256 digests (identical across both runs):
+  11ee1748a87706c122e4cd91878802b63d0441e966e1b7852a2017dcc20980ed  /tmp/stage0-v2-run1/summary.json
+  4f0b22ef4a5bbb5f00da9bb7cda3dabbafe3e90ed2a69416acebe9f08639ffa1  /tmp/stage0-v2-run1/records.jsonl
+  edc584e687e1b97f263f66db274fdb4fb26ea2791282a7b195f50387cb1ed64d  /tmp/stage0-v2-run1/inventories.json
+  21c2c446227120dfc57dfe2e9641116e921cfad071d5f08bd60acf09c22d1a7a  /tmp/stage0-v2-run1/populations.json
+  7321ad4656b80fdb341cabf90171005a4918457f7ea199d4c35f2369215c7ebb  /tmp/stage0-v2-run1/cron-matrix.json
+  37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570  /tmp/stage0-v2-run1/syntax-errors.json
+
+Syntax gate cross-validation: tsc 5.9.3 (--noResolve --noEmit) over all 1,968 route files reports 0 TS1xxx syntax errors, agreeing with the Bun.Transpiler gate (0 errors).
+Note: the run-manifest.json 'label' field differs between the two runs by design (run identity); all six canonical evidence files are byte-identical.

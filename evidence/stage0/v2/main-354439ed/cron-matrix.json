@@ -1,0 +1,179 @@
+[
+  {
+    "path": "/api/sgtx/brain-os/learn",
+    "schedule": "0 */4 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "JWT_PROTECTED",
+    "middlewareClassPOST": "JWT_PROTECTED",
+    "exportsGET": true,
+    "exportsPOST": true,
+    "methodMismatch": false,
+    "routeAuthSignals": []
+  },
+  {
+    "path": "/api/sgtx/brain/cron",
+    "schedule": "0 */3 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "CRON_SECRET",
+    "middlewareClassPOST": "CRON_SECRET",
+    "exportsGET": false,
+    "exportsPOST": true,
+    "methodMismatch": true,
+    "routeAuthSignals": [
+      "CRON_SECRET"
+    ]
+  },
+  {
+    "path": "/api/sgtx/codex-pesticides/sync",
+    "schedule": "0 8 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "JWT_PROTECTED",
+    "middlewareClassPOST": "JWT_PROTECTED",
+    "exportsGET": true,
+    "exportsPOST": true,
+    "methodMismatch": false,
+    "routeAuthSignals": [
+      "CRON_SECRET"
+    ]
+  },
+  {
+    "path": "/api/sgtx/documents/expiry-check",
+    "schedule": "30 5 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "CRON_SECRET",
+    "middlewareClassPOST": "CRON_SECRET",
+    "exportsGET": true,
+    "exportsPOST": true,
+    "methodMismatch": false,
+    "routeAuthSignals": []
+  },
+  {
+    "path": "/api/sgtx/eu-pesticides/sync",
+    "schedule": "0 7 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "JWT_PROTECTED",
+    "middlewareClassPOST": "JWT_PROTECTED",
+    "exportsGET": true,
+    "exportsPOST": true,
+    "methodMismatch": false,
+    "routeAuthSignals": [
+      "CRON_SECRET"
+    ]
+  },
+  {
+    "path": "/api/sgtx/gov/certificates/expiry-check",
+    "schedule": "0 5 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "CRON_SECRET",
+    "middlewareClassPOST": "CRON_SECRET",
+    "exportsGET": true,
+    "exportsPOST": false,
+    "methodMismatch": false,
+    "routeAuthSignals": []
+  },
+  {
+    "path": "/api/sgtx/governor/audit-cron",
+    "schedule": "0 * * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "CRON_SECRET",
+    "middlewareClassPOST": "CRON_SECRET",
+    "exportsGET": true,
+    "exportsPOST": true,
+    "methodMismatch": false,
+    "routeAuthSignals": []
+  },
+  {
+    "path": "/api/sgtx/nowlun/sync",
+    "schedule": "0 */6 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "JWT_PROTECTED",
+    "middlewareClassPOST": "JWT_PROTECTED",
+    "exportsGET": false,
+    "exportsPOST": true,
+    "methodMismatch": true,
+    "routeAuthSignals": []
+  },
+  {
+    "path": "/api/sgtx/payment/deferred-expiry/cron",
+    "schedule": "0 */6 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "CRON_SECRET",
+    "middlewareClassPOST": "CRON_SECRET",
+    "exportsGET": true,
+    "exportsPOST": true,
+    "methodMismatch": false,
+    "routeAuthSignals": []
+  },
+  {
+    "path": "/api/sgtx/payment/late-fees/cron",
+    "schedule": "0 2 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "CRON_SECRET",
+    "middlewareClassPOST": "CRON_SECRET",
+    "exportsGET": true,
+    "exportsPOST": true,
+    "methodMismatch": false,
+    "routeAuthSignals": []
+  },
+  {
+    "path": "/api/sgtx/readiness/cron",
+    "schedule": "0 4 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "CRON_SECRET",
+    "middlewareClassPOST": "CRON_SECRET",
+    "exportsGET": true,
+    "exportsPOST": true,
+    "methodMismatch": false,
+    "routeAuthSignals": [
+      "CRON_SECRET"
+    ]
+  },
+  {
+    "path": "/api/sgtx/regional-pesticides/sync",
+    "schedule": "0 9 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "JWT_PROTECTED",
+    "middlewareClassPOST": "JWT_PROTECTED",
+    "exportsGET": true,
+    "exportsPOST": true,
+    "methodMismatch": false,
+    "routeAuthSignals": [
+      "CRON_SECRET"
+    ]
+  },
+  {
+    "path": "/api/sgtx/sandbox/reset",
+    "schedule": "0 3 * * 0",
+    "routeFileFound": true,
+    "middlewareClassGET": "CRON_SECRET",
+    "middlewareClassPOST": "CRON_SECRET",
+    "exportsGET": false,
+    "exportsPOST": true,
+    "methodMismatch": true,
+    "routeAuthSignals": [
+      "BODY_IDENTITY"
+    ]
+  },
+  {
+    "path": "/api/sgtx/trade-memory/cron",
+    "schedule": "0 6 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "CRON_SECRET",
+    "middlewareClassPOST": "CRON_SECRET",
+    "exportsGET": true,
+    "exportsPOST": true,
+    "methodMismatch": false,
+    "routeAuthSignals": []
+  },
+  {
+    "path": "/api/sgtx/tri/cron",
+    "schedule": "0 1 * * *",
+    "routeFileFound": true,
+    "middlewareClassGET": "CRON_SECRET",
+    "middlewareClassPOST": "CRON_SECRET",
+    "exportsGET": false,
+    "exportsPOST": true,
+    "methodMismatch": true,
+    "routeAuthSignals": []
+  }
+]

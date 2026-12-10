@@ -1,0 +1,17 @@
+{
+  "analyzerVersion": "2.1.0",
+  "commit": "354439ed4289deff016e1d242daf533d7b818497",
+  "treeSha": "14d70b9a71fd94f9afecd04382c47a4f1177b310",
+  "label": "main-baseline",
+  "engine": "bun 1.3.14",
+  "invocation": "--tree analysis/main-354439ed --repo . --commit 354439ed4289deff016e1d242daf533d7b818497 --out /tmp/stage0-v2-main --label main-baseline",
+  "determinism": "canonical outputs contain no timestamps or nondeterministic values; rerun must reproduce identical digests",
+  "outputs": {
+    "summary.json": "e88e9f3d09cfb0633958c18245b75c62bb5429cbcc4127e74d880174b3906e28",
+    "records.jsonl": "4d1e93e36b8aeac490905da766f155ec38eef1fc9d5b94cba63427e8ee43f320",
+    "inventories.json": "cef051f8a8ad07044aede3fb41f5f875e5009d79203010b4de630f9407c42b20",
+    "populations.json": "6b7fe9380047f38dce06a73a796c1fc5437039868c23ba8aafaeb120c70190d7",
+    "cron-matrix.json": "7321ad4656b80fdb341cabf90171005a4918457f7ea199d4c35f2369215c7ebb",
+    "syntax-errors.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  }
+}
