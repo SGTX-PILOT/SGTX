@@ -1,0 +1,17 @@
+{
+  "analyzerVersion": "2.1.0",
+  "commit": "94d3ecbb7e3a5891b08fb7405494458f5975305f",
+  "treeSha": "426dc31cea027b5ecf9b7929436f7f345c218831",
+  "label": "a1-after",
+  "engine": "bun 1.3.14",
+  "invocation": "--tree /tmp/a1/analysis-after --repo . --commit 94d3ecbb7e3a5891b08fb7405494458f5975305f --out /tmp/a1/stage0-after --label a1-after",
+  "determinism": "canonical outputs contain no timestamps or nondeterministic values; rerun must reproduce identical digests",
+  "outputs": {
+    "summary.json": "6e8a6fde33ee22822a87c11a66bbf8635b85798839f984a5c135c25e215a230b",
+    "records.jsonl": "1ff816211dccf812b6e964fca7152777167152e4edc0771653a2107a124c1daf",
+    "inventories.json": "edc584e687e1b97f263f66db274fdb4fb26ea2791282a7b195f50387cb1ed64d",
+    "populations.json": "21c2c446227120dfc57dfe2e9641116e921cfad071d5f08bd60acf09c22d1a7a",
+    "cron-matrix.json": "7321ad4656b80fdb341cabf90171005a4918457f7ea199d4c35f2369215c7ebb",
+    "syntax-errors.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  }
+}
