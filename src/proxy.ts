@@ -1325,6 +1325,56 @@ function getClientIp(req: NextRequest): string | null {
   return null;
 }
 
+// ============ Untrusted identity-header removal (A-1 / WI-1b, P0.6.2) ============
+//
+// The five headers below carry the VERIFIED caller identity that this
+// middleware injects AFTER a successful JWT verification (public F-1 path,
+// cockpit pages, protected API routes). They are untrusted by definition
+// when supplied by a client: on every middleware path that forwards a
+// request to a handler WITHOUT a successfully verified JWT, they are
+// DELETED — not blanked — below, so a downstream handler can never mistake
+// a client-supplied value for a verified one (closes V-23).
+//
+// Removal semantics: the forwarded request must observe
+// `req.headers.get(header) === null` for all five headers. An empty string
+// is NOT removal (an empty value is still present, still observable, and
+// can pass lenient truthiness/parsing checks) — `Headers.delete()` is the
+// only compliant mechanism.
+//
+// Coverage: the single shared pass-through `response` constructed at the
+// top of `proxy()` is built from the sanitized header set, so EVERY
+// `return response` path forwards a sanitized request:
+//   • cron-secret surfaces (valid CRON_SECRET, no verified JWT)
+//   • public GET exceptions (tradetrust/verify, global-trade/*)
+//   • the public fast-path without a valid token (PUBLIC_ROUTES ∪
+//     isPublicPattern — the primary V-23 population)
+//   • public page routes (/, /login, /join) and other non-API pass-throughs
+// Verified-JWT paths are NOT affected: each builds its own Headers and
+// injects the VERIFIED claims via `set()` (which replaces — never merges —
+// any client-supplied value).
+const UNTRUSTED_IDENTITY_HEADERS = [
+  "x-tenant-gtid",
+  "x-employee-id",
+  "x-role",
+  "x-mfa-verified",
+  "x-sgtx-payload",
+] as const;
+
+/**
+ * Returns a clone of the request headers with the five untrusted identity
+ * headers REMOVED (delete — the forwarded request must observe
+ * `req.headers.get(h) === null`, never ""). Used to construct the
+ * middleware's default pass-through so that ANY forward to a handler
+ * without a successfully verified JWT carries none of them (A-1 / WI-1b).
+ */
+function stripUntrustedIdentityHeaders(req: NextRequest): Headers {
+  const headers = new Headers(req.headers);
+  for (const header of UNTRUSTED_IDENTITY_HEADERS) {
+    headers.delete(header);
+  }
+  return headers;
+}
+
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
 
@@ -1334,7 +1384,19 @@ export async function proxy(req: NextRequest) {
   }
 
   // 2. Security headers on all responses
-  const response = NextResponse.next();
+  //
+  // A-1 / WI-1b (P0.6.2): the default pass-through forwards the request
+  // with the five untrusted identity headers REMOVED (see
+  // stripUntrustedIdentityHeaders above). Every `return response` path in
+  // this middleware forwards WITHOUT a verified JWT (cron-secret surfaces,
+  // public GET exceptions, the public fast-path without a valid token,
+  // public/anonymous pages), so the forwarded request observes
+  // `req.headers.get(h) === null` for all five headers on those paths.
+  // Verified-JWT paths return their own NextResponse.next() with VERIFIED
+  // claims injected (set() replaces — never merges) and are unchanged.
+  const response = NextResponse.next({
+    request: { headers: stripUntrustedIdentityHeaders(req) },
+  });
   applySecurityHeaders(response, req);
 
   // 3. Cron routes — fail-closed CRON_SECRET verification
