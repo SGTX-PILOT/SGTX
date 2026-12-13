@@ -166,7 +166,11 @@ function step2Schema(ctx: WizardContext) {
         chamberReg: z.string().trim(),
         vat: z.string().trim(),
       }),
-      verifiedIdsStatus: z.record(z.string(), z.string()),
+      // Set lazily by the VerifiedIdsField renderer on verify-click — never
+      // part of buildStepDefaults, so default to {} to pass validation when
+      // no identifier was verified (E2E-verified fix: undefined record
+      // blocked Step 2 submission in the live wizard).
+      verifiedIdsStatus: z.record(z.string(), z.string()).default({}),
     })
     .superRefine((values, refineCtx) => {
       for (const doc of requiredDocs) {
