@@ -2,26 +2,28 @@
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // /join route — SGTX Registration (SGTX BRAND 2026 — azure/navy token theme)
-// ═════════════════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════════════
+// Two registration surfaces:
+//   • /join                      — the shared canonical RegistrationGateway
+//                                  (v18 §4.3, all entity types)
+//   • /join?portal={key}         — an INDIVIDUAL portal onboarding wizard
+//                                  (blueprint directive 2026-12-13; Exporter
+//                                  first — ?portal=exporter). Unknown keys
+//                                  fall back to the shared gateway.
 //
 // Re-skinned to the unified brand token system (canvas painted by the root
-// layout; ink = text-foreground, CTA = azure bg-primary):
-//   - Official SgtxLogo + SgtxWordmark header + "Sign in" link
-//   - Glass-panel registration card wrapping the existing RegistrationGateway
-//     6-step wizard (1 Welcome & GTID, 2 Organization Details, 3 KYB/KYC,
-//     4 Profile Configuration, 5 Create First Resource, 6 Enter Sandbox —
-//     AUDIT FIX: the old comment "(KYC, Country, Entity, Address, Role,
-//     Sandbox)" described a stale step list that didn't match the wizard).
-//   - Footer with trust badges (Ed25519, WasmEdge+OPA, Loom, 24/7).
-//
-// KEEPS the existing RegistrationGateway component untouched — only wraps it
-// in the shared brand container.
+// layout): official SgtxLogo + SgtxWordmark header + "Sign in" link, a
+// glass-panel wizard container, and a footer with trust badges.
+// ═══════════════════════════════════════════════════════════════════════════════
 
+import { Suspense } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCockpitLocale } from "@/lib/cockpit/use-locale";
 import { CheckCircle2 } from "lucide-react";
 import { SgtxLogo, SgtxWordmark } from "@/components/sgtx/SgtxLogo";
+import { getPortalWizard } from "@/lib/sgtx/identity/wizards/registry";
 
 // Lazy-load to keep the /join route bundle small (Phase 6: route-level code splitting).
 const RegistrationGateway = dynamic(
@@ -43,6 +45,26 @@ const RegistrationGateway = dynamic(
   },
 );
 
+// Lazy-load the individual portal wizard engine (client-only: RHF + crypto + localStorage).
+const PortalWizard = dynamic(
+  () => import("@/components/sgtx/wizards/PortalWizard").then((m) => m.PortalWizard),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="flex items-center justify-center text-sm text-muted-foreground py-20"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+          Loading portal wizard…
+        </div>
+      </div>
+    ),
+  },
+);
+
 const TRUST_BADGES = [
   { label: "Ed25519", sub: "Signatures" },
   { label: "WasmEdge + OPA", sub: "Policy Engine" },
@@ -50,8 +72,10 @@ const TRUST_BADGES = [
   { label: "24/7", sub: "Governed" },
 ];
 
-export default function JoinPage() {
+function JoinContent() {
   const { t, dir } = useCockpitLocale();
+  const searchParams = useSearchParams();
+  const wizard = getPortalWizard(searchParams.get("portal"));
 
   return (
     <div dir={dir} className="relative min-h-screen text-foreground overflow-x-hidden">
@@ -82,18 +106,39 @@ export default function JoinPage() {
         {/* ═══ Hero strip ═══ */}
         <section className="px-4 sm:px-6 pt-8 pb-4">
           <div className="max-w-3xl mx-auto text-center animate-fade-up">
-            <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] bg-secondary/60 border border-border text-muted-foreground backdrop-blur-sm mb-4">
-              <span className="status-dot" aria-hidden />
-              Sovereign Onboarding · 6 Steps · ~4 Minutes
-            </div>
+            {wizard ? (
+              <div
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold text-white mb-4"
+                style={{ background: wizard.gradient }}
+              >
+                <span className="status-dot" aria-hidden />
+                {wizard.name} · Portal #{wizard.portalNumber} · {wizard.totalSteps} Steps
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] bg-secondary/60 border border-border text-muted-foreground backdrop-blur-sm mb-4">
+                <span className="status-dot" aria-hidden />
+                Sovereign Onboarding · 6 Steps · ~4 Minutes
+              </div>
+            )}
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground leading-tight">
-              Join the{" "}
-              <span className="text-primary">Sovereign</span>{" "}
-              Trade Operating System
+              {wizard ? (
+                <>
+                  Join the{" "}
+                  <span style={{ color: wizard.accent }}>Exporter</span>{" "}
+                  Trade Operating System
+                </>
+              ) : (
+                <>
+                  Join the{" "}
+                  <span className="text-primary">Sovereign</span>{" "}
+                  Trade Operating System
+                </>
+              )}
             </h1>
             <p className="mt-3 text-sm text-muted-foreground max-w-xl mx-auto">
-              Tell us about your entity. We&apos;ll issue your GTID, generate your Ed25519
-              keypair, and route you to a sovereign sandbox portal — all in one sitting.
+              {wizard
+                ? wizard.heroSubtitle
+                : "Tell us about your entity. We'll issue your GTID, generate your Ed25519 keypair, and route you to a sovereign sandbox portal — all in one sitting."}
             </p>
           </div>
         </section>
@@ -102,7 +147,11 @@ export default function JoinPage() {
         <main className="flex-1 px-4 sm:px-6 pb-8">
           <div className="max-w-5xl mx-auto">
             <div className="glass-panel rounded-2xl p-4 sm:p-6 lg:p-8 animate-scale-in">
-              <RegistrationGateway />
+              {wizard ? (
+                <PortalWizard definition={wizard} />
+              ) : (
+                <RegistrationGateway />
+              )}
             </div>
           </div>
         </main>
@@ -133,5 +182,23 @@ export default function JoinPage() {
         </footer>
       </div>
     </div>
+  );
+}
+
+export default function JoinPage() {
+  // useSearchParams requires a Suspense boundary for prerendering.
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground" role="status" aria-live="polite">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+            Loading registration…
+          </div>
+        </div>
+      }
+    >
+      <JoinContent />
+    </Suspense>
   );
 }
