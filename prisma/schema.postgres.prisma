@@ -1,0 +1,533 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// SGTX — Canonical Data Model (L1 Synthetic MVP)
+// Source of truth: SGTX Integrated Trade Coordination Master Blueprint v21.2.10
+//   §5 Canonical Data Model · §6 USTN · §7 GTID · §13 Financial Obligations
+//   §14 Bank/PSP Handoffs · Part 34 (v21.2.1 canonical amendment)
+//
+// Design rules enforced here:
+//   · Separate state machines: trade case, document, evidence, obligation,
+//     service engagement, payable group, provider handoff, external payment
+//     status, exception — never one universal status (§4.2).
+//   · Every source-derived record keeps source system, native id, owner,
+//     event time and observed time. Store original + normalized values.
+//   · Immutable version history: issued documents are never overwritten;
+//     corrections create a new linked version (§9.2).
+//   · SGTX never creates payment orders — banks/PSPs (simulated locally)
+//     own ExternalPaymentOrderReference records (§13, Part 34.5).
+//   · Idempotency keys are unique; ambiguous matches → REVIEW_REQUIRED.
+//   · All data is SYNTHETIC. No real parties, credentials or networks.
+// ═══════════════════════════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Identity & tenancy (GTID = SGTX Participant Identifier, Part 34.2)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Tenant {
+  id           String   @id @default(uuid())
+  gtid         String   @unique // SGTX-EG-TRD-002139-7F3A — registry handle, NOT legal identity
+  name         String
+  legalName    String
+  country      String // ISO-3166 alpha-2
+  city         String?
+  portalType   String // BUYER | SELLER | DUAL | LAB | QC | LSP | SHIP | CBR | BANK | PFI | GOV | ADM | MP
+  roleLabel    String // Human label shown in UI
+  description  String?
+  trustScore   Int      @default(75)
+  isSynthetic  Boolean  @default(true) // MVP-01: everything visibly synthetic
+  logoSeed     String?
+  externalRefs String? // JSON array: LEI/BIC/national refs (display only)
+  createdAt    DateTime @default(now())
+
+  users                User[]
+  tradeParties         TradeParty[]
+  serviceEngagements   ServiceEngagement[]         @relation("EngagementProvider")
+  customerEngagements  ServiceEngagement[]         @relation("EngagementCustomer")
+  documents            DocumentRecord[]
+  obligations          Obligation[]                @relation("ObligationOwner")
+  benefitedObligations Obligation[]                @relation("ObligationBeneficiary")
+  auditEvents          AuditEvent[]
+  capabilities         PaymentProviderCapability[]
+}
+
+model User {
+  id          String       @id @default(uuid())
+  tenantId    String
+  name        String
+  email       String       @unique
+  jobTitle    String
+  isDemo      Boolean      @default(true)
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  auditEvents AuditEvent[]
+
+  @@index([tenantId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Trade core (§4 workflow phases 0–9 · §5.2 entities · §6 USTN)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model TradeCase {
+  id                 String    @id @default(uuid())
+  requestUuid        String    @unique @default(uuid()) // pre-lock correlation
+  ustn               String?   @unique // SGTX-EG-26-F3A-1 — assigned only at atomic lock
+  caseRef            String    @unique // human reference TRD-2026-0001
+  buyerTenantId      String
+  sellerTenantId     String
+  status             String    @default("DRAFT") // §4.2 trade-case family
+  phase              Int       @default(0) // 0–9 workflow phase
+  commodity          String
+  hsCode             String
+  incoterm           String
+  originCountry      String
+  destinationCountry String
+  portLoad           String?
+  portDischarge      String?
+  quantityValue      Float
+  quantityUnit       String    @default("kg")
+  tolerancePct       Float     @default(0)
+  unitPrice          Float
+  currency           String    @default("USD")
+  totalValue         Float
+  paymentTerms       String    @default("docs-against-payment, 30-day credit")
+  deliveryWindow     String?
+  priority           Int       @default(50)
+  criticality        String    @default("NORMAL") // NORMAL | PRIORITY | CRITICAL
+  temperatureC       Float?
+  jurisdictionPack   String    @default("EG-DE-PERISHABLE-v1")
+  policyVersion      String    @default("rules-v1.0.0")
+  canClose           Boolean   @default(false)
+  lockedAt           DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  parties           TradeParty[]
+  goodsLines        GoodsLine[]
+  shipments         ShipmentContext[]
+  requirements      Requirement[]
+  engagements       ServiceEngagement[]
+  documents         DocumentRecord[]
+  obligations       Obligation[]
+  payableGroups     TradePayableGroup[]
+  externalOrders    ExternalPaymentOrderReference[]
+  reconRuns         ReconciliationRun[]
+  exceptions        ExceptionCase[]
+  auditEvents       AuditEvent[]
+  governorDecisions GovernorDecision[]
+
+  @@index([status])
+  @@index([buyerTenantId])
+  @@index([sellerTenantId])
+}
+
+model TradeParty {
+  id              String    @id @default(uuid())
+  caseId          String
+  tenantId        String
+  participantRole String // BUYER | SELLER | LAB | QC | LSP | CARRIER | BROKER | INSURER | BANK | PSP | GOV
+  status          String    @default("INVITED") // INVITED | ACCEPTED | DECLINED | WITHDRAWN
+  invitedAt       DateTime  @default(now())
+  acceptedAt      DateTime?
+  case            TradeCase @relation(fields: [caseId], references: [id])
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@unique([caseId, tenantId])
+  @@index([caseId])
+}
+
+model GoodsLine {
+  id          String    @id @default(uuid())
+  caseId      String
+  sku         String
+  description String
+  grade       String?
+  lotBatch    String?
+  quantity    Float
+  unit        String
+  netKg       Float
+  grossKg     Float
+  cartons     Int
+  pallets     Int
+  case        TradeCase @relation(fields: [caseId], references: [id])
+
+  @@index([caseId])
+}
+
+model Requirement {
+  id               String    @id @default(uuid())
+  caseId           String
+  type             String // SPEC | LAB_PANEL | QC_SCOPE | PACKAGING | PAYMENT_CONDITION
+  sourceClause     String?
+  parameter        String // e.g. analyte name, AQL level
+  threshold        String? // agreed limit
+  unit             String?
+  applicability    String?
+  evidenceRequired Boolean   @default(true)
+  ownerTenantId    String?
+  case             TradeCase @relation(fields: [caseId], references: [id])
+
+  @@index([caseId])
+}
+
+model ShipmentContext {
+  id              String    @id @default(uuid())
+  caseId          String
+  mode            String    @default("OCEAN") // OCEAN | RORO | AIR | ROAD | RAIL | MULTIMODAL
+  shipmentUstn    String? // child USTN-SHIPMENT
+  vesselName      String?
+  imo             String?
+  mmsi            String?
+  voyage          String?
+  bookingRef      String?
+  blRef           String?
+  containerCount  Int       @default(0)
+  containerType   String? // 40ft reefer etc.
+  reeferSetPointC Float?
+  portLoad        String?
+  portDischarge   String?
+  etd             DateTime?
+  eta             DateTime?
+  status          String    @default("INITIATED") // §5.2.3 milestone machine
+  statusDetail    String? // UI display string
+  events          String? // JSON array of milestone events {status, at, by, note}
+  case            TradeCase @relation(fields: [caseId], references: [id])
+
+  @@index([caseId])
+}
+
+model ServiceEngagement {
+  id               String    @id @default(uuid())
+  caseId           String
+  providerTenantId String
+  customerTenantId String
+  serviceType      String // LAB | QC | FREIGHT | BROKER | INSURANCE | THC | THC_PORT
+  scope            String
+  status           String    @default("INVITED") // §4.2 service-engagement family
+  quoteAmount      Float?
+  quoteCurrency    String    @default("USD")
+  acceptedAmount   Float?
+  dueDate          DateTime?
+  resultRef        String?
+  resultPayload    String? // JSON: verdict, corrective actions…
+  case             TradeCase @relation(fields: [caseId], references: [id])
+  provider         Tenant    @relation("EngagementProvider", fields: [providerTenantId], references: [id])
+  customer         Tenant    @relation("EngagementCustomer", fields: [customerTenantId], references: [id])
+
+  @@index([caseId])
+  @@index([providerTenantId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Documents & evidence (§9 — versioned, issuer-owned, never overwritten)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model DocumentRecord {
+  id               String    @id @default(uuid())
+  caseId           String
+  type             String // CONTRACT | PO | INVOICE | PACKING_LIST | LAB_REPORT | QC_REPORT | SERVICE_INVOICE | PHYTO | COO | EBL | EXPORT_DECL | CUSTOMS_REF | BANK_REPORT
+  issuerTenantId   String
+  version          Int       @default(1)
+  parentDocumentId String? // new version links to predecessor
+  status           String    @default("DRAFT") // §4.2 document family
+  nativeRef        String? // source-native reference, preserved verbatim
+  issueDate        DateTime?
+  title            String
+  digest           String? // integrity hash of payload
+  payload          String // JSON: canonical structured fields
+  isSynthetic      Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+
+  case     TradeCase        @relation(fields: [caseId], references: [id])
+  issuer   Tenant           @relation(fields: [issuerTenantId], references: [id])
+  parent   DocumentRecord?  @relation("DocVersions", fields: [parentDocumentId], references: [id])
+  children DocumentRecord[] @relation("DocVersions")
+  evidence EvidenceRecord[]
+
+  @@unique([caseId, type, version])
+  @@index([caseId])
+  @@index([issuerTenantId])
+}
+
+model EvidenceRecord {
+  id              String          @id @default(uuid())
+  caseId          String
+  documentId      String?
+  sourceTenantId  String
+  sourceSystem    String          @default("SGTX-SYNTH")
+  evidenceType    String // SAMPLE_RECEIPT | CUSTODY_EVENT | TEST_RESULT | VERDICT | MILESTONE | GATE_EVENT | PAYMENT_STATUS | ACCOUNT_REPORT
+  payload         String // JSON
+  provenanceClass String          @default("SYNTHETIC_SOURCE") // §9.3
+  eventTime       DateTime
+  observedAt      DateTime        @default(now())
+  digest          String?
+  document        DocumentRecord? @relation(fields: [documentId], references: [id])
+
+  @@index([caseId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Obligations & financial coordination (§13 — non-custodial, no payment orders)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Obligation {
+  id                  String    @id @default(uuid())
+  caseId              String
+  ownerTenantId       String // who must perform / pay
+  beneficiaryTenantId String
+  type                String // GOODS | LAB | QC | FREIGHT | BROKER | THC | INSURANCE | GOV_FEE
+  description         String
+  dueDate             DateTime?
+  triggerCondition    String? // milestone/condition that makes it due
+  status              String    @default("OPEN") // §4.2 obligation family
+  createdAt           DateTime  @default(now())
+
+  case        TradeCase            @relation(fields: [caseId], references: [id])
+  owner       Tenant               @relation("ObligationOwner", fields: [ownerTenantId], references: [id])
+  beneficiary Tenant               @relation("ObligationBeneficiary", fields: [beneficiaryTenantId], references: [id])
+  financial   FinancialObligation?
+
+  @@index([caseId])
+}
+
+model FinancialObligation {
+  id               String             @id @default(uuid())
+  obligationId     String             @unique
+  caseId           String
+  payerTenantId    String
+  payeeTenantId    String
+  amount           Float
+  currency         String             @default("USD")
+  dueDate          DateTime?
+  basisRef         String? // contract clause / accepted quote / provider invoice ref
+  terms            String?
+  payeeAccountMask String? // masked reference only — never full account data
+  permittedRoutes  String             @default("BANK_LED|LICENSED_PSP_LED|MANUAL_EXTERNAL")
+  status           String             @default("PAYABLE_DRAFT") // §14.5 payment-state mapping
+  obligation       Obligation         @relation(fields: [obligationId], references: [id])
+  groupItems       PayableGroupItem[]
+
+  @@index([caseId])
+}
+
+model TradePayableGroup {
+  id               String   @id @default(uuid())
+  caseId           String
+  payerTenantId    String
+  status           String   @default("DRAFT") // §4.2 payable-group family
+  totalsByCurrency String // JSON {"USD": 48250.00}
+  idempotencyKey   String   @unique // MVP-08: replay never duplicates
+  routeSnapshot    String? // JSON of PaymentRouteDecision per obligation
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  case        TradeCase                  @relation(fields: [caseId], references: [id])
+  items       PayableGroupItem[]
+  handoffRefs ProviderHandoffReference[]
+
+  @@index([caseId])
+}
+
+model PayableGroupItem {
+  id                    String              @id @default(uuid())
+  groupId               String
+  financialObligationId String
+  routeType             String              @default("BANK_LED") // BANK_LED | LICENSED_PSP_LED | MANUAL_EXTERNAL | NONE
+  routeBasis            String? // eligibility basis recorded at assembly
+  group                 TradePayableGroup   @relation(fields: [groupId], references: [id])
+  financialObligation   FinancialObligation @relation(fields: [financialObligationId], references: [id])
+
+  @@unique([groupId, financialObligationId])
+}
+
+model ProviderHandoffReference {
+  id               String                          @id @default(uuid())
+  groupId          String
+  providerTenantId String
+  routeType        String // BANK_LED | LICENSED_PSP_LED
+  providerRef      String? // provider-issued reference (simulator-owned)
+  mockSessionRef   String?
+  status           String                          @default("HANDOFF_OPENED")
+  openedAt         DateTime                        @default(now())
+  expiresAt        DateTime?
+  group            TradePayableGroup               @relation(fields: [groupId], references: [id])
+  externalOrders   ExternalPaymentOrderReference[]
+
+  @@index([groupId])
+}
+
+model ExternalPaymentOrderReference {
+  id                     String                       @id @default(uuid())
+  caseId                 String
+  handoffId              String?
+  providerTenantId       String
+  providerBatchRef       String? // simulator-owned batch id
+  providerInstructionRef String? // simulator-owned instruction id
+  endToEndId             String? // individual payment-transaction reference
+  uetr                   String?
+  nativeStatus           String                       @default("received") // source-native status, verbatim
+  nativeStatusLabel      String? // provider status display
+  linkedObligationId     String? // matched obligation (exact reference match only)
+  createdAt              DateTime                     @default(now())
+  case                   TradeCase                    @relation(fields: [caseId], references: [id])
+  handoff                ProviderHandoffReference?    @relation(fields: [handoffId], references: [id])
+  statusEvents           ExternalPaymentStatusEvent[]
+
+  @@index([caseId])
+  @@index([providerTenantId])
+}
+
+model ExternalPaymentStatusEvent {
+  id                     String                        @id @default(uuid())
+  orderRefId             String
+  sourceProviderTenantId String
+  nativeStatus           String // preserved verbatim from provider source
+  sourceEventId          String? // provider event id
+  sourceEventTime        DateTime
+  receivedAt             DateTime                      @default(now())
+  evidenceDigest         String?
+  matchStatus            String                        @default("UNMATCHED") // MATCHED | UNMATCHED | REVIEW_REQUIRED
+  matchedObligationId    String?
+  payload                String? // JSON: raw provider message
+  orderRef               ExternalPaymentOrderReference @relation(fields: [orderRefId], references: [id])
+
+  @@index([orderRefId])
+}
+
+model PaymentProviderCapability {
+  id            String    @id @default(uuid())
+  tenantId      String
+  legalEntity   String
+  regulator     String
+  licenceRef    String
+  jurisdiction  String
+  serviceScope  String // PIS | TRANSFER | PAYOUT
+  corridor      String
+  currencies    String
+  limits        String? // JSON
+  status        String    @default("ACTIVE")
+  effectiveFrom DateTime  @default(now())
+  effectiveTo   DateTime?
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Reconciliation, exceptions, governance & audit (§10 · §8 · §15.2)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ReconciliationRun {
+  id              String                  @id @default(uuid())
+  caseId          String
+  rulePack        String                  @default("sgtx-rules")
+  ruleVersion     String                  @default("1.0.0")
+  startedAt       DateTime                @default(now())
+  finishedAt      DateTime?
+  findingsSummary String? // JSON counts
+  case            TradeCase               @relation(fields: [caseId], references: [id])
+  findings        ReconciliationFinding[]
+
+  @@index([caseId])
+}
+
+model ReconciliationFinding {
+  id                   String            @id @default(uuid())
+  runId                String
+  ruleId               String
+  findingCode          String // §10.2 exact codes e.g. NET_WEIGHT_MISMATCH
+  severity             String            @default("MEDIUM") // INFO | LOW | MEDIUM | HIGH | CRITICAL
+  fieldPath            String?
+  expectedValue        String?
+  actualValue          String?
+  docAId               String?
+  docBId               String?
+  message              String
+  status               String            @default("OPEN") // OPEN | ACKNOWLEDGED | RESOLUTION_PROPOSED | ACCEPTED_BY_AUTHORITY | CLOSED
+  ownerTenantId        String? // source owner responsible for correction
+  resolvedByDocumentId String?
+  run                  ReconciliationRun @relation(fields: [runId], references: [id])
+
+  @@index([runId])
+}
+
+model ExceptionCase {
+  id            String    @id @default(uuid())
+  caseId        String
+  findingId     String?
+  category      String // DOCUMENT_MISMATCH | QUALITY_OUT_OF_LIMIT | CONDITIONAL_ACTION | PAYMENT_UNMATCHED | PROVIDER_REJECTION
+  severity      String    @default("MEDIUM")
+  title         String
+  detail        String?
+  ownerTenantId String?
+  status        String    @default("OPEN") // §4.2 exception family
+  slaDueAt      DateTime?
+  resolution    String? // JSON: response, authority, closedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  case          TradeCase @relation(fields: [caseId], references: [id])
+
+  @@index([caseId])
+}
+
+model GovernorDecision {
+  id              String    @id @default(uuid())
+  caseId          String
+  gateId          String // e.g. G1U4 (mandatory lab panel), G2U18 (mandatory service cost)
+  decision        String // ALLOW | CONDITIONAL | DENY
+  reason          String
+  actorTenantId   String?
+  signatureDigest String?
+  createdAt       DateTime  @default(now())
+  case            TradeCase @relation(fields: [caseId], references: [id])
+
+  @@index([caseId])
+}
+
+model AuditEvent {
+  id            String     @id @default(uuid())
+  caseId        String?
+  actorUserId   String?
+  actorTenantId String?
+  action        String // e.g. CASE_CREATED, DOC_VERSION_ISSUED, HANDOFF_OPENED…
+  targetType    String
+  targetId      String?
+  detail        String? // JSON before/after digests, note
+  traceId       String     @default(uuid())
+  createdAt     DateTime   @default(now())
+  case          TradeCase? @relation(fields: [caseId], references: [id])
+  actor         User?      @relation(fields: [actorUserId], references: [id])
+  actorTenant   Tenant?    @relation(fields: [actorTenantId], references: [id])
+
+  @@index([caseId])
+  @@index([createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Live logistics telemetry (AIS) — provisional corroboration only (I-15)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model VesselPosition {
+  id          String    @id @default(uuid())
+  mmsi        String
+  vesselName  String?
+  imo         String?
+  lat         Float
+  lng         Float
+  speedKn     Float?
+  headingDeg  Float?
+  destination String?
+  eta         DateTime?
+  source      String    @default("AIS_LIVE") // AIS_LIVE | SYNTHETIC
+  sourceTime  DateTime
+  ingestedAt  DateTime  @default(now())
+
+  @@index([mmsi])
+  @@index([ingestedAt])
+}

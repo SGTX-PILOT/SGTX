@@ -5,7 +5,20 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   reactStrictMode: true,
-  serverExternalPackages: ["@prisma/client", "@prisma/adapter-libsql", "@libsql/client", "z-ai-web-dev-sdk"],
+  serverExternalPackages: ["@prisma/client", "@prisma/adapter-libsql", "@libsql/client", "z-ai-web-dev-sdk", "pg", "@prisma/adapter-pg"],
+  // The pg driver + PrismaPg adapter for the production PostgreSQL (Neon)
+  // target are loaded through createRequire in src/lib/db.ts — invisible to
+  // the bundler. Force-include their files in every serverless function so
+  // the postgres branch can resolve them at runtime.
+  outputFileTracingIncludes: {
+    "/**": [
+      "./node_modules/pg/**/*",
+      "./node_modules/pg-pool/**/*",
+      "./node_modules/pg-protocol/**/*",
+      "./node_modules/pg-connection-string/**/*",
+      "./node_modules/@prisma/adapter-pg/**/*",
+    ],
+  },
   // FIX (2026-11-03): Next.js 16 blocks cross-origin dev-resource access by
   // default. Browsers reaching the dev server via 127.0.0.1 (or the sandbox
   // preview host) got their /_next/hmr requests rejected, which silently

@@ -39,9 +39,10 @@ const globalForPrisma = globalThis as unknown as {
 const TURSO_HOST = process.env.TURSO_HOST || 'sgtx-fortleem.aws-us-east-1.turso.io'
 
 export interface DbConfig {
-  mode: 'local-sqlite' | 'turso'
+  mode: 'local-sqlite' | 'turso' | 'postgres'
   // For local-sqlite: the file URL.
   // For turso: the libsql URL + authToken.
+  // For postgres: the postgresql:// connection string (Neon).
   url?: string
   authToken?: string
 }
@@ -54,6 +55,39 @@ export interface DbConfig {
 export function resolveDbConfig(): DbConfig {
   const envUrl = process.env.DATABASE_URL || ''
   const libsqlUrl = process.env.TURSO_LIBSQL_URL || ''
+
+  // Priority 0: EXPLICIT POSTGRES TARGET — SGTX_DB_TARGET=postgres together
+  // with NEON_DATABASE_URL is explicit production intent (Vercel) or an
+  // explicit "operate on production from the sandbox" intent (seed runs).
+  // It wins in every environment, BEFORE the dev file: isolation branch,
+  // because it can only be set deliberately.
+  //
+  // NOTE: the runtime PrismaClient must have been GENERATED from
+  // prisma/schema.postgres.prisma for this target (activeProvider=
+  // "postgresql" — the WASM query-compiler dialect is chosen at generate
+  // time, not from the adapter). The postinstall hook (scripts/prisma-
+  // generate.mjs) picks the right config based on this same env var.
+  if (process.env.SGTX_DB_TARGET === 'postgres') {
+    const neonUrl = process.env.NEON_DATABASE_URL || ''
+    if (neonUrl.startsWith('postgres')) {
+      // Neon's copy-paste URL ends with `&channel_binding=require`, which
+      // node-postgres tolerates but Prisma tooling rejects — strip it so the
+      // operator-provided URL works verbatim (see prisma.config-postgres.ts).
+      let cleanUrl = neonUrl
+      try {
+        const u = new URL(neonUrl)
+        u.searchParams.delete('channel_binding')
+        cleanUrl = u.toString()
+      } catch {
+        // not parseable — pass through and let pg report the error
+      }
+      return { mode: 'postgres', url: cleanUrl }
+    }
+    throw new Error(
+      '[SGTX][DB] SGTX_DB_TARGET=postgres but NEON_DATABASE_URL is not set to a postgresql:// URL. ' +
+      'Set NEON_DATABASE_URL in your environment (Vercel: encrypted env var).',
+    )
+  }
 
   // Priority 1: explicit libsql:// URL via TURSO_LIBSQL_URL (explicit intent —
   // wins in every environment, including dev when deliberately testing prod).
@@ -132,9 +166,10 @@ export function resolveDbConfig(): DbConfig {
 
   // Production with no DB config — explicit error.
   throw new Error(
-    '[SGTX][CERT-32] No database configuration in production. Set TURSO_AUTH_TOKEN ' +
-    '(and optionally TURSO_HOST) or DATABASE_URL=libsql://...?authToken=... ' +
-    'in your Vercel environment. See SGTX_SECURITY_AUDIT.md finding #1.',
+    '[SGTX][CERT-32] No database configuration in production. Set SGTX_DB_TARGET=postgres + ' +
+    'NEON_DATABASE_URL (production target), TURSO_AUTH_TOKEN (and optionally TURSO_HOST), or ' +
+    'DATABASE_URL=libsql://...?authToken=... in your Vercel environment. ' +
+    'See SGTX_SECURITY_AUDIT.md finding #1.',
   )
 }
 
@@ -182,6 +217,35 @@ function loadDiskPrismaClient(): any | null {
 
 function createPrismaClient(): PrismaClient {
   const config = resolveDbConfig()
+
+  // POSTGRES (Neon) — load the pg driver + PrismaPg adapter LAZILY through
+  // createRequire so the SQLite/local targets never bundle them (the task
+  // brief: "dynamic import to avoid bundling in other targets"). Both
+  // packages are regular `dependencies`, and next.config.ts marks them as
+  // server-external + file-tracing includes so the Vercel serverless bundle
+  // ships them even though the bundler never sees a static import.
+  if (config.mode === 'postgres') {
+    const { PrismaPg } = nodeRequire('@prisma/adapter-pg') as typeof import('@prisma/adapter-pg')
+    // @prisma/adapter-pg 7.9.1 API (positional): Pool instance | connection
+    // string | pool-config object. We pass a POOL CONFIG so the adapter creates
+    // and owns its own Pool — under Bun, a Pool created through createRequire
+    // is a separate module instance from the adapter's `pg` import, so the
+    // factory's `instanceof pg.Pool` check fails and the passed Pool would be
+    // misread as config (→ silent localhost:5432 → ECONNREFUSED).
+    const adapter = new PrismaPg({
+      connectionString: config.url!,
+      ssl: { rejectUnauthorized: false },
+      max: 5,
+    })
+    // The generated client must be the postgres-dialect one (see the note in
+    // resolveDbConfig Priority 0) — loadDiskPrismaClient() serves whatever
+    // `prisma generate` produced last, which postinstall keeps in sync with
+    // SGTX_DB_TARGET.
+    const DiskClient = loadDiskPrismaClient()
+    const Ctor: any = DiskClient ?? PrismaClient
+    return new Ctor({ adapter, log: ['error', 'warn'] }) as PrismaClient
+  }
+
   // Prisma 7 with `previewFeatures = ["driverAdapters"]` REQUIRES an adapter
   // for every PrismaClient instance — we cannot use the `datasources`
   // constructor option. We therefore always use the PrismaLibSql adapter.

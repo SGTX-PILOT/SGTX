@@ -255,7 +255,10 @@ export const CANONICAL_PHASES = [
 export function PhaseIndicator({ phase, className }: { phase: number; className?: string }) {
   const current = Math.min(Math.max(phase, 0), 9);
   return (
-    <div className={cn("w-full", className)} aria-label={`Workflow phase ${current} of 9`}>
+    <div
+      className={cn("w-full min-w-0 overflow-x-auto", className)}
+      aria-label={`Workflow phase ${current} of 9`}
+    >
       <ol className="flex min-w-max items-center gap-1.5">
         {CANONICAL_PHASES.map((label, i) => {
           const done = i < current;
