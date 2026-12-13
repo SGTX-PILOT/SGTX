@@ -177,7 +177,10 @@ describe('CERT-32 dev isolation: bare TURSO_AUTH_TOKEN must not flip dev to prod
 
   it('db-fresh.ts consumes the certified resolver from ./db (no drifted duplicate)', () => {
     const src = readSource('src/lib/db-fresh.ts');
-    expect(src).toMatch(/import\s*\{\s*resolveDbConfig\s*\}\s*from\s*["']\.\/db["']/);
+    // 2026-12-13: the import may also carry getNodeRequire (shared bundler-portable
+    // pg-adapter loader — see db-fresh.ts PROD FIX note); the certified
+    // invariant is that resolveDbConfig comes from ./db, not a local copy.
+    expect(src).toMatch(/import\s*\{\s*resolveDbConfig\s*(,\s*[A-Za-z_][A-Za-z0-9_]*)*\s*\}\s*from\s*["']\.\/db["']/);
     expect(src).not.toMatch(/function\s+resolveDbConfig\s*\(/);
     // The old defect: a bare-token branch of its own.
     expect(src).not.toMatch(/const\s+tursoToken\s*=/);

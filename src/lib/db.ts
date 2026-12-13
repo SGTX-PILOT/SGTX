@@ -204,7 +204,10 @@ export function resolveDbConfig(): DbConfig {
 // keeps module import safe on runtimes without process.getBuiltinModule
 // (Node < 22.3) and keeps the edge compile free of 'module' resolution.
 let nodeRequireCache: NodeRequire | null = null
-function getNodeRequire(): NodeRequire {
+/** Shared lazy Node require (bundler-portable, see nodeCreateRequire above).
+ *  Exported so src/lib/db-fresh.ts can load the pg adapter for the postgres
+ *  target through the SAME loader — one certified path. */
+export function getNodeRequire(): NodeRequire {
   if (!nodeRequireCache) {
     nodeRequireCache = nodeCreateRequire(
       path.join(/*turbopackIgnore: true*/ process.cwd(), 'package.json'),
