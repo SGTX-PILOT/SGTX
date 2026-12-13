@@ -12,15 +12,19 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { EXPORTER_WIZARD } from "./exporter";
+import { IMPORTER_WIZARD } from "./importer";
 import type { PortalWizardDefinition } from "./types";
 
 /** All registered individual portal wizards. */
 export const PORTAL_WIZARDS: Record<string, PortalWizardDefinition> = {
+  importer: IMPORTER_WIZARD,
   exporter: EXPORTER_WIZARD,
 };
 
 /** Alias keys accepted in URLs (e.g. the portal-config id). */
 const PORTAL_KEY_ALIASES: Record<string, string> = {
+  "trader-buyer": "importer",
+  buyer: "importer",
   "trader-seller": "exporter",
   seller: "exporter",
 };

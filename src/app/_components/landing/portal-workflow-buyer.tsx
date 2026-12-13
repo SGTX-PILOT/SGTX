@@ -7,10 +7,11 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ChevronRight, ChevronLeft, Check, Loader2, Shield,
+  ChevronRight, ChevronLeft, Check, Loader2, Shield, UserPlus,
   Database, Zap, RotateCcw, Lock, X, FileSignature, Send,
 } from "lucide-react";
 import {
@@ -199,6 +200,13 @@ export function BuyerPortalWorkflow() {
           >
             {showFullWorkflow ? <>Collapse Workflow</> : <><Zap className="w-3.5 h-3.5" /> Open Interactive Workflow</>}
           </button>
+          {/* PORTAL-WIZARD — the Importer portal's individual onboarding wizard */}
+          <Link
+            href="/join?portal=importer"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full border border-blue-400/40 bg-blue-500/10 hover:bg-blue-500/25 transition-all"
+          >
+            <UserPlus className="w-3.5 h-3.5" /> Join as Importer
+          </Link>
           <span className="text-[10px] text-slate-500">
             Walk through all 13 sections → submit → pre-screening → quote → contract → fee/lock → USTN → execution → settlement → closure.
           </span>

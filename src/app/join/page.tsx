@@ -124,7 +124,7 @@ function JoinContent() {
               {wizard ? (
                 <>
                   Join the{" "}
-                  <span style={{ color: wizard.accent }}>Exporter</span>{" "}
+                  <span style={{ color: wizard.accent }}>{wizard.roleLabel}</span>{" "}
                   Trade Operating System
                 </>
               ) : (

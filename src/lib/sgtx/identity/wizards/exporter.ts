@@ -2,24 +2,27 @@
 // SGTX — EXPORTER ONBOARDING WIZARD (Portal #2 · trader-seller · TRADER_SELLER)
 // ═══════════════════════════════════════════════════════════════════════════════
 // The individual onboarding wizard for the Exporter role (Seller portal).
-// Blueprint authority:
-//   • v18 §4.3 — canonical 6-step onboarding wizard
-//   • v18 §4.3.2 — Step 2 fields incl. "Export/Import License Number —
-//     mandatory for TRD only" + Verified Trade Profile (LEI / DUNS /
-//     Customs Registration / Chamber of Commerce / VAT, each with one-click
-//     verify) + DUNS 24h batch verification outcome
-//   • v18 §4.3.3 — Step 3 KYB document list for TRD (Egypt example):
+// Blueprint authority (ONLY source of truth — v21.2.10 Full Integrated Trade
+// Coordination Master, 2026-12-13):
+//   • §4.3.1 — canonical 6-step onboarding wizard (one-click per step)
+//   • §4.3.3 — Step 2 fields incl. "Export/Import License Number — mandatory
+//     for TRD only" + Verified Trade Profile (LEI / DUNS / Customs Registration /
+//     Chamber of Commerce / VAT, each with one-click verify) + DUNS 24h batch
+//     verification outcome
+//   • §4.3.4 — Step 3 KYB document list for TRD (Egypt example):
 //     commercial register extract, tax registration, export licence, UBO
 //     declaration, bank letter (optional), sanctions self-declaration
-//   • v18 §4.3.5 — Step 4 TRD-specific: trader mode, default incoterm,
+//   • §4.3.5 — Step 4 TRD-specific: trader mode, default incoterm,
 //     preferred currency + all-tenant consents (voice stress off by default,
 //     offline mobile sync, anonymous market intelligence panel)
-//   • v18 §4.3.6 — Step 5 TRD (Seller) resources: service catalogue (packing
+//   • §4.3.6 — Step 5 TRD (Seller) resources: service catalogue (packing
 //     options, default EXW margins), preferred shipping lines, laboratory
 //     contacts, saved commodities (HS code), saved ports
-//   • v18 §4.3.9 — Trade Readiness Assessment (8 categories, weights, ≥80)
-//   • v20 §5 — Portal #2 role Exporter · TRADER_SELLER · "Export · Outbound ·
-//     Pricing" · dualMode (only dual portal)
+//   • §4.3.7/§4.3.8 — sandbox + Go-Live
+//   • §4.3.9 — Trade Readiness Assessment (5 canonical categories: Company 35%,
+//     Banking 25%, Trade 20%, Security 15%, Legal 5%; score = mandatory items;
+//     <70 blocked · 70–84 limited · 85–99 warning · 100 fully ready)
+//   • §16.10 — Trader Portal — Seller Dashboard (Portal #2 of 12)
 //
 // Tech: zod 4 per-step schemas (context-aware builders), reference-data driven
 // (countries, Incoterms 2020, ISO currencies, HS classification, shipping
@@ -319,10 +322,26 @@ const step6Schema = z.object({
   sandboxAck: z.boolean().refine((v) => v === true, {
     message: "Acknowledge the sandbox terms to finish onboarding",
   }),
+  // §4.3.9.2 Legal category — mandatory acknowledgements
+  termsAccepted: z.boolean().refine((v) => v === true, {
+    message: "Accept the Terms of Service to proceed (§4.3.9 Legal)",
+  }),
+  privacyAccepted: z.boolean().refine((v) => v === true, {
+    message: "Accept the Privacy Notice to proceed (§4.3.9 Legal)",
+  }),
+  feeScheduleAcknowledged: z.boolean().refine((v) => v === true, {
+    message: "Acknowledge the fee schedule to proceed (§4.3.9 Legal)",
+  }),
+  dpaSigned: z.boolean().optional(),
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Trade Readiness Assessment (§4.3.9) — exporter mapping
+// Trade Readiness Assessment — v21.2.10 §4.3.9 CANONICAL model
+//
+// FIVE categories with the blueprint's exact weights and mandatory/optional
+// item lists (§4.3.9.2). Score = completed MANDATORY items / total mandatory ×100
+// (§4.3.9.3) — computed by computeReadinessResult() in ./types. Optional items
+// raise trust and unlock features but never gate trade creation.
 // ─────────────────────────────────────────────────────────────────────────────
 
 function isArrayOfStrings(v: unknown): v is string[] {
@@ -338,87 +357,261 @@ function mandatoryCountryDocsSatisfied(merged: Record<string, unknown>): boolean
     .every((d) => typeof values[d.key] === "string" && (values[d.key] as string).trim() !== "");
 }
 
-function mandatoryKybDocsSatisfied(merged: Record<string, unknown>): boolean {
-  const country = typeof merged.country === "string" ? merged.country : "";
-  if (!country) return false;
-  const docs = (merged.documents ?? []) as Array<Record<string, unknown>>;
-  return buildExporterKybDocs(country)
-    .filter((d) => d.mandatory)
-    .every((d) => {
-      const entry = docs.find((x) => x.key === d.key);
-      return Boolean(entry && entry.fileName);
-    });
+function hasAddress(m: Record<string, unknown>): boolean {
+  const a = (m.officeAddress ?? {}) as Record<string, unknown>;
+  return (
+    typeof a.address === "string" && a.address.trim() !== "" &&
+    typeof a.city === "string" && a.city.trim() !== ""
+  );
 }
 
-const EXPORTER_READINESS: PortalWizardDefinition["readiness"] = [
+/** Tax-ID style registration entered — jurisdiction doc keys are country-
+ *  specific (tax_id / tax_card / vat_id), so match any mandatory doc whose key
+ *  carries tax semantics with a non-empty value. */
+function taxIdValidated(m: Record<string, unknown>): boolean {
+  const country = typeof m.country === "string" ? m.country : "";
+  if (!country) return false;
+  const values = (m.countryDocValues ?? {}) as Record<string, unknown>;
+  return getCountryRequiredDocuments(country).some(
+    (d) =>
+      /tax|vat/i.test(d.key) &&
+      typeof values[d.key] === "string" &&
+      (values[d.key] as string).trim() !== "",
+  );
+}
+
+function hasKybDoc(m: Record<string, unknown>, key: string): boolean {
+  const docs = (m.documents ?? []) as Array<Record<string, unknown>>;
+  const entry = docs.find((x) => x.key === key);
+  return Boolean(entry && entry.fileName);
+}
+
+function hasUbo(m: Record<string, unknown>): boolean {
+  return hasKybDoc(m, "ubo_declaration") || Array.isArray(m.uboDeclaration);
+}
+
+/** Passkey basis: the platform passkey is anchored to the GTID keypair issued
+ *  at Step 1 ("Confirm GTID" → /api/v1/onboarding/start issues the Ed25519
+ *  keypair). Engine injects `__passkeyEnrolled` once the GTID was issued. */
+function passkeyEnrolled(m: Record<string, unknown>): boolean {
+  return m.__passkeyEnrolled === true;
+}
+
+export const EXPORTER_READINESS: PortalWizardDefinition["readiness"] = [
   {
-    id: "identity",
-    name: "Identity Verified",
-    description: "KYB documents submitted — VERIFIED status granted by a compliance officer after sanctions screening.",
-    weight: 25,
-    mandatory: true,
-    satisfiedBy: mandatoryKybDocsSatisfied,
-  },
-  {
-    id: "profile",
-    name: "Profile Configured",
-    description: "Trader mode (SELL), default incoterm, preferred currency and language set.",
-    weight: 10,
-    mandatory: true,
-    satisfiedBy: (m) =>
-      typeof m.defaultIncoterm === "string" &&
-      typeof m.preferredCurrency === "string" &&
-      typeof m.preferredLanguage === "string",
-  },
-  {
-    id: "contacts",
-    name: "Saved Counterparties",
-    description: "At least one preferred shipping line or laboratory contact — the platform never auto-suggests counterparties.",
-    weight: 15,
-    mandatory: false,
-    satisfiedBy: (m) =>
-      (isArrayOfStrings(m.shippingLines) && m.shippingLines.length > 0) ||
-      (isArrayOfStrings(m.labContacts) && m.labContacts.length > 0),
-  },
-  {
-    id: "commodities",
-    name: "Saved Commodities",
-    description: "At least one export commodity with a valid HS code.",
-    weight: 10,
-    mandatory: false,
-    satisfiedBy: (m) => Array.isArray(m.commodities) && m.commodities.length > 0,
-  },
-  {
-    id: "logistics",
-    name: "Logistics Plan",
-    description: "At least one saved export port.",
-    weight: 10,
-    mandatory: false,
-    satisfiedBy: (m) => isArrayOfStrings(m.exportPorts) && m.exportPorts.length > 0,
-  },
-  {
-    id: "financing",
-    name: "Financing Pre-Cleared (optional)",
-    description: "Optional — declare financing intent in the portal after onboarding (Bank / PFI portals).",
-    weight: 5,
-    mandatory: false,
-    satisfiedBy: () => false,
-  },
-  {
-    id: "documents",
-    name: "Required Documents",
-    description: "All mandatory jurisdiction registration numbers entered.",
-    weight: 15,
+    id: "company",
+    name: "Company",
+    description: "Legal-entity evidence: registrations, address and ownership (§4.3.9.2 weight 35%).",
+    weight: 35,
     mandatory: true,
     satisfiedBy: mandatoryCountryDocsSatisfied,
+    items: [
+      {
+        id: "company.tax_id",
+        name: "Tax ID validated",
+        mandatory: true,
+        fixStep: "organization",
+        satisfiedBy: taxIdValidated,
+        description: "Tax registration number entered and format-checked per jurisdiction.",
+      },
+      {
+        id: "company.commercial_reg",
+        name: "Commercial registration uploaded",
+        mandatory: true,
+        fixStep: "kyb",
+        satisfiedBy: (m) => hasKybDoc(m, "commercial_register"),
+        description: "Commercial register extract uploaded to the KYB set.",
+      },
+      {
+        id: "company.address",
+        name: "Legal address verified",
+        mandatory: true,
+        fixStep: "organization",
+        satisfiedBy: hasAddress,
+        description: "Geocoded office address (Nominatim verified).",
+      },
+      {
+        id: "company.ubo",
+        name: "UBO declaration (Tier 2+)",
+        mandatory: true,
+        fixStep: "kyb",
+        satisfiedBy: hasUbo,
+        description: "Ultimate beneficial owners declared with nationality and ownership %.",
+      },
+      {
+        id: "company.financials",
+        name: "Annual financial statement",
+        mandatory: false,
+        fixStep: "kyb",
+        satisfiedBy: (m) => hasKybDoc(m, "financial_statement"),
+        description: "Optional — raises trust score.",
+      },
+      {
+        id: "company.insurance",
+        name: "Insurance certificate",
+        mandatory: false,
+        fixStep: "organization",
+        satisfiedBy: (m) => typeof m.insuranceCertificate === "string" && m.insuranceCertificate.trim() !== "",
+        description: "Optional — raises trust score.",
+      },
+    ],
   },
   {
-    id: "governor",
-    name: "Governor Approval",
-    description: "Final submission passes the Governor's trade.create gates.",
-    weight: 10,
+    id: "banking",
+    name: "Bank / PSP evidence",
+    description:
+      "Payer identity for fee invoices. Read-only, source-authorized evidence only — SGTX stores no mandate, debit authorization or payment credentials (§4.3.9.2 weight 25%).",
+    weight: 25,
     mandatory: true,
-    satisfiedBy: (m) => m.__governorCleared === true,
+    satisfiedBy: (m) =>
+      typeof m.legalNameEn === "string" && m.legalNameEn.trim() !== "" &&
+      typeof m.contactEmail === "string" && m.contactEmail.trim() !== "" &&
+      typeof m.contactPhone === "string" && m.contactPhone.trim() !== "",
+    items: [
+      {
+        id: "banking.payer_details",
+        name: "Legal entity + payer contact details",
+        mandatory: true,
+        fixStep: "organization",
+        satisfiedBy: (m) =>
+          typeof m.legalNameEn === "string" && m.legalNameEn.trim() !== "" &&
+          typeof m.contactEmail === "string" && m.contactEmail.trim() !== "" &&
+          typeof m.contactPhone === "string" && m.contactPhone.trim() !== "",
+        description: "Legal name and contact details for the payer on fee invoices.",
+      },
+      {
+        id: "banking.invoice_method",
+        name: "Proof of agreed invoice-payment method",
+        mandatory: false,
+        fixStep: "profile",
+        satisfiedBy: (m) => typeof m.preferredCurrency === "string",
+        description: "Only if needed — customer-selected currency/payment preference. No bank mandate or credentials are stored or operated by SGTX.",
+      },
+    ],
+  },
+  {
+    id: "trade",
+    name: "Trade",
+    description: "Export catalogue readiness: products, ports and incoterm defaults (§4.3.9.2 weight 20%).",
+    weight: 20,
+    mandatory: true,
+    satisfiedBy: (m) =>
+      Array.isArray(m.commodities) && m.commodities.length > 0 &&
+      isArrayOfStrings(m.exportPorts) && m.exportPorts.length > 0 &&
+      typeof m.defaultIncoterm === "string",
+    items: [
+      {
+        id: "trade.product",
+        name: "At least one product defined",
+        mandatory: true,
+        fixStep: "resources",
+        satisfiedBy: (m) => Array.isArray(m.commodities) && m.commodities.length > 0,
+        description: "Saved export commodity with HS-6 code.",
+      },
+      {
+        id: "trade.port",
+        name: "At least one port saved",
+        mandatory: true,
+        fixStep: "resources",
+        satisfiedBy: (m) => isArrayOfStrings(m.exportPorts) && m.exportPorts.length > 0,
+        description: "Export port of loading (UN/LOCODE).",
+      },
+      {
+        id: "trade.incoterm",
+        name: "Default incoterm selected",
+        mandatory: true,
+        fixStep: "profile",
+        satisfiedBy: (m) => typeof m.defaultIncoterm === "string",
+        description: "Pre-fills your quote builder.",
+      },
+      {
+        id: "trade.shipping_lines",
+        name: "Shipping lines added (seller)",
+        mandatory: false,
+        fixStep: "resources",
+        satisfiedBy: (m) => isArrayOfStrings(m.shippingLines) && m.shippingLines.length > 0,
+        description: "Optional for exporters — pre-filters booking requests.",
+      },
+    ],
+  },
+  {
+    id: "security",
+    name: "Security",
+    description: "Credential posture: passkey, MFA and recovery (§4.3.9.2 weight 15%).",
+    weight: 15,
+    mandatory: true,
+    satisfiedBy: passkeyEnrolled,
+    items: [
+      {
+        id: "security.passkey",
+        name: "Passkey enrolled",
+        mandatory: true,
+        fixStep: "welcome",
+        satisfiedBy: passkeyEnrolled,
+        description: "Anchored to the Ed25519 keypair issued with your GTID at Step 1.",
+      },
+      {
+        id: "security.mfa",
+        name: "MFA enabled (if tenant policy requires)",
+        mandatory: true,
+        fixStep: "welcome",
+        satisfiedBy: () => true,
+        description: "Default tenant policy does not require MFA at onboarding — configured per policy in Company Admin.",
+      },
+      {
+        id: "security.recovery",
+        name: "Recovery method configured",
+        mandatory: true,
+        fixStep: "welcome",
+        satisfiedBy: passkeyEnrolled,
+        description: "Recovery route registered with the GTID keypair issuance.",
+      },
+      {
+        id: "security.hardware_key",
+        name: "Hardware security key",
+        mandatory: false,
+        satisfiedBy: () => false,
+        description: "Optional — configure in Company Admin after onboarding.",
+      },
+    ],
+  },
+  {
+    id: "legal",
+    name: "Legal",
+    description: "Terms, privacy and fee-schedule acknowledgements (§4.3.9.2 weight 5%).",
+    weight: 5,
+    mandatory: true,
+    satisfiedBy: (m) => m.termsAccepted === true && m.privacyAccepted === true && m.feeScheduleAcknowledged === true,
+    items: [
+      {
+        id: "legal.tos",
+        name: "Terms of Service accepted",
+        mandatory: true,
+        fixStep: "sandbox",
+        satisfiedBy: (m) => m.termsAccepted === true,
+      },
+      {
+        id: "legal.privacy",
+        name: "Privacy notice accepted",
+        mandatory: true,
+        fixStep: "sandbox",
+        satisfiedBy: (m) => m.privacyAccepted === true,
+      },
+      {
+        id: "legal.fees",
+        name: "Fee schedule acknowledged",
+        mandatory: true,
+        fixStep: "sandbox",
+        satisfiedBy: (m) => m.feeScheduleAcknowledged === true,
+      },
+      {
+        id: "legal.dpa",
+        name: "Data processing agreement (DPA) signed",
+        mandatory: false,
+        fixStep: "sandbox",
+        satisfiedBy: (m) => m.dpaSigned === true,
+      },
+    ],
   },
 ];
 
@@ -738,10 +931,42 @@ const steps: WizardStepDef[] = [
         type: "readiness",
       },
       {
+        name: "termsAccepted",
+        label: "Terms of Service",
+        type: "checkbox",
+        required: true,
+        colSpan: 1,
+        description: "I accept the SGTX Terms of Service (§4.3.9 Legal).",
+      },
+      {
+        name: "privacyAccepted",
+        label: "Privacy notice",
+        type: "checkbox",
+        required: true,
+        colSpan: 1,
+        description: "I accept the SGTX Privacy notice (§4.3.9 Legal).",
+      },
+      {
+        name: "feeScheduleAcknowledged",
+        label: "Fee schedule",
+        type: "checkbox",
+        required: true,
+        colSpan: 1,
+        description: "I acknowledge the SGTX fee schedule — typed service fees with FeeLock (§4.3.9 Legal).",
+      },
+      {
+        name: "dpaSigned",
+        label: "Data processing agreement (optional)",
+        type: "checkbox",
+        colSpan: 1,
+        description: "Optional — sign the DPA to raise readiness.",
+      },
+      {
         name: "sandboxAck",
         label: "Sandbox acknowledgement",
         type: "checkbox",
         required: true,
+        colSpan: 2,
         description: "I acknowledge the sandbox is for practice only and want to proceed to Go-Live review.",
       },
     ],
@@ -763,17 +988,18 @@ export const EXPORTER_WIZARD: PortalWizardDefinition = {
   heroSubtitle:
     "Six steps to your GTID: register your export business, verify your trade profile, upload KYB documents, configure your seller defaults, pre-load your export catalogue, and go live under Governor review.",
   totalSteps: steps.length,
-  readinessThreshold: 80,
+  readinessThreshold: 70,
   steps,
   readiness: EXPORTER_READINESS,
   blueprintRefs: [
-    "v18 §4.3 (canonical 6-step wizard)",
-    "v18 §4.3.2 (org details + verified trade profile + export licence TRD-only)",
-    "v18 §4.3.3 (KYB document set TRD)",
-    "v18 §4.3.5 (TRD-specific profile: trader mode, incoterm, currency)",
-    "v18 §4.3.6 (TRD Seller resources: packing, EXW margins, shipping lines, lab contacts)",
-    "v18 §4.3.9 (Trade Readiness Assessment)",
-    "v20 §5 (Portal #2 — TRADER_SELLER · Export · Outbound · Pricing · dualMode)",
+    "v21.2.10 §4.3.1 (canonical 6-step onboarding wizard)",
+    "v21.2.10 §4.3.3 (org details + verified trade profile + export licence TRD-only)",
+    "v21.2.10 §4.3.4 (KYB document set TRD)",
+    "v21.2.10 §4.3.5 (TRD-specific profile: trader mode, incoterm, currency, consents)",
+    "v21.2.10 §4.3.6 (TRD Seller resources: packing, EXW margins, shipping lines, lab contacts)",
+    "v21.2.10 §4.3.8 (Go-Live)",
+    "v21.2.10 §4.3.9 (Trade Readiness Assessment — 5 canonical categories)",
+    "v21.2.10 §16.10 (Trader Portal — Seller Dashboard · Portal #2)",
   ],
   nonMarketplaceRule:
     "This wizard never suggests counterparties or service providers. AI suggestions are limited to anonymised, differentially private statistics.",

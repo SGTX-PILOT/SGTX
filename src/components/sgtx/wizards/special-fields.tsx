@@ -36,6 +36,7 @@ import {
   Search,
   ShieldAlert,
   Ship,
+  ShoppingBag,
   Store,
   Trash2,
   X,
@@ -81,9 +82,11 @@ import {
 } from "@/lib/sgtx/identity/wizards/exporter";
 import type {
   ReadinessCategoryDef,
+  ReadinessTier,
   WizardContext,
   WizardField,
 } from "@/lib/sgtx/identity/wizards/types";
+import { computeReadinessResult } from "@/lib/sgtx/identity/wizards/types";
 import { FieldDescription, FieldLabel, spanClass, TagInput } from "./shared";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -96,6 +99,8 @@ export interface WizardExtras {
   mergedValues: Record<string, unknown>;
   traderMode?: string;
   goToStep?: (stepKey: string) => void;
+  /** Per-portal KYB document set (§4.3.4) — defaults to the exporter TRD set. */
+  kybDocs?: (country: string) => import("@/lib/sgtx/identity/wizards/types").WizardKybDocDef[];
 }
 
 export const WizardExtrasContext = React.createContext<WizardExtras | null>(null);
@@ -658,7 +663,11 @@ async function sha256Hex(file: File): Promise<string> {
 }
 
 function DocumentsField({ field, ctx }: { field: WizardField; ctx: WizardContext }) {
-  const docs = React.useMemo(() => buildExporterKybDocs(ctx.country), [ctx.country]);
+  const extras = useWizardExtras();
+  const docs = React.useMemo(
+    () => (extras.kybDocs ?? buildExporterKybDocs)(ctx.country),
+    [extras.kybDocs, ctx.country],
+  );
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [busy, setBusy] = React.useState<string | null>(null);
 
@@ -946,6 +955,8 @@ function CurrencySelectField({ field, ctx }: { field: WizardField; ctx: WizardCo
 interface CommodityValue {
   name: string;
   hsCode: string;
+  /** §4.3.6 TRD (Buyer) — "typical packaging" per saved commodity. */
+  packaging?: string;
 }
 
 function HsCommoditiesField({ field }: { field: WizardField }) {
@@ -1011,6 +1022,23 @@ function HsCommoditiesField({ field }: { field: WizardField }) {
                           : "Must be 6 digits"}
                       </p>
                     </div>
+                    {field.withPackaging ? (
+                      <div className="min-w-0 flex-1 sm:w-44">
+                        <label className="sr-only" htmlFor={`${field.name}-${i}-pack`}>
+                          Commodity {i + 1} typical packaging
+                        </label>
+                        <Input
+                          id={`${field.name}-${i}-pack`}
+                          value={c.packaging ?? ""}
+                          onChange={(e) => update(i, { packaging: e.target.value })}
+                          placeholder="Cartons 10 kg"
+                          className="h-10"
+                        />
+                        <p className="mt-1 text-[0.6rem] leading-snug text-muted-foreground">
+                          Typical packaging (§4.3.6)
+                        </p>
+                      </div>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => f.onChange(items.filter((_, idx) => idx !== i))}
@@ -1167,119 +1195,144 @@ function PortsField({ field, ctx }: { field: WizardField; ctx: WizardContext }) 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Trade Readiness Assessment panel (§4.3.9)
+// Trade Readiness Assessment panel (§4.3.9) — v21.2.10 canonical model
 // ─────────────────────────────────────────────────────────────────────────────
-
-const READINESS_STEP_TARGETS: Record<string, string> = {
-  identity: "kyb",
-  profile: "profile",
-  contacts: "resources",
-  commodities: "resources",
-  logistics: "resources",
-  documents: "organization",
-};
 
 function ReadinessPanelField({ field }: { field: WizardField }) {
   const extras = useWizardExtras();
-  const score = extras.readiness.reduce(
-    (sum, r) => sum + (r.satisfiedBy(extras.mergedValues) ? r.weight : 0),
-    0,
-  );
-  const maxScore = extras.readiness.reduce((sum, r) => sum + r.weight, 0);
-  const pct = Math.round((score / Math.max(maxScore, 1)) * 100);
-  const ready = score >= extras.readinessThreshold;
-  const partial = score >= 50;
-  const verdict = ready
-    ? "Ready — you can create your first trade"
-    : partial
-      ? "Partially Ready — complete the remaining items below"
-      : "Not Ready — address the items below to enable trade creation";
+  // v21.2.10 §4.3.9.3 — deterministic scoring from MANDATORY ITEMS ONLY.
+  const result = computeReadinessResult(extras.readiness, extras.mergedValues);
+  const pct = result.scorePct;
+  const tierMeta: Record<
+    ReadinessTier,
+    { label: string; verdict: string; chip: string; bar: string }
+  > = {
+    FULLY_READY: {
+      label: "Fully Ready",
+      verdict: "Fully Ready — you can create your first trade",
+      chip: "border-emerald-500/40 bg-emerald-500/10 text-emerald-600",
+      bar: "bg-emerald-500",
+    },
+    MOSTLY_READY: {
+      label: "Mostly Ready",
+      verdict: "Mostly Ready — trades allowed with a warning; complete the remaining items below",
+      chip: "border-lime-500/40 bg-lime-500/10 text-lime-600",
+      bar: "bg-lime-500",
+    },
+    PARTIALLY_READY: {
+      label: "Partially Ready",
+      verdict: `Partially Ready — ${result.limitation ?? "limited trades only"}`,
+      chip: "border-amber-500/40 bg-amber-500/10 text-amber-600",
+      bar: "bg-amber-500",
+    },
+    NOT_READY: {
+      label: "Not Ready",
+      verdict: "Not Ready — trade creation is blocked until the score reaches 70%",
+      chip: "border-destructive/40 bg-destructive/10 text-destructive",
+      bar: "bg-destructive/70",
+    },
+  };
+  const t = tierMeta[result.tier];
   return (
     <div className={spanClass(field)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <FieldLabel field={field} />
-        <span
-          className={cn(
-            "rounded-full border px-2.5 py-1 text-xs font-bold",
-            ready
-              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600"
-              : partial
-                ? "border-amber-500/40 bg-amber-500/10 text-amber-600"
-                : "border-destructive/40 bg-destructive/10 text-destructive",
-          )}
-        >
-          {score} / {maxScore} pts
+        <span className={cn("rounded-full border px-2.5 py-1 text-xs font-bold", t.chip)}>
+          {pct}% · {t.label}
         </span>
       </div>
-      <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={score} aria-valuemin={0} aria-valuemax={maxScore} aria-label="Trade readiness score">
+      <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Trade readiness score">
         <div
-          className={cn(
-            "h-full rounded-full transition-all duration-500",
-            ready ? "bg-emerald-500" : partial ? "bg-amber-500" : "bg-destructive/70",
-          )}
+          className={cn("h-full rounded-full transition-all duration-500", t.bar)}
           style={{ width: `${Math.min(100, pct)}%` }}
         />
+        {/* §4.3.9.3 threshold markers — 70 (blocked) and 85 (warning clears) */}
         <div
           className="absolute -top-0.5 h-3 w-0.5 bg-foreground/40"
-          style={{ left: `${extras.readinessThreshold}%` }}
-          title={`Readiness threshold: ${extras.readinessThreshold}`}
+          style={{ left: "70%" }}
+          title="Blocked threshold — trade creation requires ≥70% (§4.3.9.3)"
+        />
+        <div
+          className="absolute -top-0.5 h-3 w-0.5 bg-foreground/25"
+          style={{ left: "85%" }}
+          title="Mostly Ready band begins at 85% (§4.3.9.3)"
         />
       </div>
       <p className="mt-2 text-sm font-medium" aria-live="polite">
-        {verdict}
+        {t.verdict}
       </p>
       <p className="mt-0.5 text-[0.65rem] text-muted-foreground">
-        Scoring formula (§4.3.9): the Governor blocks trade.create below {extras.readinessThreshold} points or with
-        any mandatory category unmet.
+        Scoring (§4.3.9.3): completed mandatory items {result.completedMandatory}/{result.totalMandatory}. The
+        Governor blocks trade creation below 70%.
       </p>
-      <ul className="mt-3 space-y-2">
-        {extras.readiness.map((r) => {
-          const satisfied = r.satisfiedBy(extras.mergedValues);
-          const target = READINESS_STEP_TARGETS[r.id];
+      <div className="mt-3 space-y-3">
+        {extras.readiness.map((c) => {
+          const hasItems = (c.items?.length ?? 0) > 0;
           return (
-            <li
-              key={r.id}
+            <div
+              key={c.id}
               className={cn(
-                "flex items-start gap-2.5 rounded-lg border p-3",
-                satisfied ? "border-emerald-500/25 bg-emerald-500/5" : "border-border bg-card/40",
+                "rounded-lg border p-3",
+                hasItems && c.items!.every((i) => !i.mandatory || i.satisfiedBy(extras.mergedValues))
+                  ? "border-emerald-500/25 bg-emerald-500/5"
+                  : "border-border bg-card/40",
               )}
             >
-              <div className="mt-0.5 shrink-0">
-                {satisfied ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden />
-                ) : (
-                  <CircleDashed className="h-4 w-4 text-muted-foreground" aria-hidden />
-                )}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                {c.name}
+                <span className="rounded bg-muted px-1 py-0.5 font-mono text-[0.55rem] font-normal text-muted-foreground">
+                  {c.weight}% weight
+                </span>
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                  {r.name}
-                  <span className="rounded bg-muted px-1 py-0.5 font-mono text-[0.55rem] font-normal text-muted-foreground">
-                    {r.weight} pts
-                  </span>
-                  {r.mandatory ? (
-                    <span className="rounded bg-primary/10 px-1 py-0.5 text-[0.55rem] font-normal text-primary">
-                      mandatory
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-0.5 text-[0.65rem] leading-snug text-muted-foreground">
-                  {r.description}
-                </p>
-              </div>
-              {!satisfied && target && extras.goToStep ? (
-                <button
-                  type="button"
-                  onClick={() => extras.goToStep?.(target)}
-                  className="shrink-0 self-center rounded-lg border border-border px-2.5 py-1.5 text-[0.65rem] font-medium text-muted-foreground transition hover:border-primary/50 hover:text-foreground"
-                >
-                  Fix now
-                </button>
-              ) : null}
-            </li>
+              <p className="mt-0.5 text-[0.65rem] leading-snug text-muted-foreground">{c.description}</p>
+              <ul className="mt-2 space-y-1.5">
+                {(c.items ?? []).map((item) => {
+                  const satisfied = item.satisfiedBy(extras.mergedValues);
+                  return (
+                    <li key={item.id} className="flex items-start gap-2.5">
+                      <div className="mt-0.5 shrink-0">
+                        {satisfied ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden />
+                        ) : (
+                          <CircleDashed className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[0.7rem] font-medium">
+                          {item.name}
+                          {item.mandatory ? (
+                            <span className="rounded bg-primary/10 px-1 py-0.5 text-[0.55rem] font-normal text-primary">
+                              mandatory
+                            </span>
+                          ) : (
+                            <span className="rounded bg-muted px-1 py-0.5 text-[0.55rem] font-normal text-muted-foreground">
+                              optional
+                            </span>
+                          )}
+                        </div>
+                        {item.description ? (
+                          <p className="mt-0.5 text-[0.6rem] leading-snug text-muted-foreground">
+                            {item.description}
+                          </p>
+                        ) : null}
+                      </div>
+                      {!satisfied && item.fixStep && extras.goToStep ? (
+                        <button
+                          type="button"
+                          onClick={() => extras.goToStep?.(item.fixStep!)}
+                          className="shrink-0 self-center rounded-lg border border-border px-2.5 py-1.5 text-[0.65rem] font-medium text-muted-foreground transition hover:border-primary/50 hover:text-foreground"
+                        >
+                          Fix now
+                        </button>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           );
         })}
-      </ul>
+      </div>
       <FieldDescription field={field} />
     </div>
   );
@@ -1292,6 +1345,8 @@ function ReadinessPanelField({ field }: { field: WizardField }) {
 function StaticBlockField({ field, accent }: { field: WizardField; accent: string }) {
   const extras = useWizardExtras();
   if (field.block === "trader-mode-lock") {
+    const mode = extras.traderMode ?? "SELL";
+    const isBuyer = mode === "BUY";
     return (
       <div
         className={cn(spanClass(field), "flex items-start gap-3 rounded-xl border p-4")}
@@ -1301,18 +1356,23 @@ function StaticBlockField({ field, accent }: { field: WizardField; accent: strin
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
           style={{ background: `${accent}26` }}
         >
-          <Store className="h-4 w-4" style={{ color: accent }} aria-hidden />
+          {isBuyer ? (
+            <ShoppingBag className="h-4 w-4" style={{ color: accent }} aria-hidden />
+          ) : (
+            <Store className="h-4 w-4" style={{ color: accent }} aria-hidden />
+          )}
         </div>
         <div>
           <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-            Trader Mode: {extras.traderMode ?? "SELL"}
+            Trader Mode: {mode}
             <span className="rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[0.6rem] font-normal text-muted-foreground">
               locked by this wizard
             </span>
           </div>
           <p className="mt-1 text-[0.7rem] leading-snug text-muted-foreground">
-            You are onboarding as an exporter (seller-side trader). Dual-mode (BUY + SELL) can be enabled later in
-            Company Admin — the Seller portal is the only dual-mode portal (v20 §5).
+            {isBuyer
+              ? "You are onboarding as an importer (buyer-side trader). Dual-mode (BUY + SELL) can be enabled later in Company Admin — the Seller portal is the only dual-mode portal (§4.6)."
+              : "You are onboarding as an exporter (seller-side trader). Dual-mode (BUY + SELL) can be enabled later in Company Admin — the Seller portal is the only dual-mode portal (§4.6)."}
           </p>
         </div>
       </div>

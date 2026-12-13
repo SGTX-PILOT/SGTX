@@ -2,7 +2,7 @@
   "name": "sgtx",
   "version": "1.0.0",
   "private": true,
-  "description": "SGTX \u2014 Provider-neutral multi-party trade transaction coordination platform (L1 Synthetic MVP). Operated by JOZOUR, LLC.",
+  "description": "SGTX — Provider-neutral multi-party trade transaction coordination platform (L1 Synthetic MVP). Operated by JOZOUR, LLC.",
   "engines": {
     "node": ">=20.0.0",
     "bun": ">=1.1.0"
@@ -121,6 +121,7 @@
     "tailwindcss": "^4",
     "tw-animate-css": "^1.3.5",
     "typescript": "^5",
+    "vercel": "^69.1.0",
     "vitest": "^5.0.0"
   }
 }

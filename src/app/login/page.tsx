@@ -386,6 +386,10 @@ export default function LoginPage() {
                         Create an account
                       </Link>
                       {" · "}
+                      <Link href="/join?portal=importer" className="text-primary hover:text-primary/80 font-medium">
+                        Join as Importer
+                      </Link>
+                      {" · "}
                       <Link href="/join?portal=exporter" className="text-primary hover:text-primary/80 font-medium">
                         Join as Exporter
                       </Link>
