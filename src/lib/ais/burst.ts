@@ -9,9 +9,9 @@
 // corridor bounding boxes, collect PositionReport frames for a few seconds
 // (a "burst"), then close the socket and return the latest snapshot.
 //
-// Protocol (aisstream.io, matches mini-services/ais-stream/index.ts):
-//   subscribe: { APIKey, APIs: [{ APIName: 'AISAPI', Interval: 1,
-//                BoundingBoxes: [[[south,west],[north,east]], …] }] }
+// Protocol (aisstream.io, VERIFIED live — matches mini-services/ais-stream):
+//   subscribe: { APIKey, BoundingBoxes: [[[south,west],[north,east]], …],
+//                FilterMessageTypes: ['PositionReport', 'ShipStaticData'] }
 //   frames:    { MessageType: 'PositionReport',
 //                MetaData: { MMSI, MMSI_String, ShipName, latitude, longitude,
 //                            time_utc },
@@ -217,16 +217,16 @@ async function runBurst(durationMs: number): Promise<BurstResult> {
       ws = new WebSocket(AIS_WS_URL)
       ws.onopen = () => {
         try {
+          // VERIFIED aisstream.io protocol (same as mini-services/ais-stream,
+          // live-probed 2026-11-18): top-level BoundingBoxes +
+          // FilterMessageTypes. The earlier `{ APIs: [{ APIName: 'AISAPI', … }] }`
+          // shape was NOT recognized by aisstream.io — the socket opened but
+          // zero frames arrived (production live count stayed 0).
           ws?.send(
             JSON.stringify({
               APIKey: apiKey,
-              APIs: [
-                {
-                  APIName: 'AISAPI',
-                  Interval: 1,
-                  BoundingBoxes: CORRIDOR_BOXES,
-                },
-              ],
+              BoundingBoxes: CORRIDOR_BOXES,
+              FilterMessageTypes: ['PositionReport', 'ShipStaticData'],
             }),
           )
         } catch {

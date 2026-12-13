@@ -40,6 +40,32 @@ interface VesselsApiResponse {
   liveAvailable?: boolean
 }
 
+/**
+ * /api/sgtx/vessels wraps its payload as { ok, data } (src/lib/sgtx/api.ts `ok()`).
+ * Unwrap defensively so both the wrapped and a bare shape work.
+ *
+ * Synthetic rows carry `vesselName` (DB column) while the map expects `name`
+ * (AisVessel) — normalize so popups show "MSC FIONA", not just the MMSI.
+ */
+function parseVesselsPayload(json: unknown): VesselsApiResponse {
+  if (typeof json !== 'object' || json === null) return {}
+  const raw = json as VesselsApiResponse & { data?: VesselsApiResponse }
+  const payload = raw.data ?? raw
+  if (typeof payload !== 'object' || payload === null) return {}
+  const normalize = (v: AisVessel & { vesselName?: string; sourceTime?: string | number; ingestedAt?: string }): AisVessel => ({
+    ...v,
+    name: v.name?.trim() ? v.name : v.vesselName,
+    // Synthetic DB rows carry sourceTime/ingestedAt — map onto updatedAt so
+    // recency sorting and the 30s pulse window work for the demo track.
+    updatedAt: v.updatedAt ?? v.sourceTime ?? v.ingestedAt,
+  })
+  return {
+    synthetic: Array.isArray(payload.synthetic) ? payload.synthetic.map(normalize) : undefined,
+    live: Array.isArray(payload.live) ? payload.live.map(normalize) : undefined,
+    liveAvailable: payload.liveAvailable,
+  }
+}
+
 const MAX_MARKERS = 400
 const PULSE_WINDOW_MS = 30_000
 const LIVE_COLOR = '#c05a2e' // terracotta
@@ -242,7 +268,7 @@ function VesselMapInner({ initialVessels, height = '480px', showSyntheticTrack =
       try {
         const res = await fetch('/api/sgtx/vessels', { cache: 'no-store' })
         if (!res.ok) return
-        const data = (await res.json()) as VesselsApiResponse
+        const data = parseVesselsPayload(await res.json())
         if (cancelled) return
         if (Array.isArray(data.synthetic)) setSyntheticList(data.synthetic)
         if (Array.isArray(data.live) && data.live.length > 0) mergeLive(data.live)
@@ -268,7 +294,9 @@ function VesselMapInner({ initialVessels, height = '480px', showSyntheticTrack =
     return disconnect
   }, [])
 
-  /* Merge + dedupe (live wins over synthetic), cap at 400 by recency. */
+  /* Merge + dedupe (live wins over synthetic), cap the LIVE overlay at 400 —
+   * the synthetic demo track (MSC FIONA) always stays visible even when the
+   * live feed saturates the marker budget. */
   const now = Date.now()
   const merged = useMemo(() => {
     const byMmsi = new Map<string, AisVessel>()
@@ -280,7 +308,11 @@ function VesselMapInner({ initialVessels, height = '480px', showSyntheticTrack =
     }
     for (const v of liveMap.values()) byMmsi.set(mmsiKey(v), v)
     const all = Array.from(byMmsi.values()).sort((a, b) => tsOf(b) - tsOf(a))
-    return { all: all.slice(0, MAX_MARKERS), liveCount: liveMap.size, synthCount: Math.max(0, all.length - liveMap.size) }
+    const synthCount = Math.max(0, all.length - liveMap.size)
+    const liveBudget = Math.max(0, MAX_MARKERS - synthCount)
+    const synth = all.filter((v) => v.source !== 'AIS_LIVE')
+    const live = all.filter((v) => v.source === 'AIS_LIVE').slice(0, liveBudget)
+    return { all: [...synth, ...live], liveCount: liveMap.size, synthCount }
   }, [syntheticList, liveMap, showSyntheticTrack])
 
   const liveOffline = merged.liveCount === 0 && apiLiveAvailable !== true
