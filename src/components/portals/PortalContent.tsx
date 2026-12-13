@@ -10770,6 +10770,202 @@ export function LspScreens({ data, tab }: { data: Data; tab: string }) {
   );
 }
 
+// ============ GOV: Live Trade Monitor (§16.8.6.10 / §16.8.9) ============
+// The regulator's real-time control-tower feed. Distinct from National Trade
+// Flow (aggregate stats + One-Click Close + vault): this screen is the
+// live per-trade feed with risk colour-coding (risk = 100 − healthScore:
+// GREEN < 30, YELLOW 30–60, RED > 60), document readiness, customs
+// declaration status, integration badges and a jurisdiction filter — the
+// columns of the §16.8.9 spec. Auto-refreshes: control-tower 60s, lists 30s.
+// Read-only: the regulator observes evidence; commercial negotiation terms
+// stay role-redacted (§32.8 GOV column).
+function GovLiveTradeMonitorScreen() {
+  const [jurisdiction, setJurisdiction] = useState("ALL");
+
+  // §16.8.9 — control-tower global metrics (public read-only aggregate).
+  const controlQ = useQuery({
+    queryKey: ["gov-live-monitor-control-tower"],
+    queryFn: async () => {
+      const r = await fetch("/api/sgtx/control-tower/global");
+      if (!r.ok) throw new Error(`control-tower ${r.status}`);
+      return r.json() as Promise<any>;
+    },
+    refetchInterval: 60_000,
+    staleTime: 55_000,
+    retry: false,
+  });
+
+  // Broad monitoring list (the route's documented GOV behaviour — no tenant
+  // param returns the platform-wide oversight list).
+  const tradesQ = useQuery({
+    queryKey: ["gov-live-monitor-trades"],
+    queryFn: async () => {
+      const r = await fetch("/api/sgtx/trade/list?limit=200");
+      if (!r.ok) return { trades: [] as any[] };
+      return r.json() as Promise<any>;
+    },
+    refetchInterval: 30_000,
+    staleTime: 25_000,
+  });
+
+  // Customs declaration status per trade (regulator perspective).
+  const declQ = useQuery({
+    queryKey: ["gov-live-monitor-declarations"],
+    queryFn: async () => {
+      const r = await fetch("/api/sgtx/customs-declaration/list?limit=200");
+      if (!r.ok) return { declarations: [] as any[] };
+      return r.json() as Promise<any>;
+    },
+    refetchInterval: 30_000,
+    staleTime: 25_000,
+  });
+
+  const metrics = controlQ.data || {};
+  const trades: any[] = tradesQ.data?.trades || [];
+  const decls: any[] = declQ.data?.declarations || [];
+
+  const jurisdictions = Array.from(
+    new Set(
+      trades.flatMap((t) => [t.originCountry, t.destCountry].filter(Boolean)),
+    ),
+  ).sort();
+
+  const filtered = jurisdiction === "ALL"
+    ? trades
+    : trades.filter((t) => t.originCountry === jurisdiction || t.destCountry === jurisdiction);
+
+  // Declaration status per trade (first declaration found for the trade).
+  const declByTrade = new Map<string, string>();
+  for (const d of decls) {
+    if (d.tradeId && !declByTrade.has(d.tradeId)) declByTrade.set(d.tradeId, d.status);
+  }
+
+  const healthSummary: Record<string, number> = metrics.health_summary || {};
+  const lastUpdated = metrics.last_updated;
+
+  const riskOf = (t: any) => 100 - (typeof t.healthScore === "number" ? t.healthScore : 100);
+  const riskTone = (risk: number) =>
+    risk > 60 ? "text-rose-500" : risk >= 30 ? "text-amber-500" : "text-emerald-500";
+  const riskLabel = (risk: number) =>
+    risk > 60 ? "RED" : risk >= 30 ? "YELLOW" : "GREEN";
+
+  return (
+    <div className="space-y-4">
+      <SectionHeader
+        title="Live Trade Monitor"
+        subtitle="Real-time trade flows with risk scores, document readiness and clearance status across all corridors · auto-refresh 30s"
+      />
+
+      {/* Control-tower summary (§16.8.9) */}
+      <ExecutiveCards cards={[
+        { label: "Active Trades", value: String(metrics.active_trades ?? filtered.length), icon: Activity, accent: "#b45309", trend: (metrics.active_trades ?? 0) > 0 ? "+live" : undefined },
+        { label: "Total Value USD", value: fmtUsd(metrics.total_value_usd ?? 0), icon: Banknote, accent: "#15803d" },
+        { label: "RED Health", value: String(healthSummary.RED || 0), icon: AlertTriangle, accent: (healthSummary.RED || 0) > 0 ? "#ef4444" : "#10b981" },
+        { label: "Last Updated", value: lastUpdated ? fmtDate(lastUpdated) : "—", icon: Clock, accent: "#60a5fa" },
+      ]} />
+
+      {/* Jurisdiction filter */}
+      <Card className="p-4">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <span className="text-muted-foreground">Filter by jurisdiction (origin / destination):</span>
+          <select
+            value={jurisdiction}
+            onChange={(e) => setJurisdiction(e.target.value)}
+            className="rounded-md border border-border bg-background px-2 py-1 text-xs"
+            aria-label="Filter by jurisdiction"
+          >
+            <option value="ALL">All jurisdictions</option>
+            {jurisdictions.map((j) => (
+              <option key={j} value={j}>{j}</option>
+            ))}
+          </select>
+          <Badge variant="outline" className="text-[0.6rem]">
+            {filtered.length} / {trades.length} trades
+          </Badge>
+          {controlQ.isError && (
+            <Badge variant="outline" className="text-[0.6rem] text-amber-600 border-amber-500/40">
+              control tower unavailable — live list only
+            </Badge>
+          )}
+        </div>
+      </Card>
+
+      {/* Live feed table (§16.8.9 columns): USTN | Commodity | Route | Status |
+          Risk | Doc Readiness | Declaration | Integration */}
+      <Card className="overflow-hidden">
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+          <h3 className="font-semibold text-sm">Live trade feed</h3>
+          {tradesQ.isLoading && <Loader2 className="w-3 h-3 animate-spin text-gold" />}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-border/60 text-muted-foreground text-left">
+                <th className="px-3 py-2 font-medium">USTN</th>
+                <th className="px-3 py-2 font-medium">Commodity</th>
+                <th className="px-3 py-2 font-medium">Route</th>
+                <th className="px-3 py-2 font-medium">Status</th>
+                <th className="px-3 py-2 font-medium">Risk</th>
+                <th className="px-3 py-2 font-medium">Doc Readiness</th>
+                <th className="px-3 py-2 font-medium">Declaration</th>
+                <th className="px-3 py-2 font-medium">Integration</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/40">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
+                    {tradesQ.isLoading
+                      ? "Loading live trade feed…"
+                      : "No trades in scope for this jurisdiction yet."}
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((t) => {
+                  const risk = riskOf(t);
+                  const readiness = typeof t.readinessScore === "number" ? `${Math.round(t.readinessScore)}%` : "—";
+                  const declStatus = declByTrade.get(t.id) || "—";
+                  return (
+                    <tr key={t.id} className="hover:bg-muted/20 transition-colors">
+                      <td className="px-3 py-2 font-mono text-[0.65rem] text-muted-foreground truncate max-w-[160px]" title={t.ustn}>
+                        {t.ustn || "—"}
+                      </td>
+                      <td className="px-3 py-2 truncate max-w-[140px]" title={t.commodity}>{t.commodity || "—"}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        {t.originCountry || "?"} → {t.destCountry || "?"}
+                      </td>
+                      <td className="px-3 py-2">
+                        <Badge variant="outline" className="text-[0.6rem]">{t.status}</Badge>
+                      </td>
+                      <td className={`px-3 py-2 font-semibold ${riskTone(risk)}`}>
+                        {riskLabel(risk)} · {risk}
+                      </td>
+                      <td className="px-3 py-2 tabular-nums">{readiness}</td>
+                      <td className="px-3 py-2">
+                        <Badge variant="outline" className="text-[0.6rem]">{declStatus}</Badge>
+                      </td>
+                      <td className="px-3 py-2">
+                        <Badge variant="outline" className="text-[0.6rem]">
+                          {t.logisticsModeGtids ? "Integrated" : "Pending"}
+                        </Badge>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+        <p className="px-4 py-2 border-t border-border text-[0.6rem] text-muted-foreground">
+          Read-only oversight feed — evidence is observed, never rewritten. Risk = 100 − health
+          score (GREEN &lt; 30 · YELLOW 30–60 · RED &gt; 60). Role-redacted per §32.8: no
+          counterparty commercial terms, financing declarations or seller cost data.
+        </p>
+      </Card>
+    </div>
+  );
+}
+
 // ============ GOV: Trade Flow / Customs / FX / Food Safety ============
 export function GovScreens({ data, tab }: { data: Data; tab: string }) {
   // GOV tenant is typically not a buyer or seller of any trade — fetch real trades
@@ -11065,6 +11261,9 @@ function IntegrationsFull() {
 // ============ MAIN DISPATCHER ============
 export function PortalContent({ portal, data }: { portal: PortalConfig; data: Data }) {
   const tab = data._activeTab || portal.tabs[0].id;
+  // Tab navigation bridge for dashboard card drill-downs in this dispatcher
+  // (same mechanism the shared CommandCenter uses).
+  const setActiveTab: (t: string) => void = (data?._setActiveTab as any) || (() => {});
   // ── Financier identity (FIX-3, 2026-11-04) ──────────────────────────
   // The live borrowers / collateral screens need the signed-in financier's
   // GTID. Prefer the verified session JWT — but only when the session role
@@ -11387,6 +11586,10 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
 
   // GOV
   if (portal.id === "gov") {
+    // BLUEPRINT RESTORE (§16.8.6.10/§16.8.9) — dedicated Live Trade Monitor
+    // tab: the real-time control-tower feed (risk, doc readiness, clearance
+    // status, integration badges, jurisdiction filter).
+    if (tab === "live-monitor") return <GovLiveTradeMonitorScreen />;
     // Phase 8 — Integration Control Center is reached via its own tab id
     // "integration-control" (renamed from "integrations" to avoid React key
     // collision with the legacy "Integrations Health" tab below).
@@ -11424,7 +11627,23 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
 
   // ADMIN (Part 12C.11 — Platform Admin)
   if (portal.id === "admin") {
-    if (tab === "command-center") return <AdminCommandCenter />;
+    // DR-1 (v21.3 §31.16): the admin Command Center renders the portal's OWN
+    // card contract (ADM-01…ADM-14, computed server-side by the cards API —
+    // AT-D-ADM-01 restricts that endpoint to PLATFORM_ADMIN) above the
+    // classic metrics dashboard.
+    if (tab === "command-center") return (
+      <div className="space-y-5">
+        <DashboardCardGrid
+          portalId={portal.id}
+          tenantGtid={portal.defaultTenantGtid}
+          onNavigate={(t) => {
+            setActiveTab(t);
+            toast.success("Opening drill-down…", { description: `Card contract drill-down to "${t}".` });
+          }}
+        />
+        <AdminCommandCenter />
+      </div>
+    );
     if (tab === "metrics") return <AdminMetricsScreen />;
     if (tab === "incidents") return <AdminIncidentsScreen />;
     if (tab === "threats") return <AdminThreatsScreen />;
@@ -11450,7 +11669,23 @@ export function PortalContent({ portal, data }: { portal: PortalConfig; data: Da
 
   // MARKETPLACE PARTNER (Part 12C.12)
   if (portal.id === "marketplace-partner") {
-    if (tab === "command-center") return <MarketplaceCommandCenter />;
+    // DR-1 (v21.3 §31.16): the partner Command Center renders the portal's
+    // OWN card contract (MP-01…MP-07 — leads, webhooks, keys, revenue share,
+    // sandbox, agreement, support) above the classic partner dashboard.
+    // MP cards carry no trade content (AT-D-MP-03 / §32.8 last column).
+    if (tab === "command-center") return (
+      <div className="space-y-5">
+        <DashboardCardGrid
+          portalId={portal.id}
+          tenantGtid={portal.defaultTenantGtid}
+          onNavigate={(t) => {
+            setActiveTab(t);
+            toast.success("Opening drill-down…", { description: `Card contract drill-down to "${t}".` });
+          }}
+        />
+        <MarketplaceCommandCenter />
+      </div>
+    );
     if (tab === "leads") return <MarketplaceLeadsScreen />;
     if (tab === "webhooks") return <MarketplaceWebhooksScreen />;
     if (tab === "revenue") return <MarketplaceRevenueScreen />;

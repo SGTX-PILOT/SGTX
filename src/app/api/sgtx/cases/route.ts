@@ -123,7 +123,7 @@ export async function POST(req: Request) {
       },
     })
   }
-  await db.governorDecision.create({
+  await db.caseGovernorDecision.create({
     data: {
       caseId: tradeCase.id, gateId: 'G1U4', decision: input.labPanel.length ? 'ALLOW' : 'CONDITIONAL',
       reason: input.labPanel.length

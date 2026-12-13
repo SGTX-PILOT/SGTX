@@ -175,9 +175,10 @@ export const PORTAL_WORKSPACES: Record<string, Partial<Record<WorkspaceId, strin
   },
   gov: {
     home: ["command"],
-    // AUDIT FIX (duplication): "shipments" removed — the gov Live Trade
-    // Monitor duplicate of the National Trade Flow tab (see portal-config).
-    trades: ["trade-flow", "milestones", "ustn"],
+    // BLUEPRINT RESTORE: "live-monitor" (Live Trade Monitor, §16.8.9) mapped
+    // into the "Trade Monitor" workspace next to National Trade Flow — the
+    // gov registry is back to its canonical 36 tabs.
+    trades: ["trade-flow", "live-monitor", "milestones", "ustn"],
     ops: ["transport", "completion", "force-majeure", "saga"],
     money: ["customs", "fx", "finance"],
     trust: ["documents", "disputes", "food-safety", "governor", "opa", "loom", "jurisdictions", "qes", "device", "evidence", "compliance-screen", "sar", "fraud-radar", "journey", "audit", "regulatory-change", "regulatory-snapshots", "readiness-center", "grir", "compliance-calendar", "agri-trace", "reputation"],

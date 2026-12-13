@@ -13,10 +13,40 @@ import { logger } from "@/lib/sgtx/logger";
 // liveness probe never 500s purely because the count query failed.
 export async function GET() {
   try {
-    // Test DB connectivity via simple counts
+    // Test DB connectivity via simple counts.
+    //
+    // DUAL-SCHEMA RESILIENCE (2026-12-13): the generated Prisma client differs
+    // by environment — production (SGTX_DB_TARGET=postgres) carries the full
+    // 503-model schema (Trade, InboxItem…), while the local dev client is
+    // generated from the canonical case-graph schema (Tenant, TradeCase…).
+    // The hybrid local DB still CARRIES the production tables, so the counts
+    // fall back to raw SQL (quoted table names work on SQLite + Postgres).
+    // The liveness probe must never 503 purely because of client shape.
     const tenants = await db.tenant.count();
-    const trades = await db.trade.count();
-    const inboxItems = await db.inboxItem.count({ where: { dismissed: false } });
+    let trades = 0;
+    if (typeof (db as any).trade?.count === "function") {
+      trades = await (db as any).trade.count();
+    } else {
+      try {
+        const r = (await db.$queryRawUnsafe('SELECT COUNT(*) AS n FROM "Trade"')) as Array<{ n: number }>;
+        trades = Number(r?.[0]?.n) || 0;
+      } catch {
+        trades = 0;
+      }
+    }
+    let inboxItems = 0;
+    if (typeof (db as any).inboxItem?.count === "function") {
+      inboxItems = await (db as any).inboxItem.count({ where: { dismissed: false } });
+    } else {
+      try {
+        const r = (await db.$queryRawUnsafe(
+          'SELECT COUNT(*) AS n FROM "InboxItem" WHERE "dismissed" = false',
+        )) as Array<{ n: number }>;
+        inboxItems = Number(r?.[0]?.n) || 0;
+      } catch {
+        inboxItems = 0;
+      }
+    }
 
     let tables = 413; // safe fallback (matches the session-5 schema: 407 core + 6 MVP road tables)
     try {

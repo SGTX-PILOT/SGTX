@@ -128,6 +128,14 @@ const PERMITTED_LEGACY_DIRECT_WRITERS = [
   "src/app/api/v1/settlement/confirm/route.ts",
   "src/app/api/v1/shipment/milestone/route.ts",
   "src/app/api/v1/trade/request/submit/route.ts",
+  // Case-graph workspace writer (documented 2026-12-13 audit): the POST
+  // /api/sgtx/cases route seeds the case-graph G1U4 gate decision at trade
+  // request creation. Since the GovernorDecision model @@maps to its OWN
+  // physical table (CaseGovernorDecision — caseId/gateId/decision/reason
+  // shape), this writer CANNOT touch the protected Loom GovernorDecision
+  // chain (decisionId/loomHash/previousHash/signature). The two contracts
+  // are physically separate by construction.
+  "src/app/api/sgtx/cases/route.ts",
 ];
 
 function relativePath(full: string): string {
