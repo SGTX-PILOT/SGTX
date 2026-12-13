@@ -26,20 +26,22 @@ import {
   ORG_VERIFIED_IDS_FIELD,
   PROFILE_ALL_TENANT_FIELDS,
   PROFILE_ALL_TENANT_SHAPE,
-  isArrayOfStrings,
-  kybDocsSatisfied,
   makeKybStep,
   mergeKybDocs,
-  readinessCategory,
-  readinessDocuments,
-  readinessGovernor,
-  readinessIdentity,
-  readinessProfile,
   welcomeStep,
   refineOrgBase,
   sandboxStep,
+  canonicalReadiness,
+  isArrayOfStrings,
+  hasKybDoc,
+  type CanonicalReadinessOptions,
 } from "./portal-kit";
-import type { KybDocDef, PortalWizardDefinition, WizardStepDef } from "./types";
+import type {
+  KybDocDef,
+  PortalWizardDefinition,
+  ReadinessItemDef,
+  WizardStepDef,
+} from "./types";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ADM KYB document set (§4.3.3 RIA dynamic list — ADM entity type)
@@ -190,53 +192,47 @@ const steps: WizardStepDef[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Trade Readiness Assessment (§4.3.9) — ADM mapping
+// Trade Readiness Assessment — v21.2.10 §4.3.9 canonical model (admin)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ADM_READINESS: PortalWizardDefinition["readiness"] = [
-  readinessIdentity(
-    "Authority documents submitted — activation completes when all 3-of-5 multisig signers approve.",
-    buildAdminKybDocs,
-  ),
-  readinessProfile(
-    "Language, consent and notification preferences set.",
-    (m) => typeof m.preferredLanguage === "string",
-  ),
-  readinessCategory(
-    "contacts",
-    "Multisig Appointment",
-    "Multisig appointment approval uploaded and operator credential verified (v20 §5.11).",
-    false,
-    (m) =>
-      Array.isArray(m.documents) &&
-      (m.documents as Array<Record<string, unknown>>).some(
-        (d) => d.key === "multisig_appointment" && d.fileName,
-      ),
-  ),
-  readinessCategory(
-    "commodities",
-    "Duty Areas",
-    "At least one Command Center watch area assigned.",
-    false,
-    (m) => isArrayOfStrings(m.dutyAreas) && m.dutyAreas.length > 0,
-  ),
-  readinessCategory(
-    "logistics",
-    "Escalation Chain",
-    "Named escalation contacts for critical incidents.",
-    false,
-    (m) => isArrayOfStrings(m.escalationContacts) && m.escalationContacts.length > 0,
-  ),
-  readinessCategory(
-    "financing",
-    "Not Applicable (authority)",
-    "The governance authority does not participate in trade finance — this category never applies to ADM entities.",
-    false,
-    () => false,
-  ),
-  readinessDocuments(),
-  readinessGovernor(),
-];
+function adminTradeItems(): ReadinessItemDef[] {
+  return [
+    {
+      id: "trade.duty_areas",
+      name: "Duty areas assigned",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.dutyAreas) && m.dutyAreas.length > 0,
+      description: "Command Center watch areas (v20 §5.11).",
+    },
+    {
+      id: "trade.escalation",
+      name: "Escalation chain configured",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.escalationContacts) && m.escalationContacts.length > 0,
+      description: "Named escalation contacts for critical incidents.",
+    },
+  ];
+}
+
+const ADMIN_READINESS_OPTS: CanonicalReadinessOptions = {
+  tradeDescription: "Governance readiness: duty areas and escalation (§4.3.9.2 weight 20%).",
+  tradeItems: adminTradeItems(),
+  companyExtras: [
+    {
+      id: "company.multisig_appointment",
+      name: "Multisig appointment approved",
+      mandatory: true,
+      fixStep: "kyb",
+      satisfiedBy: (m) => hasKybDoc(m, "multisig_appointment"),
+      description: "The 3-of-5 ceremony record appointing this operator (v20 §5.11).",
+    },
+  ],
+};
+
+const ADMIN_READINESS: PortalWizardDefinition["readiness"] =
+  canonicalReadiness(ADMIN_READINESS_OPTS);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The ADM wizard definition
@@ -260,17 +256,19 @@ export const ADMIN_WIZARD: PortalWizardDefinition = {
   heroSubtitle:
     "Six steps to your sovereign GTID: register the authority operator, record the multisig appointment, upload credentials, configure preferences, assign duty areas and escalation, and complete the ceremony.",
   totalSteps: steps.length,
-  readinessThreshold: 80,
+  readinessThreshold: 70,
   steps,
-  readiness: ADM_READINESS,
+  readiness: ADMIN_READINESS,
   blueprintRefs: [
-    "v18 §4.3 (canonical 6-step wizard)",
-    "v18 §4.3.2 (org details + verified trade profile — ADM)",
-    "v18 §4.3.3 (KYB document set — RIA per entity type)",
-    "v18 §4.3.5 (all-tenant profile)",
-    "v18 §4.3.6 (resources adapted: duty areas + escalation per v20 §5.11)",
-    "v18 §4.3.9 (Trade Readiness Assessment)",
-    "v20 §5.11 (Portal #11 — PLATFORM_ADMIN · Sovereign · Governance · Audit)",
+    "v21.2.10 §4.3 (canonical 6-step onboarding wizard, AI-assisted — sole source of truth)",
+    "v21.2.10 §4.3.2 (Step 1 — welcome & GTID confirmation)",
+    "v21.2.10 §4.3.3 (Step 2 — organization details + Verified Trade Profile + type-specific fields)",
+    "v21.2.10 §4.3.4 (Step 3 — KYB document set generated by RIA per entity type)",
+    "v21.2.10 §4.3.5 (Step 4 — profile configuration + consents)",
+    "v21.2.10 §4.3.6 (Step 5 — duty areas + escalation chain (adapted per §4.3.6 discipline))",
+    "v21.2.10 §4.3.7 · §4.3.8 (Step 6 sandbox + Go-Live conditions)",
+    "v21.2.10 §4.3.9 (Trade Readiness Assessment — 5 canonical categories, ×100 mandatory-items score, 70% Governor gate)",
+    "v21.2.10 §16.1.2 (Portal #11 — PLATFORM_ADMIN · Sovereign · Governance · Audit)",
   ],
   nonMarketplaceRule:
     "This wizard never suggests counterparties or service providers. AI suggestions are limited to anonymised, differentially private statistics.",

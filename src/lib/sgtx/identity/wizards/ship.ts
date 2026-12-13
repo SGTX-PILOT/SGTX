@@ -23,21 +23,22 @@ import {
   ORG_VERIFIED_IDS_FIELD,
   PROFILE_ALL_TENANT_FIELDS,
   PROFILE_ALL_TENANT_SHAPE,
-  isArrayOfStrings,
-  kybDocsSatisfied,
   makeKybStep,
   mergeKybDocs,
-  readinessCategory,
-  readinessDocuments,
-  readinessGovernor,
-  readinessIdentity,
-  readinessProfile,
   welcomeStep,
   refineOrgBase,
   sandboxStep,
-  financingNotApplicable,
+  canonicalReadiness,
+  isArrayOfStrings,
+  hasKybDoc,
+  type CanonicalReadinessOptions,
 } from "./portal-kit";
-import type { KybDocDef, PortalWizardDefinition, WizardStepDef } from "./types";
+import type {
+  KybDocDef,
+  PortalWizardDefinition,
+  ReadinessItemDef,
+  WizardStepDef,
+} from "./types";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SHIP KYB document set (§4.3.3 RIA dynamic list — SHIP entity type)
@@ -258,52 +259,58 @@ const steps: WizardStepDef[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Trade Readiness Assessment (§4.3.9) — SHIP mapping
+// Trade Readiness Assessment — v21.2.10 §4.3.9 canonical model (ship)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SHIP_READINESS: PortalWizardDefinition["readiness"] = [
-  readinessIdentity(
-    "KYB documents submitted — VERIFIED status granted by a compliance officer after sanctions screening.",
-    buildShipKybDocs,
-  ),
-  readinessProfile(
-    "Language, consent and notification preferences set.",
-    (m) => typeof m.preferredLanguage === "string",
-  ),
-  readinessCategory(
-    "contacts",
-    "Serviceable Ports",
-    "At least one port your services call at — bookings are filtered to your network.",
-    false,
-    (m) => isArrayOfStrings(m.serviceablePorts) && m.serviceablePorts.length > 0,
-  ),
-  readinessCategory(
-    "commodities",
-    "Vessel Schedules",
-    "Sailing schedule provided (voyages, port pairs, ETDs).",
-    false,
-    (m) => typeof m.vesselSchedules === "string" && m.vesselSchedules.trim().length > 0,
-  ),
-  readinessCategory(
-    "logistics",
-    "Freight Rates",
-    "At least one base freight rate per container type published.",
-    false,
-    (m) =>
-      typeof m.rate20Dry === "number" ||
-      typeof m.rate40Dry === "number" ||
-      typeof m.rate40Reefer === "number",
-  ),
-  readinessCategory(
-    "financing",
-    "Financing Pre-Cleared (optional)",
-    "Optional — declare financing intent in the portal after onboarding.",
-    false,
-    financingNotApplicable,
-  ),
-  readinessDocuments(),
-  readinessGovernor(),
-];
+function shipTradeItems(): ReadinessItemDef[] {
+  return [
+    {
+      id: "trade.product",
+      name: "Vessel schedule published",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => typeof m.vesselSchedules === "string" && m.vesselSchedules.trim().length > 0,
+      description: "Sailing schedule provided (voyages, port pairs, ETDs).",
+    },
+    {
+      id: "trade.port",
+      name: "Serviceable ports saved",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.serviceablePorts) && m.serviceablePorts.length > 0,
+      description: "Ports your services call at (UN/LOCODE).",
+    },
+    {
+      id: "trade.fee_default",
+      name: "Base freight rates published",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) =>
+        typeof m.rate20Dry === "number" || typeof m.rate40Dry === "number" || typeof m.rate40Reefer === "number",
+      description: "At least one rate per container type (§4.3.6 SHIP).",
+    },
+  ];
+}
+
+const SHIP_READINESS_OPTS: CanonicalReadinessOptions = {
+  tradeDescription: "Sailing readiness: schedules, ports and freight rates (§4.3.9.2 weight 20%).",
+  tradeItems: shipTradeItems(),
+  companyExtras: [
+    {
+      id: "company.insurance_certificate",
+      name: "P&I / carrier liability insurance",
+      mandatory: true,
+      fixStep: "organization",
+      satisfiedBy: (m) =>
+        (typeof m.insuranceCertNumber === "string" && m.insuranceCertNumber.trim() !== "") ||
+        hasKybDoc(m, "insurance_certificate"),
+      description: "Mandatory for SHIP — RIA validates the expiry date (§4.3.2).",
+    },
+  ],
+};
+
+const SHIP_READINESS: PortalWizardDefinition["readiness"] =
+  canonicalReadiness(SHIP_READINESS_OPTS);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The SHIP wizard definition
@@ -327,17 +334,19 @@ export const SHIP_WIZARD: PortalWizardDefinition = {
   heroSubtitle:
     "Six steps to your GTID: register your carrier company, verify P&I insurance and carrier registration, upload KYB documents, configure preferences, publish ports, schedules and rates, and go live under Governor review.",
   totalSteps: steps.length,
-  readinessThreshold: 80,
+  readinessThreshold: 70,
   steps,
   readiness: SHIP_READINESS,
   blueprintRefs: [
-    "v18 §4.3 (canonical 6-step wizard)",
-    "v18 §4.3.2 (org details + insurance certificate for SHIP)",
-    "v18 §4.3.3 (KYB document set — RIA per entity type)",
-    "v18 §4.3.5 (all-tenant profile)",
-    "v18 §4.3.6 (SHIP resources: ports, vessel schedules, freight rates per container type)",
-    "v18 §4.3.9 (Trade Readiness Assessment)",
-    "v20 §5.4 (Portal #4 — CARRIER · Vessels · Containers · Release)",
+    "v21.2.10 §4.3 (canonical 6-step onboarding wizard, AI-assisted — sole source of truth)",
+    "v21.2.10 §4.3.2 (Step 1 — welcome & GTID confirmation)",
+    "v21.2.10 §4.3.3 (Step 2 — organization details + Verified Trade Profile + type-specific fields)",
+    "v21.2.10 §4.3.4 (Step 3 — KYB document set generated by RIA per entity type)",
+    "v21.2.10 §4.3.5 (Step 4 — profile configuration + consents)",
+    "v21.2.10 §4.3.6 (Step 5 — SHIP resources: serviceable ports, vessel schedules, base freight rates per container type)",
+    "v21.2.10 §4.3.7 · §4.3.8 (Step 6 sandbox + Go-Live conditions)",
+    "v21.2.10 §4.3.9 (Trade Readiness Assessment — 5 canonical categories, ×100 mandatory-items score, 70% Governor gate)",
+    "v21.2.10 §16.1.2 (Portal #4 — CARRIER · Vessels · Containers · Release)",
   ],
   nonMarketplaceRule:
     "This wizard never suggests counterparties or service providers. AI suggestions are limited to anonymised, differentially private statistics.",

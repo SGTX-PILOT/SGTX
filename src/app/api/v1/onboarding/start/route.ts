@@ -53,8 +53,13 @@ export async function POST(req: NextRequest) {
       ...(traderModeValid ? { traderMode: trader_mode } : {}),
     };
 
-    // Production client shape first; union dev schema (case-graph overlay
-    // columns required) retry second.
+    // THREE-TIER dual-shape defense (added 2026-12-13/14):
+    //   1. production client shape first;
+    //   2. union dev schema retry (case-graph overlay columns required);
+    //   3. case-graph Neon shape retry (clean payload — the case Tenant
+    //      model has NO type/lifecycleState/kybTier/sanctionsCleared/
+    //      traderMode columns, so this tier builds a CLEAN payload instead
+    //      of spreading `core`, which made spreading retries fail too).
     let tenant;
     try {
       tenant = await db.tenant.create({ data: core });
@@ -69,7 +74,7 @@ export async function POST(req: NextRequest) {
         entity_type === "TRD" && trader_mode === "SELL"
           ? "Exporter (Seller)"
           : entity_type === "TRD" && trader_mode === "BUY"
-            ? "Buyer"
+            ? "Importer (Buyer)"
             : ROLE_LABEL_BY_ENTITY[entity_type] || String(entity_type);
       try {
         tenant = await db.tenant.create({
@@ -82,11 +87,39 @@ export async function POST(req: NextRequest) {
           },
         });
       } catch {
-        throw primaryError; // surface the original failure
+        // CASE-GRAPH SHAPE (prisma/schema.postgres.prisma — the Neon target):
+        // id, gtid, name, legalName, country, city, portalType, roleLabel,
+        // description, trustScore, isSynthetic, logoSeed, externalRefs.
+        try {
+          tenant = await db.tenant.create({
+            data: {
+              gtid,
+              name: legal_name,
+              legalName: legal_name,
+              country,
+              portalType,
+              roleLabel,
+              description: `Registered via individual portal wizard${
+                traderModeValid ? ` (${trader_mode} mode)` : ""
+              }`,
+              isSynthetic: true,
+              trustScore: 75,
+            },
+          });
+        } catch {
+          throw primaryError; // surface the original failure
+        }
       }
     }
     const token = signOnboardingToken(gtid);
-    await db.inboxItem.create({ data: { tenantGtid: gtid, category: "GENERAL", priority: 50, title: "Welcome to SGTX", description: `Your GTID ${gtid} has been registered. Complete KYB to unlock trade.`, ctaLabel: "Continue" } }).catch(() => null);
-    return NextResponse.json({ gtid: tenant.gtid, legal_name: tenant.legalName, entity_type: tenant.type, country: tenant.country, lifecycle_state: tenant.lifecycleState, onboarding_token: token, step: 1, next_step: "organization_details", steps_total: 4 });
+    // Welcome inbox item (production shape only — the case schema has no
+    // InboxItem model; db.inboxItem is undefined there and accessing .create
+    // throws synchronously, hence the guarded wrapper).
+    try {
+      await db.inboxItem.create({ data: { tenantGtid: gtid, category: "GENERAL", priority: 50, title: "Welcome to SGTX", description: `Your GTID ${gtid} has been registered. Complete KYB to unlock trade.`, ctaLabel: "Continue" } }).catch(() => null);
+    } catch { /* case schema — no inbox model */ }
+    // Shape-safe accessors: the case Tenant carries no type/lifecycleState.
+    const t = tenant as Record<string, unknown>;
+    return NextResponse.json({ gtid: tenant.gtid, legal_name: tenant.legalName, entity_type: (t.type as string) ?? entity_type, country: tenant.country, lifecycle_state: (t.lifecycleState as string) ?? "REGISTERED", onboarding_token: token, step: 1, next_step: "organization_details", steps_total: 4 });
   } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
 }

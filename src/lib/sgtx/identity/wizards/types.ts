@@ -55,6 +55,9 @@ export interface WizardField {
   visibleWhen?: (ctx: WizardContext) => boolean;
   /** Key of the static block to render (only for type "static"). */
   block?: string;
+  /** hs-commodities: also collect "typical packaging" per commodity
+   *  (§4.3.6 TRD Buyer resources). */
+  withPackaging?: boolean;
   min?: number;
   max?: number;
   rows?: number;
@@ -101,9 +104,26 @@ export type WizardIconName =
   | "building" | "fileText" | "shieldCheck" | "settings" | "package" | "rocket";
 
 /**
- * Trade Readiness Assessment category (§4.3.9) — per-portal mapping.
+ * ONE readiness checklist item inside a category (v21.2.10 §4.3.9.2).
  * `satisfiedBy` receives the merged draft values (all steps + engine-injected
- * flags like `__governorCleared`) so the panel can live-score readiness.
+ * flags like `__governorCleared`). `fixStep` is the wizard step KEY the
+ * "Fix now" button jumps to (§4.3.9.5 one-click remediation).
+ */
+export interface ReadinessItemDef {
+  id: string;
+  name: string;
+  description?: string;
+  mandatory: boolean;
+  satisfiedBy: (mergedValues: Record<string, unknown>) => boolean;
+  /** Wizard step key for one-click remediation (§4.3.9.5). */
+  fixStep?: string;
+}
+
+/**
+ * Trade Readiness Assessment category — the FIVE canonical categories of
+ * v21.2.10 §4.3.9.2 (Company 35%, Banking 25%, Trade 20%, Security 15%,
+ * Legal 5%) with per-item checklists. When `items` is present the score is
+ * computed from MANDATORY ITEMS ONLY (§4.3.9.3 formula), never weights.
  */
 export interface ReadinessCategoryDef {
   id: string;
@@ -112,6 +132,79 @@ export interface ReadinessCategoryDef {
   weight: number;
   mandatory: boolean;
   satisfiedBy: (mergedValues: Record<string, unknown>) => boolean;
+  /** Canonical per-item checklist (§4.3.9.2). */
+  items?: ReadinessItemDef[];
+}
+
+/** Readiness status tier (v21.2.10 §4.3.9.3 threshold table). */
+export type ReadinessTier = "FULLY_READY" | "MOSTLY_READY" | "PARTIALLY_READY" | "NOT_READY";
+
+export interface ReadinessResult {
+  /** §4.3.9.3: (Completed Mandatory Items / Total Mandatory Items) × 100. */
+  scorePct: number;
+  completedMandatory: number;
+  totalMandatory: number;
+  tier: ReadinessTier;
+  /** Can the tenant create trades at this score? (§4.3.9.3) */
+  canCreateTrade: boolean;
+  /** Restriction note for the 70–84% band. */
+  limitation: string | null;
+}
+
+/**
+ * Deterministic readiness scoring per v21.2.10 §4.3.9.3 — the sole authority
+ * used by both the live panel (special-fields.tsx) and the engine success
+ * screen (PortalWizard.tsx).
+ *
+ *  100%         Fully Ready     — trade creation unlocked
+ *  85–99%       Mostly Ready    — trade creation with warning
+ *  70–84%       Partially Ready — limited: pre-approved corridors / <$10,000
+ *  <70%         Not Ready       — trade creation blocked
+ */
+export function computeReadinessResult(
+  categories: ReadinessCategoryDef[],
+  mergedValues: Record<string, unknown>,
+): ReadinessResult {
+  const tierFor = (pct: number): ReadinessTier =>
+    pct >= 100 ? "FULLY_READY" : pct >= 85 ? "MOSTLY_READY" : pct >= 70 ? "PARTIALLY_READY" : "NOT_READY";
+  const limitationFor = (pct: number): string | null =>
+    pct >= 70 && pct < 85
+      ? "Only pre-approved corridors or low-value trades (<$10,000) allowed"
+      : null;
+
+  const items = categories.flatMap((c) => c.items ?? []);
+  if (items.length === 0) {
+    // Legacy weight-scored definition — convert satisfied weights to a
+    // 0–100 percentage so the shared tier logic still applies (transitional
+    // path only; all definitions use the canonical item model).
+    const total = categories.reduce((sum, c) => sum + c.weight, 0);
+    const score = categories.reduce(
+      (sum, c) => sum + (c.satisfiedBy(mergedValues) ? c.weight : 0),
+      0,
+    );
+    const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+    return {
+      scorePct: pct,
+      completedMandatory: 0,
+      totalMandatory: 0,
+      tier: tierFor(pct),
+      canCreateTrade: pct >= 70,
+      limitation: limitationFor(pct),
+    };
+  }
+  const mandatory = items.filter((i) => i.mandatory);
+  const totalMandatory = mandatory.length;
+  const completedMandatory = mandatory.filter((i) => i.satisfiedBy(mergedValues)).length;
+  // §4.3.9.3: Readiness Score = (Completed Mandatory Items / Total Mandatory Items) × 100
+  const pct = totalMandatory > 0 ? Math.round((completedMandatory / totalMandatory) * 100) : 0;
+  return {
+    scorePct: pct,
+    completedMandatory,
+    totalMandatory,
+    tier: tierFor(pct),
+    canCreateTrade: pct >= 70,
+    limitation: limitationFor(pct),
+  };
 }
 
 /** A KYB document requirement (§4.3.4) — jurisdiction set layered with a
@@ -162,7 +255,8 @@ export interface PortalWizardDefinition {
   heroTitle: string;
   heroSubtitle: string;
   totalSteps: number;
-  /** Trade Readiness threshold (§4.3.9: 80 = ready). */
+  /** §4.3.9.3 blocked threshold — the Governor blocks trade.create below
+   *  this score (v21.2.10 canonical value: 70). */
   readinessThreshold: number;
   steps: WizardStepDef[];
   readiness: ReadinessCategoryDef[];
@@ -184,6 +278,12 @@ export interface WizardDraft {
 
 /** Engine-injected flag in the merged value set passed to readiness scoring. */
 export const GOVERNOR_CLEARED_FLAG = "__governorCleared";
+
+/**
+ * Engine-injected flag — the Ed25519 keypair (passkey anchor) is issued with
+ * the provisional GTID at Step 1 (§4.3.9.2 Security: "Passkey enrolled").
+ */
+export const PASSKEY_ENROLLED_FLAG = "__passkeyEnrolled";
 
 /** JSON-safe serialized shape for canonical mirror APIs. */
 export interface SerializedWizardDefinition {

@@ -25,21 +25,22 @@ import {
   ORG_VERIFIED_IDS_FIELD,
   PROFILE_ALL_TENANT_FIELDS,
   PROFILE_ALL_TENANT_SHAPE,
-  isArrayOfStrings,
-  kybDocsSatisfied,
   makeKybStep,
   mergeKybDocs,
-  readinessCategory,
-  readinessDocuments,
-  readinessGovernor,
-  readinessIdentity,
-  readinessProfile,
   welcomeStep,
   refineOrgBase,
   sandboxStep,
-  financingNotApplicable,
+  canonicalReadiness,
+  isArrayOfStrings,
+  hasKybDoc,
+  type CanonicalReadinessOptions,
 } from "./portal-kit";
-import type { KybDocDef, PortalWizardDefinition, WizardStepDef } from "./types";
+import type {
+  KybDocDef,
+  PortalWizardDefinition,
+  ReadinessItemDef,
+  WizardStepDef,
+} from "./types";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // QC KYB document set (§4.3.3 RIA dynamic list — QC entity type)
@@ -240,50 +241,57 @@ const steps: WizardStepDef[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Trade Readiness Assessment (§4.3.9) — QC mapping
+// Trade Readiness Assessment — v21.2.10 §4.3.9 canonical model (qc)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const QC_READINESS: PortalWizardDefinition["readiness"] = [
-  readinessIdentity(
-    "KYB documents submitted — VERIFIED status granted by a compliance officer after sanctions screening.",
-    buildQcKybDocs,
-  ),
-  readinessProfile(
-    "Language, consent and notification preferences set.",
-    (m) => typeof m.preferredLanguage === "string",
-  ),
-  readinessCategory(
-    "contacts",
-    "Accreditation Verified",
-    "ISO/IEC 17020 number entered and the accreditation certificate uploaded (§4.3.2).",
-    false,
-    (m) =>
-      typeof m.isoAccreditationNumber === "string" && m.isoAccreditationNumber.trim().length >= 4,
-  ),
-  readinessCategory(
-    "commodities",
-    "Inspection Plans",
-    "At least one commodity-specific inspection plan offered.",
-    false,
-    (m) => isArrayOfStrings(m.inspectionPlans) && m.inspectionPlans.length > 0,
-  ),
-  readinessCategory(
-    "logistics",
-    "AQL Sampling Defaults",
-    "Default AQL sampling level selected for new inspection requests.",
-    false,
-    (m) => typeof m.aqlDefault === "string" && m.aqlDefault.trim().length > 0,
-  ),
-  readinessCategory(
-    "financing",
-    "Financing Pre-Cleared (optional)",
-    "Optional — declare financing intent in the portal after onboarding.",
-    false,
-    financingNotApplicable,
-  ),
-  readinessDocuments(),
-  readinessGovernor(),
-];
+function qcTradeItems(): ReadinessItemDef[] {
+  return [
+    {
+      id: "trade.product",
+      name: "Inspection plans defined",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.inspectionPlans) && m.inspectionPlans.length > 0,
+      description: "At least one commodity-specific inspection plan (§4.3.6 QC).",
+    },
+    {
+      id: "trade.aql_default",
+      name: "AQL sampling default selected",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => typeof m.aqlDefault === "string" && m.aqlDefault.trim().length > 0,
+      description: "Default ANSI/ASQ Z1.4 sampling level (§4.3.6 QC).",
+    },
+    {
+      id: "trade.fee_default",
+      name: "Fee schedule configured",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => typeof m.baseInspectionFee === "number",
+      description: "Typical per-inspection fee (§4.3.6 QC).",
+    },
+  ];
+}
+
+const QC_READINESS_OPTS: CanonicalReadinessOptions = {
+  tradeDescription: "Inspection readiness: plans, AQL defaults and fees (§4.3.9.2 weight 20%).",
+  tradeItems: qcTradeItems(),
+  companyExtras: [
+    {
+      id: "company.accreditation",
+      name: "ISO/IEC 17020 accreditation verified",
+      mandatory: true,
+      fixStep: "organization",
+      satisfiedBy: (m) =>
+        (typeof m.isoAccreditationNumber === "string" && m.isoAccreditationNumber.trim().length >= 4) ||
+        hasKybDoc(m, "iso_17020_certificate"),
+      description: "Mandatory for QC — checked against the accreditation body (§4.3.2).",
+    },
+  ],
+};
+
+const QC_READINESS: PortalWizardDefinition["readiness"] =
+  canonicalReadiness(QC_READINESS_OPTS);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The QC wizard definition
@@ -307,17 +315,19 @@ export const QC_WIZARD: PortalWizardDefinition = {
   heroSubtitle:
     "Six steps to your GTID: register your inspection body, verify your ISO/IEC 17020 accreditation, upload KYB documents, configure preferences, publish inspection plans and AQL defaults, and go live under Governor review.",
   totalSteps: steps.length,
-  readinessThreshold: 80,
+  readinessThreshold: 70,
   steps,
   readiness: QC_READINESS,
   blueprintRefs: [
-    "v18 §4.3 (canonical 6-step wizard)",
-    "v18 §4.3.2 (org details + ISO accreditation for QC 17020)",
-    "v18 §4.3.3 (KYB document set — RIA per entity type)",
-    "v18 §4.3.5 (all-tenant profile + offline mobile sync for QC apps)",
-    "v18 §4.3.6 (QC resources: inspection plans, AQL sampling defaults, fee schedules)",
-    "v18 §4.3.9 (Trade Readiness Assessment)",
-    "v20 §5.6 (Portal #6 — QC · Inspection · Defects · Pass/Fail)",
+    "v21.2.10 §4.3 (canonical 6-step onboarding wizard, AI-assisted — sole source of truth)",
+    "v21.2.10 §4.3.2 (Step 1 — welcome & GTID confirmation)",
+    "v21.2.10 §4.3.3 (Step 2 — organization details + Verified Trade Profile + type-specific fields)",
+    "v21.2.10 §4.3.4 (Step 3 — KYB document set generated by RIA per entity type)",
+    "v21.2.10 §4.3.5 (Step 4 — profile configuration + consents)",
+    "v21.2.10 §4.3.6 (Step 5 — QC resources: inspection plans, AQL sampling defaults, fee schedules)",
+    "v21.2.10 §4.3.7 · §4.3.8 (Step 6 sandbox + Go-Live conditions)",
+    "v21.2.10 §4.3.9 (Trade Readiness Assessment — 5 canonical categories, ×100 mandatory-items score, 70% Governor gate)",
+    "v21.2.10 §16.1.2 (Portal #6 — QC · Inspection · Defects · Pass/Fail)",
   ],
   nonMarketplaceRule:
     "This wizard never suggests counterparties or service providers. AI suggestions are limited to anonymised, differentially private statistics.",

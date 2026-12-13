@@ -73,6 +73,7 @@ react-hook-form 7 + zod 4 (`zodResolver`, context-aware per-step schemas) · fra
 | Vitest | 165/165 (canonical registry 15, route coverage 5, unit+security 145) |
 
 ## 5. Residuals / next
+<<<<<<< HEAD
 - ~~Remaining 11 portals get their individual wizards next (importer/buyer, LSP, SHIP, LAB, QC, CBR, BANK, PFI, GOV, ADM, MP)~~ **Delivered 2026-12-13 — see §6.**
 - The Seller-workflow launcher CTA is code-verified (same Link pattern as the live-verified login CTA); the launcher surface itself was browser-verified in the 2026-11-30/12-13 sweeps.
 - Sandbox environment (§4.3.7 separate schema/stream) remains the platform-wide sandbox backlog item, not wizard-specific.
@@ -131,3 +132,40 @@ react-hook-form 7 + zod 4 (`zodResolver`, context-aware per-step schemas) · fra
 - §4.3.7 platform-wide sandbox environment (separate schema/stream) remains the standing backlog item — not wizard-specific.
 - Bank/PFI "maxExposureUsd" is advisory display data for the desk filter; enforcement lives in the financing RFQ preference engine (already shipped).
 - Landing workflow CTAs for the cinematic stack are code-verified; the live "/" route (JOZOUR SPA landing) carries the 12 verified Join links.
+=======
+- Remaining 11 portals get their individual wizards next (importer/buyer, LSP, SHIP, LAB, QC, CBR, BANK, PFI, GOV, ADM, MP) using the same registry + engine; until each is registered, `/join` serves the shared canonical gateway.
+- The Seller-workflow launcher CTA is code-verified (same Link pattern as the live-verified login CTA); the launcher surface itself was browser-verified in the 2026-11-30/12-13 sweeps.
+- Sandbox environment (§4.3.7 separate schema/stream) remains the platform-wide sandbox backlog item, not wizard-specific.
+>>>>>>> c6473bfd3b4ec3a979b1cee5cf20cfd9425ae86e
+
+---
+
+## 7. Reconciliation — parallel track merge + v21.2.10 re-baseline (2026-12-13, evening)
+
+**Situation found on push:** remote `main` carried a parallel session's wizard track — Exporter (08ca264) + Importer (7ceeb05) with a **v21.2.10 blueprint discovery** (`audit/blueprint_full.txt`, 66,294 lines — the user's ATTACHED document, the only source of truth): §4.3.9 defines a REVISED readiness contract that supersedes the v18/v20 8-category model, plus a Neon case-graph adapter for freshDb and demo-login fixes.
+
+**Resolution:** merged remote → local (7 add/add conflicts resolved to the 12/12 superset; 4 files with real hunks reconciled by hand):
+- `onboarding/start` — three-tier dual-shape create (production → union dev → case-graph Neon clean payload); remote's "Importer (Buyer)" role label adopted
+- `onboarding/complete` — remote's dual-shape KYB transition (AuditEvent fallback) + guarded activity log; duplicate snapshot block dropped (remote's persistence retained)
+- `/join` hero — definition-derived accent word (both keys work via registry aliases)
+
+**v21.2.10 §4.3.9 canonical model adopted platform-wide (all 12 wizards):**
+- FIVE categories — Company 35 / Banking 25 / Trade 20 / Security 15 / Legal 5 (§4.3.9.2) with per-item checklists (id, mandatory, satisfiedBy, fixStep)
+- Score = (Completed Mandatory Items / Total Mandatory Items) × 100 (§4.3.9.3); `computeReadinessResult` in types.ts is the sole authority
+- Tiers: 100 Fully Ready / 85–99 Mostly Ready / 70–84 Partially Ready (pre-approved corridors or <$10,000 only) / <70 Not Ready (trade.create blocked)
+- `readinessThreshold` = 70 everywhere (was 80)
+- Step 6 gains the mandatory Legal acknowledgement fields: termsAccepted + privacyAccepted + feeScheduleAcknowledged (+ sandboxAck)
+- Engine: canonical readiness panel (tier chip, ×100 score, 70/85 threshold markers, per-item checklist with Fix-now remediation per §4.3.9.5) + tier-based success screen + `PASSKEY_ENROLLED_FLAG` engine injection (Ed25519 keypair at GTID issuance)
+- Importer per the blueprint: **CFR** default incoterm (the §4.3.9.4 example), `logisticsProviders` field, hs-commodities `withPackaging` (typical packaging), trade.customs_broker optional item
+- `portal-kit.ts` gains `canonicalReadiness()` factory (Company/Banking/Trade/Security/Legal with per-portal trade items, banking items for BANK/PFI/MP, company extras for LSP/SHIP/CBR/LAB/QC/GOV/ADM); legacy v18-model helpers removed
+- All 12 `blueprintRefs` re-cited to v21.2.10 §4.3.x + §16.1.2 (sole source of truth discipline)
+- Remote's `tests/unit/portal-wizards.test.ts` extended: 12-portal registry assertion + canonical contract sweep on every portal (33/33 passing)
+
+### Verification (browser, live — reconciled model)
+| Check | Result |
+|---|---|
+| Importer golden path (full, 2nd run) | GTID `SGTX-EG-TRD-540446-EE0C` → step 6 readiness **79% · Partially Ready · 11/14** ("Only pre-approved corridors or low-value trades (<$10,000) allowed") → 4 acks ticked → **14/14 → Onboarding Submitted** with **"100% · 14/14 mandatory items"** on the success screen |
+| Canonical panel | 5 category cards (Company 35% / Bank-PSP 25% / Trade 20% / Security 15% / Legal 5%) with per-item mandatory/optional chips + Fix-now buttons; 70/85 threshold markers on the score bar |
+| Tests | portal-wizards 33/33 · unit+route+gov+security batch 172/172 |
+| lint / tsc (wizard scope) | clean / clean |
+| Console errors | 0 |

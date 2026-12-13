@@ -1,8 +1,25 @@
 import { PrismaClient } from '@prisma/client'
 import { PrismaLibSql } from '@prisma/adapter-libsql'
-import { createRequire } from 'module'
 import fs from 'fs'
 import path from 'path'
+
+// BUNDLER-PORTABLE createRequire (2026-12-13):
+// A static `import { createRequire } from 'module'` breaks the webpack EDGE
+// compile of any graph that reaches this file ("Can't resolve 'module'"),
+// because 'module' is a Node-only builtin with no edge polyfill. Node 22.3+
+// and Bun expose process.getBuiltinModule() — the sanctioned loader that
+// bundlers don't need to resolve statically. On the Node.js runtime the
+// behavior is IDENTICAL to the previous static import; on edge the helper is
+// never invoked (this module is server-only).
+function nodeCreateRequire(id: string): NodeRequire {
+  const builtin = process.getBuiltinModule?.('module') as
+    | { createRequire: (id: string) => NodeRequire }
+    | undefined
+  if (builtin?.createRequire) return builtin.createRequire(id)
+  throw new Error(
+    '[db] process.getBuiltinModule is unavailable — Node.js 22.3+ or Bun required',
+  )
+}
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
@@ -182,7 +199,22 @@ export function resolveDbConfig(): DbConfig {
 // set until the dev server fully restarts (new models appear as `undefined`
 // on `db`). A runtime `require` through `createRequire` always reads the
 // CURRENT generated client from node_modules/.prisma/client.
-const nodeRequire = createRequire(path.join(/*turbopackIgnore: true*/ process.cwd(), 'package.json'))
+// LAZY by design: nodeRequire is only ever needed on the DEV disk-load path
+// and the PROD postgres path — never at module-eval time. Computing it lazily
+// keeps module import safe on runtimes without process.getBuiltinModule
+// (Node < 22.3) and keeps the edge compile free of 'module' resolution.
+let nodeRequireCache: NodeRequire | null = null
+/** Shared lazy Node require (bundler-portable, see nodeCreateRequire above).
+ *  Exported so src/lib/db-fresh.ts can load the pg adapter for the postgres
+ *  target through the SAME loader — one certified path. */
+export function getNodeRequire(): NodeRequire {
+  if (!nodeRequireCache) {
+    nodeRequireCache = nodeCreateRequire(
+      path.join(/*turbopackIgnore: true*/ process.cwd(), 'package.json'),
+    )
+  }
+  return nodeRequireCache
+}
 
 function loadDiskPrismaClient(): any | null {
   if (process.env.NODE_ENV === 'production') return null // bundled copy is correct in prod
@@ -207,7 +239,7 @@ function loadDiskPrismaClient(): any | null {
     // staleness guard below (schema mtime vs prismaBuiltAt) still rebuilds the
     // client INSTANCE after `prisma db push`, and a dev-server restart after
     // `prisma generate` picks up new models — matching the documented note.
-    const mod = nodeRequire('@prisma/client') as any
+    const mod = getNodeRequire()('@prisma/client') as any
     const Ctor = mod?.PrismaClient ?? mod?.default?.PrismaClient
     return typeof Ctor === 'function' ? Ctor : null
   } catch {
@@ -225,7 +257,7 @@ function createPrismaClient(): PrismaClient {
   // server-external + file-tracing includes so the Vercel serverless bundle
   // ships them even though the bundler never sees a static import.
   if (config.mode === 'postgres') {
-    const { PrismaPg } = nodeRequire('@prisma/adapter-pg') as typeof import('@prisma/adapter-pg')
+    const { PrismaPg } = getNodeRequire()('@prisma/adapter-pg') as typeof import('@prisma/adapter-pg')
     // @prisma/adapter-pg 7.9.1 API (positional): Pool instance | connection
     // string | pool-config object. We pass a POOL CONFIG so the adapter creates
     // and owns its own Pool — under Bun, a Pool created through createRequire

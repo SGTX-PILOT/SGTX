@@ -24,20 +24,23 @@ import {
   ORG_VERIFIED_IDS_FIELD,
   PROFILE_ALL_TENANT_FIELDS,
   PROFILE_ALL_TENANT_SHAPE,
-  isArrayOfStrings,
-  kybDocsSatisfied,
   makeKybStep,
   mergeKybDocs,
-  readinessCategory,
-  readinessDocuments,
-  readinessGovernor,
-  readinessIdentity,
-  readinessProfile,
   welcomeStep,
   refineOrgBase,
   sandboxStep,
+  canonicalReadiness,
+  isArrayOfStrings,
+  hasKybDoc,
+  payerDetails,
+  type CanonicalReadinessOptions,
 } from "./portal-kit";
-import type { KybDocDef, PortalWizardDefinition, WizardStepDef } from "./types";
+import type {
+  KybDocDef,
+  PortalWizardDefinition,
+  ReadinessItemDef,
+  WizardStepDef,
+} from "./types";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MP KYB document set (§4.3.3 RIA dynamic list — MP entity type)
@@ -222,53 +225,73 @@ const steps: WizardStepDef[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Trade Readiness Assessment (§4.3.9) — MP mapping
+// Trade Readiness Assessment — v21.2.10 §4.3.9 canonical model (mp)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const MP_READINESS: PortalWizardDefinition["readiness"] = [
-  readinessIdentity(
-    "KYB documents submitted — VERIFIED status granted by a compliance officer after sanctions screening.",
-    buildMpKybDocs,
-  ),
-  readinessProfile(
-    "Language, consent and notification preferences set.",
-    (m) => typeof m.preferredLanguage === "string",
-  ),
-  readinessCategory(
-    "contacts",
-    "Webhook Endpoint",
-    "HTTPS webhook endpoint configured — signed lead events flow end-to-end (v20 §5.12).",
-    false,
-    (m) => typeof m.webhookUrl === "string" && m.webhookUrl.startsWith("https://"),
-  ),
-  readinessCategory(
-    "commodities",
-    "Lead Channels",
-    "At least one lead channel configured (API, webhook, CSV batch).",
-    false,
-    (m) => isArrayOfStrings(m.leadChannels) && m.leadChannels.length > 0,
-  ),
-  readinessCategory(
-    "logistics",
-    "Revenue Share Agreed",
-    "Revenue share percentage recorded and payout account confirmed (bank letter).",
-    false,
-    (m) => typeof m.revenueSharePct === "number" && m.revenueSharePct >= 0,
-  ),
-  readinessCategory(
-    "financing",
-    "Payouts Configured",
-    "Payout account (bank letter) + revenue share + webhook all configured — the share flows monthly.",
-    false,
-    (m) =>
-      typeof m.revenueSharePct === "number" &&
-      isArrayOfStrings(m.leadChannels) &&
-      m.leadChannels.length > 0 &&
-      typeof m.webhookUrl === "string",
-  ),
-  readinessDocuments(),
-  readinessGovernor(),
-];
+function mpTradeItems(): ReadinessItemDef[] {
+  return [
+    {
+      id: "trade.lead_channels",
+      name: "Lead channels configured",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.leadChannels) && m.leadChannels.length > 0,
+      description: "How you receive attributed leads from the Marketplace API (v20 §5.12).",
+    },
+    {
+      id: "trade.webhook",
+      name: "Webhook endpoint configured",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => typeof m.webhookUrl === "string" && m.webhookUrl.startsWith("https://"),
+      description: "Signed (HMAC) lead events are delivered to this HTTPS endpoint.",
+    },
+    {
+      id: "trade.revenue_share",
+      name: "Revenue share recorded",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => typeof m.revenueSharePct === "number" && m.revenueSharePct >= 0,
+      description: "Agreed share on platform fees from trades you originate.",
+    },
+  ];
+}
+
+const MP_READINESS_OPTS: CanonicalReadinessOptions = {
+  tradeDescription: "Integration readiness: leads funnel, webhook and revenue share (§4.3.9.2 weight 20%).",
+  tradeItems: mpTradeItems(),
+  bankingDescription:
+    "Partner identity + payout account for revenue-share settlement. Non-custodial — SGTX stores no mandate, debit authorization or payment credentials (§4.3.9.2 weight 25%).",
+  bankingItems: [
+    {
+      id: "banking.payer_details",
+      name: "Legal entity + payer contact details",
+      mandatory: true,
+      fixStep: "organization",
+      satisfiedBy: payerDetails,
+      description: "Legal name and contact details for the payer on fee invoices.",
+    },
+    {
+      id: "banking.payout_account",
+      name: "Payout account confirmed",
+      mandatory: true,
+      fixStep: "kyb",
+      satisfiedBy: (m) => hasKybDoc(m, "bank_reference"),
+      description: "Bank account confirmation letter — revenue-share payouts land in this account.",
+    },
+    {
+      id: "banking.invoice_method",
+      name: "Proof of agreed invoice-payment method",
+      mandatory: false,
+      fixStep: "profile",
+      satisfiedBy: (m) => typeof m.preferredCurrency === "string",
+      description: "Only if needed — customer-selected currency/payment preference.",
+    },
+  ],
+};
+
+const MP_READINESS: PortalWizardDefinition["readiness"] =
+  canonicalReadiness(MP_READINESS_OPTS);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The MP wizard definition
@@ -292,17 +315,19 @@ export const MP_WIZARD: PortalWizardDefinition = {
   heroSubtitle:
     "Six steps to your GTID: register your platform, verify your company registrations and payout account, upload KYB documents, configure preferences, set up your webhook and revenue share, and go live under Governor review.",
   totalSteps: steps.length,
-  readinessThreshold: 80,
+  readinessThreshold: 70,
   steps,
   readiness: MP_READINESS,
   blueprintRefs: [
-    "v18 §4.3 (canonical 6-step wizard)",
-    "v18 §4.3.2 (org details — Tax ID exempt for MP; platform URL)",
-    "v18 §4.3.3 (KYB document set — RIA per entity type)",
-    "v18 §4.3.5 (all-tenant profile)",
-    "v18 §4.3.6 (resources adapted: webhook + lead channels + revenue share per v20 §5.12)",
-    "v18 §4.3.9 (Trade Readiness Assessment)",
-    "v20 §5.12 (Portal #12 — MARKETPLACE_PARTNER · Leads · Webhooks · Revenue Share)",
+    "v21.2.10 §4.3 (canonical 6-step onboarding wizard, AI-assisted — sole source of truth)",
+    "v21.2.10 §4.3.2 (Step 1 — welcome & GTID confirmation)",
+    "v21.2.10 §4.3.3 (Step 2 — organization details + Verified Trade Profile + type-specific fields)",
+    "v21.2.10 §4.3.4 (Step 3 — KYB document set generated by RIA per entity type)",
+    "v21.2.10 §4.3.5 (Step 4 — profile configuration + consents)",
+    "v21.2.10 §4.3.6 (Step 5 — webhook + lead channels + revenue share (adapted per §4.3.6 discipline))",
+    "v21.2.10 §4.3.7 · §4.3.8 (Step 6 sandbox + Go-Live conditions)",
+    "v21.2.10 §4.3.9 (Trade Readiness Assessment — 5 canonical categories, ×100 mandatory-items score, 70% Governor gate)",
+    "v21.2.10 §16.1.2 (Portal #12 — MARKETPLACE_PARTNER · Leads · Webhooks · Revenue Share)",
   ],
   nonMarketplaceRule:
     "This wizard never suggests counterparties or service providers. AI suggestions are limited to anonymised, differentially private statistics.",

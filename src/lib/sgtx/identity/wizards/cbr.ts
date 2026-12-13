@@ -25,21 +25,22 @@ import {
   ORG_VERIFIED_IDS_FIELD,
   PROFILE_ALL_TENANT_FIELDS,
   PROFILE_ALL_TENANT_SHAPE,
-  isArrayOfStrings,
-  kybDocsSatisfied,
   makeKybStep,
   mergeKybDocs,
-  readinessCategory,
-  readinessDocuments,
-  readinessGovernor,
-  readinessIdentity,
-  readinessProfile,
   welcomeStep,
   refineOrgBase,
   sandboxStep,
-  financingNotApplicable,
+  canonicalReadiness,
+  isArrayOfStrings,
+  hasKybDoc,
+  type CanonicalReadinessOptions,
 } from "./portal-kit";
-import type { KybDocDef, PortalWizardDefinition, WizardStepDef } from "./types";
+import type {
+  KybDocDef,
+  PortalWizardDefinition,
+  ReadinessItemDef,
+  WizardStepDef,
+} from "./types";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CBR KYB document set (§4.3.3 RIA dynamic list — CBR entity type)
@@ -271,56 +272,61 @@ const steps: WizardStepDef[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Trade Readiness Assessment (§4.3.9) — CBR mapping
+// Trade Readiness Assessment — v21.2.10 §4.3.9 canonical model (cbr)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CBR_READINESS: PortalWizardDefinition["readiness"] = [
-  readinessIdentity(
-    "KYB documents submitted — VERIFIED status granted by a compliance officer after sanctions screening.",
-    buildCbrKybDocs,
-  ),
-  readinessProfile(
-    "Language, consent and notification preferences set.",
-    (m) => typeof m.preferredLanguage === "string",
-  ),
-  readinessCategory(
-    "contacts",
-    "Broker Credentials",
-    "Customs broker licence and insurance certificate numbers entered (v20 §5.7).",
-    false,
-    (m) =>
-      typeof m.brokerLicenceNumber === "string" &&
-      m.brokerLicenceNumber.trim().length >= 3 &&
-      typeof m.insuranceCertNumber === "string" &&
-      m.insuranceCertNumber.trim().length >= 3,
-  ),
-  readinessCategory(
-    "commodities",
-    "Service Catalogue",
-    "At least one fee published in your brokerage service catalogue (certification / handling / storage).",
-    false,
-    (m) =>
-      typeof m.certificationFee === "number" ||
-      typeof m.physicalHandlingFee === "number" ||
-      typeof m.storageFeePerDay === "number",
-  ),
-  readinessCategory(
-    "logistics",
-    "Clearance Coverage",
-    "At least one port or border crossing where you file declarations.",
-    false,
-    (m) => isArrayOfStrings(m.clearancePorts) && m.clearancePorts.length > 0,
-  ),
-  readinessCategory(
-    "financing",
-    "Financing Pre-Cleared (optional)",
-    "Optional — declare financing intent in the portal after onboarding.",
-    false,
-    financingNotApplicable,
-  ),
-  readinessDocuments(),
-  readinessGovernor(),
-];
+function cbrTradeItems(): ReadinessItemDef[] {
+  return [
+    {
+      id: "trade.product",
+      name: "Service catalogue configured",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) =>
+        typeof m.certificationFee === "number" ||
+        typeof m.physicalHandlingFee === "number" ||
+        typeof m.storageFeePerDay === "number",
+      description: "At least one fee published (certification / handling / storage — §4.3.6 CBR).",
+    },
+    {
+      id: "trade.port",
+      name: "Clearance coverage saved",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.clearancePorts) && m.clearancePorts.length > 0,
+      description: "Ports/borders where you file declarations.",
+    },
+  ];
+}
+
+const CBR_READINESS_OPTS: CanonicalReadinessOptions = {
+  tradeDescription: "Brokerage readiness: service catalogue and clearance coverage (§4.3.9.2 weight 20%).",
+  tradeItems: cbrTradeItems(),
+  companyExtras: [
+    {
+      id: "company.broker_licence",
+      name: "Customs broker licence verified",
+      mandatory: true,
+      fixStep: "organization",
+      satisfiedBy: (m) =>
+        typeof m.brokerLicenceNumber === "string" && m.brokerLicenceNumber.trim().length >= 3,
+      description: "Broker credentials (v20 §5.7) — validated against the customs registry.",
+    },
+    {
+      id: "company.insurance_certificate",
+      name: "Professional indemnity insurance",
+      mandatory: true,
+      fixStep: "organization",
+      satisfiedBy: (m) =>
+        (typeof m.insuranceCertNumber === "string" && m.insuranceCertNumber.trim() !== "") ||
+        hasKybDoc(m, "insurance_certificate"),
+      description: "Mandatory for CBR — RIA validates the expiry date (§4.3.2).",
+    },
+  ],
+};
+
+const CBR_READINESS: PortalWizardDefinition["readiness"] =
+  canonicalReadiness(CBR_READINESS_OPTS);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The CBR wizard definition
@@ -344,17 +350,19 @@ export const CBR_WIZARD: PortalWizardDefinition = {
   heroSubtitle:
     "Six steps to your GTID: register your brokerage, verify your broker licence and insurance, upload KYB documents, configure preferences, publish clearance coverage and fees, and go live under Governor review.",
   totalSteps: steps.length,
-  readinessThreshold: 80,
+  readinessThreshold: 70,
   steps,
   readiness: CBR_READINESS,
   blueprintRefs: [
-    "v18 §4.3 (canonical 6-step wizard)",
-    "v18 §4.3.2 (org details + insurance certificate for CBR)",
-    "v18 §4.3.3 (KYB document set — RIA per entity type)",
-    "v18 §4.3.5 (all-tenant profile)",
-    "v18 §4.3.6 (CBR resources: service catalogue — certification, physical handling, storage fees)",
-    "v18 §4.3.9 (Trade Readiness Assessment)",
-    "v20 §5.7 (Portal #7 — CUSTOMS_BROKER · Nafeza · EUR.1 · SAD)",
+    "v21.2.10 §4.3 (canonical 6-step onboarding wizard, AI-assisted — sole source of truth)",
+    "v21.2.10 §4.3.2 (Step 1 — welcome & GTID confirmation)",
+    "v21.2.10 §4.3.3 (Step 2 — organization details + Verified Trade Profile + type-specific fields)",
+    "v21.2.10 §4.3.4 (Step 3 — KYB document set generated by RIA per entity type)",
+    "v21.2.10 §4.3.5 (Step 4 — profile configuration + consents)",
+    "v21.2.10 §4.3.6 (Step 5 — CBR resources: service catalogue (certification, handling, storage fees))",
+    "v21.2.10 §4.3.7 · §4.3.8 (Step 6 sandbox + Go-Live conditions)",
+    "v21.2.10 §4.3.9 (Trade Readiness Assessment — 5 canonical categories, ×100 mandatory-items score, 70% Governor gate)",
+    "v21.2.10 §16.1.2 (Portal #7 — CUSTOMS_BROKER · Nafeza · EUR.1 · SAD)",
   ],
   nonMarketplaceRule:
     "This wizard never suggests counterparties or service providers. AI suggestions are limited to anonymised, differentially private statistics.",

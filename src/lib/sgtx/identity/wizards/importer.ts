@@ -28,20 +28,16 @@ import {
   ORG_VERIFIED_IDS_FIELD,
   PROFILE_ALL_TENANT_FIELDS,
   PROFILE_ALL_TENANT_SHAPE,
+  canonicalReadiness,
   isArrayOfStrings,
-  kybDocsSatisfied,
   makeKybStep,
   mergeKybDocs,
-  readinessCategory,
-  readinessDocuments,
-  readinessGovernor,
-  readinessIdentity,
-  readinessProfile,
   welcomeStep,
   refineOrgBase,
   sandboxStep,
-  financingNotApplicable,
+  type CanonicalReadinessOptions,
 } from "./portal-kit";
+import type { ReadinessItemDef } from "./types";
 import type { KybDocDef, PortalWizardDefinition, WizardStepDef } from "./types";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -117,7 +113,7 @@ const step5Schema = z
   .object({
     commodities: z.array(z.object({ name: z.string(), hsCode: z.string() })),
     importPorts: z.array(z.string()),
-    preferredLsps: z.array(z.string()),
+    logisticsProviders: z.array(z.string()),
   })
   .superRefine((values, refineCtx) => {
     values.commodities.forEach((c, i) => {
@@ -199,8 +195,8 @@ const steps: WizardStepDef[] = [
         label: "Default Incoterm (Incoterms 2020)",
         type: "incoterm-select",
         required: true,
-        defaultValue: "FOB",
-        description: "Pre-fills your 13-section trade request — buyer-side default is FOB.",
+        defaultValue: "CFR",
+        description: "Pre-fills your 13-section trade request — the blueprint buyer example is CFR (§4.3.9.4).",
       },
       {
         name: "preferredCurrency",
@@ -229,7 +225,9 @@ const steps: WizardStepDef[] = [
         name: "commodities",
         label: "Saved Commodities (HS code)",
         type: "hs-commodities",
-        description: "Each commodity needs a 6-digit HS code — the chapter is looked up automatically.",
+        withPackaging: true,
+        description:
+          "Each commodity needs a 6-digit HS code and typical packaging — the chapter is looked up automatically (§4.3.6 TRD Buyer).",
       },
       {
         name: "importPorts",
@@ -238,7 +236,7 @@ const steps: WizardStepDef[] = [
         description: "Ports you import through most often (UN/LOCODE suggested).",
       },
       {
-        name: "preferredLsps",
+        name: "logisticsProviders",
         label: "Preferred Logistics Providers",
         type: "tags",
         placeholder: "Delta Logistics, Cairo Freight…",
@@ -255,52 +253,54 @@ const steps: WizardStepDef[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Trade Readiness Assessment (§4.3.9) — importer mapping
+// Trade Readiness Assessment — v21.2.10 §4.3.9 canonical model (importer)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const IMPORTER_READINESS: PortalWizardDefinition["readiness"] = [
-  readinessIdentity(
-    "KYB documents submitted — VERIFIED status granted by a compliance officer after sanctions screening.",
-    buildImporterKybDocs,
-  ),
-  readinessProfile(
-    "Trader mode (BUY), default incoterm, preferred currency and language set.",
-    (m) =>
-      typeof m.defaultIncoterm === "string" &&
-      typeof m.preferredCurrency === "string" &&
-      typeof m.preferredLanguage === "string",
-  ),
-  readinessCategory(
-    "contacts",
-    "Saved Counterparties",
-    "At least one preferred logistics provider from your own contacts — the platform never auto-suggests.",
-    false,
-    (m) => isArrayOfStrings(m.preferredLsps) && m.preferredLsps.length > 0,
-  ),
-  readinessCategory(
-    "commodities",
-    "Saved Commodities",
-    "At least one import commodity with a valid HS code.",
-    false,
-    (m) => Array.isArray(m.commodities) && m.commodities.length > 0,
-  ),
-  readinessCategory(
-    "logistics",
-    "Logistics Plan",
-    "At least one saved import port.",
-    false,
-    (m) => isArrayOfStrings(m.importPorts) && m.importPorts.length > 0,
-  ),
-  readinessCategory(
-    "financing",
-    "Financing Pre-Cleared (optional)",
-    "Optional — declare financing intent in the portal after onboarding (Bank / PFI portals).",
-    false,
-    financingNotApplicable,
-  ),
-  readinessDocuments(),
-  readinessGovernor(),
-];
+function buyerTradeItems(): ReadinessItemDef[] {
+  return [
+    {
+      id: "trade.product",
+      name: "At least one product defined",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => Array.isArray(m.commodities) && m.commodities.length > 0,
+      description: "Saved import commodity with HS code + typical packaging.",
+    },
+    {
+      id: "trade.port",
+      name: "At least one port saved",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.importPorts) && m.importPorts.length > 0,
+      description: "Import port (UN/LOCODE) saved for trade requests.",
+    },
+    {
+      id: "trade.incoterm_default",
+      name: "Default incoterm selected",
+      mandatory: true,
+      fixStep: "profile",
+      satisfiedBy: (m) => typeof m.defaultIncoterm === "string" && m.defaultIncoterm !== "",
+      description: "Buyer-side default incoterm (blueprint example: CFR).",
+    },
+    {
+      id: "trade.customs_broker",
+      name: "Customs broker added",
+      mandatory: false,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.logisticsProviders) && m.logisticsProviders.length > 0,
+      description:
+        "Optional — brokers you already work with pre-fill your customs readiness checklists (§4.3.9.2 Trade, buyer optional).",
+    },
+  ];
+}
+
+const IMPORTER_READINESS_OPTS: CanonicalReadinessOptions = {
+  tradeDescription: "Import catalogue readiness: products, ports and incoterm defaults (§4.3.9.2 weight 20%).",
+  tradeItems: buyerTradeItems(),
+};
+
+const IMPORTER_READINESS: PortalWizardDefinition["readiness"] =
+  canonicalReadiness(IMPORTER_READINESS_OPTS);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The Importer wizard definition
@@ -325,17 +325,19 @@ export const IMPORTER_WIZARD: PortalWizardDefinition = {
   heroSubtitle:
     "Six steps to your GTID: register your import business, verify your trade profile, upload KYB documents, configure your buyer defaults, pre-load your import catalogue, and go live under Governor review.",
   totalSteps: steps.length,
-  readinessThreshold: 80,
+  readinessThreshold: 70,
   steps,
   readiness: IMPORTER_READINESS,
   blueprintRefs: [
-    "v18 §4.3 (canonical 6-step wizard)",
-    "v18 §4.3.2 (org details + verified trade profile + import licence TRD-only)",
-    "v18 §4.3.3 (KYB document set TRD — importer variant)",
-    "v18 §4.3.5 (TRD-specific profile: trader mode, incoterm, currency)",
-    "v18 §4.3.6 (TRD Buyer resources: commodities, ports, preferred logistics providers)",
-    "v18 §4.3.9 (Trade Readiness Assessment)",
-    "v20 §5.1 (Portal #1 — TRADER_BUYER · Import · Inbound · Settlement)",
+    "v21.2.10 §4.3 (canonical 6-step onboarding wizard, AI-assisted — sole source of truth)",
+    "v21.2.10 §4.3.2 (Step 1 — welcome & GTID confirmation)",
+    "v21.2.10 §4.3.3 (Step 2 — organization details + Verified Trade Profile + type-specific fields)",
+    "v21.2.10 §4.3.4 (Step 3 — KYB document set generated by RIA per entity type)",
+    "v21.2.10 §4.3.5 (Step 4 — profile configuration + consents)",
+    "v21.2.10 §4.3.6 (Step 5 — TRD Buyer resources: saved commodities (HS + packaging), ports, preferred logistics providers)",
+    "v21.2.10 §4.3.7 · §4.3.8 (Step 6 sandbox + Go-Live conditions)",
+    "v21.2.10 §4.3.9 (Trade Readiness Assessment — 5 canonical categories, ×100 mandatory-items score, 70% Governor gate)",
+    "v21.2.10 §16.1.2 (Portal #1 — TRADER_BUYER · Import · Inbound · Settlement)",
   ],
   nonMarketplaceRule:
     "This wizard never suggests counterparties or service providers. AI suggestions are limited to anonymised, differentially private statistics.",

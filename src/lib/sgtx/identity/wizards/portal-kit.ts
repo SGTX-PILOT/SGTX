@@ -21,7 +21,9 @@ import { getCountryRequiredDocuments } from "@/lib/sgtx/onboarding/countries";
 import { VERIFIED_ID_PATTERNS } from "./exporter";
 import type {
   KybDocDef,
+  PortalWizardDefinition,
   ReadinessCategoryDef,
+  ReadinessItemDef,
   WizardContext,
   WizardField,
   WizardStepDef,
@@ -77,41 +79,6 @@ export function mergeKybDocs(
 export function isArrayOfStrings(v: unknown): v is string[] {
   return Array.isArray(v) && v.every((x) => typeof x === "string");
 }
-
-/** "Required Documents" (15 pts) — all mandatory jurisdiction registrations set. */
-export function countryDocsSatisfied(merged: Record<string, unknown>): boolean {
-  const country = typeof merged.country === "string" ? merged.country : "";
-  if (!country) return false;
-  const values = (merged.countryDocValues ?? {}) as Record<string, unknown>;
-  return getCountryRequiredDocuments(country)
-    .filter((d) => d.mandatory)
-    .every((d) => typeof values[d.key] === "string" && (values[d.key] as string).trim() !== "");
-}
-
-/** "Identity Verified" (25 pts) — all mandatory KYB documents uploaded. */
-export function kybDocsSatisfied(
-  docsBuilder: (country: string) => KybDocDef[],
-): (merged: Record<string, unknown>) => boolean {
-  return (merged) => {
-    const country = typeof merged.country === "string" ? merged.country : "";
-    if (!country) return false;
-    const docs = (merged.documents ?? []) as Array<Record<string, unknown>>;
-    return docsBuilder(country)
-      .filter((d) => d.mandatory)
-      .every((d) => {
-        const entry = docs.find((x) => x.key === d.key);
-        return Boolean(entry && entry.fileName);
-      });
-  };
-}
-
-/** "Governor Approval" (10 pts) — engine-injected after final submission. */
-export function governorCleared(m: Record<string, unknown>): boolean {
-  return m.__governorCleared === true;
-}
-
-/** "Financing Pre-Cleared (optional)" (5 pts) — portal-declared after onboarding. */
-export const financingNotApplicable: (m: Record<string, unknown>) => boolean = () => false;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // §4.3.2 — Step 1 (Welcome & GTID) — shared scaffold
@@ -458,12 +425,300 @@ export const PROFILE_ALL_TENANT_FIELDS: WizardField[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// §4.3.7 + §4.3.9 — Step 6 (Sandbox & Go-Live) — shared scaffold
+// §4.3.9.2 — Canonical readiness item predicates (v21.2.10, all portals)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** A specific KYB document was uploaded (fileName present). */
+export function hasKybDoc(m: Record<string, unknown>, key: string): boolean {
+  const docs = (m.documents ?? []) as Array<Record<string, unknown>>;
+  const entry = docs.find((x) => x.key === key);
+  return Boolean(entry && entry.fileName);
+}
+
+/** §4.3.9.2 Company — "Tax ID validated" (any tax/VAT jurisdiction doc set). */
+export function taxIdValidated(m: Record<string, unknown>): boolean {
+  const country = typeof m.country === "string" ? m.country : "";
+  if (!country) return false;
+  const values = (m.countryDocValues ?? {}) as Record<string, unknown>;
+  return getCountryRequiredDocuments(country).some(
+    (d) =>
+      /tax|vat/i.test(d.key) &&
+      typeof values[d.key] === "string" &&
+      (values[d.key] as string).trim() !== "",
+  );
+}
+
+/** §4.3.9.2 Company — "Legal address verified". */
+export function hasAddress(m: Record<string, unknown>): boolean {
+  const a = (m.officeAddress ?? {}) as Record<string, unknown>;
+  return (
+    typeof a.address === "string" && a.address.trim() !== "" &&
+    typeof a.city === "string" && a.city.trim() !== ""
+  );
+}
+
+/** §4.3.9.2 Company — "UBO declaration (Tier 2+)". */
+export function hasUbo(m: Record<string, unknown>): boolean {
+  return hasKybDoc(m, "ubo_declaration") || Array.isArray(m.uboDeclaration);
+}
+
+/** §4.3.9.2 Banking — payer legal entity + contact details. */
+export function payerDetails(m: Record<string, unknown>): boolean {
+  return (
+    typeof m.legalNameEn === "string" && m.legalNameEn.trim() !== "" &&
+    typeof m.contactEmail === "string" && m.contactEmail.trim() !== "" &&
+    typeof m.contactPhone === "string" && m.contactPhone.trim() !== ""
+  );
+}
+
+/** §4.3.9.2 Security — passkey anchored to the Step-1 Ed25519 keypair. */
+export function passkeyEnrolled(m: Record<string, unknown>): boolean {
+  return m.__passkeyEnrolled === true;
+}
+
+/** §4.3.9.2 Legal — the three mandatory acknowledgements. */
+export function legalAcksSatisfied(m: Record<string, unknown>): boolean {
+  return (
+    m.termsAccepted === true &&
+    m.privacyAccepted === true &&
+    m.feeScheduleAcknowledged === true
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// §4.3.9.2 — canonical FIVE-category readiness factory (v21.2.10)
+// Company 35 / Banking 25 / Trade 20 / Security 15 / Legal 5 — every category
+// carries the per-item checklist; the score is computed from MANDATORY ITEMS
+// ONLY via computeReadinessResult (§4.3.9.3).
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface CanonicalReadinessOptions {
+  /** Portal-specific Trade items (§4.3.9.2 weight 20%) — mandatory catalogue
+   *  (product, port, default) plus the portal's optional items. */
+  tradeItems: ReadinessItemDef[];
+  /** Trade category display name (e.g. "Import catalogue readiness…"). */
+  tradeDescription?: string;
+  /** Portal-specific Banking items — defaults to payer details + invoice
+   *  method. BANK/PFI pass their settlement-rail items. */
+  bankingItems?: ReadinessItemDef[];
+  bankingDescription?: string;
+  /** Extra Company items (e.g. insurance CERTIFICATE mandatory for LSP/SHIP/CBR). */
+  companyExtras?: ReadinessItemDef[];
+  /** Extra Legal items (e.g. DPA). */
+  legalExtras?: ReadinessItemDef[];
+}
+
+export function canonicalReadiness(
+  opts: CanonicalReadinessOptions,
+): PortalWizardDefinition["readiness"] {
+  const companyItems: ReadinessItemDef[] = [
+    {
+      id: "company.tax_id",
+      name: "Tax ID validated",
+      mandatory: true,
+      fixStep: "organization",
+      satisfiedBy: taxIdValidated,
+      description: "Tax registration number entered and format-checked per jurisdiction.",
+    },
+    {
+      id: "company.commercial_reg",
+      name: "Commercial registration uploaded",
+      mandatory: true,
+      fixStep: "kyb",
+      satisfiedBy: (m) => hasKybDoc(m, "commercial_register"),
+      description: "Commercial register extract uploaded to the KYB set.",
+    },
+    {
+      id: "company.address",
+      name: "Legal address verified",
+      mandatory: true,
+      fixStep: "organization",
+      satisfiedBy: hasAddress,
+      description: "Geocoded office address (Nominatim verified).",
+    },
+    {
+      id: "company.ubo",
+      name: "UBO declaration (Tier 2+)",
+      mandatory: true,
+      fixStep: "kyb",
+      satisfiedBy: hasUbo,
+      description: "Ultimate beneficial owners declared with nationality and ownership %.",
+    },
+    {
+      id: "company.financials",
+      name: "Annual financial statement",
+      mandatory: false,
+      fixStep: "kyb",
+      satisfiedBy: (m) => hasKybDoc(m, "financial_statement"),
+      description: "Optional — raises trust score (completable in Company Admin → Readiness).",
+    },
+    {
+      id: "company.insurance",
+      name: "Insurance certificate",
+      mandatory: false,
+      fixStep: "organization",
+      satisfiedBy: (m) =>
+        (typeof m.insuranceCertNumber === "string" && m.insuranceCertNumber.trim() !== "") ||
+        (typeof m.insuranceCertificate === "string" && m.insuranceCertificate.trim() !== ""),
+      description: "Optional — raises trust score.",
+    },
+    ...(opts.companyExtras ?? []),
+  ];
+  const allMandatorySatisfied = (items: ReadinessItemDef[]) => (m: Record<string, unknown>) =>
+    items.filter((i) => i.mandatory).every((i) => i.satisfiedBy(m));
+
+  const bankingItems: ReadinessItemDef[] =
+    opts.bankingItems ?? [
+      {
+        id: "banking.payer_details",
+        name: "Legal entity + payer contact details",
+        mandatory: true,
+        fixStep: "organization",
+        satisfiedBy: payerDetails,
+        description: "Legal name and contact details for the payer on fee invoices.",
+      },
+      {
+        id: "banking.invoice_method",
+        name: "Proof of agreed invoice-payment method",
+        mandatory: false,
+        fixStep: "profile",
+        satisfiedBy: (m) => typeof m.preferredCurrency === "string",
+        description:
+          "Only if needed — customer-selected currency/payment preference. No bank mandate or credentials are stored or operated by SGTX.",
+      },
+    ];
+
+  const tradeItems = opts.tradeItems;
+  const securityItems: ReadinessItemDef[] = [
+    {
+      id: "security.passkey",
+      name: "Passkey enrolled",
+      mandatory: true,
+      fixStep: "welcome",
+      satisfiedBy: passkeyEnrolled,
+      description: "Anchored to the Ed25519 keypair issued with your GTID at Step 1.",
+    },
+    {
+      id: "security.mfa",
+      name: "MFA enabled (if tenant policy requires)",
+      mandatory: true,
+      fixStep: "welcome",
+      satisfiedBy: () => true,
+      description:
+        "Default tenant policy does not require MFA at onboarding — configured per policy in Company Admin.",
+    },
+    {
+      id: "security.recovery",
+      name: "Recovery method configured",
+      mandatory: true,
+      fixStep: "welcome",
+      satisfiedBy: passkeyEnrolled,
+      description: "Recovery route registered with the GTID keypair issuance.",
+    },
+    {
+      id: "security.hardware_key",
+      name: "Hardware security key",
+      mandatory: false,
+      satisfiedBy: () => false,
+      description: "Optional — configure in Company Admin after onboarding.",
+    },
+  ];
+  const legalItems: ReadinessItemDef[] = [
+    {
+      id: "legal.tos",
+      name: "Terms of Service accepted",
+      mandatory: true,
+      fixStep: "sandbox",
+      satisfiedBy: (m) => m.termsAccepted === true,
+    },
+    {
+      id: "legal.privacy",
+      name: "Privacy notice accepted",
+      mandatory: true,
+      fixStep: "sandbox",
+      satisfiedBy: (m) => m.privacyAccepted === true,
+    },
+    {
+      id: "legal.fees",
+      name: "Fee schedule acknowledged",
+      mandatory: true,
+      fixStep: "sandbox",
+      satisfiedBy: (m) => m.feeScheduleAcknowledged === true,
+    },
+    ...(opts.legalExtras ?? []),
+  ];
+
+  return [
+    {
+      id: "company",
+      name: "Company",
+      description: "Legal-entity evidence: registrations, address and ownership (§4.3.9.2 weight 35%).",
+      weight: 35,
+      mandatory: true,
+      satisfiedBy: allMandatorySatisfied(companyItems),
+      items: companyItems,
+    },
+    {
+      id: "banking",
+      name: "Bank / PSP evidence",
+      description:
+        opts.bankingDescription ??
+        "Payer identity for fee invoices. Read-only, source-authorized evidence only — SGTX stores no mandate, debit authorization or payment credentials (§4.3.9.2 weight 25%).",
+      weight: 25,
+      mandatory: true,
+      satisfiedBy: allMandatorySatisfied(bankingItems),
+      items: bankingItems,
+    },
+    {
+      id: "trade",
+      name: "Trade",
+      description:
+        opts.tradeDescription ??
+        "Catalogue readiness: products, ports and defaults (§4.3.9.2 weight 20%).",
+      weight: 20,
+      mandatory: true,
+      satisfiedBy: allMandatorySatisfied(tradeItems),
+      items: tradeItems,
+    },
+    {
+      id: "security",
+      name: "Security",
+      description: "Credential posture: passkey, MFA and recovery (§4.3.9.2 weight 15%).",
+      weight: 15,
+      mandatory: true,
+      satisfiedBy: allMandatorySatisfied(securityItems),
+      items: securityItems,
+    },
+    {
+      id: "legal",
+      name: "Legal",
+      description: "Terms, privacy and fee-schedule acknowledgements (§4.3.9.2 weight 5%).",
+      weight: 5,
+      mandatory: true,
+      satisfiedBy: allMandatorySatisfied(legalItems),
+      items: legalItems,
+    },
+  ];
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// §4.3.7 + §4.3.8 + §4.3.9 — Step 6 (Sandbox & Go-Live) — shared scaffold
+// Legal acknowledgements are mandatory step-6 fields (§4.3.9.2 Legal).
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const step6Schema = z.object({
   sandboxAck: z.boolean().refine((v) => v === true, {
     message: "Acknowledge the sandbox terms to finish onboarding",
+  }),
+  // §4.3.9.2 Legal category — mandatory acknowledgements
+  termsAccepted: z.boolean().refine((v) => v === true, {
+    message: "Accept the Terms of Service to proceed (§4.3.9 Legal)",
+  }),
+  privacyAccepted: z.boolean().refine((v) => v === true, {
+    message: "Accept the Privacy Notice to proceed (§4.3.9 Legal)",
+  }),
+  feeScheduleAcknowledged: z.boolean().refine((v) => v === true, {
+    message: "Acknowledge the fee schedule to proceed (§4.3.9 Legal)",
   }),
 });
 
@@ -489,6 +744,30 @@ export function sandboxStep(opts: {
         type: "readiness",
       },
       {
+        name: "termsAccepted",
+        label: "Terms of Service",
+        type: "checkbox",
+        required: true,
+        colSpan: 1,
+        description: "I accept the SGTX Terms of Service (§4.3.9.2 Legal).",
+      },
+      {
+        name: "privacyAccepted",
+        label: "Privacy Notice",
+        type: "checkbox",
+        required: true,
+        colSpan: 1,
+        description: "I accept the SGTX Privacy Notice (§4.3.9.2 Legal).",
+      },
+      {
+        name: "feeScheduleAcknowledged",
+        label: "Fee Schedule",
+        type: "checkbox",
+        required: true,
+        colSpan: 1,
+        description: "I have reviewed and acknowledge the SGTX fee schedule (§4.3.9.2 Legal).",
+      },
+      {
         name: "sandboxAck",
         label: "Sandbox acknowledgement",
         type: "checkbox",
@@ -496,57 +775,5 @@ export function sandboxStep(opts: {
         description: "I acknowledge the sandbox is for practice only and want to proceed to Go-Live review.",
       },
     ],
-  };
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Common readiness category factory pieces (§4.3.9 — ids + weights canonical)
-// ─────────────────────────────────────────────────────────────────────────────
-
-export function readinessIdentity(description: string, docsBuilder: (country: string) => KybDocDef[]): ReadinessCategoryDef {
-  return {
-    id: "identity",
-    name: "Identity Verified",
-    description,
-    weight: 25,
-    mandatory: true,
-    satisfiedBy: kybDocsSatisfied(docsBuilder),
-  };
-}
-
-export function readinessProfile(description: string, satisfiedBy: (m: Record<string, unknown>) => boolean): ReadinessCategoryDef {
-  return { id: "profile", name: "Profile Configured", description, weight: 10, mandatory: true, satisfiedBy };
-}
-
-export function readinessCategory(
-  id: "contacts" | "commodities" | "logistics" | "financing",
-  name: string,
-  description: string,
-  mandatory: boolean,
-  satisfiedBy: (m: Record<string, unknown>) => boolean,
-): ReadinessCategoryDef {
-  const weights = { contacts: 15, commodities: 10, logistics: 10, financing: 5 } as const;
-  return { id, name, description, weight: weights[id], mandatory, satisfiedBy };
-}
-
-export function readinessDocuments(): ReadinessCategoryDef {
-  return {
-    id: "documents",
-    name: "Required Documents",
-    description: "All mandatory jurisdiction registration numbers entered.",
-    weight: 15,
-    mandatory: true,
-    satisfiedBy: countryDocsSatisfied,
-  };
-}
-
-export function readinessGovernor(): ReadinessCategoryDef {
-  return {
-    id: "governor",
-    name: "Governor Approval",
-    description: "Final submission passes the Governor's trade.create gates.",
-    weight: 10,
-    mandatory: true,
-    satisfiedBy: governorCleared,
   };
 }

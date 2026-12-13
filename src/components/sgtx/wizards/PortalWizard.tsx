@@ -52,7 +52,10 @@ import {
 } from "@/lib/sgtx/onboarding/countries";
 import {
   GOVERNOR_CLEARED_FLAG,
+  PASSKEY_ENROLLED_FLAG,
+  computeReadinessResult,
   type PortalWizardDefinition,
+  type ReadinessResult,
   type WizardContext,
   type WizardDraft,
   type WizardStepDef,
@@ -404,16 +407,13 @@ function StepForm({
 function SuccessScreen({
   definition,
   gtid,
-  score,
-  maxScore,
+  readiness,
 }: {
   definition: PortalWizardDefinition;
   gtid?: string;
-  score: number;
-  maxScore: number;
+  readiness: ReadinessResult;
 }) {
   const router = useRouter();
-  const ready = score >= definition.readinessThreshold;
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -461,11 +461,22 @@ function SuccessScreen({
           </li>
         </ul>
         <div className="mt-3 border-t border-border/60 pt-3 text-[0.7rem]">
-          Trade Readiness:{" "}
-          <span className={cn("font-bold", ready ? "text-emerald-600" : "text-amber-600")}>
-            {score} / {maxScore} pts
+          Trade Readiness (§4.3.9.3):{" "}
+          <span
+            className={cn(
+              "font-bold",
+              readiness.tier === "FULLY_READY"
+                ? "text-emerald-600"
+                : readiness.tier === "NOT_READY"
+                  ? "text-destructive"
+                  : "text-amber-600",
+            )}
+          >
+            {readiness.scorePct}% · {readiness.completedMandatory}/{readiness.totalMandatory} mandatory items
           </span>
-          <span className="text-muted-foreground"> — incomplete items stay editable in your portal.</span>
+          <span className="text-muted-foreground">
+            {" "}— incomplete items stay editable in your portal (Company Admin → Readiness).
+          </span>
         </div>
       </div>
       <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
@@ -600,14 +611,14 @@ export function PortalWizard({ definition }: { definition: PortalWizardDefinitio
       Object.assign(merged, draft.steps[s.key] ?? {});
     }
     merged[GOVERNOR_CLEARED_FLAG] = completed;
+    // §4.3.9.2 Security — the Ed25519 keypair (passkey anchor) is issued with
+    // the provisional GTID at Step 1.
+    merged[PASSKEY_ENROLLED_FLAG] = Boolean(draft.gtid);
     return merged;
   }, [draft, definition.steps, completed]);
 
-  const score = definition.readiness.reduce(
-    (sum, r) => sum + (r.satisfiedBy(mergedValues) ? r.weight : 0),
-    0,
-  );
-  const maxScore = definition.readiness.reduce((sum, r) => sum + r.weight, 0);
+  // §4.3.9.3 canonical scoring — mandatory-items formula, tier verdicts.
+  const readinessResult = computeReadinessResult(definition.readiness, mergedValues);
 
   const currentCountry =
     (draft.steps.welcome?.country as string) || "EG";
@@ -872,8 +883,7 @@ export function PortalWizard({ definition }: { definition: PortalWizardDefinitio
         <SuccessScreen
           definition={definition}
           gtid={draft.gtid}
-          score={score}
-          maxScore={maxScore}
+          readiness={readinessResult}
         />
       ) : (
         <>

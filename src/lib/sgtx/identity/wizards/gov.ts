@@ -25,19 +25,22 @@ import {
   ORG_VERIFIED_IDS_FIELD,
   PROFILE_ALL_TENANT_FIELDS,
   PROFILE_ALL_TENANT_SHAPE,
-  kybDocsSatisfied,
   makeKybStep,
   mergeKybDocs,
-  readinessCategory,
-  readinessDocuments,
-  readinessGovernor,
-  readinessIdentity,
-  readinessProfile,
   welcomeStep,
   refineOrgBase,
   sandboxStep,
+  canonicalReadiness,
+  isArrayOfStrings,
+  hasKybDoc,
+  type CanonicalReadinessOptions,
 } from "./portal-kit";
-import type { KybDocDef, PortalWizardDefinition, WizardStepDef } from "./types";
+import type {
+  KybDocDef,
+  PortalWizardDefinition,
+  ReadinessItemDef,
+  WizardStepDef,
+} from "./types";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GOV KYB document set (§4.3.3 RIA dynamic list — GOV entity type)
@@ -232,49 +235,47 @@ const steps: WizardStepDef[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Trade Readiness Assessment (§4.3.9) — GOV mapping
+// Trade Readiness Assessment — v21.2.10 §4.3.9 canonical model (gov)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const GOV_READINESS: PortalWizardDefinition["readiness"] = [
-  readinessIdentity(
-    "Sovereign document set submitted — VERIFIED status granted by the multisig registry after mandate verification.",
-    buildGovKybDocs,
-  ),
-  readinessProfile(
-    "Language, consent and notification preferences set.",
-    (m) => typeof m.preferredLanguage === "string",
-  ),
-  readinessCategory(
-    "contacts",
-    "Agency Mandate Verified",
-    "Mandate decree uploaded and the represented agency identified (§4.3.3).",
-    false,
-    (m) => typeof m.govAgency === "string" && m.govAgency.trim().length > 0,
-  ),
-  readinessCategory(
-    "commodities",
-    "Integration Surface",
-    "Integration surface selected — determines the Integration Control Center surfaces (v20 §5.10).",
-    false,
-    (m) => typeof m.integrationSurface === "string" && m.integrationSurface.trim().length > 0,
-  ),
-  readinessCategory(
-    "logistics",
-    "Reporting Cadence",
-    "Reporting cadence configured for the trade-flow and oversight desks.",
-    false,
-    (m) => typeof m.reportingCadence === "string" && m.reportingCadence.trim().length > 0,
-  ),
-  readinessCategory(
-    "financing",
-    "Not Applicable (regulator)",
-    "Regulators do not participate in trade finance — this category never applies to GOV entities.",
-    false,
-    () => false,
-  ),
-  readinessDocuments(),
-  readinessGovernor(),
-];
+function govTradeItems(): ReadinessItemDef[] {
+  return [
+    {
+      id: "trade.integration_surface",
+      name: "Integration surface selected",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => typeof m.integrationSurface === "string" && m.integrationSurface.trim().length > 0,
+      description: "Determines which Integration Control Center surfaces activate (v20 §5.10).",
+    },
+    {
+      id: "trade.reporting_cadence",
+      name: "Reporting cadence configured",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => typeof m.reportingCadence === "string" && m.reportingCadence.trim().length > 0,
+      description: "How the trade-flow and oversight desks receive updates.",
+    },
+  ];
+}
+
+const GOV_READINESS_OPTS: CanonicalReadinessOptions = {
+  tradeDescription: "Oversight readiness: integration surface and reporting cadence (§4.3.9.2 weight 20%).",
+  tradeItems: govTradeItems(),
+  companyExtras: [
+    {
+      id: "company.agency_mandate",
+      name: "Agency mandate verified",
+      mandatory: true,
+      fixStep: "kyb",
+      satisfiedBy: (m) => hasKybDoc(m, "mandate_decree"),
+      description: "Official mandate/authorisation decree uploaded (§4.3.9.2 Company).",
+    },
+  ],
+};
+
+const GOV_READINESS: PortalWizardDefinition["readiness"] =
+  canonicalReadiness(GOV_READINESS_OPTS);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The GOV wizard definition
@@ -298,17 +299,19 @@ export const GOV_WIZARD: PortalWizardDefinition = {
   heroSubtitle:
     "Six steps to your regulator GTID: identify your agency, upload the sovereign mandate documents, configure your oversight preferences, select your integration surface, and activate under multisig registry verification.",
   totalSteps: steps.length,
-  readinessThreshold: 80,
+  readinessThreshold: 70,
   steps,
   readiness: GOV_READINESS,
   blueprintRefs: [
-    "v18 §4.3 (canonical 6-step wizard)",
-    "v18 §4.3.2 (org details — Tax ID exempt for GOV)",
-    "v18 §4.3.3 (KYB document set — RIA per entity type)",
-    "v18 §4.3.5 (all-tenant profile)",
-    "v18 §4.3.6 (resources adapted: integration surface + reporting cadence per v20 §5.10)",
-    "v18 §4.3.9 (Trade Readiness Assessment)",
-    "v20 §5.10 (Portal #10 — REGULATOR · Visibility · Revenue · Compliance)",
+    "v21.2.10 §4.3 (canonical 6-step onboarding wizard, AI-assisted — sole source of truth)",
+    "v21.2.10 §4.3.2 (Step 1 — welcome & GTID confirmation)",
+    "v21.2.10 §4.3.3 (Step 2 — organization details + Verified Trade Profile + type-specific fields)",
+    "v21.2.10 §4.3.4 (Step 3 — KYB document set generated by RIA per entity type)",
+    "v21.2.10 §4.3.5 (Step 4 — profile configuration + consents)",
+    "v21.2.10 §4.3.6 (Step 5 — oversight surface: integration + reporting cadence (adapted per §4.3.6 discipline))",
+    "v21.2.10 §4.3.7 · §4.3.8 (Step 6 sandbox + Go-Live conditions)",
+    "v21.2.10 §4.3.9 (Trade Readiness Assessment — 5 canonical categories, ×100 mandatory-items score, 70% Governor gate)",
+    "v21.2.10 §16.1.2 (Portal #10 — REGULATOR · Visibility · Revenue · Compliance)",
   ],
   nonMarketplaceRule:
     "This wizard never suggests counterparties or service providers. AI suggestions are limited to anonymised, differentially private statistics.",

@@ -34,9 +34,15 @@ import {
 import { INCOTERMS } from "@/lib/sgtx/reference-data/incoterms-2020";
 import { CURRENCIES } from "@/lib/sgtx/reference-data/iso-currencies";
 import { isWellFormedHsCode } from "@/lib/sgtx/reference-data/hs-classification";
+import {
+  canonicalReadiness,
+  isArrayOfStrings,
+  type CanonicalReadinessOptions,
+} from "./portal-kit";
 import type {
   KybDocDef,
   PortalWizardDefinition,
+  ReadinessItemDef,
   VerifiedIdPatternDef,
   WizardContext,
   WizardStepDef,
@@ -322,102 +328,51 @@ const step6Schema = z.object({
 // Trade Readiness Assessment (§4.3.9) — exporter mapping
 // ─────────────────────────────────────────────────────────────────────────────
 
-function isArrayOfStrings(v: unknown): v is string[] {
-  return Array.isArray(v) && v.every((x) => typeof x === "string");
+function sellerTradeItems(): ReadinessItemDef[] {
+  return [
+    {
+      id: "trade.product",
+      name: "At least one product defined",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => Array.isArray(m.commodities) && m.commodities.length > 0,
+      description: "Saved export commodity with HS code.",
+    },
+    {
+      id: "trade.port",
+      name: "At least one port saved",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.exportPorts) && m.exportPorts.length > 0,
+      description: "Export port (UN/LOCODE) saved for quote building.",
+    },
+    {
+      id: "trade.incoterm_default",
+      name: "Default incoterm selected",
+      mandatory: true,
+      fixStep: "profile",
+      satisfiedBy: (m) => typeof m.defaultIncoterm === "string" && m.defaultIncoterm !== "",
+      description: "Seller-side default incoterm (EXW price lock).",
+    },
+    {
+      id: "trade.shipping_lines",
+      name: "Shipping lines added",
+      mandatory: false,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.shippingLines) && m.shippingLines.length > 0,
+      description:
+        "Optional — lines you already ship with pre-filter booking requests (§4.3.9.2 Trade, seller optional).",
+    },
+  ];
 }
 
-function mandatoryCountryDocsSatisfied(merged: Record<string, unknown>): boolean {
-  const country = typeof merged.country === "string" ? merged.country : "";
-  if (!country) return false;
-  const values = (merged.countryDocValues ?? {}) as Record<string, unknown>;
-  return getCountryRequiredDocuments(country)
-    .filter((d) => d.mandatory)
-    .every((d) => typeof values[d.key] === "string" && (values[d.key] as string).trim() !== "");
-}
+const EXPORTER_READINESS_OPTS: CanonicalReadinessOptions = {
+  tradeDescription: "Export catalogue readiness: products, ports and incoterm defaults (§4.3.9.2 weight 20%).",
+  tradeItems: sellerTradeItems(),
+};
 
-function mandatoryKybDocsSatisfied(merged: Record<string, unknown>): boolean {
-  const country = typeof merged.country === "string" ? merged.country : "";
-  if (!country) return false;
-  const docs = (merged.documents ?? []) as Array<Record<string, unknown>>;
-  return buildExporterKybDocs(country)
-    .filter((d) => d.mandatory)
-    .every((d) => {
-      const entry = docs.find((x) => x.key === d.key);
-      return Boolean(entry && entry.fileName);
-    });
-}
-
-const EXPORTER_READINESS: PortalWizardDefinition["readiness"] = [
-  {
-    id: "identity",
-    name: "Identity Verified",
-    description: "KYB documents submitted — VERIFIED status granted by a compliance officer after sanctions screening.",
-    weight: 25,
-    mandatory: true,
-    satisfiedBy: mandatoryKybDocsSatisfied,
-  },
-  {
-    id: "profile",
-    name: "Profile Configured",
-    description: "Trader mode (SELL), default incoterm, preferred currency and language set.",
-    weight: 10,
-    mandatory: true,
-    satisfiedBy: (m) =>
-      typeof m.defaultIncoterm === "string" &&
-      typeof m.preferredCurrency === "string" &&
-      typeof m.preferredLanguage === "string",
-  },
-  {
-    id: "contacts",
-    name: "Saved Counterparties",
-    description: "At least one preferred shipping line or laboratory contact — the platform never auto-suggests counterparties.",
-    weight: 15,
-    mandatory: false,
-    satisfiedBy: (m) =>
-      (isArrayOfStrings(m.shippingLines) && m.shippingLines.length > 0) ||
-      (isArrayOfStrings(m.labContacts) && m.labContacts.length > 0),
-  },
-  {
-    id: "commodities",
-    name: "Saved Commodities",
-    description: "At least one export commodity with a valid HS code.",
-    weight: 10,
-    mandatory: false,
-    satisfiedBy: (m) => Array.isArray(m.commodities) && m.commodities.length > 0,
-  },
-  {
-    id: "logistics",
-    name: "Logistics Plan",
-    description: "At least one saved export port.",
-    weight: 10,
-    mandatory: false,
-    satisfiedBy: (m) => isArrayOfStrings(m.exportPorts) && m.exportPorts.length > 0,
-  },
-  {
-    id: "financing",
-    name: "Financing Pre-Cleared (optional)",
-    description: "Optional — declare financing intent in the portal after onboarding (Bank / PFI portals).",
-    weight: 5,
-    mandatory: false,
-    satisfiedBy: () => false,
-  },
-  {
-    id: "documents",
-    name: "Required Documents",
-    description: "All mandatory jurisdiction registration numbers entered.",
-    weight: 15,
-    mandatory: true,
-    satisfiedBy: mandatoryCountryDocsSatisfied,
-  },
-  {
-    id: "governor",
-    name: "Governor Approval",
-    description: "Final submission passes the Governor's trade.create gates.",
-    weight: 10,
-    mandatory: true,
-    satisfiedBy: (m) => m.__governorCleared === true,
-  },
-];
+const EXPORTER_READINESS: PortalWizardDefinition["readiness"] =
+  canonicalReadiness(EXPORTER_READINESS_OPTS);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The Exporter wizard definition (6 steps, §4.3 order)
@@ -764,17 +719,19 @@ export const EXPORTER_WIZARD: PortalWizardDefinition = {
   heroSubtitle:
     "Six steps to your GTID: register your export business, verify your trade profile, upload KYB documents, configure your seller defaults, pre-load your export catalogue, and go live under Governor review.",
   totalSteps: steps.length,
-  readinessThreshold: 80,
+  readinessThreshold: 70,
   steps,
   readiness: EXPORTER_READINESS,
   blueprintRefs: [
-    "v18 §4.3 (canonical 6-step wizard)",
-    "v18 §4.3.2 (org details + verified trade profile + export licence TRD-only)",
-    "v18 §4.3.3 (KYB document set TRD)",
-    "v18 §4.3.5 (TRD-specific profile: trader mode, incoterm, currency)",
-    "v18 §4.3.6 (TRD Seller resources: packing, EXW margins, shipping lines, lab contacts)",
-    "v18 §4.3.9 (Trade Readiness Assessment)",
-    "v20 §5 (Portal #2 — TRADER_SELLER · Export · Outbound · Pricing · dualMode)",
+    "v21.2.10 §4.3 (canonical 6-step onboarding wizard, AI-assisted — sole source of truth)",
+    "v21.2.10 §4.3.2 (Step 1 — welcome & GTID confirmation)",
+    "v21.2.10 §4.3.3 (Step 2 — organization details + Verified Trade Profile + type-specific fields)",
+    "v21.2.10 §4.3.4 (Step 3 — KYB document set generated by RIA per entity type)",
+    "v21.2.10 §4.3.5 (Step 4 — profile configuration + consents)",
+    "v21.2.10 §4.3.6 (Step 5 — TRD Seller resources: service catalogue (packing, EXW margins), shipping lines, laboratory contacts)",
+    "v21.2.10 §4.3.7 · §4.3.8 (Step 6 sandbox + Go-Live conditions)",
+    "v21.2.10 §4.3.9 (Trade Readiness Assessment — 5 canonical categories, ×100 mandatory-items score, 70% Governor gate)",
+    "v21.2.10 §16.1.2 (Portal #2 — TRADER_SELLER · Export · Outbound · Pricing)",
   ],
   nonMarketplaceRule:
     "This wizard never suggests counterparties or service providers. AI suggestions are limited to anonymised, differentially private statistics.",

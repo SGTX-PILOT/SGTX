@@ -24,21 +24,22 @@ import {
   ORG_VERIFIED_IDS_FIELD,
   PROFILE_ALL_TENANT_FIELDS,
   PROFILE_ALL_TENANT_SHAPE,
-  isArrayOfStrings,
-  kybDocsSatisfied,
   makeKybStep,
   mergeKybDocs,
-  readinessCategory,
-  readinessDocuments,
-  readinessGovernor,
-  readinessIdentity,
-  readinessProfile,
   welcomeStep,
   refineOrgBase,
   sandboxStep,
-  financingNotApplicable,
+  canonicalReadiness,
+  isArrayOfStrings,
+  hasKybDoc,
+  type CanonicalReadinessOptions,
 } from "./portal-kit";
-import type { KybDocDef, PortalWizardDefinition, WizardStepDef } from "./types";
+import type {
+  KybDocDef,
+  PortalWizardDefinition,
+  ReadinessItemDef,
+  WizardStepDef,
+} from "./types";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // LAB KYB document set (§4.3.3 RIA dynamic list — LAB entity type)
@@ -233,50 +234,57 @@ const steps: WizardStepDef[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Trade Readiness Assessment (§4.3.9) — LAB mapping
+// Trade Readiness Assessment — v21.2.10 §4.3.9 canonical model (lab)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const LAB_READINESS: PortalWizardDefinition["readiness"] = [
-  readinessIdentity(
-    "KYB documents submitted — VERIFIED status granted by a compliance officer after sanctions screening.",
-    buildLabKybDocs,
-  ),
-  readinessProfile(
-    "Language, consent and notification preferences set.",
-    (m) => typeof m.preferredLanguage === "string",
-  ),
-  readinessCategory(
-    "contacts",
-    "Accreditation Verified",
-    "ISO/IEC 17025 number entered and the accreditation certificate uploaded (§4.3.2).",
-    false,
-    (m) =>
-      typeof m.isoAccreditationNumber === "string" && m.isoAccreditationNumber.trim().length >= 4,
-  ),
-  readinessCategory(
-    "commodities",
-    "Test Panels",
-    "At least one accredited test panel offered in your catalogue.",
-    false,
-    (m) => isArrayOfStrings(m.testPanels) && m.testPanels.length > 0,
-  ),
-  readinessCategory(
-    "logistics",
-    "Sample Instructions",
-    "Sampling instructions provided so traders can prepare correct samples.",
-    false,
-    (m) => typeof m.sampleInstructions === "string" && m.sampleInstructions.trim().length > 0,
-  ),
-  readinessCategory(
-    "financing",
-    "Financing Pre-Cleared (optional)",
-    "Optional — declare financing intent in the portal after onboarding.",
-    false,
-    financingNotApplicable,
-  ),
-  readinessDocuments(),
-  readinessGovernor(),
-];
+function labTradeItems(): ReadinessItemDef[] {
+  return [
+    {
+      id: "trade.product",
+      name: "Test panels defined",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.testPanels) && m.testPanels.length > 0,
+      description: "At least one accredited panel offered (§4.3.6 LAB).",
+    },
+    {
+      id: "trade.instructions",
+      name: "Sample instructions provided",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => typeof m.sampleInstructions === "string" && m.sampleInstructions.trim().length > 0,
+      description: "Sampling instructions shown to traders.",
+    },
+    {
+      id: "trade.fee_default",
+      name: "Base test fee configured",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => typeof m.baseTestFee === "number",
+      description: "Typical per-sample fee (§4.3.6 LAB).",
+    },
+  ];
+}
+
+const LAB_READINESS_OPTS: CanonicalReadinessOptions = {
+  tradeDescription: "Laboratory readiness: test panels, instructions and fees (§4.3.9.2 weight 20%).",
+  tradeItems: labTradeItems(),
+  companyExtras: [
+    {
+      id: "company.accreditation",
+      name: "ISO/IEC 17025 accreditation verified",
+      mandatory: true,
+      fixStep: "organization",
+      satisfiedBy: (m) =>
+        (typeof m.isoAccreditationNumber === "string" && m.isoAccreditationNumber.trim().length >= 4) ||
+        hasKybDoc(m, "iso_17025_certificate"),
+      description: "Mandatory for LAB — checked against the accreditation body (§4.3.2).",
+    },
+  ],
+};
+
+const LAB_READINESS: PortalWizardDefinition["readiness"] =
+  canonicalReadiness(LAB_READINESS_OPTS);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The LAB wizard definition
@@ -300,17 +308,19 @@ export const LAB_WIZARD: PortalWizardDefinition = {
   heroSubtitle:
     "Six steps to your GTID: register your laboratory, verify your ISO/IEC 17025 accreditation, upload KYB documents, configure preferences, publish your test panels, and go live under Governor review.",
   totalSteps: steps.length,
-  readinessThreshold: 80,
+  readinessThreshold: 70,
   steps,
   readiness: LAB_READINESS,
   blueprintRefs: [
-    "v18 §4.3 (canonical 6-step wizard)",
-    "v18 §4.3.2 (org details + ISO accreditation for LAB 17025)",
-    "v18 §4.3.3 (KYB document set — RIA per entity type)",
-    "v18 §4.3.5 (all-tenant profile)",
-    "v18 §4.3.6 (LAB resources: test panels, fees, sample instructions, accreditation certificate)",
-    "v18 §4.3.9 (Trade Readiness Assessment)",
-    "v20 §5.5 (Portal #5 — LAB · Sampling · Analysis · Reports)",
+    "v21.2.10 §4.3 (canonical 6-step onboarding wizard, AI-assisted — sole source of truth)",
+    "v21.2.10 §4.3.2 (Step 1 — welcome & GTID confirmation)",
+    "v21.2.10 §4.3.3 (Step 2 — organization details + Verified Trade Profile + type-specific fields)",
+    "v21.2.10 §4.3.4 (Step 3 — KYB document set generated by RIA per entity type)",
+    "v21.2.10 §4.3.5 (Step 4 — profile configuration + consents)",
+    "v21.2.10 §4.3.6 (Step 5 — LAB resources: test panels, fees, sample instructions, accreditation certificate)",
+    "v21.2.10 §4.3.7 · §4.3.8 (Step 6 sandbox + Go-Live conditions)",
+    "v21.2.10 §4.3.9 (Trade Readiness Assessment — 5 canonical categories, ×100 mandatory-items score, 70% Governor gate)",
+    "v21.2.10 §16.1.2 (Portal #5 — LAB · Sampling · Analysis · Reports)",
   ],
   nonMarketplaceRule:
     "This wizard never suggests counterparties or service providers. AI suggestions are limited to anonymised, differentially private statistics.",

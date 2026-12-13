@@ -17,14 +17,35 @@ import { PrismaLibSql } from "@prisma/adapter-libsql";
 //
 // CERT-32 P0 FIX (historical): the hardcoded Turso JWT fallback was removed
 // from both clients — see src/lib/db.ts for the full remediation note.
+//
+// (2026-12-13 PROD FIX) POSTGRES SUPPORT: this client unconditionally built
+// a PrismaLibSql adapter, which CRASHES on Vercel (SGTX_DB_TARGET=postgres +
+// NEON_DATABASE_URL): "The Driver Adapter @prisma/adapter-libsql, based on
+// sqlite, is not compatible with the provider postgres specified in the
+// Prisma schema" (500 on /api/v1/onboarding/start — reproduced live). The
+// postgres branch now mirrors src/lib/db.ts exactly: pg adapter via the
+// bundler-portable createRequire helper.
 // ═══════════════════════════════════════════════════════════════════════════════
-import { resolveDbConfig } from "./db";
+import { resolveDbConfig, getNodeRequire } from "./db";
 
 function createFreshPrismaClient(): PrismaClient {
   const config = resolveDbConfig();
+
+  // POSTGRES (Neon) — mirror of src/lib/db.ts: PrismaPg adapter with a
+  // pool config the adapter owns (see the Bun instanceof note in db.ts).
+  if (config.mode === "postgres") {
+    const { PrismaPg } = getNodeRequire()("@prisma/adapter-pg") as typeof import("@prisma/adapter-pg");
+    const adapter = new PrismaPg({
+      connectionString: config.url!,
+      ssl: { rejectUnauthorized: false },
+      max: 5,
+    });
+    return new PrismaClient({ adapter, log: ["error", "warn"] });
+  }
+
   // Prisma 7 with driverAdapters REQUIRES an adapter for every PrismaClient
-  // instance. We use the PrismaLibSql adapter for both modes — for local
-  // SQLite (dev), the @libsql/client supports `file:` URLs directly; for
+  // instance. We use the PrismaLibSql adapter for both remaining modes — for
+  // local SQLite (dev), the @libsql/client supports `file:` URLs directly; for
   // Turso (prod), we pass the libsql:// URL + authToken.
   const adapter = new PrismaLibSql(
     config.mode === "turso"

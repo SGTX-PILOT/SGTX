@@ -386,6 +386,14 @@ export default function LoginPage() {
                       <Link href="/join" className="text-primary hover:text-primary/80 font-medium">
                         Create an account
                       </Link>
+                      {" · "}
+                      <Link href="/join?portal=importer" className="text-primary hover:text-primary/80 font-medium">
+                        Join as Importer
+                      </Link>
+                      {" · "}
+                      <Link href="/join?portal=exporter" className="text-primary hover:text-primary/80 font-medium">
+                        Join as Exporter
+                      </Link>
                     </p>
                     {/* PORTAL WIZARDS — every portal has its individual onboarding
                         wizard (/join?portal={key}); the picker navigates directly. */}

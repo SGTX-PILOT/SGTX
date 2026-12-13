@@ -11,7 +11,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ChevronRight, ChevronLeft, Check, Loader2, Shield,
+  ChevronRight, ChevronLeft, Check, Loader2, Shield, UserPlus,
   Database, Zap, RotateCcw, Lock, X, FileSignature, Send,
   UserPlus,
 } from "lucide-react";
@@ -201,7 +201,7 @@ export function BuyerPortalWorkflow() {
           >
             {showFullWorkflow ? <>Collapse Workflow</> : <><Zap className="w-3.5 h-3.5" /> Open Interactive Workflow</>}
           </button>
-          {/* PORTAL-WIZARD — this portal's individual onboarding wizard */}
+          {/* PORTAL-WIZARD — the Importer portal's individual onboarding wizard */}
           <Link
             href="/join?portal=trader-buyer"
             className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full border border-blue-400/40 bg-blue-500/10 hover:bg-blue-500/25 transition-all"

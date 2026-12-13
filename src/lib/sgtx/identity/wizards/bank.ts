@@ -23,20 +23,22 @@ import {
   ORG_VERIFIED_IDS_FIELD,
   PROFILE_ALL_TENANT_FIELDS,
   PROFILE_ALL_TENANT_SHAPE,
-  isArrayOfStrings,
-  kybDocsSatisfied,
   makeKybStep,
   mergeKybDocs,
-  readinessCategory,
-  readinessDocuments,
-  readinessGovernor,
-  readinessIdentity,
-  readinessProfile,
   welcomeStep,
   refineOrgBase,
   sandboxStep,
+  canonicalReadiness,
+  isArrayOfStrings,
+  payerDetails,
+  type CanonicalReadinessOptions,
 } from "./portal-kit";
-import type { KybDocDef, PortalWizardDefinition, WizardStepDef } from "./types";
+import type {
+  KybDocDef,
+  PortalWizardDefinition,
+  ReadinessItemDef,
+  WizardStepDef,
+} from "./types";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BANK KYB document set (§4.3.3 RIA dynamic list — BANK entity type)
@@ -231,54 +233,73 @@ const steps: WizardStepDef[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Trade Readiness Assessment (§4.3.9) — BANK mapping
+// Trade Readiness Assessment — v21.2.10 §4.3.9 canonical model (bank)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const BANK_READINESS: PortalWizardDefinition["readiness"] = [
-  readinessIdentity(
-    "KYB documents submitted — VERIFIED status granted by a compliance officer after sanctions screening.",
-    buildBankKybDocs,
-  ),
-  readinessProfile(
-    "Language, consent and notification preferences set.",
-    (m) => typeof m.preferredLanguage === "string",
-  ),
-  readinessCategory(
-    "contacts",
-    "Risk Appetite Set",
-    "Financing appetite configured (§4.3.6 FIN) — filters opportunities on the bid desk.",
-    false,
-    (m) => typeof m.riskAppetite === "string" && m.riskAppetite.trim().length > 0,
-  ),
-  readinessCategory(
-    "commodities",
-    "Financing Types",
-    "At least one preferred financing instrument (LC, BPO, working capital…).",
-    false,
-    (m) => isArrayOfStrings(m.financingTypes) && m.financingTypes.length > 0,
-  ),
-  readinessCategory(
-    "logistics",
-    "Settlement Methods",
-    "At least one settlement rail published (ISO 20022, SWIFT, CBE clearing…).",
-    false,
-    (m) => isArrayOfStrings(m.settlementMethods) && m.settlementMethods.length > 0,
-  ),
-  readinessCategory(
-    "financing",
-    "Financing Ready",
-    "Appetite, instruments, exposure ceiling and settlement rails all configured — the desk can bid.",
-    false,
-    (m) =>
-      typeof m.riskAppetite === "string" &&
-      isArrayOfStrings(m.financingTypes) &&
-      m.financingTypes.length > 0 &&
-      isArrayOfStrings(m.settlementMethods) &&
-      m.settlementMethods.length > 0,
-  ),
-  readinessDocuments(),
-  readinessGovernor(),
-];
+function bankTradeItems(): ReadinessItemDef[] {
+  return [
+    {
+      id: "trade.product",
+      name: "Preferred financing types defined",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.financingTypes) && m.financingTypes.length > 0,
+      description: "Instruments your desk bids on (LC, BPO, working capital… — §4.3.6 FIN).",
+    },
+    {
+      id: "trade.port",
+      name: "Settlement rails published",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => isArrayOfStrings(m.settlementMethods) && m.settlementMethods.length > 0,
+      description: "Rails you settle on — ISO 20022 is the platform default (§4.3.6 FIN).",
+    },
+    {
+      id: "trade.risk_appetite",
+      name: "Risk appetite set",
+      mandatory: true,
+      fixStep: "resources",
+      satisfiedBy: (m) => typeof m.riskAppetite === "string" && m.riskAppetite.trim().length > 0,
+      description: "Filters the opportunities shown on your bid desk.",
+    },
+  ];
+}
+
+const BANK_READINESS_OPTS: CanonicalReadinessOptions = {
+  tradeDescription: "Financing desk readiness: instruments, rails and appetite (§4.3.9.2 weight 20%).",
+  tradeItems: bankTradeItems(),
+  bankingDescription:
+    "Bank identity + payer details for fee invoices. Non-custodial — SGTX stores no mandate, debit authorization or payment credentials (§4.3.9.2 weight 25%).",
+  bankingItems: [
+    {
+      id: "banking.payer_details",
+      name: "Legal entity + payer contact details",
+      mandatory: true,
+      fixStep: "organization",
+      satisfiedBy: payerDetails,
+      description: "Legal name and contact details for the payer on fee invoices.",
+    },
+    {
+      id: "banking.bic",
+      name: "SWIFT BIC verified",
+      mandatory: true,
+      fixStep: "organization",
+      satisfiedBy: (m) => typeof m.bicCode === "string" && /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(m.bicCode),
+      description: "Required for ISO 20022 settlement messaging (v20 §5.8).",
+    },
+    {
+      id: "banking.invoice_method",
+      name: "Proof of agreed invoice-payment method",
+      mandatory: false,
+      fixStep: "profile",
+      satisfiedBy: (m) => typeof m.preferredCurrency === "string",
+      description: "Only if needed — customer-selected currency/payment preference.",
+    },
+  ],
+};
+
+const BANK_READINESS: PortalWizardDefinition["readiness"] =
+  canonicalReadiness(BANK_READINESS_OPTS);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The BANK wizard definition
@@ -302,17 +323,19 @@ export const BANK_WIZARD: PortalWizardDefinition = {
   heroSubtitle:
     "Six steps to your GTID: register your bank, verify your licence and SWIFT BIC, upload KYB documents, configure preferences, set your financing appetite and settlement rails, and go live under Governor review.",
   totalSteps: steps.length,
-  readinessThreshold: 80,
+  readinessThreshold: 70,
   steps,
   readiness: BANK_READINESS,
   blueprintRefs: [
-    "v18 §4.3 (canonical 6-step wizard)",
-    "v18 §4.3.2 (org details + verified trade profile — FIN)",
-    "v18 §4.3.3 (KYB document set — RIA per entity type)",
-    "v18 §4.3.5 (all-tenant profile)",
-    "v18 §4.3.6 (FIN resources: risk appetite, preferred financing types, settlement methods)",
-    "v18 §4.3.9 (Trade Readiness Assessment)",
-    "v20 §5.8 (Portal #8 — BANK · Bids · Loans · DeFi · Settlement)",
+    "v21.2.10 §4.3 (canonical 6-step onboarding wizard, AI-assisted — sole source of truth)",
+    "v21.2.10 §4.3.2 (Step 1 — welcome & GTID confirmation)",
+    "v21.2.10 §4.3.3 (Step 2 — organization details + Verified Trade Profile + type-specific fields)",
+    "v21.2.10 §4.3.4 (Step 3 — KYB document set generated by RIA per entity type)",
+    "v21.2.10 §4.3.5 (Step 4 — profile configuration + consents)",
+    "v21.2.10 §4.3.6 (Step 5 — FIN resources: risk appetite, preferred financing types, settlement methods)",
+    "v21.2.10 §4.3.7 · §4.3.8 (Step 6 sandbox + Go-Live conditions)",
+    "v21.2.10 §4.3.9 (Trade Readiness Assessment — 5 canonical categories, ×100 mandatory-items score, 70% Governor gate)",
+    "v21.2.10 §16.1.2 (Portal #8 — BANK · Bids · Loans · DeFi · Settlement)",
   ],
   nonMarketplaceRule:
     "This wizard never suggests counterparties or service providers. AI suggestions are limited to anonymised, differentially private statistics.",
