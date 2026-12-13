@@ -111,13 +111,15 @@ export async function POST(req: NextRequest) {
         MARKETPLACE_PARTNER: ["MKT", "MP", "PARTNER"],
       };
       const allowedTypes = ROLE_COMPAT[demoTenant.role] || [];
-      const t = await db.tenant.findFirst({ where: { gtid: override } });
+      const t: any = await db.tenant.findFirst({ where: { gtid: override } });
       if (!t) {
         return NextResponse.json({ error: "Tenant override failed: tenant not found", tenant_gtid: override }, { status: 400 });
       }
-      if (!allowedTypes.includes(t.type)) {
+      // Shape-safe: the case Tenant exposes portalType, not type.
+      const tenantType = t.type ?? t.portalType ?? "TRD";
+      if (!allowedTypes.includes(tenantType)) {
         return NextResponse.json(
-          { error: `Tenant override failed: tenant type "${t.type}" is not compatible with portal role "${demoTenant.role}" (allowed: ${allowedTypes.join("|")})` },
+          { error: `Tenant override failed: tenant type "${tenantType}" is not compatible with portal role "${demoTenant.role}" (allowed: ${allowedTypes.join("|")})` },
           { status: 400 },
         );
       }
@@ -135,21 +137,31 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Rate limit: 5 demo logins/min" }, { status: 429, headers: { "Retry-After": "60" } });
     }
 
-    // Find or lazily create the demo employee so the JWT `sub` claim resolves
-    // to a real row. (Demo employees are marked `isDemo = true`.)
-    let employee = await db.employee.findFirst({
-      where: override
-        ? { tenantGtid: demoTenant.gtid, role: demoTenant.role }
-        : { email: demoTenant.email },
-      include: { tenant: true },
-    });
+    // ════════════════════════════════════════════════════════════════════
+    // DUAL-SHAPE (2026-12-13 PROD FIX): resolve the demo identity on BOTH
+    // schema shapes. Production (Neon) generates the CASE-GRAPH client
+    // (schema.postgres.prisma — no Employee model, Tenant has no type/
+    // lifecycleState/kybTier columns). Production shape first, case shape
+    // (Tenant + User) second; the JWT claims are identical either way.
+    // ════════════════════════════════════════════════════════════════════
+    let employee: any = null;
+    try {
+      employee = await db.employee.findFirst({
+        where: override
+          ? { tenantGtid: demoTenant.gtid, role: demoTenant.role }
+          : { email: demoTenant.email },
+        include: { tenant: true },
+      });
+    } catch {
+      employee = null; // case client — fall through to the case path below
+    }
+
     if (!employee) {
-      let tenant = await db.tenant.findFirst({ where: { gtid: demoTenant.gtid } });
-      // Lazily seed the demo tenant if it doesn't exist. This makes the
-      // cockpit /login route work in fresh dev environments without
-      // requiring the operator to run a separate seed script. The lazy
-      // creation is idempotent (we only create if missing).
+      let tenant: any = await db.tenant.findFirst({ where: { gtid: demoTenant.gtid } }).catch(() => null);
+      // Lazily seed the demo tenant if it doesn't exist (idempotent). Try the
+      // production shape first, then the case shape.
       if (!tenant) {
+        // PRODUCTION SHAPE
         try {
           tenant = await db.tenant.create({
             data: {
@@ -163,25 +175,83 @@ export async function POST(req: NextRequest) {
               sanctionsCleared: true,
             },
           });
+        } catch {
+          // CASE SHAPE — portalType derived from the demo role.
+          const portalType =
+            portal_id === "trader-seller" ? "SELLER"
+            : portal_id === "trader-buyer" ? "BUYER"
+            : PORTAL_MAP[portal_id]?.portalType ?? "DUAL";
+          try {
+            tenant = await db.tenant.create({
+              data: {
+                gtid: demoTenant.gtid,
+                name: demoTenant.fullName.replace("Demo ", ""),
+                legalName: demoTenant.fullName.replace("Demo ", ""),
+                country: demoTenant.gtid.substring(5, 7),
+                portalType,
+                roleLabel: demoTenant.fullName,
+                description: "Synthetic demo tenant (lazily seeded, case shape)",
+                trustScore: 90,
+                isSynthetic: true,
+              },
+            });
+          } catch (e: any) {
+            return NextResponse.json(
+              { error: "Could not create demo tenant", detail: e?.message },
+              { status: 500 },
+            );
+          }
+        }
+      }
+
+      // PRODUCTION SHAPE — Employee row
+      try {
+        employee = await db.employee.create({
+          data: {
+            tenantGtid: tenant.gtid,
+            email: demoTenant.email,
+            fullName: demoTenant.fullName,
+            role: demoTenant.role,
+            isActive: true,
+            // Demo employees do NOT have a passwordHash — they cannot log in
+            // via the production /login endpoint.
+          },
+          include: { tenant: true },
+        });
+      } catch {
+        // CASE SHAPE — User row (tenantId needs the Tenant's internal id)
+        try {
+          const user = await db.user.create({
+            data: {
+              tenantId: tenant.id,
+              name: demoTenant.fullName,
+              email: demoTenant.email,
+              jobTitle: "Demo Operator",
+              isDemo: true,
+            },
+          });
+          // Normalize the case row into the Employee response shape the
+          // JWT minting below expects (sub/tenantGtid/role/tenant.gtid…).
+          employee = {
+            id: user.id,
+            email: user.email,
+            fullName: user.name,
+            role: demoTenant.role,
+            tenantGtid: tenant.gtid,
+            tenant: {
+              gtid: tenant.gtid,
+              legalName: tenant.legalName,
+              type: tenant.portalType ?? demoTenant.role.split("_")[0],
+              country: tenant.country,
+            },
+          };
         } catch (e: any) {
           return NextResponse.json(
-            { error: "Could not create demo tenant", detail: e?.message },
+            { error: "Could not create demo user", detail: e?.message },
             { status: 500 },
           );
         }
       }
-      employee = await db.employee.create({
-        data: {
-          tenantGtid: tenant.gtid,
-          email: demoTenant.email,
-          fullName: demoTenant.fullName,
-          role: demoTenant.role,
-          isActive: true,
-          // Demo employees do NOT have a passwordHash — they cannot log in
-          // via the production /login endpoint.
-        },
-        include: { tenant: true },
-      });
     }
 
     // Mint a demo-scoped JWT. The `scope: ["demo"]` claim is what the
