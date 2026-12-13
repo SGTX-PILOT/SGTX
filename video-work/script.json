@@ -1,0 +1,441 @@
+{
+  "meta": {
+    "fps": 24,
+    "lead": 0.9,
+    "tail": 1.1,
+    "width": 1920,
+    "height": 1080
+  },
+  "en": {
+    "voice": "en-GB-RyanNeural",
+    "vo": {
+      "s1": "This is SGTX — the constitutional operating system for global fresh produce trade.",
+      "s2": "One shipment crosses dozens of unaligned hands — each with its own paperwork, its own version of the truth, its own risk. Custodial exposure. Opaque matching. Jurisdictional chaos. Reconciliation gaps.",
+      "s3": "SGTX replaces that chaos with one governed system: one GTID for every entity, one USTN for every trade — and every step executed under constitutional rules.",
+      "s4": "Twelve purpose-built portals — one for every seat at the table. Trade. Logistics. Verification. Finance. Governance. Each sees exactly what its role requires — and nothing more.",
+      "s5": "Follow one trade from intent to settlement. Contract locked with qualified electronic signature. USTN minted. Cargo verified to AQL. Customs cleared. Settlement executed over ISO twenty-thousand-twenty-two — with zero funds in custody.",
+      "s6": "Sea. Air. Land. Roll-on roll-off. Multimodal. Every freight mode — one canonical tracking chain.",
+      "s7": "Twenty-four billion dollars in trade value routed. Two hundred and twelve countries. Thirty-five jurisdictions. Nearly four and a half thousand HS codes — governed from one cockpit.",
+      "s8": "Trade without counterparties. Settle without custody. Govern without doubt. SGTX — sovereign settlement infrastructure."
+    },
+    "ui": {
+      "s1": {
+        "kicker": "SOVEREIGN SETTLEMENT INFRASTRUCTURE",
+        "title": "SGTX",
+        "sub": "The constitutional operating system\nfor global fresh produce trade."
+      },
+      "s2": {
+        "title": "One shipment. Dozens of unaligned hands.",
+        "cards": [
+          {
+            "head": "Custodial risk",
+            "body": "Funds parked in someone else's vault."
+          },
+          {
+            "head": "Opaque matching",
+            "body": "Who are you really trading with?"
+          },
+          {
+            "head": "Jurisdictional chaos",
+            "body": "35 rulebooks — none aligned."
+          },
+          {
+            "head": "Reconciliation gaps",
+            "body": "Every ledger tells a different story."
+          }
+        ]
+      },
+      "s3": {
+        "title": "One governed system.",
+        "rows": [
+          {
+            "code": "GTID",
+            "name": "Global Trade Identity",
+            "desc": "One ID for every entity"
+          },
+          {
+            "code": "USTN",
+            "name": "Universal Sovereign Trade Number",
+            "desc": "One number for every trade"
+          }
+        ],
+        "footer": "CONSTITUTIONAL RULES · ENFORCED AT EVERY STEP"
+      },
+      "s4": {
+        "title": "12 purpose-built portals.",
+        "tiles": [
+          {
+            "n": "01",
+            "code": "TRD·BUY",
+            "name": "Buyer",
+            "cat": "trade"
+          },
+          {
+            "n": "02",
+            "code": "TRD·SELL",
+            "name": "Seller",
+            "cat": "trade"
+          },
+          {
+            "n": "03",
+            "code": "LSP",
+            "name": "Logistics Provider",
+            "cat": "logi"
+          },
+          {
+            "n": "04",
+            "code": "SHIP",
+            "name": "Shipping Line",
+            "cat": "logi"
+          },
+          {
+            "n": "05",
+            "code": "LAB",
+            "name": "Laboratory",
+            "cat": "verif"
+          },
+          {
+            "n": "06",
+            "code": "QC",
+            "name": "QC Inspection",
+            "cat": "verif"
+          },
+          {
+            "n": "07",
+            "code": "CBR",
+            "name": "Customs Broker",
+            "cat": "verif"
+          },
+          {
+            "n": "08",
+            "code": "FIN·BANK",
+            "name": "Financier — Bank",
+            "cat": "fin"
+          },
+          {
+            "n": "09",
+            "code": "FIN·PVT",
+            "name": "Financier — PFI",
+            "cat": "fin"
+          },
+          {
+            "n": "10",
+            "code": "GOV",
+            "name": "Government",
+            "cat": "gov"
+          },
+          {
+            "n": "11",
+            "code": "ADM",
+            "name": "Admin",
+            "cat": "gov"
+          },
+          {
+            "n": "12",
+            "code": "MP",
+            "name": "Marketplace Partner",
+            "cat": "gov"
+          }
+        ],
+        "footer": "Each portal sees exactly what its role requires — nothing more."
+      },
+      "s5": {
+        "title": "From intent to settlement.",
+        "rows": [
+          {
+            "gate": "G1",
+            "label": "Contract locked",
+            "detail": "G1 · QES · eIDAS"
+          },
+          {
+            "gate": "G2",
+            "label": "USTN minted",
+            "detail": "G2 · USTN-8F3A2C"
+          },
+          {
+            "gate": "G3",
+            "label": "Cargo verified",
+            "detail": "G3 · QC · AQL 1.0"
+          },
+          {
+            "gate": "G5",
+            "label": "Customs cleared",
+            "detail": "G5 · Nafeza · EG"
+          },
+          {
+            "gate": "G7",
+            "label": "Settlement executed",
+            "detail": "G7 · pain.001 · camt.054"
+          }
+        ],
+        "footer": "ZERO FUNDS HELD IN CUSTODY"
+      },
+      "s6": {
+        "title": "Every freight mode. One tracking chain.",
+        "modes": [
+          "SEA",
+          "AIR",
+          "LAND",
+          "RO-RO",
+          "MULTIMODAL"
+        ]
+      },
+      "s7": {
+        "title": "Governed at scale.",
+        "stats": [
+          {
+            "value": 24,
+            "prefix": "$",
+            "suffix": "B",
+            "label": "Trade value routed"
+          },
+          {
+            "value": 212,
+            "label": "Countries covered"
+          },
+          {
+            "value": 35,
+            "label": "Jurisdictions"
+          },
+          {
+            "value": 4479,
+            "label": "HS codes"
+          },
+          {
+            "value": 12,
+            "label": "Portals"
+          },
+          {
+            "value": 0,
+            "label": "Funds held in custody"
+          }
+        ]
+      },
+      "s8": {
+        "lines": [
+          "Trade without counterparties.",
+          "Settle without custody.",
+          "Govern without doubt."
+        ],
+        "cta": "Request access — /join",
+        "kicker": "SOVEREIGN SETTLEMENT INFRASTRUCTURE"
+      }
+    }
+  },
+  "ar": {
+    "voice": "ar-EG-ShakirNeural",
+    "vo": {
+      "s1": "دي إس جي تي إكس — نظام التشغيل الدستوري لتجارة الخضار والفاكهة في العالم.",
+      "s2": "الشحنة الواحدة بتعدّي على عشرات أيادي مش متوافقة — كل واحدة بورقها الخاص، وحقيقتها الخاصة، ومخاطرها الخاصة. أموال محبوسة، ومطابقة غامضة، وفوضى في الاختصاصات، وفجوات في التسويات.",
+      "s3": "إس جي تي إكس بتحوّل الفوضى دي لنظام واحد محكوم: جي تي آي دي واحد لكل جهة، ويو إس تي إن واحد لكل صفقة — وكل خطوة بتتنفذ بقواعد دستورية.",
+      "s4": "اتناشر بورتال متخصص — لكل كرسي في المائدة مركز قيادة خاص بيه: تجارة، ولوجستيات، وتحقّق، وتمويل، وحوكمة. كل بورتال بيشوف اللي دوره محتاجه بالظبط — ولا حاجة زيادة.",
+      "s5": "تابع صفقة واحدة من أول النية لحد التسوية: العقد بيتقفل بتوقيع إلكتروني معتمد، ورقم اليو إس تي إن بيتسك، والبضاعة بتتأكد بمعايير إيه كيو إل، والجمارك بتخلّص، والتسوية بتتنفذ بمعايير آيزو ٢٠٠٢٢ — من غير أي فلوس في الحفظة.",
+      "s6": "بحري، جوي، بري، رورو، ومتعدد الوسائط — كل وسايل الشحن في سلسلة تتبع واحدة.",
+      "s7": "أربعة وعشرين مليار دولار قيمة تجارية اتوجّهت، ومية واتناشر دولة، وخمسة وتلاتين اختصاص قضائي، وأكتر من أربع آلاف كود جمركي — كله بيتحكم من مركز قيادة واحد.",
+      "s8": "اتجّر من غير وسطاء. سوِّ من غير حفظة. احكم من غير شك. إس جي تي إكس — بنية تحتية سيادية للتسوية."
+    },
+    "ui": {
+      "s1": {
+        "kicker": "بنية تحتية سيادية للتسوية",
+        "title": "SGTX",
+        "sub": "نظام التشغيل الدستوري\nلتجارة الخضار والفاكهة في العالم."
+      },
+      "s2": {
+        "title": "شحنة واحدة… وعشرات أيادي مش متوافقة.",
+        "cards": [
+          {
+            "head": "مخاطرة الحفظة",
+            "body": "الفلوس محبوسة في خزنة حد تاني."
+          },
+          {
+            "head": "مطابقة غامضة",
+            "body": "أنا بتاجر مع مين بالظبط؟"
+          },
+          {
+            "head": "فوضى الاختصاصات",
+            "body": "٣٥ مجموعة قواعد مختلفة، ولا واحدة متوافقة."
+          },
+          {
+            "head": "فجوات التسوية",
+            "body": "كل دفتر بيقول حكاية مختلفة."
+          }
+        ]
+      },
+      "s3": {
+        "title": "نظام واحد محكوم.",
+        "rows": [
+          {
+            "code": "GTID",
+            "name": "هوية تجارية عالمية",
+            "desc": "رقم واحد لكل جهة"
+          },
+          {
+            "code": "USTN",
+            "name": "رقم تجارة سيادي عام",
+            "desc": "رقم واحد لكل صفقة"
+          }
+        ],
+        "footer": "قواعد دستورية · بتتفرض في كل خطوة"
+      },
+      "s4": {
+        "title": "12 بورتال متخصص.",
+        "tiles": [
+          {
+            "n": "01",
+            "code": "TRD·BUY",
+            "name": "المشتري",
+            "cat": "trade"
+          },
+          {
+            "n": "02",
+            "code": "TRD·SELL",
+            "name": "البائع",
+            "cat": "trade"
+          },
+          {
+            "n": "03",
+            "code": "LSP",
+            "name": "مزوّد اللوجستيات",
+            "cat": "logi"
+          },
+          {
+            "n": "04",
+            "code": "SHIP",
+            "name": "خط الملاحة",
+            "cat": "logi"
+          },
+          {
+            "n": "05",
+            "code": "LAB",
+            "name": "المعمل",
+            "cat": "verif"
+          },
+          {
+            "n": "06",
+            "code": "QC",
+            "name": "تفتيش الجودة",
+            "cat": "verif"
+          },
+          {
+            "n": "07",
+            "code": "CBR",
+            "name": "المخلّص الجمركي",
+            "cat": "verif"
+          },
+          {
+            "n": "08",
+            "code": "FIN·BANK",
+            "name": "البنك الممول",
+            "cat": "fin"
+          },
+          {
+            "n": "09",
+            "code": "FIN·PVT",
+            "name": "الممول الخاص",
+            "cat": "fin"
+          },
+          {
+            "n": "10",
+            "code": "GOV",
+            "name": "الحكومة",
+            "cat": "gov"
+          },
+          {
+            "n": "11",
+            "code": "ADM",
+            "name": "الإدارة",
+            "cat": "gov"
+          },
+          {
+            "n": "12",
+            "code": "MP",
+            "name": "شريك السوق",
+            "cat": "gov"
+          }
+        ],
+        "footer": "كل بورتال بيشوف اللي دوره محتاجه بالظبط — ولا حاجة زيادة."
+      },
+      "s5": {
+        "title": "من النية للتسوية.",
+        "rows": [
+          {
+            "gate": "G1",
+            "label": "العقد اتقفل",
+            "detail": "G1 · توقيع إلكتروني معتمد"
+          },
+          {
+            "gate": "G2",
+            "label": "اليو إس تي إن اتعمل",
+            "detail": "G2 · USTN-8F3A2C"
+          },
+          {
+            "gate": "G3",
+            "label": "البضاعة اتأكدت",
+            "detail": "G3 · فحص AQL 1.0"
+          },
+          {
+            "gate": "G5",
+            "label": "الجمارك خلّصت",
+            "detail": "G5 · نافذة · مصر"
+          },
+          {
+            "gate": "G7",
+            "label": "التسوية اتنفذت",
+            "detail": "G7 · ISO 20022"
+          }
+        ],
+        "footer": "من غير أي فلوس في الحفظة"
+      },
+      "s6": {
+        "title": "كل وسايل الشحن. سلسلة تتبع واحدة.",
+        "modes": [
+          "بحري",
+          "جوي",
+          "بري",
+          "رورو",
+          "متعدد الوسائط"
+        ]
+      },
+      "s7": {
+        "title": "حوكمة على مستوى عالمي.",
+        "stats": [
+          {
+            "value": 24,
+            "prefix": "$",
+            "suffix": "B",
+            "label": "قيمة تجارية اتوجّهت"
+          },
+          {
+            "value": 212,
+            "label": "دولة"
+          },
+          {
+            "value": 35,
+            "label": "اختصاص قضائي"
+          },
+          {
+            "value": 4479,
+            "label": "كود جمركي"
+          },
+          {
+            "value": 12,
+            "label": "بورتال"
+          },
+          {
+            "value": 0,
+            "label": "فلوس محبوسة في الحفظة"
+          }
+        ]
+      },
+      "s8": {
+        "lines": [
+          "اتجّر من غير وسطاء.",
+          "سوِّ من غير حفظة.",
+          "احكم من غير شك."
+        ],
+        "cta": "اطلب الوصول — /join",
+        "kicker": "بنية تحتية سيادية للتسوية"
+      }
+    }
+  }
+}

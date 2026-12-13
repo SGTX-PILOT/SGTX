@@ -1,0 +1,41 @@
+id,name,short_name,scac,country,hq,founded,teu_capacity,fleet_size,website,alliance,alliance_role,tracking_url,logo,notes,parent
+MSCU,Mediterranean Shipping Company,MSC,MSCU,CH,"Geneva, Switzerland",1970,5400000,800,https://www.msc.com,2M,founding,https://www.msc.com/en/track-a-shipment?im={imo},,World's largest container line by capacity; privately held,
+MAEU,Maersk Line,Maersk,MAEU,DK,"Copenhagen, Denmark",1904,4300000,700,https://www.maersk.com,2M,founding,https://www.maersk.com/tracking/{imo},,Largest European carrier; integrated logistics provider,
+CMA,CMA CGM Group,CMA CGM,CMAU,FR,"Marseille, France",1978,3600000,600,https://www.cma-cgm.com,OCEAN Alliance,founding,https://www.cma-cgm.com/ebusiness/tracking?ref={imo},,Family-owned; acquired CEVA Logistics + include sister brand APL,
+COSU,COSCO Shipping Lines,COSCO,COSU,CN,"Shanghai, China",1961,3100000,500,https://lines.coscoshipping.com,OCEAN Alliance,founding,https://elines.coscoshipping.com/ebusiness/cargoTracking?number={imo},,State-owned; merged with OOCL in 2018,
+HLCG,Hapag-Lloyd,Hapag-Lloyd,HLCU,DE,"Hamburg, Germany",1970,1800000,260,https://www.hapag-lloyd.com,THE Alliance,founding,https://www.hapag-lloyd.com/en/online-business/track/track-by-booking.html?ref={imo},,Merger of Hapag + Norddeutscher Lloyd; acquired NileDutch + DAL,
+ONEY,Ocean Network Express,ONE,ONEY,JP,"Tokyo, Japan (global HQ Singapore)",2017,1700000,230,https://www.one-line.com,THE Alliance,founding,https://www.one-line.com/en/track-shipment?ref={imo},,"Joint venture of NYK, MOL, K Line container businesses",
+ESL,Evergreen Line,Evergreen,EGLV,TW,"Taoyuan, Taiwan",1968,1700000,200,https://www.evergreen-line.com,OCEAN Alliance,founding,https://www.evergreen-line.com/tp4/cin?cin={imo},,"Consortium brand for Evergreen Marine, Italia Marittima, Evergreen UK, etc.",
+HDMU,HMM Co.,HMM,HDMU,KR,"Seoul, South Korea",1976,850000,80,https://www.hmm21.com,THE Alliance,member,https://www.hmm21.com/e-service/general/equipment/trackAndTrace?ref={imo},,Formerly Hyundai Merchant Marine; state-supported,
+YMLU,Yang Ming Marine Transport,Yang Ming,YMLU,TW,"Keelung, Taiwan",1972,700000,100,https://www.yangming.com,THE Alliance,founding,https://www.yangming.com/service/cargotracking?ref={imo},,Taiwan government 47% stake,
+OOCL,Orient Overseas Container Line,OOCL,OOCL,HK,Hong Kong,1969,700000,90,https://www.oocl.com,OCEAN Alliance,founding,https://www.oocl.com/eng/ourservices/ecommerce/Pages/CargoTracking.aspx?ref={imo},,Subsidiary of COSCO Shipping Holdings since 2018,
+ZIM,ZIM Integrated Shipping Services,ZIM,ZIMU,IL,"Haifa, Israel",1945,600000,110,https://www.zim.com,,,https://www.myzim.com/track-a-shipment?ref={imo},,Alliance-independent; primarily asset-light chartered fleet,
+PIL,Pacific International Lines,PIL,PILU,SG,Singapore,1967,400000,130,https://www.pilship.com,,,https://www.pilship.com/en/track-and-trace.html?ref={imo},,Largest intra-Asian carrier by capacity; family-owned,
+WFL,Wan Hai Lines,Wan Hai,WHL,TW,"Taipei, Taiwan",1965,350000,90,https://www.wanhai.com,,,https://www.wanhai.com/views/contentAction?method=trackTrace&ref={imo},,Intra-Asia specialist,
+SITC,SITC Container Lines,SITC,SITC,CN,"Shanghai, China",1987,350000,90,https://www.sitc.com,,,https://www.sitc.com/trackandtrace?ref={imo},,Intra-Asia + China-domestic specialist,
+TSH,TS Lines,TSL,TSLU,TW,"Taipei, Taiwan",2001,200000,40,https://www.tslines.com,,,https://www.tslines.com/en/track-trace?ref={imo},,Intra-Asia carrier,
+RCL,Regional Container Lines,RCL,RCLU,TH,"Bangkok, Thailand",1979,80000,30,https://www.rclgroup.com,,,https://www.rclgroup.com/trackandtrace?ref={imo},,"Intra-Asia, family-owned (Thoresen family)",
+IAL,Interasia Lines,IAL,IAL,TW,"Taipei, Taiwan",1967,70000,20,https://www.interasia.com.tw,,,https://www.interasia.com.tw/track?ref={imo},,Trans-Pacific + Intra-Asia niche,
+CULines,China United Lines,CU Lines,CULU,CN,"Shanghai, China",2021,150000,35,https://www.culines.com,,,https://www.culines.com/track?ref={imo},,State-backed intra-Asia + trans-Pacific newcomer,
+ARCU,Arkas Container Line,Arkas,ARCU,TR,"Istanbul, Türkiye",2015,80000,25,https://www.arkasline.com.tr,,,https://www.arkasline.com.tr/track?ref={imo},,Intra-Mediterranean + Middle East niche,
+MACS,MACS Maritime Carrier Shipping,MACS,MACS,BE,"Antwerp, Belgium",1984,25000,7,https://www.macship.com,,,https://www.macship.com/track?ref={imo},,Europe–Africa + South Atlantic specialist,
+NIRG,Nirint Shipping,Nirint,NIRU,NL,"Spijkenisse, Netherlands",1989,15000,7,https://www.nirint.com,,,https://www.nirint.com/track?ref={imo},,Europe–Caribbean–Latin America multipurpose,
+MISC,MISC Berhad,MISC,MISC,MY,"Kuala Lumpur, Malaysia",1968,80000,15,https://www.misc.com.my,,,https://www.misc.com.my/track?ref={imo},,Petronas subsidiary; LNG + container fleet,
+SCI,Shipping Corporation of India,SCI,SCI,IN,"Mumbai, India",1961,30000,8,https://www.shipindia.com,,,https://www.shipindia.com/track?ref={imo},,Government of India-owned; multi-segment,
+WALL,Wallenius Wilhelmsen,Wallenius Wilhelmsen,WWSA,NO,"Lysaker, Norway",1999,0,130,https://www.walleniuswilhelmsen.com,,,https://www.walleniuswilhelmsen.com/track?ref={imo},,World's largest Ro-Ro car carrier operator,
+ESKI,EUKOR Car Carriers,EUKOR,ESKI,KR,"Seoul, South Korea",2002,0,80,https://www.eukor.com,,,https://www.eukor.com/track?ref={imo},,Hyundai-Kia captive car carrier JV,
+KLINE,Kawasaki Kisen Kaisha (K Line),K Line,KKLU,JP,"Tokyo, Japan",1919,450000,60,https://www.kline.co.jp,,,https://www.kline.co.jp/track?ref={imo},,Container business merged into ONE; retains car carrier + bulk,
+NYK,Nippon Yusen Kaisha (NYK Line),NYK,NYKS,JP,"Tokyo, Japan",1885,600000,90,https://www.nyk.com,,,https://www.nyk.com/track?ref={imo},,Container business merged into ONE; retains car carrier + LNG,
+MOL,Mitsui O.S.K. Lines,MOL,MOLU,JP,"Tokyo, Japan",1964,650000,80,https://www.mol.co.jp,,,https://www.mol.co.jp/track?ref={imo},,Container business merged into ONE; retains car carrier + bulk + LNG,
+SASAK,Sasebo Shipping,Sasebo,SSSA,JP,"Sasebo, Japan",1943,5000,4,https://www.saseshi.co.jp,,,https://www.saseshi.co.jp/track?ref={imo},,Intra-Japan niche operator,
+HDS,Hamburg Süd,Hamburg Süd,HSDG,DE,"Hamburg, Germany",1871,600000,110,https://www.hamburgsud-line.com,,,https://www.hamburgsud-line.com/track?ref={imo},,Latin America + Europe–Africa specialist,MAEU
+SAFF,Safmarine,Safmarine,SAFM,ZA,"Cape Town, South Africa",1946,100000,25,https://www.safmarine.com,,,https://www.safmarine.com/track?ref={imo},,Africa–Europe trade,MAEU
+SEAL,SeaLand,Sea-Land,SDLA,US,"Miramar, Florida, USA",2014,100000,20,https://www.sealand.com,,,https://www.sealand.com/track?ref={imo},,Intra-Americas specialist,MAEU
+APL,American President Lines,APL,APLU,US,Singapore (operations) / Florida,1848,500000,60,https://www.apl.com,,,https://www.apl.com/track?ref={imo},,Asia + Middle East + Trans-Pacific specialist,CMA
+CGM,Delmas,Delmas,DLMU,FR,"Le Havre, France",1862,100000,15,https://www.delmas.com,,,https://www.delmas.com/track?ref={imo},,Europe–Africa + West Africa trades,CMA
+MACS2,MacAndrews,MacAndrews,MACS,GB,"London, UK",1770,12000,6,https://www.macandrews.com,,,https://www.macandrews.com/track?ref={imo},,Europe–Iberia niche multipurpose,CMA
+CMAO,CNC Line,CNC,CNCU,CN,Hong Kong,1995,100000,25,https://www.cncline.com,,,https://www.cncline.com/track?ref={imo},,Intra-Asia specialist within CMA CGM group,CMA
+ANL,ANL Container Line,ANL,ANLU,AU,"Melbourne, Australia",1956,80000,18,https://www.anl.com.au,,,https://www.anl.com.au/track?ref={imo},,Australia–Asia + Oceania trade,CMA
+USL,US Lines,USL,USLU,US,"Irvine, California, USA",2003,30000,4,https://www.uslines.com,,,https://www.uslines.com/track?ref={imo},,US-flagged trans-Pacific niche,
+FSC,Feedertech Container Line,Feedertech,FSCU,SG,Singapore,2014,40000,10,https://www.feedertech.com,,,https://www.feedertech.com/track?ref={imo},,Asia feeder operator,
+AFR,Africa Express Line,AEL,AFRU,ZA,"Durban, South Africa",2008,15000,5,https://www.africaexpressline.com,,,https://www.africaexpressline.com/track?ref={imo},,East + Southern Africa specialist,

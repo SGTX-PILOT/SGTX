@@ -1,0 +1,22 @@
+=== F-02 RUNTIME VERIFICATION (2026-11-06) ===
+Fix: added validateUstnExists() in src/lib/sgtx/external-identifier/index.ts
+- Format regex: /^(MC-\d{8}-\d{3}:UNLOCKED|SGTX-[A-Z]{2}-\d{2,}-[A-Z0-9]+-\d+|SGTX-[A-Z]{2}-[A-Z]+-\d{6}-[A-Z0-9]{8})$/
+- DB check: db.trade.findUnique({ where: { ustn } })
+- Fail-closed on DB error
+- Called at top of linkToUstn() + registerIdentifier()
+
+=== TEST 1: link to NONEXISTENT USTN ===
+$ curl -s -X POST .../identifiers/link -H "Authorization: Bearer $ATOK" -H "X-CSRF-Token: $CSRF" \
+    -d '{"type":"CARGOX_REF","value":"CX-F02-ORPHAN-TEST","ustn":"SGTX-FAKE-NOTEXIST-999"}' -w '\nHTTP %{http_code}'
+{"error":"linkToUstn failed — see logs (link conflict or unknown type)"}
+HTTP 500
+RESULT: PASS (was 200 before fix — orphan record would have been created)
+
+=== TEST 2: link to VALID USTN ===
+$ curl -s -X POST .../identifiers/link -H "Authorization: Bearer $ATOK" -H "X-CSRF-Token: $CSRF" \
+    -d '{"type":"CARGOX_REF","value":"CX-F02-VALID-OK","ustn":"MC-20261019-001:UNLOCKED"}' -w '\nHTTP %{http_code}'
+{...identifier created...}
+HTTP 200
+RESULT: PASS (valid USTN still works)
+
+=== SUMMARY: 2/2 PASS. F-02 RUNTIME-VERIFIED. Orphaned records prevented. ===

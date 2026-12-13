@@ -1,0 +1,53 @@
+acceptance_id,area,requirement,result,evidence
+A-1,ACID identifiers,Reject synthetic ACID formats,PASS,acid-validation.test.ts (ACID-1765000000000 rejected)
+A-2,ACID identifiers,Reject non-19-digit values,PASS,acid-validation.test.ts
+A-3,ACID identifiers,Preserve value as string (no integer parse),PASS,acid.ts NAFEZA_ACID_LENGTH=19 string-only
+A-4,ACID identifiers,Reject ACIDs not from authorized source,PASS,provenance states RECEIVED_PENDING_VALIDATION→…; no auto-source trust
+A-5,ACID identifiers,Reject cross-tenant association,PASS,tenant-scoped identifier model + Governor resource checks
+A-6,ACID identifiers,No fabrication in ANY workflow,PASS,repo-wide grep clean; cargox-contract 19-digit guard rejects ACID-… in requests
+A-7,ACID identifiers,NAFEZA remains issuer,PASS,acid.ts docs + BLOCKED PB-5 (no test ACID fabricated)
+B-1,CargoX contract,Exact configured ACI endpoint,PASS,cargox-contract.test.ts (CARGOX_EGYPT_ACI_ENDPOINT_PATH)
+B-2,CargoX contract,Bearer authentication handling,PASS,cargox-client.ts Authorization header from server-side secret
+B-3,CargoX contract,Multipart field names validated,PASS,cargox-contract.test.ts (acid_number/documents/documents_metadata/company_id/inbox_id)
+B-4,CargoX contract,Response schema validation,PASS,parseEgyptAciEnvelopeResponse strict parser tests
+B-5,CargoX contract,Malformed provider responses rejected,PASS,cargox-contract.test.ts
+B-6,CargoX contract,Timeout/provider-error handling,PASS,cargox-client 30s abort; UNKNOWN_RECONCILIATION_REQUIRED post-write
+B-7,CargoX contract,Missing credentials ≠ simulated success,PASS,cargox-client blocks without token (C-02.8); blocked-surfaces.test.ts
+B-8,CargoX contract,Blocked in DISABLED mode,PASS,integration-mode.test.ts 8/8
+B-9,CargoX contract,No live provider requests in CI,PASS,mock-only tests; SGTX_CARGOX_ACI_MODE default DISABLED
+C-1,Authorization/Signature,No unauthenticated access to protected routes,PASS,route-test-matrix.csv (10/10 live 401)
+C-2,Authorization/Signature,No cross-tenant access,PASS,assert-tenant-access + Governor resource checks (service-layer)
+C-3,Authorization/Signature,No submission without Governor authorization,PASS,requireGovernor invoked + enforced (oneclick-trigger, adapters, gov routes)
+C-4,Authorization/Signature,No submission solely on payment confirmation,PASS,oneclick.ts C-03 state separation + regression tests
+C-5,Authorization/Signature,No automated signing,PASS,no signing path exists; AWAITING_AUTHORIZED_SIGNATURE awaits human action
+C-6,Authorization/Signature,Caller-supplied signature text ≠ cryptographic signing,PASS,eBL route + adapter-auth validation
+C-7,Authorization/Signature,No private key stored or transmitted,PASS,non-custody rule verbatim in Prompt v1.1.1 §2; no key material in code/DB paths
+C-8,Authorization/Signature,Authorized signer completes provider signing action,BLOCKED,PB-7 (signing mechanism unconfirmed)
+C-9,Authorization/Signature,Unauthorized user cannot trigger provider call,PASS,gating + 401/403 layers
+D-1,NAFEZA outcomes,No synthetic NAFEZA endpoint called,PASS,nafeza.ts all surfaces fail closed
+D-2,NAFEZA outcomes,No fake declaration acceptance,PASS,blocked-surfaces.test.ts + declare route 501
+D-3,NAFEZA outcomes,No time-based customs clearance,PASS,timeBasedClearance REMOVED
+D-4,NAFEZA outcomes,No payment event changes customs status,PASS,oneclick C-03.3 separation
+D-5,NAFEZA outcomes,No CargoX response treated as clearance,PASS,aci-workflow state machine separates CARGOX_ACCEPTED from customs states
+D-6,NAFEZA outcomes,Unknown/unverified states remain unknown,PASS,UNKNOWN_RECONCILIATION_REQUIRED (Amendment 1)
+D-7,NAFEZA outcomes,Only authenticated authoritative evidence updates state,PASS,journal + provider-state reconciliation design
+E-1,eBL,Mutation routes disabled by default,PASS,ebl route 501 + EBL mode DISABLED
+E-2,eBL,Read-only retrieval causes no state change,PASS,READ_ONLY_POC scope
+E-3,eBL,Caller-supplied signature cannot authorize transfer/surrender,PASS,route rejects before any signing evaluation
+E-4,eBL,Tenant boundaries apply,PASS,Governor + tenant checks
+E-5,eBL,Provider lifecycle evidence preserved,CONTAINED,evidence model designed; no live provider lifecycle (by design)
+F-1,Idempotency/Replay,Concurrent retry dedupe,PASS,idempotency-workflow-nafeza.test.ts 11/11
+F-2,Idempotency/Replay,Retry after process restart,PASS,durable GovOperationJournal
+F-3,Idempotency/Replay,Delayed provider response,PASS,journal pending → UNKNOWN state
+F-4,Idempotency/Replay,Provider timeout after possible submission,PASS,markGovOperationUnknown (Amendment 1; no blind retry)
+F-5,Idempotency/Replay,Duplicate callback,PASS,idempotency journal tests
+F-6,Idempotency/Replay,Duplicate internal job,PASS,idempotency journal tests
+F-7,Idempotency/Replay,Uncertain external outcome,PASS,UNKNOWN_RECONCILIATION_REQUIRED preserved fingerprints
+F-8,Idempotency/Replay,Disabled integration while jobs queued,PASS,integration-mode gate re-checked before queued execution
+G-1,Architecture,Missing mandatory Governor component fails closed,PASS,governor gates fail-closed
+G-2,Architecture,OPA not reported operational unless executed,PASS,control-panel shows not_configured (live probe)
+G-3,Architecture,WasmEdge not reported operational unless invoked,PASS,not_configured (live probe)
+G-4,Architecture,NATS not reported operational unless real pub/sub,PASS,NATS claim removed from Governor row
+G-5,Architecture,No fabricated health metrics,PASS,Governor/Loom fabricated metrics removed (GOV-1)
+G-6,Architecture,Kill switch blocks new operations immediately,PASS,integration-mode gate on every surface/route
+G-7,Architecture,Administrative status reflects runtime configuration,PASS,admin control-panel API live probe 2026-11-08

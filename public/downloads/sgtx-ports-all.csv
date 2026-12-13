@@ -1,0 +1,358 @@
+locode,name,country,country_code,type,region,subregion,lat,lon,timezone,iata_code,icao_code,status
+EGALY,Alexandria,EG,EGY,SEAPORT,Africa,Northern Africa,31.2,29.92,Africa/Cairo,,,active
+EGDMD,Damietta,EG,EGY,SEAPORT,Africa,Northern Africa,31.42,31.82,Africa/Cairo,,,active
+EGPSA,Port Said,EG,EGY,SEAPORT,Africa,Northern Africa,31.26,32.37,Africa/Cairo,,,active
+EGSOK,Ain Sukhna (Sokhna),EG,EGY,SEAPORT,Africa,Northern Africa,29.6,32.35,Africa/Cairo,,,active
+EGDKR,Dekheila,EG,EGY,SEAPORT,Africa,Northern Africa,31.1,29.75,Africa/Cairo,,,active
+EGADA,El Adabiya,EG,EGY,SEAPORT,Africa,Northern Africa,29.85,32.4,Africa/Cairo,,,active
+EGSUZ,Suez,EG,EGY,SEAPORT,Africa,Northern Africa,29.97,32.55,Africa/Cairo,,,active
+EGNUW,Nuweiba,EG,EGY,SEAPORT,Africa,Northern Africa,28.98,34.67,Africa/Cairo,,,active
+EGHRG,Hurghada,EG,EGY,SEAPORT,Africa,Northern Africa,27.23,33.85,Africa/Cairo,,,active
+EGSAF,Safaga,EG,EGY,SEAPORT,Africa,Northern Africa,26.75,33.93,Africa/Cairo,,,active
+EGSSH,Sharm El Sheikh,EG,EGY,SEAPORT,Africa,Northern Africa,27.85,34.3,Africa/Cairo,,,active
+EGRAS,Ras Gharib,EG,EGY,SEAPORT,Africa,Northern Africa,28.32,33.1,Africa/Cairo,,,active
+EGCAI,Cairo International Airport,EG,EGY,AIRPORT,Africa,Northern Africa,30.12,31.4,Africa/Cairo,CAI,HECA,active
+EGALY,Alexandria International Airport,EG,EGY,AIRPORT,Africa,Northern Africa,29.95,30.18,Africa/Cairo,ALY,HEAX,active
+EGLXR,Luxor International Airport,EG,EGY,AIRPORT,Africa,Northern Africa,25.67,32.71,Africa/Cairo,LXR,HELX,active
+EGHRG,Hurghada International Airport,EG,EGY,AIRPORT,Africa,Northern Africa,27.18,33.81,Africa/Cairo,HRG,HEGN,active
+EGSSH,Sharm El Sheikh International Airport,EG,EGY,AIRPORT,Africa,Northern Africa,27.98,34.4,Africa/Cairo,SSH,HESH,active
+EGASW,Aswan International Airport,EG,EGY,AIRPORT,Africa,Northern Africa,23.96,32.82,Africa/Cairo,ASW,HESN,active
+EGHBE,Borg El Arab International Airport,EG,EGY,AIRPORT,Africa,Northern Africa,30.92,29.7,Africa/Cairo,HBE,HEBA,active
+EGMA,Marsa Alam International Airport,EG,EGY,AIRPORT,Africa,Northern Africa,27.07,33.59,Africa/Cairo,RMF,HEMA,active
+USLAX,Los Angeles,US,USA,SEAPORT,Americas,Northern America,33.73,-118.27,America/Los_Angeles,,,active
+USLGB,Long Beach,US,USA,SEAPORT,Americas,Northern America,33.77,-118.21,America/Los_Angeles,,,active
+USSEA,Seattle,US,USA,SEAPORT,Americas,Northern America,47.27,-122.41,America/Los_Angeles,,,active
+USTIW,Tacoma,US,USA,SEAPORT,Americas,Northern America,47.27,-122.45,America/Los_Angeles,,,active
+USOAK,Oakland,US,USA,SEAPORT,Americas,Northern America,37.78,-122.29,America/Los_Angeles,,,active
+USPDX,Portland (OR),US,USA,SEAPORT,Americas,Northern America,45.53,-122.66,America/Los_Angeles,,,active
+USNYC,New York/New Jersey,US,USA,SEAPORT,Americas,Northern America,40.7,-74.04,America/New_York,,,active
+USSAV,Savannah,US,USA,SEAPORT,Americas,Northern America,32.1,-81.1,America/New_York,,,active
+USCHS,Charleston,US,USA,SEAPORT,Americas,Northern America,32.79,-79.93,America/New_York,,,active
+USHOU,Houston,US,USA,SEAPORT,Americas,Northern America,29.73,-95.02,America/Chicago,,,active
+USORF,Norfolk,US,USA,SEAPORT,Americas,Northern America,36.82,-76.3,America/New_York,,,active
+USBAL,Baltimore,US,USA,SEAPORT,Americas,Northern America,39.27,-76.58,America/New_York,,,active
+USILM,Wilmington (NC),US,USA,SEAPORT,Americas,Northern America,34.21,-77.95,America/New_York,,,active
+USMIA,Miami,US,USA,SEAPORT,Americas,Northern America,25.77,-80.17,America/New_York,,,active
+USMSY,New Orleans,US,USA,SEAPORT,Americas,Northern America,29.93,-90.05,America/Chicago,,,active
+USGLS,Galveston,US,USA,SEAPORT,Americas,Northern America,29.38,-94.79,America/Chicago,,,active
+USPSJ,Port of Corpus Christi,US,USA,SEAPORT,Americas,Northern America,27.82,-97.4,America/Chicago,,,active
+USPHL,Philadelphia,US,USA,SEAPORT,Americas,Northern America,39.93,-75.13,America/New_York,,,active
+USBOS,Boston,US,USA,SEAPORT,Americas,Northern America,42.35,-71.05,America/New_York,,,active
+USJAX,Jacksonville,US,USA,SEAPORT,Americas,Northern America,30.39,-81.56,America/New_York,,,active
+USFWR,Fort Worth,US,USA,DRY_PORT,Americas,Northern America,32.78,-97.32,America/Chicago,,,active
+USJFK,John F. Kennedy International Airport,US,USA,AIRPORT,Americas,Northern America,40.64,-73.78,America/New_York,JFK,KJFK,active
+USLAX,Los Angeles International Airport,US,USA,AIRPORT,Americas,Northern America,33.94,-118.41,America/Los_Angeles,LAX,KLAX,active
+USORD,O'Hare International Airport,US,USA,AIRPORT,Americas,Northern America,41.98,-87.9,America/Chicago,ORD,KORD,active
+USATL,Hartsfield-Jackson Atlanta International Airport,US,USA,AIRPORT,Americas,Northern America,33.64,-84.43,America/New_York,ATL,KATL,active
+USDFW,Dallas/Fort Worth International Airport,US,USA,AIRPORT,Americas,Northern America,32.9,-97.04,America/Chicago,DFW,KDFW,active
+USMIA,Miami International Airport,US,USA,AIRPORT,Americas,Northern America,25.79,-80.29,America/New_York,MIA,KMIA,active
+USSEA,Seattle-Tacoma International Airport,US,USA,AIRPORT,Americas,Northern America,47.45,-122.31,America/Los_Angeles,SEA,KSEA,active
+USANC,Anchorage Ted Stevens International Airport,US,USA,AIRPORT,Americas,Northern America,61.17,-149.99,America/Anchorage,ANC,PANC,active
+USMIA,Anchorage International Airport,US,USA,AIRPORT,Americas,Northern America,61.17,-150,America/Anchorage,ANC,PANC,active
+USLRD,Laredo (TX/NL),US,USA,LAND_PORT,Americas,Northern America,27.51,-99.49,America/Chicago,,,active
+USEP,El Paso (TX/CH),US,USA,LAND_PORT,Americas,Northern America,31.76,-106.49,America/Denver,,,active
+USOTM,Otay Mesa (CA/BCN),US,USA,LAND_PORT,Americas,Northern America,32.57,-116.94,America/Los_Angeles,,,active
+USNS,Nogales (AZ/Son),US,USA,LAND_PORT,Americas,Northern America,31.34,-110.94,America/Phoenix,,,active
+USBRW,Brownsville (TX/Tamps),US,USA,LAND_PORT,Americas,Northern America,25.9,-97.49,America/Chicago,,,active
+USEGL,Eagle Pass (TX/Coah),US,USA,LAND_PORT,Americas,Northern America,28.71,-100.49,America/Chicago,,,active
+CAVAN,Vancouver,CA,CAN,SEAPORT,Americas,Northern America,49.29,-123.1,America/Vancouver,,,active
+CAMTR,Montreal,CA,CAN,SEAPORT,Americas,Northern America,45.5,-73.55,America/Montreal,,,active
+CAHAL,Halifax,CA,CAN,SEAPORT,Americas,Northern America,44.65,-63.57,America/Halifax,,,active
+CAPRR,Prince Rupert,CA,CAN,SEAPORT,Americas,Northern America,54.32,-130.34,America/Vancouver,,,active
+CATOR,Toronto,CA,CAN,AIRPORT,Americas,Northern America,43.68,-79.61,America/Toronto,YYZ,CYYZ,active
+CAYVR,Vancouver International Airport,CA,CAN,AIRPORT,Americas,Northern America,49.19,-123.18,America/Vancouver,YVR,CYVR,active
+CAMTL,Montréal-Trudeau International Airport,CA,CAN,AIRPORT,Americas,Northern America,45.47,-73.74,America/Montreal,YUL,CYUL,active
+USDTR,Detroit-Windsor (Ambassador Bridge),US,USA,LAND_PORT,Americas,Northern America,42.32,-83.04,America/Detroit,,,active
+USBNI,Buffalo-Niagara Falls (Lewiston-Queenston),US,USA,LAND_PORT,Americas,Northern America,43.16,-79.05,America/New_York,,,active
+USPAC,Pacific Highway (BC/WA),US,USA,LAND_PORT,Americas,Northern America,49,-122.7,America/Los_Angeles,,,active
+MXMEX,Manzanillo,MX,MEX,SEAPORT,Americas,Central America,19.05,-104.32,America/Mexico_City,,,active
+MXLZC,Lázaro Cárdenas,MX,MEX,SEAPORT,Americas,Central America,17.96,-102.19,America/Mexico_City,,,active
+MXVER,Veracruz,MX,MEX,SEAPORT,Americas,Central America,19.2,-96.13,America/Mexico_City,,,active
+MXATM,Altamira,MX,MEX,SEAPORT,Americas,Central America,22.49,-97.94,America/Mexico_City,,,active
+MXMEX,Mexico City International Airport,MX,MEX,AIRPORT,Americas,Central America,19.44,-99.07,America/Mexico_City,MEX,MMMX,active
+BRSSZ,Santos,BR,BRA,SEAPORT,Americas,South America,-23.96,-46.33,America/Sao_Paulo,,,active
+BRITJ,Itajaí,BR,BRA,SEAPORT,Americas,South America,-26.91,-48.65,America/Sao_Paulo,,,active
+BRPNG,Paranaguá,BR,BRA,SEAPORT,Americas,South America,-25.5,-48.51,America/Sao_Paulo,,,active
+BRRIO,Rio de Janeiro,BR,BRA,SEAPORT,Americas,South America,-22.88,-43.13,America/Sao_Paulo,,,active
+BRSGB,Salvador,BR,BRA,SEAPORT,Americas,South America,-12.97,-38.51,America/Bahia,,,active
+BRFOR,Fortaleza,BR,BRA,SEAPORT,Americas,South America,-3.73,-38.53,America/Fortaleza,,,active
+BRMAO,Manaus,BR,BRA,RIVER_PORT,Americas,South America,-3.13,-60.02,America/Manaus,,,active
+BRGRU,São Paulo-Guarulhos International Airport,BR,BRA,AIRPORT,Americas,South America,-23.43,-46.47,America/Sao_Paulo,GRU,SBGR,active
+BRGIG,Rio de Janeiro Galeão International Airport,BR,BRA,AIRPORT,Americas,South America,-22.81,-43.25,America/Sao_Paulo,GIG,SBGL,active
+PECLI,Callao,PE,PER,SEAPORT,Americas,South America,-12.05,-77.13,America/Lima,,,active
+PELIM,Jorge Chávez International Airport (Lima),PE,PER,AIRPORT,Americas,South America,-12.02,-77.11,America/Lima,LIM,SPIM,active
+CLVAP,Valparaíso (San Antonio),CL,CHL,SEAPORT,Americas,South America,-33.6,-71.62,America/Santiago,,,active
+CLSAI,San Antonio,CL,CHL,SEAPORT,Americas,South America,-33.59,-71.61,America/Santiago,,,active
+CLSCL,Arturo Merino Benítez International Airport (Santiago),CL,CHL,AIRPORT,Americas,South America,-33.39,-70.79,America/Santiago,SCL,SCEL,active
+ARBUE,Buenos Aires,AR,ARG,SEAPORT,Americas,South America,-34.64,-58.38,America/Argentina/Buenos_Aires,,,active
+AREZE,Ministro Pistarini International Airport (Buenos Aires),AR,ARG,AIRPORT,Americas,South America,-34.82,-58.54,America/Argentina/Buenos_Aires,EZE,SAEZ,active
+UYMVD,Montevideo,UY,URY,SEAPORT,Americas,South America,-34.91,-56.21,America/Montevideo,,,active
+COCTG,Cartagena,CO,COL,SEAPORT,Americas,South America,10.42,-75.51,America/Bogota,,,active
+COBUN,Buenaventura,CO,COL,SEAPORT,Americas,South America,3.88,-77.06,America/Bogota,,,active
+COBOG,El Dorado International Airport (Bogotá),CO,COL,AIRPORT,Americas,South America,4.7,-74.14,America/Bogota,BOG,SKBO,active
+ECGYE,Guayaquil,EC,ECU,SEAPORT,Americas,South America,-2.2,-79.84,America/Guayaquil,,,active
+ECUIO,Mariscal Sucre International Airport (Quito),EC,ECU,AIRPORT,Americas,South America,-0.13,-78.36,America/Guayaquil,UIO,SEQM,active
+NLRTM,Rotterdam,NL,NLD,SEAPORT,Europe,Western Europe,51.95,4.14,Europe/Amsterdam,,,active
+NLAMS,Amsterdam,NL,NLD,SEAPORT,Europe,Western Europe,52.37,4.9,Europe/Amsterdam,,,active
+NLAMS,Amsterdam Schiphol Airport,NL,NLD,AIRPORT,Europe,Western Europe,52.31,4.76,Europe/Amsterdam,AMS,EHAM,active
+BEANR,Antwerp,BE,BEL,SEAPORT,Europe,Western Europe,51.22,4.4,Europe/Brussels,,,active
+BEBRU,Brussels Airport,BE,BEL,AIRPORT,Europe,Western Europe,50.9,4.48,Europe/Brussels,BRU,EBBR,active
+BEGHE,Ghent,BE,BEL,SEAPORT,Europe,Western Europe,51.05,3.72,Europe/Brussels,,,active
+BEZEE,Zeebrugge,BE,BEL,SEAPORT,Europe,Western Europe,51.34,3.2,Europe/Brussels,,,active
+DEHAM,Hamburg,DE,DEU,SEAPORT,Europe,Western Europe,53.55,9.93,Europe/Berlin,,,active
+DEBRV,Bremerhaven,DE,DEU,SEAPORT,Europe,Western Europe,53.55,8.58,Europe/Berlin,,,active
+DEBRE,Bremen,DE,DEU,SEAPORT,Europe,Western Europe,53.08,8.8,Europe/Berlin,,,active
+DEFRA,Frankfurt Airport,DE,DEU,AIRPORT,Europe,Western Europe,50.03,8.56,Europe/Berlin,FRA,EDDF,active
+DEMUC,Munich Airport,DE,DEU,AIRPORT,Europe,Western Europe,48.35,11.78,Europe/Berlin,MUC,EDDM,active
+DEBER,Berlin Brandenburg Airport,DE,DEU,AIRPORT,Europe,Western Europe,52.36,13.5,Europe/Berlin,BER,EDDB,active
+DELEJ,Leipzig/Halle Airport,DE,DEU,AIRPORT,Europe,Western Europe,51.43,12.24,Europe/Berlin,LEJ,EDDP,active
+DECOL,Cologne-Bonn Airport,DE,DEU,AIRPORT,Europe,Western Europe,50.87,7.27,Europe/Berlin,CGN,EDDK,active
+FRMRS,Marseille (Fos),FR,FRA,SEAPORT,Europe,Western Europe,43.3,5.37,Europe/Paris,,,active
+FRLEH,Le Havre,FR,FRA,SEAPORT,Europe,Western Europe,49.49,0.12,Europe/Paris,,,active
+FRDUN,Dunkirk,FR,FRA,SEAPORT,Europe,Western Europe,51.05,2.37,Europe/Paris,,,active
+FRBOD,Bordeaux,FR,FRA,SEAPORT,Europe,Western Europe,44.86,-0.55,Europe/Paris,,,active
+FRPAR,Paris Charles de Gaulle Airport,FR,FRA,AIRPORT,Europe,Western Europe,49.01,2.55,Europe/Paris,CDG,LFPG,active
+FRORY,Paris Orly Airport,FR,FRA,AIRPORT,Europe,Western Europe,48.72,2.39,Europe/Paris,ORY,LFPO,active
+FRLYS,Lyon-Saint Exupéry Airport,FR,FRA,AIRPORT,Europe,Western Europe,45.73,5.08,Europe/Paris,LYS,LFLL,active
+ITGOA,Genoa,IT,ITA,SEAPORT,Europe,Southern Europe,44.4,8.9,Europe/Rome,,,active
+ITSPE,La Spezia,IT,ITA,SEAPORT,Europe,Southern Europe,44.1,9.83,Europe/Rome,,,active
+ITTRS,Trieste,IT,ITA,SEAPORT,Europe,Southern Europe,45.65,13.76,Europe/Rome,,,active
+ITNAP,Naples,IT,ITA,SEAPORT,Europe,Southern Europe,40.83,14.25,Europe/Rome,,,active
+ITGIT,Gioia Tauro,IT,ITA,SEAPORT,Europe,Southern Europe,38.43,15.9,Europe/Rome,,,active
+ITCIA,Rome Fiumicino Airport,IT,ITA,AIRPORT,Europe,Southern Europe,41.8,12.25,Europe/Rome,FCO,LIRF,active
+ITMXP,Milan Malpensa Airport,IT,ITA,AIRPORT,Europe,Southern Europe,45.63,8.72,Europe/Rome,MXP,LIMC,active
+ESBCN,Barcelona,ES,ESP,SEAPORT,Europe,Southern Europe,41.35,2.17,Europe/Madrid,,,active
+ESVLC,Valencia,ES,ESP,SEAPORT,Europe,Southern Europe,39.45,-0.32,Europe/Madrid,,,active
+ESALG,Algeciras,ES,ESP,SEAPORT,Europe,Southern Europe,36.13,-5.45,Europe/Madrid,,,active
+ESLPA,Las Palmas,ES,ESP,SEAPORT,Europe,Southern Europe,28.13,-15.41,Atlantic/Canary,,,active
+ESBIO,Bilbao,ES,ESP,SEAPORT,Europe,Southern Europe,43.27,-3.03,Europe/Madrid,,,active
+ESMAD,Madrid-Barajas Airport,ES,ESP,AIRPORT,Europe,Southern Europe,40.5,-3.55,Europe/Madrid,MAD,LEMD,active
+ESBCN,Barcelona-El Prat Airport,ES,ESP,AIRPORT,Europe,Southern Europe,41.3,2.08,Europe/Madrid,BCN,LEBL,active
+GBFXT,Felixstowe,GB,GBR,SEAPORT,Europe,Northern Europe,51.95,1.35,Europe/London,,,active
+GBLON,London Gateway,GB,GBR,SEAPORT,Europe,Northern Europe,51.5,0.07,Europe/London,,,active
+GBSOU,Southampton,GB,GBR,SEAPORT,Europe,Northern Europe,50.9,-1.42,Europe/London,,,active
+GBLHR,London Heathrow Airport,GB,GBR,AIRPORT,Europe,Northern Europe,51.47,-0.46,Europe/London,LHR,EGLL,active
+GBLGW,London Gatwick Airport,GB,GBR,AIRPORT,Europe,Northern Europe,51.15,-0.19,Europe/London,LGW,EGKK,active
+GBMAN,Manchester Airport,GB,GBR,AIRPORT,Europe,Northern Europe,53.35,-2.28,Europe/London,MAN,EGCC,active
+GRPIR,Piraeus,GR,GRC,SEAPORT,Europe,Southern Europe,37.94,23.65,Europe/Athens,,,active
+GRSKG,Thessaloniki,GR,GRC,SEAPORT,Europe,Southern Europe,40.62,22.94,Europe/Athens,,,active
+GRATH,Athens International Airport,GR,GRC,AIRPORT,Europe,Southern Europe,37.94,23.94,Europe/Athens,ATH,LGAV,active
+PLGDY,Gdynia,PL,POL,SEAPORT,Europe,Eastern Europe,54.52,18.55,Europe/Warsaw,,,active
+PLGDN,Gdansk,PL,POL,SEAPORT,Europe,Eastern Europe,54.35,18.65,Europe/Warsaw,,,active
+PLWAW,Warsaw Chopin Airport,PL,POL,AIRPORT,Europe,Eastern Europe,52.17,20.97,Europe/Warsaw,WAW,EPWA,active
+SEGOT,Gothenburg,SE,SWE,SEAPORT,Europe,Northern Europe,57.71,11.97,Europe/Stockholm,,,active
+SESTO,Stockholm Arlanda Airport,SE,SWE,AIRPORT,Europe,Northern Europe,59.65,17.92,Europe/Stockholm,ARN,ESSA,active
+DKCPH,Copenhagen (Malmö),DK,DNK,SEAPORT,Europe,Northern Europe,55.68,12.57,Europe/Copenhagen,,,active
+DKCPH,Copenhagen Airport,DK,DNK,AIRPORT,Europe,Northern Europe,55.62,12.65,Europe/Copenhagen,CPH,EKCH,active
+NOOSL,Oslo,NO,NOR,SEAPORT,Europe,Northern Europe,59.91,10.73,Europe/Oslo,,,active
+NOOSL,Oslo Airport Gardermoen,NO,NOR,AIRPORT,Europe,Northern Europe,60.19,11.1,Europe/Oslo,OSL,ENGM,active
+FIHEL,Helsinki,FI,FIN,SEAPORT,Europe,Northern Europe,60.17,24.95,Europe/Helsinki,,,active
+FIHEL,Helsinki-Vantaa Airport,FI,FIN,AIRPORT,Europe,Northern Europe,60.32,24.97,Europe/Helsinki,HEL,EFHK,active
+EETLL,Tallinn,EE,EST,SEAPORT,Europe,Northern Europe,59.44,24.75,Europe/Tallinn,,,active
+LVRIX,Riga,LV,LVA,SEAPORT,Europe,Northern Europe,56.95,24.1,Europe/Riga,,,active
+LTKLJ,Klaipėda,LT,LTU,SEAPORT,Europe,Northern Europe,55.72,21.13,Europe/Vilnius,,,active
+RULED,St Petersburg,RU,RUS,SEAPORT,Europe,Eastern Europe,59.93,30.3,Europe/Moscow,,,active
+RUNVS,Novorossiysk,RU,RUS,SEAPORT,Europe,Eastern Europe,44.72,37.78,Europe/Moscow,,,active
+RUMOW,Moscow Sheremetyevo Airport,RU,RUS,AIRPORT,Europe,Eastern Europe,55.97,37.41,Europe/Moscow,SVO,UUEE,active
+ROCND,Constanta,RO,ROU,SEAPORT,Europe,Eastern Europe,44.18,28.65,Europe/Bucharest,,,active
+ROBUH,Bucharest Henri Coandă Airport,RO,ROU,AIRPORT,Europe,Eastern Europe,44.57,26.1,Europe/Bucharest,OTP,LROP,active
+BGVAR,Varna,BG,BGR,SEAPORT,Europe,Eastern Europe,43.2,27.91,Europe/Sofia,,,active
+BGSOJ,Sofia Airport,BG,BGR,AIRPORT,Europe,Eastern Europe,42.7,23.41,Europe/Sofia,SOF,LBSF,active
+SIKOP,Koper,SI,SVN,SEAPORT,Europe,Southern Europe,45.55,13.73,Europe/Ljubljana,,,active
+HRRJK,Rijeka,HR,HRV,SEAPORT,Europe,Southern Europe,45.33,14.45,Europe/Zagreb,,,active
+IEDUB,Dublin,IE,IRL,SEAPORT,Europe,Northern Europe,53.35,-6.22,Europe/Dublin,,,active
+IEDUB,Dublin Airport,IE,IRL,AIRPORT,Europe,Northern Europe,53.42,-6.27,Europe/Dublin,DUB,EIDW,active
+ISRKV,Reykjavik (Keflavik),IS,ISL,AIRPORT,Europe,Northern Europe,63.99,-22.61,Atlantic/Reykjavik,KEF,BIKF,active
+PLMYK,Medyka-Shehyni (PL/UA),PL,POL,LAND_PORT,Europe,Eastern Europe,49.68,22.79,Europe/Warsaw,,,active
+PLTER,Terespol-Brest (PL/BR),PL,POL,LAND_PORT,Europe,Eastern Europe,52.07,23.61,Europe/Warsaw,,,active
+HURSZ,Röszke-Horgos (HU/RS),HU,HUN,LAND_PORT,Europe,Eastern Europe,46.18,19.99,Europe/Budapest,,,active
+ROGIR,Giurgiu-Ruse (RO/BG),RO,ROU,LAND_PORT,Europe,Eastern Europe,43.88,25.96,Europe/Bucharest,,,active
+BGKAP,Kapitan Andreevo-Kapitan Petko Voyvodov (BG/TR),BG,BGR,LAND_PORT,Europe,Eastern Europe,41.78,26.23,Europe/Sofia,,,active
+AEJEA,Jebel Ali,AE,ARE,SEAPORT,Asia,Western Asia,25.01,55.06,Asia/Dubai,,,active
+AEAUH,Abu Dhabi (Zayed Port),AE,ARE,SEAPORT,Asia,Western Asia,24.5,54.41,Asia/Dubai,,,active
+AEKLF,Khalifa Port,AE,ARE,SEAPORT,Asia,Western Asia,24.84,54.92,Asia/Dubai,,,active
+AESHJ,Sharjah (Khorfakkan),AE,ARE,SEAPORT,Asia,Western Asia,25.36,56.34,Asia/Dubai,,,active
+AEDXB,Dubai International Airport,AE,ARE,AIRPORT,Asia,Western Asia,25.25,55.36,Asia/Dubai,DXB,OMDB,active
+AEAUH,Abu Dhabi International Airport,AE,ARE,AIRPORT,Asia,Western Asia,24.43,54.65,Asia/Dubai,AUH,OMAA,active
+SAJED,Jeddah,SA,SAU,SEAPORT,Asia,Western Asia,21.48,39.19,Asia/Riyadh,,,active
+SAKAP,King Abdullah Port,SA,SAU,SEAPORT,Asia,Western Asia,22.4,39.1,Asia/Riyadh,,,active
+SADMM,Dammam,SA,SAU,SEAPORT,Asia,Western Asia,26.5,50.2,Asia/Riyadh,,,active
+SAJUB,Jubail,SA,SAU,SEAPORT,Asia,Western Asia,27,49.7,Asia/Riyadh,,,active
+SAYNB,Yanbu,SA,SAU,SEAPORT,Asia,Western Asia,24.1,38.05,Asia/Riyadh,,,active
+SARUH,King Khalid International Airport (Riyadh),SA,SAU,AIRPORT,Asia,Western Asia,24.96,46.7,Asia/Riyadh,RUH,OERK,active
+SAJED,King Abdulaziz International Airport (Jeddah),SA,SAU,AIRPORT,Asia,Western Asia,21.68,39.16,Asia/Riyadh,JED,OEJN,active
+QAHMD,Hamad Port,QA,QAT,SEAPORT,Asia,Western Asia,25.01,51.71,Asia/Qatar,,,active
+QADOH,Hamad International Airport (Doha),QA,QAT,AIRPORT,Asia,Western Asia,25.27,51.61,Asia/Qatar,DOH,OTHH,active
+KWKWI,Shuwaikh Port,KW,KWT,SEAPORT,Asia,Western Asia,29.36,47.93,Asia/Kuwait,,,active
+KWSAB,Shuaiba Port,KW,KWT,SEAPORT,Asia,Western Asia,29.04,48.13,Asia/Kuwait,,,active
+KWKWI,Kuwait International Airport,KW,KWT,AIRPORT,Asia,Western Asia,29.11,47.96,Asia/Kuwait,KWI,OKBK,active
+OMSLL,Salalah,OM,OMN,SEAPORT,Asia,Western Asia,16.95,54.12,Asia/Muscat,,,active
+OMSOH,Sohar,OM,OMN,SEAPORT,Asia,Western Asia,24.4,56.7,Asia/Muscat,,,active
+OMMCT,Muscat International Airport,OM,OMN,AIRPORT,Asia,Western Asia,23.6,58.29,Asia/Muscat,MCT,OOMS,active
+BHBAH,Manama (Mina Salman),BH,BHR,SEAPORT,Asia,Western Asia,26.23,50.59,Asia/Bahrain,,,active
+BHBAH,Bahrain International Airport,BH,BHR,AIRPORT,Asia,Western Asia,26.27,50.63,Asia/Bahrain,BAH,OBBI,active
+IRBND,Bandar Abbas,IR,IRN,SEAPORT,Asia,Western Asia,27.18,56.27,Asia/Tehran,,,restricted
+IRKHO,Bandar Imam Khomeini,IR,IRN,SEAPORT,Asia,Western Asia,30.43,49.06,Asia/Tehran,,,restricted
+IRIKA,Tehran Imam Khomeini International Airport,IR,IRN,AIRPORT,Asia,Western Asia,35.42,51.16,Asia/Tehran,IKA,OIII,restricted
+JOAQJ,Aqaba,JO,JOR,SEAPORT,Asia,Western Asia,29.32,35,Asia/Amman,,,active
+JOAMM,Queen Alia International Airport (Amman),JO,JOR,AIRPORT,Asia,Western Asia,31.72,35.99,Asia/Amman,AMM,OJAI,active
+LBBEY,Beirut Port,LB,LBN,SEAPORT,Asia,Western Asia,33.9,35.51,Asia/Beirut,,,active
+LBBEY,Beirut Rafic Hariri International Airport,LB,LBN,AIRPORT,Asia,Western Asia,33.82,35.49,Asia/Beirut,BEY,OLBA,active
+ILTLV,Tel Aviv Ben Gurion Airport,IL,ISR,AIRPORT,Asia,Western Asia,32.01,34.89,Asia/Jerusalem,TLV,LLBG,active
+ILASH,Ashdod,IL,ISR,SEAPORT,Asia,Western Asia,31.8,34.65,Asia/Jerusalem,,,active
+ILHFA,Haifa,IL,ISR,SEAPORT,Asia,Western Asia,32.81,34.99,Asia/Jerusalem,,,active
+CNSHA,Shanghai,CN,CHN,SEAPORT,Asia,Eastern Asia,31.23,121.47,Asia/Shanghai,,,active
+CNNGB,Ningbo-Zhoushan,CN,CHN,SEAPORT,Asia,Eastern Asia,29.87,121.55,Asia/Shanghai,,,active
+CNSZN,Shenzhen (Yantian/Shekou),CN,CHN,SEAPORT,Asia,Eastern Asia,22.55,114.27,Asia/Shanghai,,,active
+CNCAN,Guangzhou (Nansha),CN,CHN,SEAPORT,Asia,Eastern Asia,23.1,113.3,Asia/Shanghai,,,active
+CNHKG,Hong Kong,CN,HKG,SEAPORT,Asia,Eastern Asia,22.28,114.16,Asia/Hong_Kong,,,active
+CNTAO,Qingdao,CN,CHN,SEAPORT,Asia,Eastern Asia,36.07,120.3,Asia/Shanghai,,,active
+CNTSN,Tianjin (Xingang),CN,CHN,SEAPORT,Asia,Eastern Asia,38.98,117.78,Asia/Shanghai,,,active
+CNXMN,Xiamen,CN,CHN,SEAPORT,Asia,Eastern Asia,24.48,118.08,Asia/Shanghai,,,active
+CNDLC,Dalian,CN,CHN,SEAPORT,Asia,Eastern Asia,38.93,121.62,Asia/Shanghai,,,active
+CNPVG,Shanghai Pudong International Airport,CN,CHN,AIRPORT,Asia,Eastern Asia,31.14,121.81,Asia/Shanghai,PVG,ZSPD,active
+CNPEK,Beijing Capital International Airport,CN,CHN,AIRPORT,Asia,Eastern Asia,40.08,116.58,Asia/Shanghai,PEK,ZBAA,active
+CNCAN,Guangzhou Baiyun International Airport,CN,CHN,AIRPORT,Asia,Eastern Asia,23.39,113.3,Asia/Shanghai,CAN,ZGGG,active
+CNSZX,Shenzhen Bao'an International Airport,CN,CHN,AIRPORT,Asia,Eastern Asia,22.64,113.81,Asia/Shanghai,SZX,ZGSZ,active
+HGHKG,Hong Kong International Airport,HK,HKG,AIRPORT,Asia,Eastern Asia,22.31,113.91,Asia/Hong_Kong,HKG,VHHH,active
+TWKHH,Kaohsiung,TW,TWN,SEAPORT,Asia,Eastern Asia,22.62,120.29,Asia/Taipei,,,active
+TWTPE,Taipei (Keelung),TW,TWN,SEAPORT,Asia,Eastern Asia,25.13,121.74,Asia/Taipei,,,active
+TWTPE,Taoyuan International Airport (Taipei),TW,TWN,AIRPORT,Asia,Eastern Asia,25.08,121.23,Asia/Taipei,TPE,RCTP,active
+KRPUS,Busan,KR,KOR,SEAPORT,Asia,Eastern Asia,35.1,129.04,Asia/Seoul,,,active
+KRINC,Incheon,KR,KOR,SEAPORT,Asia,Eastern Asia,37.46,126.62,Asia/Seoul,,,active
+KRGWA,Gwangyang,KR,KOR,SEAPORT,Asia,Eastern Asia,34.83,127.78,Asia/Seoul,,,active
+KRULS,Ulsan,KR,KOR,SEAPORT,Asia,Eastern Asia,35.5,129.39,Asia/Seoul,,,active
+KRICN,Incheon International Airport (Seoul),KR,KOR,AIRPORT,Asia,Eastern Asia,37.46,126.44,Asia/Seoul,ICN,RKSI,active
+JPTYO,Tokyo,JP,JPN,SEAPORT,Asia,Eastern Asia,35.65,139.83,Asia/Tokyo,,,active
+JPYOK,Yokohama,JP,JPN,SEAPORT,Asia,Eastern Asia,35.45,139.65,Asia/Tokyo,,,active
+JPKOB,Kobe,JP,JPN,SEAPORT,Asia,Eastern Asia,34.65,135.2,Asia/Tokyo,,,active
+JPOSA,Osaka,JP,JPN,SEAPORT,Asia,Eastern Asia,34.65,135.43,Asia/Tokyo,,,active
+JPNGO,Nagoya,JP,JPN,SEAPORT,Asia,Eastern Asia,35.05,136.88,Asia/Tokyo,,,active
+JPHKT,Hakata,JP,JPN,SEAPORT,Asia,Eastern Asia,33.59,130.4,Asia/Tokyo,,,active
+JPNRT,Narita International Airport (Tokyo),JP,JPN,AIRPORT,Asia,Eastern Asia,35.77,140.39,Asia/Tokyo,NRT,RJAA,active
+JPKIX,Kansai International Airport (Osaka),JP,JPN,AIRPORT,Asia,Eastern Asia,34.43,135.24,Asia/Tokyo,KIX,RJBB,active
+SGSIN,Singapore (PSA),SG,SGP,SEAPORT,Asia,South-Eastern Asia,1.27,103.84,Asia/Singapore,,,active
+SGSIN,Singapore Changi Airport,SG,SGP,AIRPORT,Asia,South-Eastern Asia,1.36,103.99,Asia/Singapore,SIN,WSSS,active
+MYPKG,Port Klang,MY,MYS,SEAPORT,Asia,South-Eastern Asia,3,101.39,Asia/Kuala_Lumpur,,,active
+MYTPP,Tanjung Pelepas,MY,MYS,SEAPORT,Asia,South-Eastern Asia,1.37,103.55,Asia/Kuala_Lumpur,,,active
+MYPEN,Penang,MY,MYS,SEAPORT,Asia,South-Eastern Asia,5.42,100.39,Asia/Kuala_Lumpur,,,active
+MYKUL,Kuala Lumpur International Airport,MY,MYS,AIRPORT,Asia,South-Eastern Asia,2.75,101.71,Asia/Kuala_Lumpur,KUL,WMKK,active
+IDJKT,Jakarta (Tanjung Priok),ID,IDN,SEAPORT,Asia,South-Eastern Asia,-6.1,106.88,Asia/Jakarta,,,active
+IDSUB,Surabaya (Tanjung Perak),ID,IDN,SEAPORT,Asia,South-Eastern Asia,-7.2,112.74,Asia/Jakarta,,,active
+IDBLW,Belawan,ID,IDN,SEAPORT,Asia,South-Eastern Asia,3.78,98.69,Asia/Jakarta,,,active
+IDUPG,Makassar,ID,IDN,SEAPORT,Asia,South-Eastern Asia,-5.12,119.41,Asia/Jakarta,,,active
+IDCGK,Soekarno-Hatta International Airport (Jakarta),ID,IDN,AIRPORT,Asia,South-Eastern Asia,-6.13,106.66,Asia/Jakarta,CGK,WIII,active
+PHMNL,Manila,PH,PHL,SEAPORT,Asia,South-Eastern Asia,14.58,120.97,Asia/Manila,,,active
+PHCEB,Cebu,PH,PHL,SEAPORT,Asia,South-Eastern Asia,10.3,123.9,Asia/Manila,,,active
+PHDVO,Davao,PH,PHL,SEAPORT,Asia,South-Eastern Asia,7.2,125.63,Asia/Manila,,,active
+PHMNL,Ninoy Aquino International Airport (Manila),PH,PHL,AIRPORT,Asia,South-Eastern Asia,14.51,121.02,Asia/Manila,MNL,RPLL,active
+VNSGN,Ho Chi Minh City (Cat Lai),VN,VNM,SEAPORT,Asia,South-Eastern Asia,10.78,106.79,Asia/Ho_Chi_Minh,,,active
+VNHPH,Haiphong,VN,VNM,SEAPORT,Asia,South-Eastern Asia,20.86,106.66,Asia/Ho_Chi_Minh,,,active
+VNCMT,Cai Mep,VN,VNM,SEAPORT,Asia,South-Eastern Asia,10.59,107.06,Asia/Ho_Chi_Minh,,,active
+VNSGN,Tan Son Nhat International Airport (Ho Chi Minh City),VN,VNM,AIRPORT,Asia,South-Eastern Asia,10.82,106.65,Asia/Ho_Chi_Minh,SGN,VVTS,active
+VNHAN,Noi Bai International Airport (Hanoi),VN,VNM,AIRPORT,Asia,South-Eastern Asia,21.22,105.81,Asia/Ho_Chi_Minh,HAN,VVNB,active
+THLCH,Laem Chabang,TH,THA,SEAPORT,Asia,South-Eastern Asia,13.1,100.88,Asia/Bangkok,,,active
+THBKK,Bangkok (Klong Toey),TH,THA,SEAPORT,Asia,South-Eastern Asia,13.71,100.5,Asia/Bangkok,,,active
+THHKT,Phuket,TH,THA,SEAPORT,Asia,South-Eastern Asia,7.88,98.39,Asia/Bangkok,,,active
+THBKK,Suvarnabhumi Airport (Bangkok),TH,THA,AIRPORT,Asia,South-Eastern Asia,13.69,100.75,Asia/Bangkok,BKK,VTBS,active
+KHIDP,Sihanoukville,KH,KHM,SEAPORT,Asia,South-Eastern Asia,10.61,103.51,Asia/Phnom_Penh,,,active
+MMRGN,Yangon,MM,MMR,SEAPORT,Asia,South-Eastern Asia,16.78,96.18,Asia/Yangon,,,active
+LKCMB,Colombo,LK,LKA,SEAPORT,Asia,Southern Asia,6.93,79.84,Asia/Colombo,,,active
+LKHMB,Hambantota,LK,LKA,SEAPORT,Asia,Southern Asia,6.12,81.12,Asia/Colombo,,,active
+BDCGP,Chittagong,BD,BGD,SEAPORT,Asia,Southern Asia,22.34,91.82,Asia/Dhaka,,,active
+BDDAC,Hazrat Shahjalal International Airport (Dhaka),BD,BGD,AIRPORT,Asia,Southern Asia,23.84,90.4,Asia/Dhaka,DAC,VHAK,active
+INMUN,Mundra,IN,IND,SEAPORT,Asia,Southern Asia,22.84,69.8,Asia/Kolkata,,,active
+INJNP,Nhava Sheva (JNPT),IN,IND,SEAPORT,Asia,Southern Asia,18.95,72.96,Asia/Kolkata,,,active
+INBOM,Mumbai (Jawaharlal Nehru),IN,IND,SEAPORT,Asia,Southern Asia,18.93,72.85,Asia/Kolkata,,,active
+INMAA,Chennai,IN,IND,SEAPORT,Asia,Southern Asia,13.08,80.3,Asia/Kolkata,,,active
+INVTZ,Visakhapatnam,IN,IND,SEAPORT,Asia,Southern Asia,17.68,83.27,Asia/Kolkata,,,active
+INIXY,Mormugao (Goa),IN,IND,SEAPORT,Asia,Southern Asia,15.42,73.79,Asia/Kolkata,,,active
+INKRK,Krishnapatnam,IN,IND,SEAPORT,Asia,Southern Asia,14.25,80.13,Asia/Kolkata,,,active
+INDEL,Indira Gandhi International Airport (Delhi),IN,IND,AIRPORT,Asia,Southern Asia,28.56,77.1,Asia/Kolkata,DEL,VIDP,active
+INBOM,Chhatrapati Shivaji International Airport (Mumbai),IN,IND,AIRPORT,Asia,Southern Asia,19.09,72.87,Asia/Kolkata,BOM,VABB,active
+INMAA,Chennai International Airport,IN,IND,AIRPORT,Asia,Southern Asia,12.99,80.17,Asia/Kolkata,MAA,VOMM,active
+PKKHI,Karachi,PK,PAK,SEAPORT,Asia,Southern Asia,24.81,67.02,Asia/Karachi,,,active
+PKKHI,Jinnah International Airport (Karachi),PK,PAK,AIRPORT,Asia,Southern Asia,24.91,67.16,Asia/Karachi,KHI,OPKC,active
+NPBWA,Biratnagar (Birgunj/Parsa),NP,NPL,LAND_PORT,Asia,Southern Asia,26.99,84.88,Asia/Kathmandu,,,active
+INAGT,Agartala-Akhaura (IN/BD),IN,IND,LAND_PORT,Asia,Southern Asia,23.84,91.28,Asia/Kolkata,,,active
+INPET,Petrapole-Benapole (IN/BD),IN,IND,LAND_PORT,Asia,Southern Asia,23.04,88.66,Asia/Kolkata,,,active
+INMOR,Moreh-Tamu (IN/MM),IN,IND,LAND_PORT,Asia,Southern Asia,24.26,94.78,Asia/Kolkata,,,active
+CNKHG,Khorgos (CN/KZ),CN,CHN,LAND_PORT,Asia,Central Asia,44.2,80.4,Asia/Urumqi,,,active
+CNALM,Alashankou (CN/KZ),CN,CHN,LAND_PORT,Asia,Central Asia,45.18,82.57,Asia/Urumqi,,,active
+CNMXZ,Manzhouli (CN/RU),CN,CHN,LAND_PORT,Asia,Eastern Asia,49.43,117.43,Asia/Shanghai,,,active
+CNSFH,Suifenhe (CN/RU),CN,CHN,LAND_PORT,Asia,Eastern Asia,44.5,131.1,Asia/Shanghai,,,active
+CNERM,Erenhot (CN/MN),CN,CHN,LAND_PORT,Asia,Eastern Asia,43.68,111.97,Asia/Shanghai,,,active
+CNMHN,Mohan (CN/LA),CN,CHN,LAND_PORT,Asia,South-Eastern Asia,21.69,101.71,Asia/Shanghai,,,active
+CNHKO,Hekou (CN/VN),CN,CHN,LAND_PORT,Asia,South-Eastern Asia,22.5,103.96,Asia/Shanghai,,,active
+CNPXG,Pingxiang (CN/VN),CN,CHN,LAND_PORT,Asia,South-Eastern Asia,22.1,106.75,Asia/Shanghai,,,active
+MACAS,Casablanca,MA,MAR,SEAPORT,Africa,Northern Africa,33.59,-7.62,Africa/Casablanca,,,active
+MATNG,Tanger Med,MA,MAR,SEAPORT,Africa,Northern Africa,35.85,-5.52,Africa/Casablanca,,,active
+MAAGD,Agadir,MA,MAR,SEAPORT,Africa,Northern Africa,30.41,-9.6,Africa/Casablanca,,,active
+MACAS,Mohammed V International Airport (Casablanca),MA,MAR,AIRPORT,Africa,Northern Africa,33.37,-7.59,Africa/Casablanca,CMN,GMMN,active
+TNTUN,Tunis (Radès),TN,TUN,SEAPORT,Africa,Northern Africa,36.81,10.3,Africa/Tunis,,,active
+TNSFX,Sfax,TN,TUN,SEAPORT,Africa,Northern Africa,34.74,10.76,Africa/Tunis,,,active
+TNTUN,Tunis-Carthage International Airport,TN,TUN,AIRPORT,Africa,Northern Africa,36.85,10.23,Africa/Tunis,TUN,DTTA,active
+DZALG,Algiers,DZ,DZA,SEAPORT,Africa,Northern Africa,36.78,3.06,Africa/Algiers,,,active
+DZORN,Oran,DZ,DZA,SEAPORT,Africa,Northern Africa,35.69,-0.63,Africa/Algiers,,,active
+DZBJA,Béjaïa,DZ,DZA,SEAPORT,Africa,Northern Africa,36.73,5.07,Africa/Algiers,,,active
+LYTIP,Tripoli,LY,LBY,SEAPORT,Africa,Northern Africa,32.9,13.18,Africa/Tripoli,,,restricted
+LYMRA,Misrata,LY,LBY,SEAPORT,Africa,Northern Africa,32.4,15.1,Africa/Tripoli,,,restricted
+KEMBA,Mombasa,KE,KEN,SEAPORT,Africa,Eastern Africa,-4.06,39.66,Africa/Nairobi,,,active
+KENBO,Jomo Kenyatta International Airport (Nairobi),KE,KEN,AIRPORT,Africa,Eastern Africa,-1.32,36.93,Africa/Nairobi,NBO,HKJK,active
+TZDAR,Dar es Salaam,TZ,TZA,SEAPORT,Africa,Eastern Africa,-6.82,39.3,Africa/Dar_es_Salaam,,,active
+TZTGT,Tanga,TZ,TZA,SEAPORT,Africa,Eastern Africa,-5.07,39.1,Africa/Dar_es_Salaam,,,active
+TZZNZ,Zanzibar,TZ,TZA,SEAPORT,Africa,Eastern Africa,-6.17,39.2,Africa/Dar_es_Salaam,,,active
+MZBEW,Beira,MZ,MOZ,SEAPORT,Africa,Eastern Africa,-19.83,34.9,Africa/Maputo,,,active
+MZMPM,Maputo,MZ,MOZ,SEAPORT,Africa,Eastern Africa,-25.97,32.57,Africa/Maputo,,,active
+MzMZC,Nacala,MZ,MOZ,SEAPORT,Africa,Eastern Africa,-14.5,40.68,Africa/Maputo,,,active
+ZADUR,Durban,ZA,ZAF,SEAPORT,Africa,Southern Africa,-29.87,31.03,Africa/Johannesburg,,,active
+ZACTN,Cape Town,ZA,ZAF,SEAPORT,Africa,Southern Africa,-33.91,18.43,Africa/Johannesburg,,,active
+ZAPLZ,Port Elizabeth (Gqeberha),ZA,ZAF,SEAPORT,Africa,Southern Africa,-33.96,25.57,Africa/Johannesburg,,,active
+ZANGQ,Ngqura (Coega),ZA,ZAF,SEAPORT,Africa,Southern Africa,-33.8,25.62,Africa/Johannesburg,,,active
+ZARCB,Richards Bay,ZA,ZAF,SEAPORT,Africa,Southern Africa,-28.8,32.08,Africa/Johannesburg,,,active
+ZASDB,Saldanha Bay,ZA,ZAF,SEAPORT,Africa,Southern Africa,-33.01,17.94,Africa/Johannesburg,,,active
+ZAJNB,OR Tambo International Airport (Johannesburg),ZA,ZAF,AIRPORT,Africa,Southern Africa,-26.13,28.24,Africa/Johannesburg,JNB,FAJS,active
+NAWVB,Walvis Bay,NA,NAM,SEAPORT,Africa,Southern Africa,-22.88,14.5,Africa/Windhoek,,,active
+CIABJ,Abidjan,CI,CIV,SEAPORT,Africa,Western Africa,5.28,-4.02,Africa/Abidjan,,,active
+CISP,San Pedro,CI,CIV,SEAPORT,Africa,Western Africa,4.74,-6.79,Africa/Abidjan,,,active
+GHTEM,Tema,GH,GHA,SEAPORT,Africa,Western Africa,5.69,0.02,Africa/Accra,,,active
+NGAPP,Lagos (Apapa),NG,NGA,SEAPORT,Africa,Western Africa,6.45,3.36,Africa/Lagos,,,active
+NGTCT,Tin Can Island,NG,NGA,SEAPORT,Africa,Western Africa,6.46,3.35,Africa/Lagos,,,active
+NGONN,Onne,NG,NGA,SEAPORT,Africa,Western Africa,4.79,7.16,Africa/Lagos,,,active
+TGKTM,Lomé,TG,TGO,SEAPORT,Africa,Western Africa,6.13,1.28,Africa/Lome,,,active
+BJCOT,Cotonou,BJ,BEN,SEAPORT,Africa,Western Africa,6.37,2.43,Africa/Porto-Novo,,,active
+CMDLA,Douala,CM,CMR,SEAPORT,Africa,Middle Africa,4.05,9.71,Africa/Douala,,,active
+CGPNR,Pointe-Noire,CG,COG,SEAPORT,Africa,Middle Africa,-4.8,11.86,Africa/Brazzaville,,,active
+DRCMDD,Matadi,CD,COD,SEAPORT,Africa,Middle Africa,-5.83,13.47,Africa/Kinshasa,,,active
+SNDKR,Dakar,SN,SEN,SEAPORT,Africa,Western Africa,14.68,-17.42,Africa/Dakar,,,active
+MRNKC,Nouakchott,MR,MRT,SEAPORT,Africa,Western Africa,18.1,-16.02,Africa/Nouakchott,,,active
+GMGLA,Banjul,GM,GMB,SEAPORT,Africa,Western Africa,13.45,-16.57,Africa/Banjul,,,active
+GMCCK,Conakry,GN,GIN,SEAPORT,Africa,Western Africa,9.51,-13.71,Africa/Conakry,,,active
+SLFNA,Freetown,SL,SLE,SEAPORT,Africa,Western Africa,8.49,-13.23,Africa/Freetown,,,active
+LRMLW,Monrovia,LR,LBR,SEAPORT,Africa,Western Africa,6.3,-10.79,Africa/Monrovia,,,active
+ZWBND,Beitbridge (ZW/ZA),ZW,ZWE,LAND_PORT,Africa,Eastern Africa,-22.21,29.99,Africa/Harare,,,active
+ZMMPT,Komatipoort (ZA/MZ),ZA,ZAF,LAND_PORT,Africa,Southern Africa,-25.45,31.97,Africa/Johannesburg,,,active
+TZKMD,Nakonde-Tunduma (ZM/TZ),ZM,ZMB,LAND_PORT,Africa,Eastern Africa,-9.35,32.74,Africa/Lusaka,,,active
+KENMA,Namanga (KE/TZ),KE,KEN,LAND_PORT,Africa,Eastern Africa,-2.55,36.78,Africa/Nairobi,,,active
+UGKLM,Malaba (UG/KE),UG,UGA,LAND_PORT,Africa,Eastern Africa,0.95,34.27,Africa/Kampala,,,active
+AUSYD,Sydney,AU,AUS,SEAPORT,Oceania,Australia and New Zealand,-33.86,151.21,Australia/Sydney,,,active
+AUMEL,Melbourne,AU,AUS,SEAPORT,Oceania,Australia and New Zealand,-37.81,144.94,Australia/Melbourne,,,active
+AUBNE,Brisbane,AU,AUS,SEAPORT,Oceania,Australia and New Zealand,-27.46,153.02,Australia/Brisbane,,,active
+AUFRE,Fremantle,AU,AUS,SEAPORT,Oceania,Australia and New Zealand,-32.07,115.75,Australia/Perth,,,active
+AUADL,Adelaide,AU,AUS,SEAPORT,Oceania,Australia and New Zealand,-34.83,138.5,Australia/Adelaide,,,active
+AUPER,Perth,AU,AUS,SEAPORT,Oceania,Australia and New Zealand,-31.95,115.86,Australia/Perth,,,active
+AUSYD,Sydney Kingsford Smith Airport,AU,AUS,AIRPORT,Oceania,Australia and New Zealand,-33.95,151.18,Australia/Sydney,SYD,YSSY,active
+AUMEL,Melbourne Airport,AU,AUS,AIRPORT,Oceania,Australia and New Zealand,-37.67,144.84,Australia/Melbourne,MEL,YMML,active
+AUBNE,Brisbane Airport,AU,AUS,AIRPORT,Oceania,Australia and New Zealand,-27.39,153.12,Australia/Brisbane,BNE,YBBN,active
+NZAKL,Auckland,NZ,NZL,SEAPORT,Oceania,Australia and New Zealand,-36.85,174.78,Pacific/Auckland,,,active
+NZTRG,Tauranga,NZ,NZL,SEAPORT,Oceania,Australia and New Zealand,-37.65,176.18,Pacific/Auckland,,,active
+NZCHC,Lyttelton,NZ,NZL,SEAPORT,Oceania,Australia and New Zealand,-43.61,172.72,Pacific/Auckland,,,active
+NZWLG,Wellington,NZ,NZL,SEAPORT,Oceania,Australia and New Zealand,-41.29,174.78,Pacific/Auckland,,,active
+NZAKL,Auckland Airport,NZ,NZL,AIRPORT,Oceania,Australia and New Zealand,-37.01,174.79,Pacific/Auckland,AKL,NZAA,active
+FJSUV,Suva,FJ,FJI,SEAPORT,Oceania,Melanesia,-18.14,178.43,Pacific/Fiji,,,active
+PGPOM,Port Moresby,PG,PNG,SEAPORT,Oceania,Melanesia,-9.48,147.18,Pacific/Port_Moresby,,,active
+PGLAE,Lae,PG,PNG,SEAPORT,Oceania,Melanesia,-6.73,146.99,Pacific/Port_Moresby,,,active
+NCNOU,Noumea,NC,NCL,SEAPORT,Oceania,Melanesia,-22.27,166.45,Pacific/Noumea,,,active
+WSSAP,Apia,WS,WSM,SEAPORT,Oceania,Polynesia,-13.84,-171.77,Pacific/Apia,,,active
+TOTBU,Nuku'alofa,TO,TON,SEAPORT,Oceania,Polynesia,-21.14,-175.2,Pacific/Tongatapu,,,active
+SBHIR,Honiara,SB,SLB,SEAPORT,Oceania,Melanesia,-9.43,159.95,Pacific/Guadalcanal,,,active

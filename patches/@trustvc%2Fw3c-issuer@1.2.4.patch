@@ -1,0 +1,44 @@
+diff --git a/dist/did-web/keyPair/bls12381.js b/dist/did-web/keyPair/bls12381.js
+index 6f93d0ff72fe3acf4f460594ab80ae3c59aef7ee..f0cfd29fbf0b201ab22827cf72212dd21f9ee4fd 100644
+--- a/dist/did-web/keyPair/bls12381.js
++++ b/dist/did-web/keyPair/bls12381.js
+@@ -1,6 +1,8 @@
+ 'use strict';
+-
+-var bls12381KeyPair = require('@mattrglobal/bls12381-key-pair');
++// Patched by bun patch: convert the top-level static require of
++// `@mattrglobal/bls12381-key-pair` to a lazy require inside
++// `generateBls12381KeyPair`. See the equivalent patch on
++// @trustvc/w3c-issuer@2.3.0 for the full rationale.
+ var base58 = require('multiformats/bases/base58');
+ var types = require('../../lib/types');
+ 
+@@ -10,6 +12,7 @@ const generateBls12381KeyPair = /* @__PURE__ */ __name(async ({ seed }) => {
+   if (!seed) {
+     throw new Error("Invalid seed");
+   }
++  const bls12381KeyPair = require('@mattrglobal/bls12381-key-pair');
+   const keys = await bls12381KeyPair.Bls12381G2KeyPair.generate({
+     seed
+   });
+diff --git a/dist/esm/did-web/keyPair/bls12381.js b/dist/esm/did-web/keyPair/bls12381.js
+index 29fedee6f43c2a67bc8a46b03a1d9115b98a210c..35fecfe78b764c18509121035e1fbb6fb837594a 100644
+--- a/dist/esm/did-web/keyPair/bls12381.js
++++ b/dist/esm/did-web/keyPair/bls12381.js
+@@ -1,4 +1,7 @@
+-import { Bls12381G2KeyPair } from '@mattrglobal/bls12381-key-pair';
++// Patched by bun patch: convert the top-level static import of
++// `@mattrglobal/bls12381-key-pair` to a dynamic import inside
++// `generateBls12381KeyPair`. See the equivalent patch on
++// @trustvc/w3c-issuer@2.3.0 for the full rationale.
+ import { base58btc } from 'multiformats/bases/base58';
+ import { VerificationType } from '../../lib/types';
+ 
+@@ -8,6 +11,7 @@ const generateBls12381KeyPair = /* @__PURE__ */ __name(async ({ seed }) => {
+   if (!seed) {
+     throw new Error("Invalid seed");
+   }
++  const { Bls12381G2KeyPair } = await import('@mattrglobal/bls12381-key-pair');
+   const keys = await Bls12381G2KeyPair.generate({
+     seed
+   });

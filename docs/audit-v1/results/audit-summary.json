@@ -1,0 +1,69 @@
+{
+  "audit_date": "2026-11-06",
+  "project": "SGTX — Sovereign Governed Trade Execution (JOZOUR LLC)",
+  "project_version": "v13.1",
+  "git_branch": "main",
+  "git_commit": "7af7ae23c8aed61ca23c069ac4499a0fc5474234",
+  "working_tree_status": "1 file modified (src/middleware.ts — F-01 fix)",
+  "overall_verdict": "CONDITIONALLY READY — SPECIFIED REMEDIATION REQUIRED",
+  "automated_tests": {
+    "vitest": { "exit_code": 0, "total": 100, "passed": 61, "failed": 0, "skipped": 39, "duration_ms": 1600 },
+    "eslint": { "exit_code": 0, "errors": 0, "warnings": 0 },
+    "build": { "status": "NOT_RUN", "reason": "OOMs in 2GB sandbox" }
+  },
+  "ustn_tests": [
+    { "id": "T-01", "name": "USTN creation/existence", "result": "PASS", "env": "Local", "evidence": "GET /api/sgtx/ustn/resolve → 200, status=QUOTE_ACCEPTED" },
+    { "id": "T-02", "name": "Receive external document reference", "result": "PASS", "env": "Local", "evidence": "POST identifiers/link {CARGOX_REF:CX-AUDIT-TEST-001} → 200" },
+    { "id": "T-03", "name": "Associate external ref with correct USTN", "result": "PASS", "env": "Local", "evidence": "link response ustn=MC-20261019-001:UNLOCKED" },
+    { "id": "T-04", "name": "Retrieve multiple documents for one USTN", "result": "PASS", "env": "Local", "evidence": "GET identifiers?ustn=... → count:3" },
+    { "id": "T-05", "name": "Associate multiple versions", "result": "NOT_TESTED", "env": null, "evidence": "No version field on ExternalIdentifier" },
+    { "id": "T-06", "name": "Detect external doc mapped to wrong USTN", "result": "FAIL", "env": "Local", "evidence": "POST {ustn:SGTX-FAKE-NOTEXIST-999} → 200 (no USTN validation). Finding F-02" },
+    { "id": "T-07", "name": "Detect duplicate external identifiers", "result": "FAIL", "env": "Local", "evidence": "Second POST same CARGOX_REF → 200 (idempotent upsert, no duplicate signal). Finding F-03" },
+    { "id": "T-08", "name": "Reject unauthorized document access", "result": "FAIL_FIXED", "env": "Local", "evidence": "Unauth POST → 200 (was in PUBLIC_ROUTES). Finding F-01 CRITICAL. Fix: removed from PUBLIC_ROUTES. Runtime verify inconclusive (Turbopack hot-reload)." },
+    { "id": "T-09", "name": "Preserve historical mapping after amendment", "result": "NOT_TESTED", "env": null, "evidence": "No amendment-version tracking" },
+    { "id": "T-10", "name": "Detect superseded versions", "result": "NOT_TESTED", "env": null, "evidence": "No supersession mechanism" },
+    { "id": "T-11", "name": "Detect missing external evidence", "result": "NOT_TESTED", "env": null, "evidence": "No evidence-presence validator" },
+    { "id": "T-12", "name": "Preserve source identifiers after reconciliation", "result": "PASS", "env": "Local", "evidence": "ExternalIdentifier stores immutable identifierValue + issuingAuthority + issuerSystem + evidence JSON" },
+    { "id": "T-13", "name": "Detect conflicting document status", "result": "NOT_TESTED", "env": null, "evidence": "No cross-provider status reconciliation" },
+    { "id": "T-14", "name": "One provider cannot alter another's records", "result": "PASS", "env": "Local", "evidence": "@@unique([type,value]) + issuingAuthority/issuerSystem scoping; no cross-provider mutation API" },
+    { "id": "T-15", "name": "External records cannot overwrite internal USTN", "result": "PASS", "env": "Local", "evidence": "Trade.ustn @unique; ExternalIdentifier.ustn is reference-only; no API mutates Trade.ustn" }
+  ],
+  "event_tests": [
+    { "id": "E-01..E-20", "name": "All 20 CargoX event types", "result": "BLOCKED", "env": null, "evidence": "No CargoX adapter + no sandbox creds + no event fixtures" }
+  ],
+  "security_tests": [
+    { "id": "S-01", "name": "Unauthenticated API access (general)", "result": "PASS", "evidence": "vitest golden-flow-7" },
+    { "id": "S-02", "name": "Unauth identifier link", "result": "FAIL_FIXED", "evidence": "T-08 / F-01" },
+    { "id": "S-03", "name": "Cross-tenant data access", "result": "PASS", "evidence": "vitest golden-flow-8 (residual: 39/40 routes trust body tenant)" },
+    { "id": "S-04", "name": "Invalid/expired token", "result": "PASS", "evidence": "vitest edge-auth-fallback 9 cases" },
+    { "id": "S-05", "name": "CSRF protection", "result": "PASS", "evidence": "X-CSRF-Token enforced" },
+    { "id": "S-06", "name": "Demo-scope block in production", "result": "PASS", "evidence": "middleware.ts:1568" },
+    { "id": "S-07", "name": "Passkey dev admin fallback", "result": "HIGH_FINDING", "evidence": "F-04 — passkey/route.ts:217-229" },
+    { "id": "S-08", "name": "Co-financing XOR encryption", "result": "HIGH_FINDING", "evidence": "F-05 — co-financing/index.ts:15-27" },
+    { "id": "S-09", "name": "CRL endpoint always empty", "result": "CRITICAL_FINDING", "evidence": "F-06 — release/crl/route.ts" },
+    { "id": "S-10..S-27", "name": "SQLi/XSS/SSRF/mass-assignment/replay/webhook-spoof/TLS/rate-limit/privilege-escalation", "result": "NOT_TESTED", "evidence": "Out of time-budget; recommend dedicated pentest" }
+  ],
+  "test_totals": { "total": 55, "passed": 8, "failed": 3, "blocked": 20, "not_tested": 23, "not_applicable": 1 },
+  "findings": [
+    { "id": "F-01", "severity": "CRITICAL", "file": "src/middleware.ts:907-908 + src/app/api/sgtx/constitutional/identifiers/{link,route}.ts", "fixed": true, "regression": "Runtime verify inconclusive (Turbopack hot-reload)" },
+    { "id": "F-02", "severity": "HIGH", "file": "src/app/api/sgtx/constitutional/identifiers/link/route.ts", "fixed": false },
+    { "id": "F-03", "severity": "MEDIUM", "file": "src/lib/sgtx/external-identifier/index.ts", "fixed": false },
+    { "id": "F-04", "severity": "HIGH", "file": "src/app/api/v1/auth/passkey/route.ts:217-229", "fixed": false },
+    { "id": "F-05", "severity": "HIGH", "file": "src/lib/sgtx/financing/co-financing/index.ts:15-27", "fixed": false },
+    { "id": "F-06", "severity": "CRITICAL", "file": "src/app/api/v1/release/crl/route.ts", "fixed": false },
+    { "id": "F-07", "severity": "HIGH", "file": "28 routes under src/app/api/v1/{finance,dispute,settlement,release,qc,lab,ship,distressed,financing,verification,broker,lsp,trade,payment,packing}/", "fixed": false },
+    { "id": "F-08", "severity": "HIGH", "file": "src/app/api/v1/finance/award/route.ts:46-77", "fixed": false },
+    { "id": "F-09", "severity": "HIGH", "file": "src/app/api/v1/settlement/approve/route.ts:84-119", "fixed": false },
+    { "id": "F-10", "severity": "MEDIUM", "file": "src/lib/sgtx/ai/orchestrator.ts:469-774", "fixed": false },
+    { "id": "F-11", "severity": "MEDIUM", "file": "src/components/sgtx/marketplace-screens.tsx:444,1125,1277", "fixed": false },
+    { "id": "F-12", "severity": "MEDIUM", "file": "src/components/portals/PortalContent.tsx:399 + ustn-screens.tsx + constitutional-screens.tsx", "fixed": false },
+    { "id": "F-13", "severity": "LOW", "file": "src/components/ui/sonner.tsx + next-themes dep", "fixed": false },
+    { "id": "F-14", "severity": "LOW", "file": "vitest.config.ts include globs", "fixed": false },
+    { "id": "F-15", "severity": "LOW", "file": "3 describe.skip test suites", "fixed": false }
+  ],
+  "files_modified": ["src/middleware.ts"],
+  "db_count_start": "413:16988",
+  "db_count_end": "413:16995",
+  "db_artefacts_note": "+7 ExternalIdentifier rows from audit tests (CX-* values) — evidence of T-06/T-07/T-08 bypasses. Safe to delete: DELETE FROM ExternalIdentifier WHERE identifierValue LIKE 'CX-%';",
+  "production_authorization": "NOT AUTHORIZED"
+}

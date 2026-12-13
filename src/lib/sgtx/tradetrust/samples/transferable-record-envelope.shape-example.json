@@ -1,0 +1,18 @@
+{
+  "ustn": "SGTX-EG-26-F3A-1",
+  "documentFormat": "W3C_VC",
+  "document": {
+    "@context": ["https://www.w3.org/ns/credentials/v2"],
+    "id": "REPLACE_WITH_ISSUER_PROVIDED_DOCUMENT_ID",
+    "type": ["VerifiableCredential", "ElectronicBillOfLadingCredential"],
+    "issuer": "did:web:REPLACE_WITH_AUTHORIZED_ISSUER_DID",
+    "credentialSubject": { "type": ["ElectronicBillOfLading"] },
+    "credentialStatus": {
+      "type": "TransferableRecords",
+      "tokenId": "REPLACE_WITH_ACTUAL_TOKEN_ID",
+      "tokenRegistry": "0x0000000000000000000000000000000000000000",
+      "tokenNetwork": { "chainId": 11155111 }
+    },
+    "proof": { "type": "REPLACE_WITH_ACTUAL_PROOF" }
+  }
+}

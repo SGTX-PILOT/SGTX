@@ -1,0 +1,39 @@
+=== F-01 RUNTIME VERIFICATION (2026-11-06) ===
+Root cause: isPublicPattern() blanket match for /api/sgtx/constitutional/* (middleware.ts:1822)
+overrode the PUBLIC_ROUTES Set removal. The identifier routes didn't end in
+/submit|/process|/reopen so they were blanket-public.
+
+Fix: added exclusion in middleware.ts:1832:
+  if (/\/identifiers(\/link)?$/.test(path)) return false;
+
+Debug probe confirmed: before fix, x-debug-public-pattern: true (matched).
+After fix, the routes fall through to JWT enforcement (line 1526).
+
+=== TEST 1: unauth POST → identifiers/link ===
+$ curl -s -X POST http://localhost:3000/api/sgtx/constitutional/identifiers/link \
+    -H 'Content-Type: application/json' \
+    -d '{"type":"CARGOX_REF","value":"CX-F01-UNAUTH","ustn":"MC-20261019-001:UNLOCKED"}' -w '\nHTTP %{http_code}'
+{"error":"Authentication required"}
+HTTP 401
+RESULT: PASS (was 200 before fix)
+
+=== TEST 2: unauth GET → identifiers ===
+$ curl -s "http://localhost:3000/api/sgtx/constitutional/identifiers?ustn=MC-20261019-001:UNLOCKED" -w '\nHTTP %{http_code}'
+{"error":"Authentication required"}
+HTTP 401
+RESULT: PASS (was 200 before fix)
+
+=== TEST 3: authed POST (admin) → identifiers/link ===
+$ curl -s -X POST .../identifiers/link -H "Authorization: Bearer $ATOK" -H "X-CSRF-Token: $CSRF" \
+    -d '{"type":"CARGOX_REF","value":"CX-F01-AUTHED-OK","ustn":"MC-20261019-001:UNLOCKED"}' -w '\nHTTP %{http_code}'
+{...identifier created...}
+HTTP 200
+RESULT: PASS (still works for authed users)
+
+=== TEST 4: authed GET (admin) → identifiers ===
+$ curl -s -H "Authorization: Bearer $ATOK" ".../identifiers?ustn=MC-20261019-001:UNLOCKED" -w '\nHTTP %{http_code}'
+{...count:11...}
+HTTP 200
+RESULT: PASS (still works for authed users)
+
+=== SUMMARY: 4/4 PASS. F-01 RUNTIME-VERIFIED. ===

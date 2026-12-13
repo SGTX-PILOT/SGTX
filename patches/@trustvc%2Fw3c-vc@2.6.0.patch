@@ -1,0 +1,35 @@
+diff --git a/dist/esm/index.js b/dist/esm/index.js
+index f53fd589c83d14264cfd5c3a55b007ff8c1fd037..e7749cae2772d29cf56a51d7ae41702bfb784c9b 100644
+--- a/dist/esm/index.js
++++ b/dist/esm/index.js
+@@ -3,4 +3,4 @@ export { deriveCredential, isDerived, isRawDocument, isRawDocumentV1_1, isRawDoc
+ export { getDocumentLoader } from '@trustvc/w3c-context';
+ export { createPresentation, isRawPresentation, isSignedPresentation, signPresentation, verifyPresentation } from './lib/presentation';
+ export * from './lib/types';
+-export { CredentialStatusResult } from './lib/verify/credentialStatus/types';
++// Patched by bun patch: CredentialStatusResult is a type-only export. The original value re-export pointed at an empty types.js (a tsup packaging bug) and broke module load.
+diff --git a/dist/index.js b/dist/index.js
+index fde4f3e7f83905f598ea35cac48324effdfa8e15..3470e78dbf596b3e39bd5c80441206d794e279fd 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -77,10 +77,16 @@ Object.defineProperty(exports, "verifyPresentation", {
+   enumerable: true,
+   get: function () { return presentation.verifyPresentation; }
+ });
+-Object.defineProperty(exports, "CredentialStatusResult", {
+-  enumerable: true,
+-  get: function () { return types.CredentialStatusResult; }
+-});
++// Patched by bun patch: CredentialStatusResult is a type-only export.
++// The original Object.defineProperty getter returned `types.CredentialStatusResult`,
++// which is undefined at runtime because types.js exports nothing. This is
++// harmless (the property is just `undefined`) but tsup's incorrect value
++// re-export caused an ESM module-load failure. We comment it out for
++// consistency with the ESM patch.
++// Object.defineProperty(exports, "CredentialStatusResult", {
++//   enumerable: true,
++//   get: function () { return types.CredentialStatusResult; }
++// });
+ Object.keys(types$1).forEach(function (k) {
+   if (k !== 'default' && !Object.prototype.hasOwnProperty.call(exports, k)) Object.defineProperty(exports, k, {
+     enumerable: true,

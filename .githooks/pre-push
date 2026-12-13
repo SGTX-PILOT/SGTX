@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# SGTX pre-push guard v2 (unified — session 2026-12-06 (d))
+# =============================================================================
+# ROOT-CAUSE GUARD SET. Every rule below exists because a real incident
+# occurred. All blocks exit 1 — no --no-verify bypass for protected refs.
+#
+#   0. IRON RULE — origin/main must stay at the authorized Phase 1 baseline
+#      (354439ed) until final acceptance. ALL main pushes are blocked.
+#   1. No remote branch deletions (irreversible — admin approval only).
+#   2. No rollback pushes (older commit over newer history → use git revert).
+#   3. No non-fast-forward pushes (diverged → pull --rebase first).
+#   4. No file deletions via push (whitelist: .env untracking, dev- routes,
+#      .zscripts/dev.pid runtime artifact).
+#   5. VERCEL DEPLOYMENT GATE — closes the 3c8d2836 failure class
+#      (2026-12-06: stale archival tree pushed → Vercel preview build FAILED).
+#      Any push to refs/heads/backup/* whose pushed tree does NOT carry a
+#      vercel.json "git.deploymentEnabled" gate for backup/* is blocked.
+#      Archival branches must never trigger Vercel builds: stale trees fail
+#      builds, fresh trees waste build minutes. Semantics verified
+#      empirically 2026-12-06: Vercel reads the gate from the PUSHED branch's
+#      vercel.json (probe/vercel-gate-probe @ 0721c42b created NO deployment
+#      object; every ungated push in the same window did).
+#
+# The canonical copy of this hook lives in .githooks/ (committed);
+# scripts/restore-env.sh reinstalls it into .git/hooks/ on every dev boot so
+# sandbox recycles can no longer silently strip it (root cause of the Dec-6
+# unguarded-push window).
+# =============================================================================
+
+set -eu
+
+ZERO="0000000000000000000000000000000000000000"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  branch_name="${remote_ref#refs/heads/}"
+
+  # ── CHECK 0: IRON RULE — main is frozen at the authorized baseline ──────
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "❌ SGTX PRE-PUSH GUARD: push to origin/main is FORBIDDEN." >&2
+    echo "   origin/main = 354439ed is the authorized Phase 1 baseline." >&2
+    echo "   No merges/deployments to main before final acceptance." >&2
+    echo "   Push your work to a feature branch instead." >&2
+    exit 1
+  fi
+
+  # ── CHECK 1: block branch deletions ─────────────────────────────────────
+  if [ "$local_sha" = "$ZERO" ]; then
+    echo "❌ SGTX PRE-PUSH GUARD: blocked DELETION of branch '$branch_name'" >&2
+    echo "   Deletions are irreversible — explicit admin approval only." >&2
+    exit 1
+  fi
+
+  if [ "$remote_sha" = "$ZERO" ]; then
+    # New branch: only the Vercel gate check (CHECK 5) applies.
+    :
+  else
+    # ── CHECK 2: block rollback pushes ────────────────────────────────────
+    if git merge-base --is-ancestor "$local_sha" "$remote_sha" 2>/dev/null; then
+      if [ "$local_sha" = "$remote_sha" ]; then
+        continue # no-op push (identical SHA)
+      fi
+      echo "❌ SGTX PRE-PUSH GUARD: blocked ROLLBACK of branch '$branch_name'" >&2
+      echo "   Remote: $remote_sha → attempted: $local_sha (OLDER)." >&2
+      echo "   Use 'git revert' to create a new commit instead." >&2
+      exit 1
+    fi
+
+    # ── CHECK 3: block non-fast-forward pushes ────────────────────────────
+    if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+      echo "❌ SGTX PRE-PUSH GUARD: blocked NON-FAST-FORWARD update to '$branch_name'" >&2
+      echo "   Remote: $remote_sha ↔ attempted: $local_sha (DIVERGED)." >&2
+      echo "   Pull and rebase first: git pull --rebase origin $branch_name" >&2
+      exit 1
+    fi
+
+    # ── CHECK 4: block file deletions (whitelisted cleanup excepted) ──────
+    DELETED_FILES=$(git diff --name-only --diff-filter=D "$remote_sha" "$local_sha" 2>/dev/null | head -20 || true)
+    if [ -n "${DELETED_FILES:-}" ]; then
+      ALLOWED_DELETES='^mini-services/.*\.env$|^src/app/dev-|^\.zscripts/dev\.pid$'
+      BLOCKED_DELETES=$(echo "$DELETED_FILES" | grep -Ev "$ALLOWED_DELETES" 2>/dev/null || true)
+      if [ -n "${BLOCKED_DELETES:-}" ]; then
+        echo "❌ SGTX PRE-PUSH GUARD: blocked push to '$branch_name' — FILE DELETION DETECTED:" >&2
+        echo "$BLOCKED_DELETES" >&2
+        echo "   Empty the file in a new commit instead, or get admin approval." >&2
+        exit 1
+      fi
+    fi
+  fi
+
+  # ── CHECK 5: Vercel deployment gate for archival branches ───────────────
+  case "$branch_name" in
+    backup/*)
+      VJ=$(git show "$local_sha:vercel.json" 2>/dev/null || true)
+      if ! echo "$VJ" | grep -q 'deploymentEnabled' 2>/dev/null \
+         || ! echo "$VJ" | grep -q '"backup/\*"' 2>/dev/null; then
+        echo "❌ SGTX PRE-PUSH GUARD: push to archival branch '$branch_name' WITHOUT the Vercel deployment gate." >&2
+        echo "   Root cause of the 3c8d2836 failed preview (2026-12-06): a stale" >&2
+        echo "   archival tree triggered a Vercel build that could not succeed." >&2
+        echo "   backup/* branches are archival — they must self-gate. Add to this" >&2
+        echo "   branch's vercel.json:" >&2
+        echo '     "git": { "deploymentEnabled": { "backup/*": false } }' >&2
+        exit 1
+      fi
+      echo "✓ SGTX PRE-PUSH GUARD: backup branch carries the Vercel gate — build will be skipped."
+      ;;
+  esac
+
+  echo "✓ SGTX PRE-PUSH GUARD: allowing push to '$branch_name'"
+done
+
+exit 0

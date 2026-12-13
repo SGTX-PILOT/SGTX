@@ -1,0 +1,2 @@
+locode,name,country,country_code,type,region,subregion,lat,lon,timezone,iata_code,icao_code,status
+USFWR,Fort Worth,US,USA,DRY_PORT,Americas,Northern America,32.78,-97.32,America/Chicago,,,active

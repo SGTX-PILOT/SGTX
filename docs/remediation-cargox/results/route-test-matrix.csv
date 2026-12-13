@@ -1,0 +1,24 @@
+route,method,case,expected,actual,evidence
+/api/sgtx/gov/oneclick-trigger,POST,unauthenticated,401,401,live dev-server probe 2026-11-08 (was: NO auth + NO Governor at ea65cbff)
+/api/sgtx/gov/oneclick-trigger,POST,authenticated+governor deny,403 per Governor,covered service-layer,vitest oneclick-governor-regression.test.ts 9/9 PASS; HTTP E2E BLOCKED (no test credentials)
+/api/sgtx/gov/oneclick-trigger,POST,payment event does not advance customs state,PAYMENT confirmed; aciWorkflowState unchanged,covered service-layer,oneclick.ts C-03.3 (paymentAttemptId separated; customs state starts ACID_PENDING)
+/api/sgtx/gov/adapters/[name]/submit,POST,unauthenticated,401,401,live probe 2026-11-08 (requireGovernor was imported-but-never-invoked at ea65cbff)
+/api/sgtx/gov/adapters/[name]/submit,POST,authenticated+governor,403/ALLOW per Governor,covered service-layer,vitest gov-gates suite PASS
+/api/sgtx/gov/cargox/submit,POST,unauthenticated,401,401,live probe 2026-11-08
+/api/sgtx/gov/cargox/submit,POST,authenticated + mode DISABLED,no provider call; blocked; no fabricated envelope,covered service-layer,cargox-client fail-closed without credentials; integration-mode.test.ts 8/8 PASS
+/api/sgtx/gov/cargox/shipment,POST,unauthenticated,401,401,live probe 2026-11-08
+/api/sgtx/gov/cargox/verify?acid=19digits,GET,unauthenticated,401,401,live probe 2026-11-08
+/api/sgtx/gov/cargox/verify?acid=19digits,GET,authenticated (mode DISABLED),501 truthful blocked result (no verified/timestamp fabrication),code-verified + service-layer,route returns blocked result as 501 (Amendment 2); blocked-surfaces.test.ts PASS
+/api/sgtx/gov/nafeza/declare,POST,unauthenticated,401,401,live probe 2026-11-08
+/api/sgtx/gov/nafeza/declare,POST,authenticated,501 NOT_IMPLEMENTED containment (no fake declarationId/acid),code-verified,route returns blocked result as 501 (C-04/Amendment 2)
+/api/sgtx/gov/nafeza/declare,POST,elapsed time advance,never CLEARED by time,covered service-layer,nafeza.ts timeBasedClearance REMOVED
+/api/sgtx/gov/nafeza/certificate,POST,unauthenticated,401,401,live probe 2026-11-08
+/api/sgtx/gov/nafeza/certificate,POST,authenticated,501 truthful blocked (no fabricated certificateId/status/pdfUrl),code-verified + service-layer,blocked-surfaces.test.ts PASS
+/api/sgtx/gov/nafeza/certificate/[id],GET,unauthenticated,401,401,live probe 2026-11-08
+/api/sgtx/gov/nafeza/certificate/[id],GET,authenticated,501 truthful blocked (no fabricated PDF),code-verified + service-layer,dead success branch removed (Buffer.from(undefined) crash fixed)
+/api/sgtx/dcsa/ebl,POST action=issue_td,unauthenticated,401,401,live probe 2026-11-08
+/api/sgtx/dcsa/ebl,POST action=issue_td,authenticated,501 fail-closed,code-verified,route returns 501 (H-01)
+/api/sgtx/dcsa/ebl,POST action=surrender,authenticated,501 fail-closed; carrierSignature not accepted,code-verified,route returns 501 (H-01)
+/api/sgtx/dcsa/ebl,GET,read-only,allowed only in READ_ONLY_POC,code-verified,SGTX_CARGOX_EBL_MODE default DISABLED
+/api/sgtx/government/cargox,GET,unauthenticated,401,401,live probe 2026-11-08
+/api/sgtx/admin/control-panel,GET,status truthfulness,not_configured for OPA/WasmEdge; no NATS/uptime fabrications,verified live,probe 2026-11-08 returned corrected component statuses

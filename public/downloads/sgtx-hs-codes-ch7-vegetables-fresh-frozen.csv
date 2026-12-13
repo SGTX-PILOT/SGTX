@@ -1,0 +1,73 @@
+hs_code,description,chapter,section,category,keywords,unit,duty_rate_general_pct
+0701.10,"Seed potatoes, fresh or chilled",7,2,Vegetables,seed potato; potato seed; seed tuber,kg,5
+0701.90,"Potatoes, fresh or chilled (other)",7,2,Vegetables,potato; fresh potato; table potato,kg,5
+0702.00,"Tomatoes, fresh or chilled",7,2,Vegetables,tomato; fresh tomato,kg,5
+0703.10,"Onions and shallots, fresh or chilled",7,2,Vegetables,onion; shallot; fresh onion,kg,5
+0703.20,"Garlic, fresh or chilled",7,2,Vegetables,garlic; fresh garlic,kg,5
+0704.10,"Cauliflowers and headed broccoli, fresh or chilled",7,2,Vegetables,cauliflower; broccoli; fresh cauliflower,kg,5
+0704.20,"Brussels sprouts, fresh or chilled",7,2,Vegetables,brussels sprout,kg,5
+0704.30,"Cabbages, kohlrabi, kale, fresh or chilled",7,2,Vegetables,cabbage; kale; fresh cabbage,kg,5
+0704.90,"Brassicas (other), fresh or chilled",7,2,Vegetables,brassica; bok choy; collard,kg,5
+0705.11,"Lettuce, fresh or chilled, cabbage lettuce",7,2,Vegetables,lettuce; iceberg lettuce; cabbage lettuce,kg,5
+0705.19,"Lettuce, fresh or chilled (other)",7,2,Vegetables,lettuce; romaine; leaf lettuce,kg,5
+0705.21,"Chicory, fresh or chilled, witloof",7,2,Vegetables,chicory; witloof; belgian endive,kg,5
+0705.29,"Chicory, fresh or chilled (other)",7,2,Vegetables,chicory; endive; radicchio,kg,5
+0706.10,"Carrots and turnips, fresh or chilled",7,2,Vegetables,carrot; turnip; fresh carrot,kg,5
+0706.90,"Roots, tubers, fresh or chilled (other)",7,2,Vegetables,root vegetable; salisify; celeriac,kg,5
+0707.00,"Cucumbers and gherkins, fresh or chilled",7,2,Vegetables,cucumber; gherkin; fresh cucumber,kg,5
+0708.10,"Peas, shelled or unshelled, fresh or chilled",7,2,Vegetables,pea; garden pea; fresh pea; green pea,kg,5
+0708.20,"Beans, shelled or unshelled, fresh or chilled",7,2,Vegetables,bean; green bean; fresh bean; string bean,kg,5
+0708.90,"Leguminous vegetables, shelled, fresh or chilled (other)",7,2,Vegetables,legume; shelled bean,kg,5
+0709.21,"Beans, fresh or chilled, with pods",7,2,Vegetables,bean; green bean; bean pod,kg,5
+0709.31,"Spinach, fresh or chilled",7,2,Vegetables,spinach; fresh spinach,kg,5
+0709.39,"Leaf vegetables, fresh or chilled (other)",7,2,Vegetables,leaf vegetable; chard; leafy green,kg,5
+0709.40,"Sweet corn, fresh or chilled",7,2,Vegetables,sweet corn; corn on cob; fresh corn,kg,5
+0709.51,"Mushrooms, fresh or chilled, genus Agaricus",7,2,Vegetables,mushroom; button mushroom; agaricus,kg,5
+0709.52,"Mushrooms, fresh or chilled, wood ear",7,2,Vegetables,wood ear mushroom; black fungus mushroom,kg,5
+0709.59,"Mushrooms, fresh or chilled (other)",7,2,Vegetables,mushroom; shiitake; oyster mushroom,kg,5
+0709.61,"Chillies and peppers, sweet, fresh or chilled",7,2,Vegetables,sweet pepper; bell pepper; capsicum,kg,5
+0709.62,"Chillies and peppers (other), fresh or chilled",7,2,Vegetables,chilli; hot pepper; habanero; jalapeno,kg,5
+0709.70,"Spinach, New Zealand spinach, fresh or chilled",7,2,Vegetables,spinach; new zealand spinach,kg,5
+0709.93,"Pumpkins, squash, gourds, fresh or chilled",7,2,Vegetables,pumpkin; squash; gourd; butternut squash,kg,5
+0709.99,"Vegetables, fresh or chilled (other)",7,2,Vegetables,fresh vegetable; okra; artichoke,kg,5
+0710.10,"Potatoes, frozen",7,2,Frozen Vegetables,frozen potato; frozen potato product,kg,5
+0710.21,"Peas, frozen, shelled",7,2,Frozen Vegetables,frozen pea; frozen green pea,kg,5
+0710.22,"Beans, frozen, shelled",7,2,Frozen Vegetables,frozen bean; frozen shelled bean,kg,5
+0710.29,"Leguminous vegetables, frozen, shelled (other)",7,2,Frozen Vegetables,frozen legume,kg,5
+0710.31,"Spinach, frozen",7,2,Frozen Vegetables,frozen spinach,kg,5
+0710.39,"Vegetables, frozen (other)",7,2,Frozen Vegetables,frozen vegetable; frozen mixed vegetable,kg,5
+0710.40,"Sweet corn, frozen",7,2,Frozen Vegetables,frozen corn; frozen sweet corn,kg,5
+0710.80,"Vegetables, frozen (other)",7,2,Frozen Vegetables,frozen vegetable,kg,5
+0710.90,"Mixtures of vegetables, frozen",7,2,Frozen Vegetables,frozen vegetable mix; frozen mixed vegetable,kg,5
+0711.20,"Olives, provisionally preserved",7,2,Preserved Vegetables,olive; provisional olive; brined olive,kg,5
+0711.31,"Capers, provisionally preserved",7,2,Preserved Vegetables,caper; pickled caper,kg,5
+0711.40,"Cucumbers and gherkins, provisionally preserved",7,2,Preserved Vegetables,gherkin; pickled gherkin; pickled cucumber,kg,5
+0711.51,"Mushrooms, provisionally preserved, genus Agaricus",7,2,Preserved Vegetables,preserved mushroom; brined mushroom,kg,5
+0711.59,"Mushrooms, provisionally preserved (other)",7,2,Preserved Vegetables,preserved mushroom,kg,5
+0711.80,"Vegetables, provisionally preserved (other)",7,2,Preserved Vegetables,preserved vegetable; brined vegetable,kg,5
+0711.90,"Vegetables, mixtures, provisionally preserved",7,2,Preserved Vegetables,preserved vegetable mix,kg,5
+0712.20,"Dried mushrooms, whole, cut, sliced, broken or in powder",7,2,Dried Vegetables,dried mushroom; dried shiitake; porcini,kg,5
+0712.31,"Dried potatoes, whole, cut, sliced",7,2,Dried Vegetables,dried potato; potato flake,kg,5
+0712.32,Dried onions,7,2,Dried Vegetables,dried onion; onion powder,kg,5
+0712.33,Dried garlic,7,2,Dried Vegetables,dried garlic; garlic powder,kg,5
+0712.39,"Dried vegetables, whole, cut, sliced (other)",7,2,Dried Vegetables,dried vegetable,kg,5
+0712.90,"Dried vegetables, mixtures",7,2,Dried Vegetables,dried vegetable mix,kg,5
+0713.10,"Peas, dried, shelled, seed",7,2,Dried Legumes,dried pea; split pea; seed pea,kg,5
+0713.20,"Chickpeas (garbanzos), dried, shelled",7,2,Dried Legumes,chickpea; garbanzo; dried chickpea,kg,5
+0713.31,"Beans, dried, shelled, small white",7,2,Dried Legumes,dried bean; white bean; navy bean,kg,5
+0713.32,"Beans, dried, shelled, small red",7,2,Dried Legumes,dried bean; kidney bean; red bean,kg,5
+0713.33,"Beans, dried, shelled, black",7,2,Dried Legumes,dried bean; black bean; black turtle bean,kg,5
+0713.34,"Beans, dried, shelled, mung",7,2,Dried Legumes,mung bean; green gram; dried mung bean,kg,5
+0713.35,"Beans, dried, shelled, adzuki",7,2,Dried Legumes,adzuki bean; adzuki,kg,5
+0713.39,"Beans, dried, shelled (other)",7,2,Dried Legumes,dried bean; pinto bean,kg,5
+0713.40,"Lentils, dried, shelled",7,2,Dried Legumes,lentil; dried lentil; red lentil,kg,5
+0713.50,"Broad beans (Vicia faba), dried, shelled",7,2,Dried Legumes,broad bean; fava bean; dried broad bean,kg,5
+0713.60,"Pigeon peas, dried, shelled",7,2,Dried Legumes,pigeon pea; toor dal,kg,5
+0713.70,"Lentils, dried, shelled (other)",7,2,Dried Legumes,lentil,kg,5
+0713.90,Dried legumes (other),7,2,Dried Legumes,dried legume,kg,5
+0714.10,"Manioc (cassava), fresh, dried, frozen",7,2,Roots & Tubers,cassava; manioc; yuca; tapioca root,kg,5
+0714.20,"Sweet potatoes, fresh, dried, frozen",7,2,Roots & Tubers,sweet potato; yam; fresh sweet potato,kg,5
+0714.30,"Yams, fresh, dried, frozen",7,2,Roots & Tubers,yam; fresh yam,kg,5
+0714.40,"Taro, fresh, dried, frozen",7,2,Roots & Tubers,taro; dasheen; eddoe,kg,5
+0714.50,"Jerusalem artichokes, fresh, dried, frozen",7,2,Roots & Tubers,jerusalem artichoke; sunchoke,kg,5
+0714.90,"Roots and tubers (other), fresh, dried",7,2,Roots & Tubers,root; tuber,kg,5

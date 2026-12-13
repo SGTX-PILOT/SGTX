@@ -1,0 +1,49 @@
+hs_code,description,chapter,section,category,keywords,unit,duty_rate_general_pct
+0901.11,"Coffee, roasted, not decaffeinated",9,2,Coffee,coffee; roasted coffee; coffee bean,kg,10
+0901.12,"Coffee, roasted, decaffeinated",9,2,Coffee,coffee; decaf coffee; decaffeinated coffee,kg,10
+0901.21,"Coffee, not roasted, not decaffeinated",9,2,Coffee,green coffee; raw coffee; coffee bean,kg,0
+0901.22,"Coffee, not roasted, decaffeinated",9,2,Coffee,decaf green coffee,kg,0
+0901.30,"Coffee husks, skins, substitutes containing coffee",9,2,Coffee,coffee husk; coffee skin; chicory coffee,kg,5
+0901.90,"Coffee extracts, essences, concentrates",9,2,Coffee,coffee extract; instant coffee; coffee concentrate,kg,10
+0902.10,"Green tea, not fermented, in immediate packings ≤3 kg",9,2,Tea,green tea; tea; loose green tea,kg,10
+0902.20,"Green tea, not fermented, in packings >3 kg",9,2,Tea,green tea; bulk green tea,kg,10
+0902.30,"Black tea (fermented), in immediate packings ≤3 kg",9,2,Tea,black tea; tea; loose black tea,kg,10
+0902.40,"Black tea (fermented), in packings >3 kg",9,2,Tea,black tea; bulk black tea,kg,10
+0903.00,"Maté, in immediate packings",9,2,Tea,mate; yerba mate,kg,10
+0904.11,"Pepper, neither crushed nor ground",9,2,Spices,pepper; black pepper; white pepper; peppercorn,kg,5
+0904.12,"Pepper, crushed or ground",9,2,Spices,pepper; ground pepper; pepper powder,kg,5
+0904.21,"Paprika, neither crushed nor ground",9,2,Spices,paprika; capsicum; chilli pepper,kg,5
+0904.22,"Paprika, crushed or ground",9,2,Spices,paprika powder; ground paprika,kg,5
+0904.30,"Fruits of genus Capsicum or Pimenta, crushed or ground",9,2,Spices,capsicum; pimenta; allspice,kg,5
+0905.00,Vanilla,9,2,Spices,vanilla; vanilla bean; vanilla pod,kg,5
+0906.10,"Cinnamon and cinnamon-tree flowers, neither crushed nor ground",9,2,Spices,cinnamon; cinnamon bark; cassia,kg,5
+0906.20,"Cinnamon, crushed or ground",9,2,Spices,ground cinnamon; cinnamon powder,kg,5
+0907.00,"Cloves (whole fruit, cloves and stems)",9,2,Spices,clove; whole clove,kg,5
+0908.11,"Nutmeg, neither crushed nor ground",9,2,Spices,nutmeg; whole nutmeg,kg,5
+0908.12,"Nutmeg, crushed or ground",9,2,Spices,ground nutmeg; nutmeg powder,kg,5
+0908.21,"Mace, neither crushed nor ground",9,2,Spices,mace; whole mace,kg,5
+0908.22,"Mace, crushed or ground",9,2,Spices,ground mace,kg,5
+0908.31,"Cardamoms, neither crushed nor ground",9,2,Spices,cardamom; whole cardamom; green cardamom,kg,5
+0908.32,"Cardamoms, crushed or ground",9,2,Spices,ground cardamom,kg,5
+0909.11,"Seeds of anise or badian, neither crushed nor ground",9,2,Spices,anise seed; badian; star anise seed,kg,5
+0909.12,"Seeds of anise or badian, crushed or ground",9,2,Spices,ground anise; anise powder,kg,5
+0909.21,"Seeds of coriander, neither crushed nor ground",9,2,Spices,coriander seed; whole coriander,kg,5
+0909.22,"Seeds of coriander, crushed or ground",9,2,Spices,ground coriander; coriander powder,kg,5
+0909.31,"Seeds of cumin, neither crushed nor ground",9,2,Spices,cumin seed; whole cumin,kg,5
+0909.32,"Seeds of cumin, crushed or ground",9,2,Spices,ground cumin; cumin powder,kg,5
+0909.41,"Seeds of caraway, neither crushed nor ground",9,2,Spices,caraway seed,kg,5
+0909.42,"Seeds of caraway, crushed or ground",9,2,Spices,ground caraway,kg,5
+0909.50,"Seeds of fennel, juniper berries",9,2,Spices,fennel seed; juniper berry,kg,5
+0909.61,"Seeds of anise, fennel, coriander, cumin, caraway (other)",9,2,Spices,anise; fennel; spice seed,kg,5
+0910.11,"Ginger, neither crushed nor ground",9,2,Spices,ginger; whole ginger; fresh ginger,kg,5
+0910.12,"Ginger, crushed or ground",9,2,Spices,ground ginger; ginger powder,kg,5
+0910.20,Saffron,9,2,Spices,saffron,kg,5
+0910.30,Turmeric (Curcuma),9,2,Spices,turmeric; curcuma,kg,5
+0910.40,"Thyme, bay leaves",9,2,Spices,thyme; bay leaf,kg,5
+0910.50,"Curry, curry powder",9,2,Spices,curry; curry powder; curry mix,kg,5
+0910.61,"Spices, mixed, neither crushed nor ground",9,2,Spices,spice mix; whole spice mix,kg,5
+0910.62,"Spices, mixed, crushed or ground",9,2,Spices,ground spice mix; spice blend,kg,5
+0910.69,"Spices (other), neither crushed nor ground",9,2,Spices,spice,kg,5
+0910.70,"Spice seeds (other), crushed or ground",9,2,Spices,ground spice,kg,5
+0910.91,Mixtures of spices and seeds (other),9,2,Spices,spice mix,kg,5
+0910.99,"Spices (other), crushed or ground",9,2,Spices,ground spice,kg,5

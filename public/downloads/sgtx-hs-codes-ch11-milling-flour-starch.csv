@@ -1,0 +1,30 @@
+hs_code,description,chapter,section,category,keywords,unit,duty_rate_general_pct
+1101.00,Wheat or meslin flour,11,2,Milling Products,wheat flour; flour,kg,10
+1102.20,Maize (corn) flour,11,2,Milling Products,maize flour; corn flour; cornmeal,kg,10
+1102.90,Cereal flour (other),11,2,Milling Products,rye flour; rice flour; oat flour,kg,10
+1103.11,Groats and meal of wheat,11,2,Milling Products,wheat groats; wheat meal; semolina,kg,10
+1103.13,Groats and meal of maize (corn),11,2,Milling Products,maize meal; corn meal; polenta,kg,10
+1103.19,Groats and meal (other),11,2,Milling Products,groats; meal,kg,10
+1103.20,"Pellets of flour, groats or meal",11,2,Milling Products,flour pellet; cereal pellet,kg,10
+1104.11,Rolled or flaked grains of wheat,11,2,Milling Products,wheat flake; rolled wheat; flaked wheat,kg,10
+1104.12,Rolled or flaked grains of oats,11,2,Milling Products,oat flake; rolled oat; flaked oat,kg,10
+1104.19,Rolled or flaked grains (other),11,2,Milling Products,cereal flake; rolled grain,kg,10
+1104.21,Worked or kibbled maize (corn),11,2,Milling Products,kibbled maize; worked maize,kg,10
+1104.22,Worked or kibbled wheat,11,2,Milling Products,kibbled wheat,kg,10
+1104.23,Worked or kibbled rice,11,2,Milling Products,kibbled rice,kg,10
+1104.29,Worked or kibbled cereals (other),11,2,Milling Products,kibbled cereal,kg,10
+1104.30,"Germ of cereals, whole, rolled, flaked or ground",11,2,Milling Products,wheat germ; cereal germ,kg,10
+1105.10,"Flour, meal, powder of potatoes",11,2,Milling Products,potato flour; potato powder,kg,10
+1105.20,"Flakes, granules and pellets of potatoes",11,2,Milling Products,potato flake; potato granule; potato pellet,kg,10
+1106.10,"Flour, meal, powder of dried legumes",11,2,Milling Products,legume flour; chickpea flour; lentil flour,kg,10
+1106.20,"Flour, meal, powder of sago or of roots or tubers",11,2,Milling Products,tapioca flour; cassava flour; sago flour,kg,10
+1106.30,"Flour, meal, powder of fruit",11,2,Milling Products,banana flour; fruit flour,kg,10
+1107.10,"Malt, not roasted",11,2,Milling Products,malt; barley malt; unroasted malt,kg,10
+1107.20,"Malt, roasted",11,2,Milling Products,roasted malt; malt; black malt,kg,10
+1108.11,Wheat starch,11,2,Starch,wheat starch,kg,10
+1108.12,Maize (corn) starch,11,2,Starch,corn starch; maize starch,kg,10
+1108.13,Potato starch,11,2,Starch,potato starch,kg,10
+1108.14,Manioc (cassava) starch,11,2,Starch,cassava starch; tapioca starch,kg,10
+1108.19,Starches (other),11,2,Starch,starch; rice starch,kg,10
+1108.20,Inulin,11,2,Starch,inulin,kg,10
+1109.00,"Wheat gluten, whether or not dried",11,2,Milling Products,wheat gluten; vital wheat gluten,kg,10

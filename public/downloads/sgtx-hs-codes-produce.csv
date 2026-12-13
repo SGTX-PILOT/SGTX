@@ -1,0 +1,302 @@
+hs_code,description,chapter,section,category,keywords,unit,duty_rate_general_pct
+0701.10,"Seed potatoes, fresh or chilled",7,2,Vegetables,seed potato; potato seed; seed tuber,kg,5
+0701.90,"Potatoes, fresh or chilled (other)",7,2,Vegetables,potato; fresh potato; table potato,kg,5
+0702.00,"Tomatoes, fresh or chilled",7,2,Vegetables,tomato; fresh tomato,kg,5
+0703.10,"Onions and shallots, fresh or chilled",7,2,Vegetables,onion; shallot; fresh onion,kg,5
+0703.20,"Garlic, fresh or chilled",7,2,Vegetables,garlic; fresh garlic,kg,5
+0704.10,"Cauliflowers and headed broccoli, fresh or chilled",7,2,Vegetables,cauliflower; broccoli; fresh cauliflower,kg,5
+0704.20,"Brussels sprouts, fresh or chilled",7,2,Vegetables,brussels sprout,kg,5
+0704.30,"Cabbages, kohlrabi, kale, fresh or chilled",7,2,Vegetables,cabbage; kale; fresh cabbage,kg,5
+0704.90,"Brassicas (other), fresh or chilled",7,2,Vegetables,brassica; bok choy; collard,kg,5
+0705.11,"Lettuce, fresh or chilled, cabbage lettuce",7,2,Vegetables,lettuce; iceberg lettuce; cabbage lettuce,kg,5
+0705.19,"Lettuce, fresh or chilled (other)",7,2,Vegetables,lettuce; romaine; leaf lettuce,kg,5
+0705.21,"Chicory, fresh or chilled, witloof",7,2,Vegetables,chicory; witloof; belgian endive,kg,5
+0705.29,"Chicory, fresh or chilled (other)",7,2,Vegetables,chicory; endive; radicchio,kg,5
+0706.10,"Carrots and turnips, fresh or chilled",7,2,Vegetables,carrot; turnip; fresh carrot,kg,5
+0706.90,"Roots, tubers, fresh or chilled (other)",7,2,Vegetables,root vegetable; salisify; celeriac,kg,5
+0707.00,"Cucumbers and gherkins, fresh or chilled",7,2,Vegetables,cucumber; gherkin; fresh cucumber,kg,5
+0708.10,"Peas, shelled or unshelled, fresh or chilled",7,2,Vegetables,pea; garden pea; fresh pea; green pea,kg,5
+0708.20,"Beans, shelled or unshelled, fresh or chilled",7,2,Vegetables,bean; green bean; fresh bean; string bean,kg,5
+0708.90,"Leguminous vegetables, shelled, fresh or chilled (other)",7,2,Vegetables,legume; shelled bean,kg,5
+0709.21,"Beans, fresh or chilled, with pods",7,2,Vegetables,bean; green bean; bean pod,kg,5
+0709.31,"Spinach, fresh or chilled",7,2,Vegetables,spinach; fresh spinach,kg,5
+0709.39,"Leaf vegetables, fresh or chilled (other)",7,2,Vegetables,leaf vegetable; chard; leafy green,kg,5
+0709.40,"Sweet corn, fresh or chilled",7,2,Vegetables,sweet corn; corn on cob; fresh corn,kg,5
+0709.51,"Mushrooms, fresh or chilled, genus Agaricus",7,2,Vegetables,mushroom; button mushroom; agaricus,kg,5
+0709.52,"Mushrooms, fresh or chilled, wood ear",7,2,Vegetables,wood ear mushroom; black fungus mushroom,kg,5
+0709.59,"Mushrooms, fresh or chilled (other)",7,2,Vegetables,mushroom; shiitake; oyster mushroom,kg,5
+0709.61,"Chillies and peppers, sweet, fresh or chilled",7,2,Vegetables,sweet pepper; bell pepper; capsicum,kg,5
+0709.62,"Chillies and peppers (other), fresh or chilled",7,2,Vegetables,chilli; hot pepper; habanero; jalapeno,kg,5
+0709.70,"Spinach, New Zealand spinach, fresh or chilled",7,2,Vegetables,spinach; new zealand spinach,kg,5
+0709.93,"Pumpkins, squash, gourds, fresh or chilled",7,2,Vegetables,pumpkin; squash; gourd; butternut squash,kg,5
+0709.99,"Vegetables, fresh or chilled (other)",7,2,Vegetables,fresh vegetable; okra; artichoke,kg,5
+0710.10,"Potatoes, frozen",7,2,Frozen Vegetables,frozen potato; frozen potato product,kg,5
+0710.21,"Peas, frozen, shelled",7,2,Frozen Vegetables,frozen pea; frozen green pea,kg,5
+0710.22,"Beans, frozen, shelled",7,2,Frozen Vegetables,frozen bean; frozen shelled bean,kg,5
+0710.29,"Leguminous vegetables, frozen, shelled (other)",7,2,Frozen Vegetables,frozen legume,kg,5
+0710.31,"Spinach, frozen",7,2,Frozen Vegetables,frozen spinach,kg,5
+0710.39,"Vegetables, frozen (other)",7,2,Frozen Vegetables,frozen vegetable; frozen mixed vegetable,kg,5
+0710.40,"Sweet corn, frozen",7,2,Frozen Vegetables,frozen corn; frozen sweet corn,kg,5
+0710.80,"Vegetables, frozen (other)",7,2,Frozen Vegetables,frozen vegetable,kg,5
+0710.90,"Mixtures of vegetables, frozen",7,2,Frozen Vegetables,frozen vegetable mix; frozen mixed vegetable,kg,5
+0711.20,"Olives, provisionally preserved",7,2,Preserved Vegetables,olive; provisional olive; brined olive,kg,5
+0711.31,"Capers, provisionally preserved",7,2,Preserved Vegetables,caper; pickled caper,kg,5
+0711.40,"Cucumbers and gherkins, provisionally preserved",7,2,Preserved Vegetables,gherkin; pickled gherkin; pickled cucumber,kg,5
+0711.51,"Mushrooms, provisionally preserved, genus Agaricus",7,2,Preserved Vegetables,preserved mushroom; brined mushroom,kg,5
+0711.59,"Mushrooms, provisionally preserved (other)",7,2,Preserved Vegetables,preserved mushroom,kg,5
+0711.80,"Vegetables, provisionally preserved (other)",7,2,Preserved Vegetables,preserved vegetable; brined vegetable,kg,5
+0711.90,"Vegetables, mixtures, provisionally preserved",7,2,Preserved Vegetables,preserved vegetable mix,kg,5
+0712.20,"Dried mushrooms, whole, cut, sliced, broken or in powder",7,2,Dried Vegetables,dried mushroom; dried shiitake; porcini,kg,5
+0712.31,"Dried potatoes, whole, cut, sliced",7,2,Dried Vegetables,dried potato; potato flake,kg,5
+0712.32,Dried onions,7,2,Dried Vegetables,dried onion; onion powder,kg,5
+0712.33,Dried garlic,7,2,Dried Vegetables,dried garlic; garlic powder,kg,5
+0712.39,"Dried vegetables, whole, cut, sliced (other)",7,2,Dried Vegetables,dried vegetable,kg,5
+0712.90,"Dried vegetables, mixtures",7,2,Dried Vegetables,dried vegetable mix,kg,5
+0713.10,"Peas, dried, shelled, seed",7,2,Dried Legumes,dried pea; split pea; seed pea,kg,5
+0713.20,"Chickpeas (garbanzos), dried, shelled",7,2,Dried Legumes,chickpea; garbanzo; dried chickpea,kg,5
+0713.31,"Beans, dried, shelled, small white",7,2,Dried Legumes,dried bean; white bean; navy bean,kg,5
+0713.32,"Beans, dried, shelled, small red",7,2,Dried Legumes,dried bean; kidney bean; red bean,kg,5
+0713.33,"Beans, dried, shelled, black",7,2,Dried Legumes,dried bean; black bean; black turtle bean,kg,5
+0713.34,"Beans, dried, shelled, mung",7,2,Dried Legumes,mung bean; green gram; dried mung bean,kg,5
+0713.35,"Beans, dried, shelled, adzuki",7,2,Dried Legumes,adzuki bean; adzuki,kg,5
+0713.39,"Beans, dried, shelled (other)",7,2,Dried Legumes,dried bean; pinto bean,kg,5
+0713.40,"Lentils, dried, shelled",7,2,Dried Legumes,lentil; dried lentil; red lentil,kg,5
+0713.50,"Broad beans (Vicia faba), dried, shelled",7,2,Dried Legumes,broad bean; fava bean; dried broad bean,kg,5
+0713.60,"Pigeon peas, dried, shelled",7,2,Dried Legumes,pigeon pea; toor dal,kg,5
+0713.70,"Lentils, dried, shelled (other)",7,2,Dried Legumes,lentil,kg,5
+0713.90,Dried legumes (other),7,2,Dried Legumes,dried legume,kg,5
+0714.10,"Manioc (cassava), fresh, dried, frozen",7,2,Roots & Tubers,cassava; manioc; yuca; tapioca root,kg,5
+0714.20,"Sweet potatoes, fresh, dried, frozen",7,2,Roots & Tubers,sweet potato; yam; fresh sweet potato,kg,5
+0714.30,"Yams, fresh, dried, frozen",7,2,Roots & Tubers,yam; fresh yam,kg,5
+0714.40,"Taro, fresh, dried, frozen",7,2,Roots & Tubers,taro; dasheen; eddoe,kg,5
+0714.50,"Jerusalem artichokes, fresh, dried, frozen",7,2,Roots & Tubers,jerusalem artichoke; sunchoke,kg,5
+0714.90,"Roots and tubers (other), fresh, dried",7,2,Roots & Tubers,root; tuber,kg,5
+0801.11,"Coconuts, desiccated",8,2,Nuts & Fruits,coconut; desiccated coconut; shredded coconut,kg,5
+0801.19,"Coconuts, fresh or dried (other)",8,2,Nuts & Fruits,coconut; fresh coconut; whole coconut,kg,5
+0801.20,"Brazil nuts, fresh or dried, in shell",8,2,Nuts & Fruits,brazil nut; in-shell brazil nut,kg,5
+0801.21,"Brazil nuts, shelled",8,2,Nuts & Fruits,brazil nut; shelled brazil nut,kg,5
+0801.22,"Brazil nuts, in shell",8,2,Nuts & Fruits,brazil nut; brazil nut in shell,kg,5
+0801.31,"Cashew nuts, shelled",8,2,Nuts & Fruits,cashew; cashew nut; shelled cashew,kg,5
+0801.32,"Cashew nuts, in shell",8,2,Nuts & Fruits,cashew; cashew nut in shell,kg,5
+0802.11,"Almonds, in shell",8,2,Nuts & Fruits,almond; almond in shell,kg,5
+0802.12,"Almonds, shelled",8,2,Nuts & Fruits,almond; shelled almond; blanched almond,kg,5
+0802.21,"Hazelnuts (filberts), in shell",8,2,Nuts & Fruits,hazelnut; filbert; in-shell hazelnut,kg,5
+0802.22,"Hazelnuts (filberts), shelled",8,2,Nuts & Fruits,hazelnut; shelled hazelnut,kg,5
+0802.31,"Walnuts, in shell",8,2,Nuts & Fruits,walnut; in-shell walnut,kg,5
+0802.32,"Walnuts, shelled",8,2,Nuts & Fruits,walnut; shelled walnut; walnut half,kg,5
+0802.41,"Chestnuts, fresh",8,2,Nuts & Fruits,chestnut; fresh chestnut,kg,5
+0802.42,Chestnuts (Castanea spp.),8,2,Nuts & Fruits,chestnut,kg,5
+0802.50,"Pistachios, fresh or dried",8,2,Nuts & Fruits,pistachio; pistachio nut,kg,5
+0802.60,"Macadamia nuts, fresh or dried",8,2,Nuts & Fruits,macadamia; macadamia nut,kg,5
+0802.70,"Pecan nuts, fresh or dried",8,2,Nuts & Fruits,pecan; pecan nut,kg,5
+0802.80,"Betel nuts (areca nut), fresh or dried",8,2,Nuts & Fruits,betel nut; areca nut,kg,5
+0802.90,"Other nuts, fresh or dried",8,2,Nuts & Fruits,nut; pine nut; hickory nut,kg,5
+0803.10,"Bananas, plantains, fresh or dried",8,2,Nuts & Fruits,banana; plantain; fresh banana; cavendish banana,kg,5
+0803.90,"Bananas, plantains (other)",8,2,Nuts & Fruits,banana,kg,5
+0804.11,"Dates, fresh or dried",8,2,Nuts & Fruits,date; fresh date; dried date; medjool date,kg,5
+0804.12,"Figs, fresh or dried",8,2,Nuts & Fruits,fig; fresh fig; dried fig,kg,5
+0804.20,"Pineapples, fresh or dried",8,2,Nuts & Fruits,pineapple; fresh pineapple,kg,5
+0804.30,"Avocados, fresh or dried",8,2,Nuts & Fruits,avocado; fresh avocado; hass avocado,kg,5
+0804.40,"Guavas, mangoes and mangosteens, fresh or dried",8,2,Nuts & Fruits,mango; guava; mangosteen; fresh mango,kg,5
+0804.50,"Mangoes, fresh or dried",8,2,Nuts & Fruits,mango; fresh mango,kg,5
+0805.10,"Oranges, fresh or dried",8,2,Citrus Fruit,orange; fresh orange; valencia orange,kg,5
+0805.21,"Mandarins, fresh or dried",8,2,Citrus Fruit,mandarin; clementine; tangerine,kg,5
+0805.22,"Mandarins, fresh or dried, Wilking",8,2,Citrus Fruit,mandarin; wilking,kg,5
+0805.29,"Mandarins, fresh or dried (other)",8,2,Citrus Fruit,mandarin; satsuma,kg,5
+0805.40,"Grapefruit, fresh or dried",8,2,Citrus Fruit,grapefruit; pomelo; fresh grapefruit,kg,5
+0805.50,"Lemons and limes, fresh or dried",8,2,Citrus Fruit,lemon; lime; fresh lemon,kg,5
+0805.90,"Citrus fruit, fresh or dried (other)",8,2,Citrus Fruit,citrus; kumquat; calamondin,kg,5
+0806.10,"Grapes, fresh",8,2,Nuts & Fruits,grape; fresh grape; table grape,kg,5
+0806.20,"Grapes, dried",8,2,Nuts & Fruits,raisin; sultana; currant; dried grape,kg,5
+0807.11,"Watermelons, fresh",8,2,Melons,watermelon; fresh watermelon,kg,5
+0807.19,"Melons, fresh (other)",8,2,Melons,melon; cantaloupe; honeydew,kg,5
+0807.20,"Papaws (papayas), fresh",8,2,Melons,papaya; papaw; fresh papaya,kg,5
+0808.10,"Apples, fresh",8,2,Pome Fruit,apple; fresh apple; gala apple; fuji apple,kg,5
+0808.20,"Pears and quinces, fresh",8,2,Pome Fruit,pear; quince; fresh pear,kg,5
+0808.30,"Pears, fresh",8,2,Pome Fruit,pear; fresh pear,kg,5
+0809.10,"Apricots, fresh",8,2,Stone Fruit,apricot; fresh apricot,kg,5
+0809.21,"Cherries, fresh, sour",8,2,Stone Fruit,cherry; sour cherry; fresh cherry,kg,5
+0809.29,"Cherries, fresh (other)",8,2,Stone Fruit,cherry; sweet cherry; bing cherry,kg,5
+0809.30,"Peaches, including nectarines, fresh",8,2,Stone Fruit,peach; nectarine; fresh peach,kg,5
+0809.40,"Plums and sloes, fresh",8,2,Stone Fruit,plum; sloe; fresh plum,kg,5
+0810.10,"Strawberries, fresh",8,2,Berries,strawberry; fresh strawberry,kg,5
+0810.20,"Raspberries, blackberries, mulberries, loganberries, fresh",8,2,Berries,raspberry; blackberry; mulberry,kg,5
+0810.30,"Black, white or red currants and gooseberries, fresh",8,2,Berries,currant; gooseberry,kg,5
+0810.40,"Cranberries, blueberries and other Vaccinium spp., fresh",8,2,Berries,cranberry; blueberry,kg,5
+0810.50,"Kiwifruit, fresh",8,2,Nuts & Fruits,kiwifruit; kiwi; fresh kiwifruit,kg,5
+0810.60,"Durian, fresh",8,2,Nuts & Fruits,durian; fresh durian,kg,5
+0810.70,"Persimmons, fresh",8,2,Nuts & Fruits,persimmon; fresh persimmon,kg,5
+0810.90,"Other fruit, fresh",8,2,Nuts & Fruits,fresh fruit; lychee; passion fruit; rambutan,kg,5
+0811.10,"Strawberries, frozen, whether or not added sugar",8,2,Frozen Fruit,frozen strawberry,kg,5
+0811.20,"Raspberries, blackberries, mulberries, frozen",8,2,Frozen Fruit,frozen raspberry; frozen blackberry,kg,5
+0811.90,"Other fruit, frozen, whether or not added sugar",8,2,Frozen Fruit,frozen fruit; frozen mango,kg,5
+0812.10,"Cherries, provisionally preserved",8,2,Preserved Fruit,preserved cherry; brined cherry,kg,5
+0812.90,"Fruit, provisionally preserved (other)",8,2,Preserved Fruit,preserved fruit,kg,5
+0813.10,"Apricots, dried",8,2,Dried Fruit,dried apricot; apricot,kg,5
+0813.20,"Prunes, dried",8,2,Dried Fruit,prune; dried plum,kg,5
+0813.30,"Apples, dried",8,2,Dried Fruit,dried apple; apple ring,kg,5
+0813.40,Other dried fruit,8,2,Dried Fruit,dried fruit; dried mango; dried pineapple,kg,5
+0813.50,Mixtures of nuts or dried fruits,8,2,Dried Fruit,dried fruit mix; trail mix; nut mix,kg,5
+0814.00,"Peel of citrus fruit or melons, fresh, frozen, dried",8,2,Nuts & Fruits,citrus peel; melon peel; orange peel,kg,5
+0901.11,"Coffee, roasted, not decaffeinated",9,2,Coffee,coffee; roasted coffee; coffee bean,kg,10
+0901.12,"Coffee, roasted, decaffeinated",9,2,Coffee,coffee; decaf coffee; decaffeinated coffee,kg,10
+0901.21,"Coffee, not roasted, not decaffeinated",9,2,Coffee,green coffee; raw coffee; coffee bean,kg,0
+0901.22,"Coffee, not roasted, decaffeinated",9,2,Coffee,decaf green coffee,kg,0
+0901.30,"Coffee husks, skins, substitutes containing coffee",9,2,Coffee,coffee husk; coffee skin; chicory coffee,kg,5
+0901.90,"Coffee extracts, essences, concentrates",9,2,Coffee,coffee extract; instant coffee; coffee concentrate,kg,10
+0902.10,"Green tea, not fermented, in immediate packings ≤3 kg",9,2,Tea,green tea; tea; loose green tea,kg,10
+0902.20,"Green tea, not fermented, in packings >3 kg",9,2,Tea,green tea; bulk green tea,kg,10
+0902.30,"Black tea (fermented), in immediate packings ≤3 kg",9,2,Tea,black tea; tea; loose black tea,kg,10
+0902.40,"Black tea (fermented), in packings >3 kg",9,2,Tea,black tea; bulk black tea,kg,10
+0903.00,"Maté, in immediate packings",9,2,Tea,mate; yerba mate,kg,10
+0904.11,"Pepper, neither crushed nor ground",9,2,Spices,pepper; black pepper; white pepper; peppercorn,kg,5
+0904.12,"Pepper, crushed or ground",9,2,Spices,pepper; ground pepper; pepper powder,kg,5
+0904.21,"Paprika, neither crushed nor ground",9,2,Spices,paprika; capsicum; chilli pepper,kg,5
+0904.22,"Paprika, crushed or ground",9,2,Spices,paprika powder; ground paprika,kg,5
+0904.30,"Fruits of genus Capsicum or Pimenta, crushed or ground",9,2,Spices,capsicum; pimenta; allspice,kg,5
+0905.00,Vanilla,9,2,Spices,vanilla; vanilla bean; vanilla pod,kg,5
+0906.10,"Cinnamon and cinnamon-tree flowers, neither crushed nor ground",9,2,Spices,cinnamon; cinnamon bark; cassia,kg,5
+0906.20,"Cinnamon, crushed or ground",9,2,Spices,ground cinnamon; cinnamon powder,kg,5
+0907.00,"Cloves (whole fruit, cloves and stems)",9,2,Spices,clove; whole clove,kg,5
+0908.11,"Nutmeg, neither crushed nor ground",9,2,Spices,nutmeg; whole nutmeg,kg,5
+0908.12,"Nutmeg, crushed or ground",9,2,Spices,ground nutmeg; nutmeg powder,kg,5
+0908.21,"Mace, neither crushed nor ground",9,2,Spices,mace; whole mace,kg,5
+0908.22,"Mace, crushed or ground",9,2,Spices,ground mace,kg,5
+0908.31,"Cardamoms, neither crushed nor ground",9,2,Spices,cardamom; whole cardamom; green cardamom,kg,5
+0908.32,"Cardamoms, crushed or ground",9,2,Spices,ground cardamom,kg,5
+0909.11,"Seeds of anise or badian, neither crushed nor ground",9,2,Spices,anise seed; badian; star anise seed,kg,5
+0909.12,"Seeds of anise or badian, crushed or ground",9,2,Spices,ground anise; anise powder,kg,5
+0909.21,"Seeds of coriander, neither crushed nor ground",9,2,Spices,coriander seed; whole coriander,kg,5
+0909.22,"Seeds of coriander, crushed or ground",9,2,Spices,ground coriander; coriander powder,kg,5
+0909.31,"Seeds of cumin, neither crushed nor ground",9,2,Spices,cumin seed; whole cumin,kg,5
+0909.32,"Seeds of cumin, crushed or ground",9,2,Spices,ground cumin; cumin powder,kg,5
+0909.41,"Seeds of caraway, neither crushed nor ground",9,2,Spices,caraway seed,kg,5
+0909.42,"Seeds of caraway, crushed or ground",9,2,Spices,ground caraway,kg,5
+0909.50,"Seeds of fennel, juniper berries",9,2,Spices,fennel seed; juniper berry,kg,5
+0909.61,"Seeds of anise, fennel, coriander, cumin, caraway (other)",9,2,Spices,anise; fennel; spice seed,kg,5
+0910.11,"Ginger, neither crushed nor ground",9,2,Spices,ginger; whole ginger; fresh ginger,kg,5
+0910.12,"Ginger, crushed or ground",9,2,Spices,ground ginger; ginger powder,kg,5
+0910.20,Saffron,9,2,Spices,saffron,kg,5
+0910.30,Turmeric (Curcuma),9,2,Spices,turmeric; curcuma,kg,5
+0910.40,"Thyme, bay leaves",9,2,Spices,thyme; bay leaf,kg,5
+0910.50,"Curry, curry powder",9,2,Spices,curry; curry powder; curry mix,kg,5
+0910.61,"Spices, mixed, neither crushed nor ground",9,2,Spices,spice mix; whole spice mix,kg,5
+0910.62,"Spices, mixed, crushed or ground",9,2,Spices,ground spice mix; spice blend,kg,5
+0910.69,"Spices (other), neither crushed nor ground",9,2,Spices,spice,kg,5
+0910.70,"Spice seeds (other), crushed or ground",9,2,Spices,ground spice,kg,5
+0910.91,Mixtures of spices and seeds (other),9,2,Spices,spice mix,kg,5
+0910.99,"Spices (other), crushed or ground",9,2,Spices,ground spice,kg,5
+1001.11,"Durum wheat, seed",10,2,Cereals,durum wheat; wheat seed; seed wheat,kg,0
+1001.19,Durum wheat (other),10,2,Cereals,durum wheat; wheat,kg,0
+1001.91,"Wheat (other), seed",10,2,Cereals,wheat seed; seed wheat,kg,0
+1001.99,Wheat (other),10,2,Cereals,wheat; common wheat; bread wheat,kg,0
+1002.10,"Rye, seed",10,2,Cereals,rye seed; seed rye,kg,0
+1002.90,Rye (other),10,2,Cereals,rye; cereal rye,kg,0
+1003.10,"Barley, seed",10,2,Cereals,barley seed; seed barley,kg,0
+1003.90,Barley (other),10,2,Cereals,barley; malting barley,kg,0
+1004.10,"Oats, seed",10,2,Cereals,oat seed; seed oat,kg,0
+1004.90,Oats (other),10,2,Cereals,oat; oats,kg,0
+1005.10,"Maize (corn), seed",10,2,Cereals,maize seed; corn seed; seed corn,kg,0
+1005.90,Maize (corn) (other),10,2,Cereals,maize; corn; yellow corn,kg,0
+1006.10,Rice in the husk (paddy or rough rice),10,2,Cereals,paddy rice; rough rice; rice paddy,kg,5
+1006.20,Husked (brown) rice,10,2,Cereals,brown rice; husked rice,kg,5
+1006.30,"Semi-milled or wholly milled rice, whether or not polished or glazed",10,2,Cereals,white rice; milled rice; polished rice,kg,5
+1006.31,"Semi-milled or wholly milled rice, long grain",10,2,Cereals,long grain rice; white rice,kg,5
+1006.32,"Semi-milled or wholly milled rice, medium grain",10,2,Cereals,medium grain rice; white rice,kg,5
+1006.33,"Semi-milled or wholly milled rice, short grain",10,2,Cereals,short grain rice; white rice,kg,5
+1006.34,Semi-milled or wholly milled rice (other),10,2,Cereals,milled rice,kg,5
+1006.40,Broken rice,10,2,Cereals,broken rice,kg,5
+1007.10,"Grain sorghum, seed",10,2,Cereals,sorghum seed; seed sorghum,kg,0
+1007.90,Grain sorghum (other),10,2,Cereals,sorghum; grain sorghum,kg,0
+1008.10,Buckwheat,10,2,Cereals,buckwheat,kg,0
+1008.21,"Millet, seed",10,2,Cereals,millet seed,kg,0
+1008.29,Millet (other),10,2,Cereals,millet,kg,0
+1008.30,Canary seed,10,2,Cereals,canary seed,kg,0
+1008.40,Quinoa,10,2,Cereals,quinoa,kg,0
+1008.50,Triticale,10,2,Cereals,triticale,kg,0
+1008.60,Spelt (Triticum spelta),10,2,Cereals,spelt,kg,0
+1008.90,Cereals (other),10,2,Cereals,cereal; fonio; teff,kg,0
+1101.00,Wheat or meslin flour,11,2,Milling Products,wheat flour; flour,kg,10
+1102.20,Maize (corn) flour,11,2,Milling Products,maize flour; corn flour; cornmeal,kg,10
+1102.90,Cereal flour (other),11,2,Milling Products,rye flour; rice flour; oat flour,kg,10
+1103.11,Groats and meal of wheat,11,2,Milling Products,wheat groats; wheat meal; semolina,kg,10
+1103.13,Groats and meal of maize (corn),11,2,Milling Products,maize meal; corn meal; polenta,kg,10
+1103.19,Groats and meal (other),11,2,Milling Products,groats; meal,kg,10
+1103.20,"Pellets of flour, groats or meal",11,2,Milling Products,flour pellet; cereal pellet,kg,10
+1104.11,Rolled or flaked grains of wheat,11,2,Milling Products,wheat flake; rolled wheat; flaked wheat,kg,10
+1104.12,Rolled or flaked grains of oats,11,2,Milling Products,oat flake; rolled oat; flaked oat,kg,10
+1104.19,Rolled or flaked grains (other),11,2,Milling Products,cereal flake; rolled grain,kg,10
+1104.21,Worked or kibbled maize (corn),11,2,Milling Products,kibbled maize; worked maize,kg,10
+1104.22,Worked or kibbled wheat,11,2,Milling Products,kibbled wheat,kg,10
+1104.23,Worked or kibbled rice,11,2,Milling Products,kibbled rice,kg,10
+1104.29,Worked or kibbled cereals (other),11,2,Milling Products,kibbled cereal,kg,10
+1104.30,"Germ of cereals, whole, rolled, flaked or ground",11,2,Milling Products,wheat germ; cereal germ,kg,10
+1105.10,"Flour, meal, powder of potatoes",11,2,Milling Products,potato flour; potato powder,kg,10
+1105.20,"Flakes, granules and pellets of potatoes",11,2,Milling Products,potato flake; potato granule; potato pellet,kg,10
+1106.10,"Flour, meal, powder of dried legumes",11,2,Milling Products,legume flour; chickpea flour; lentil flour,kg,10
+1106.20,"Flour, meal, powder of sago or of roots or tubers",11,2,Milling Products,tapioca flour; cassava flour; sago flour,kg,10
+1106.30,"Flour, meal, powder of fruit",11,2,Milling Products,banana flour; fruit flour,kg,10
+1107.10,"Malt, not roasted",11,2,Milling Products,malt; barley malt; unroasted malt,kg,10
+1107.20,"Malt, roasted",11,2,Milling Products,roasted malt; malt; black malt,kg,10
+1108.11,Wheat starch,11,2,Starch,wheat starch,kg,10
+1108.12,Maize (corn) starch,11,2,Starch,corn starch; maize starch,kg,10
+1108.13,Potato starch,11,2,Starch,potato starch,kg,10
+1108.14,Manioc (cassava) starch,11,2,Starch,cassava starch; tapioca starch,kg,10
+1108.19,Starches (other),11,2,Starch,starch; rice starch,kg,10
+1108.20,Inulin,11,2,Starch,inulin,kg,10
+1109.00,"Wheat gluten, whether or not dried",11,2,Milling Products,wheat gluten; vital wheat gluten,kg,10
+1201.00,"Soya beans, whether or not broken",12,2,Oil Seeds,soybean; soya bean; soy bean,kg,0
+1202.10,"Groundnuts, in shell, raw",12,2,Oil Seeds,peanut; groundnut; in-shell peanut,kg,5
+1202.20,"Groundnuts, shelled, raw",12,2,Oil Seeds,peanut; shelled peanut; groundnut,kg,5
+1202.30,"Groundnuts, in shell, roasted or otherwise cooked",12,2,Oil Seeds,roasted peanut; roasted groundnut,kg,5
+1202.40,"Groundnuts, shelled, roasted or otherwise cooked",12,2,Oil Seeds,roasted peanut; shelled roasted peanut,kg,5
+1203.00,Copra,12,2,Oil Seeds,copra; dried coconut kernel,kg,5
+1204.00,"Linseed, whether or not broken",12,2,Oil Seeds,linseed; flax seed,kg,5
+1205.00,"Rapeseed or colza seed, whether or not broken",12,2,Oil Seeds,rapeseed; canola; colza seed,kg,5
+1206.00,"Sunflower seeds, whether or not broken",12,2,Oil Seeds,sunflower seed; sunflower,kg,5
+1207.10,Palm nuts and kernels,12,2,Oil Seeds,palm nut; palm kernel,kg,5
+1207.20,Cotton seeds,12,2,Oil Seeds,cotton seed; cottonseed,kg,5
+1207.30,Castor oil seeds,12,2,Oil Seeds,castor seed; castor bean,kg,5
+1207.40,Sesamum seeds,12,2,Oil Seeds,sesame seed; sesame,kg,5
+1207.50,Mustard seeds,12,2,Oil Seeds,mustard seed; mustard,kg,5
+1207.60,Safflower seeds,12,2,Oil Seeds,safflower seed,kg,5
+1207.70,Melon seeds,12,2,Oil Seeds,melon seed,kg,5
+1207.91,Poppy seeds,12,2,Oil Seeds,poppy seed,kg,5
+1207.92,Hemp seeds,12,2,Oil Seeds,hemp seed,kg,5
+1207.93,Shea nuts (karite nuts),12,2,Oil Seeds,shea nut; karite nut,kg,5
+1207.99,Other oil seeds and oleaginous fruits,12,2,Oil Seeds,oil seed,kg,5
+1208.10,Flour and meal of soya beans,12,2,Oil Seeds,soybean flour; soybean meal; soy flour,kg,5
+1208.90,Flour and meal of oil seeds or oleaginous fruits (other),12,2,Oil Seeds,oil seed meal; peanut meal,kg,5
+1209.11,"Sugar beet seed, for sowing",12,2,Seeds,sugar beet seed; beet seed,kg,0
+1209.21,"Alfalfa seed, for sowing",12,2,Seeds,alfalfa seed; lucerne seed,kg,0
+1209.22,"Clover seed, for sowing",12,2,Seeds,clover seed,kg,0
+1209.23,"Fescue seed, for sowing",12,2,Seeds,fescue seed,kg,0
+1209.24,"Kentucky blue grass seed, for sowing",12,2,Seeds,kentucky bluegrass seed,kg,0
+1209.25,"Lolium multiflorum seed, for sowing",12,2,Seeds,ryegrass seed; italian ryegrass,kg,0
+1209.26,"Lolium perenne seed, for sowing",12,2,Seeds,perennial ryegrass seed,kg,0
+1209.29,"Other forage seed, for sowing",12,2,Seeds,forage seed; grass seed,kg,0
+1209.30,"Seeds of aromatic or medicinal plants, for sowing",12,2,Seeds,herb seed; medicinal seed,kg,0
+1209.91,"Vegetable seeds, for sowing (other)",12,2,Seeds,vegetable seed; tomato seed,kg,0
+1209.99,"Other seeds, for sowing",12,2,Seeds,seed; flower seed,kg,0
+1210.10,"Hop cones, fresh or dried",12,2,Industrial Plants,hop; hop cone; hops,kg,0
+1210.20,Hop extract,12,2,Industrial Plants,hop extract,kg,0
+1211.10,"Licorice roots, fresh or dried",12,2,Medicinal Plants,licorice root; liquorice root,kg,0
+1211.20,"Ginseng roots, fresh or dried",12,2,Medicinal Plants,ginseng; ginseng root,kg,0
+1211.30,Coca leaf,12,2,Medicinal Plants,coca leaf,kg,0
+1211.40,Poppy straw,12,2,Medicinal Plants,poppy straw,kg,0
+1211.50,"Pyrethrum, dried",12,2,Industrial Plants,pyrethrum,kg,0
+1211.90,"Other plants, parts of plants, used primarily in perfumery, pharmacy, insecticides",12,2,Medicinal Plants,medicinal plant; herb; aloe,kg,0
+1212.10,"Locust beans (carob), fresh or dried",12,2,Industrial Plants,locust bean; carob,kg,5
+1212.20,"Seaweeds and other algae, fresh, chilled, frozen",12,2,Industrial Plants,seaweed; kelp; algae,kg,5
+1212.30,"Apricot kernels, fresh or dried",12,2,Industrial Plants,apricot kernel,kg,5
+1212.40,"Other fruit kernels, fresh or dried",12,2,Industrial Plants,fruit kernel,kg,5
+1212.91,Sugar beet seed (other),12,2,Industrial Plants,sugar beet,kg,5
+1212.99,Other plants and parts of plants,12,2,Industrial Plants,plant; plant part,kg,5
+1213.00,"Cereal straw and husks, unprepared",12,2,Fodder,cereal straw; wheat straw; rice husk,kg,0
+1214.10,"Swedes, mangolds, fodder roots, hay, lucerne (alfalfa), clover",12,2,Fodder,fodder; hay; alfalfa hay; lucerne hay,kg,0
+1214.90,Other forage products,12,2,Fodder,forage; fodder pellet,kg,0
+1214.91,Lucerne (alfalfa) meal and pellets,12,2,Fodder,alfalfa meal; alfalfa pellet; lucerne pellet,kg,0
+1214.92,"Other forage, in pellets",12,2,Fodder,forage pellet,kg,0
+1214.93,"Lucerne (alfalfa), other",12,2,Fodder,alfalfa; lucerne,kg,0
+1214.94,"Clover and forage, other",12,2,Fodder,clover hay,kg,0
+1214.95,"Hay, other",12,2,Fodder,hay,kg,0

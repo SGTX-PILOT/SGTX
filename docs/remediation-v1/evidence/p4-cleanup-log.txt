@@ -1,0 +1,40 @@
+=== P4 TEST DATA CLEANUP LOG (2026-11-06) ===
+
+The V1 audit + sprint verification created 13 CX-prefixed ExternalIdentifier records.
+(The audit reported 7; sprint F-01 diagnosis added 6 more: CX-F01-RETEST, CX-F01-FULLRESTART,
+CX-F01-CACHECLEAR, CX-DEBUG-PROBE, CX-F01-AUTHED-OK, CX-F02-VALID-OK.)
+
+=== STEP 1: identify all CX records ===
+SELECT id, identifierType, identifierValue, ustn, createdAt FROM ExternalIdentifier
+WHERE identifierValue LIKE 'CX-%' ORDER BY createdAt;
+
+Found 13 records (all CARGOX_REF type):
+  - CX-AUDIT-TEST-001 | ustn: MC-20261019-001:UNLOCKED (valid demo trade)
+  - CX-NOAUTH | ustn: MC-20261019-001:UNLOCKED
+  - CX-WRONG-USTN-002 | ustn: SGTX-FAKE-NOTEXIST-999 (orphan — nonexistent USTN)
+  - CX-NOAUTH-REGRESSION | ustn: MC-20261019-001:UNLOCKED
+  - CX-AUTHED-OK | ustn: MC-20261019-001:UNLOCKED
+  - CX-NOAUTH-REGRESSION2 | ustn: MC-20261019-001:UNLOCKED
+  - CX-HEADER-CHECK | ustn: MC-20261019-001:UNLOCKED
+  - CX-F01-RETEST | ustn: MC-20261019-001:UNLOCKED
+  - CX-F01-FULLRESTART | ustn: MC-20261019-001:UNLOCKED
+  - CX-F01-CACHECLEAR | ustn: MC-20261019-001:UNLOCKED
+  - CX-DEBUG-PROBE | ustn: MC-20261019-001:UNLOCKED
+  - CX-F01-AUTHED-OK | ustn: MC-20261019-001:UNLOCKED
+  - CX-F02-VALID-OK | ustn: MC-20261019-001:UNLOCKED
+
+=== STEP 2: check for legitimate references ===
+SELECT COUNT(*) FROM Trade WHERE ustn IN (SELECT ustn FROM ExternalIdentifier WHERE identifierValue LIKE 'CX-%');
+Result: 1 (the demo trade MC-20261019-001:UNLOCKED itself — NOT a CX reference; the CX rows are linked TO it, not referenced BY it)
+Conclusion: 0 legitimate references to any CX record. Safe to remove.
+
+=== STEP 3: controlled deletion ===
+DELETE FROM ExternalIdentifier WHERE identifierValue LIKE 'CX-%';
+Rows affected: 13
+
+=== STEP 4: verification ===
+SELECT COUNT(*) FROM ExternalIdentifier WHERE identifierValue LIKE 'CX-%'; → 0 (all removed)
+SELECT COUNT(*) FROM ExternalIdentifier; → 0 (table had only test artefacts)
+bun scripts/count-db.cjs db/custom.db → 413:16988 (back to baseline — CX records were the only additions)
+
+=== SUMMARY: 13 CX test artefacts removed via controlled procedure. 0 legitimate records affected. DB back to 413:16988 baseline. ===
