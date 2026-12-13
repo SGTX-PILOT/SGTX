@@ -5,7 +5,7 @@
 // PHASE 1 REGISTRY-INTEGRITY CORRECTION (2026-12-05): this suite was
 // `describe.skip`'d against an aspirational 204-tab schema. It now asserts
 // the REAL canonical registry — PORTALS in src/lib/sgtx/portal-config.ts
-// (12 portals / 246 tabs) — and validateRegistry() performs real checks
+// (12 portals / 247 tabs) — and validateRegistry() performs real checks
 // (duplicate ids, labels, GTIDs, canonical counts). The gate can fail again.
 
 import { describe, it, expect } from 'vitest';
@@ -33,7 +33,7 @@ const CANONICAL_PORTAL_IDS = [
   'trader-seller',
 ];
 
-describe('CERT-4: Canonical Portal Registry (real 12-portal / 246-tab registry)', () => {
+describe('CERT-4: Canonical Portal Registry (real 12-portal / 247-tab registry)', () => {
   it('validateRegistry passes with zero errors', () => {
     const result = validateRegistry();
     expect(result.errors).toEqual([]);
@@ -49,12 +49,18 @@ describe('CERT-4: Canonical Portal Registry (real 12-portal / 246-tab registry)'
     expect(ids).toEqual(CANONICAL_PORTAL_IDS);
   });
 
-  it('has 246 total tabs (measured canonical inventory, 2026-12-05)', () => {
+  it('has 247 total tabs (blueprint v20.0 §5 / v21.3 §31.3 canonical inventory)', () => {
     const total = CANONICAL_NAVIGATION_REGISTRY.portals.reduce(
       (sum, p) => sum + p.tabs.length,
       0,
     );
-    expect(total).toBe(246);
+    expect(total).toBe(247);
+  });
+
+  it('GOV portal has its canonical 36 tabs (Live Trade Monitor restored, §16.8.9)', () => {
+    const gov = CANONICAL_NAVIGATION_REGISTRY.portals.find((p) => p.id === 'gov');
+    expect(gov?.tabs).toHaveLength(36);
+    expect(gov?.tabs.map((t) => t.id)).toContain('live-monitor');
   });
 
   it('has no duplicate portal IDs', () => {
@@ -100,8 +106,8 @@ describe('CERT-4: Canonical Portal Registry (real 12-portal / 246-tab registry)'
     expect(tab?.label).toBe('New Trade Request');
   });
 
-  it('getAllTabIds returns 246 entries', () => {
-    expect(getAllTabIds()).toHaveLength(246);
+  it('getAllTabIds returns 247 entries', () => {
+    expect(getAllTabIds()).toHaveLength(247);
   });
 
   it('the withdrawn defi tab is disabled, not silently active', () => {

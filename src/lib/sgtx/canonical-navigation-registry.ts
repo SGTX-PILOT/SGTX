@@ -181,8 +181,14 @@ export function getQuickActions(role: NavRole, traderMode?: NavTraderMode): NavI
 // the 8 public landing marketing links — so the CI "canonical registry
 // validation" gate validated 0 tabs and validateRegistry() returned a
 // hardcoded ok:true (a gate that could never fail). The canonical portal
-// registry is PORTALS in src/lib/sgtx/portal-config.ts (12 portals / 246
+// registry is PORTALS in src/lib/sgtx/portal-config.ts (12 portals / 247
 // tabs) — that is what this export and the validator now cover.
+//
+// BLUEPRINT RE-ANCHOR (v20.0 §5 / v21.3 §31.3): the 2026-12-05 correction
+// measured the registry at 246 because a prior dedup fix had dropped the
+// GOV "Live Trade Monitor" tab. The blueprint mandates 12 portals / 247
+// tabs (GOV = 36). The tab was restored (id "live-monitor", §16.8.9) and
+// this count is re-anchored to the canonical 247.
 import { PORTALS } from "@/lib/sgtx/portal-config";
 import type { PortalConfig } from "@/lib/sgtx/portal-config";
 
@@ -218,7 +224,7 @@ export function validateRegistry() {
     if (!p.defaultTenantGtid) errors.push(`Portal "${p.id}" has no defaultTenantGtid`);
   }
   if (portals.length !== 12) errors.push(`Expected 12 canonical portals, found ${portals.length}`);
-  if (tabCount !== 246) errors.push(`Expected 246 canonical tabs, found ${tabCount}`);
+  if (tabCount !== 247) errors.push(`Expected 247 canonical tabs, found ${tabCount}`);
   return {
     ok: errors.length === 0,
     portalCount: portals.length,

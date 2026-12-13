@@ -34,7 +34,7 @@ export async function GET(req: Request) {
       orderBy: { startedAt: 'desc' },
       include: { findings: true },
     }),
-    db.governorDecision.findMany({ where: { caseId }, orderBy: { createdAt: 'asc' } }),
+    db.caseGovernorDecision.findMany({ where: { caseId }, orderBy: { createdAt: 'asc' } }),
     db.exceptionCase.findMany({ where: { caseId }, orderBy: { createdAt: 'asc' } }),
   ])
 

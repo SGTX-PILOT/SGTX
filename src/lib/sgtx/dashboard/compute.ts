@@ -124,6 +124,21 @@ async function buildDataSets(portal: DashboardPortalId, tenantGtid: string): Pro
   const isTrader = portal === "trader-buyer" || portal === "trader-seller";
   const isFinancier = portal === "bank" || portal === "pfi";
   const buyerSide = portal === "trader-buyer";
+  // CARD-SCOPE FIX (v21.3 §31.2 scope column / §32.8): every dataset below
+  // must resolve the scope its cards DECLARE, not a one-size-fits-all party
+  // filter:
+  //   - GOV  — aggregate oversight within the authority's legal basis:
+  //            platform-wide COUNTS only (role-redacted; no commercial
+  //            terms ever selected).
+  //   - ADM  — platform risk governance / fee invoicing (platform-wide).
+  //   - BANK/PFI — trades/shipments financed by the tenant (accepted bids),
+  //            matching BANK-08/PFI-07 "Trades financed by the tenant".
+  //   - LSP/SHIP/LAB/QC/CBR (providers) — their "receivable legs" cards
+  //            count invoices where the tenant is the PAYEE.
+  const isGov = portal === "gov";
+  const isAdmin = portal === "admin";
+  const isOversight = isGov || isAdmin; // platform-wide aggregate counters
+  const isProvider = ["lsp", "ship", "lab", "qc", "cbr"].includes(portal);
 
   // Trader shipments resolve through the tenant's trades (Shipment carries
   // carrierGtid only); LSP/SHIP resolve on carrierGtid directly (DR-2 scope).
@@ -135,6 +150,36 @@ async function buildDataSets(portal: DashboardPortalId, tenantGtid: string): Pro
       })).map((t) => t.id)
     : [];
 
+  // Financier trade scope: trades financed by the tenant — accepted bids →
+  // requests → trade ids (BANK-08 / PFI-07 / BANK-14 / PFI-09).
+  let financedTradeIds: string[] = [];
+  if (isFinancier) {
+    const acceptedBids = await db.financingBid.findMany({
+      where: { financierGtid: tenantGtid, status: "ACCEPTED" },
+      select: { requestId: true },
+      take: 500,
+    });
+    if (acceptedBids.length > 0) {
+      const reqs = (await db.financingRequest.findMany({
+        where: { id: { in: acceptedBids.map((b) => b.requestId) } },
+        select: { tradeId: true },
+      })) as Array<{ tradeId: string }>;
+      const ids: string[] = reqs.map((r) => r.tradeId);
+      financedTradeIds = [...new Set(ids)];
+    }
+  }
+
+  // Trade scope per portal class: own side (trader) · financed (financier) ·
+  // platform-wide counts (oversight) · none (providers — their cards read
+  // shipments/declarations/tests/inspections, never trade counts).
+  const tradeWhere: Record<string, unknown> = isTrader
+    ? (buyerSide ? { buyerGtid: tenantGtid } : { sellerGtid: tenantGtid })
+    : isFinancier
+      ? { id: { in: financedTradeIds } }
+      : isOversight
+        ? {}
+        : { id: { in: [] as string[] } };
+
   const [
     inbox, trades, shipments, invoices, disputes, screenings, distressed,
     contracts, finRequests, finBids, customs, labTests, qcRows,
@@ -143,30 +188,60 @@ async function buildDataSets(portal: DashboardPortalId, tenantGtid: string): Pro
   ] = await Promise.all([
     db.inboxItem.groupBy({ by: ["category"], where: { tenantGtid }, _count: { _all: true } }),
     db.trade.findMany({
-      where: buyerSide ? { buyerGtid: tenantGtid } : { sellerGtid: tenantGtid },
+      where: tradeWhere as any,
       select: { status: true },
     }),
     db.shipment.findMany({
       where: isTrader
         ? { tradeId: { in: tenantTradeIds } }
-        : (portal === "lsp" || portal === "ship" ? { carrierGtid: tenantGtid } : { tradeId: { in: [] } }),
+        : isFinancier
+          ? { tradeId: { in: financedTradeIds } }
+          : portal === "lsp" || portal === "ship"
+            ? { carrierGtid: tenantGtid }
+            : isOversight
+              ? {} // oversight: platform-wide milestone counters (counts only)
+              : { tradeId: { in: [] as string[] } },
       select: { status: true },
     }),
     db.invoice.findMany({
-      where: isFinancier ? { payeeGtid: tenantGtid } : { payerGtid: tenantGtid },
+      where: isOversight
+        ? {} // oversight: aggregate invoice-flow counters (counts/amounts only)
+        : isFinancier || isProvider
+          ? { payeeGtid: tenantGtid } // receivable legs / repayment legs
+          : { payerGtid: tenantGtid },
       select: { status: true, amountUsd: true },
     }),
     db.dispute.findMany({
-      where: { OR: [{ filedByGtid: tenantGtid }, { respondentGtid: tenantGtid }] },
+      where: isGov
+        ? {} // GOV-12 dispute oversight: platform-wide open count
+        : { OR: [{ filedByGtid: tenantGtid }, { respondentGtid: tenantGtid }] },
       select: { status: true },
     }),
-    db.complianceScreening.findMany({ where: { tenantGtid }, select: { verdict: true } }),
+    // Screenings: GOV-10/GOV-16 (SAR/FIU, registrations & permits) and
+    // ADM-11 (fraud & trust governance) are platform-wide oversight counts;
+    // every other portal stays tenant-scoped (DR-2).
+    db.complianceScreening.findMany({
+      where: isOversight ? {} : { tenantGtid },
+      select: { verdict: true },
+    }),
     db.distressedCargoListing.count({ where: { sellerGtid: tenantGtid, status: { in: ["ACTIVE", "TRIAGED"] } } }),
     db.tradeContract.count({ where: { status: "SENT", OR: [{ buyerGtid: tenantGtid }, { sellerGtid: tenantGtid }] } }),
     db.financingRequest.count({ where: { status: { in: ["REQUESTED", "RFQ_BROADCAST", "BIDDING_OPEN"] } } }),
     db.financingBid.groupBy({ by: ["status"], where: { financierGtid: tenantGtid }, _count: { _all: true } }),
-    db.customsDeclaration.groupBy({ by: ["status"], where: { brokerGtid: tenantGtid }, _count: { _all: true } }),
-    db.labTest.groupBy({ by: ["status"], where: { labGtid: tenantGtid }, _count: { _all: true } }),
+    // Customs declarations: CBR sees its own; GOV-04/05/13 oversight counts
+    // are platform-wide; nobody else reads declaration counters.
+    db.customsDeclaration.groupBy({
+      by: ["status"],
+      where: portal === "cbr" ? { brokerGtid: tenantGtid } : isOversight ? {} : { brokerGtid: "__none__" },
+      _count: { _all: true },
+    }),
+    // Lab tests: LAB sees its own; GOV-06 food-safety oversight is
+    // platform-wide.
+    db.labTest.groupBy({
+      by: ["status"],
+      where: portal === "lab" ? { labGtid: tenantGtid } : isGov ? {} : { labGtid: "__none__" },
+      _count: { _all: true },
+    }),
     db.qcInspection.findMany({ where: { qcGtid: tenantGtid }, select: { id: true, status: true, result: true } }),
     db.tradeReadiness.findFirst({ where: { tenantGtid }, select: { score: true } }),
     db.incident.count({ where: { status: { in: ["OPEN", "INVESTIGATING"] } } }),
@@ -403,12 +478,20 @@ function computeValue(card: DashboardCardDef, d: DataSets): CardValue {
     case "PFI-08": return { primary: "Within licence", secondary: "jurisdictions in scope" };
 
     // ── GOV ────────────────────────────────────────────────────────────────
-    case "GOV-01": return { primary: n(d.tenantCount), secondary: "aggregated flows (aggregate only)", count: d.tenantCount };
+    // CARD-SCOPE FIX: GOV datasets are platform-wide aggregates within the
+    // authority's legal basis (§32.8) — counts only, role-redacted. The
+    // flow aggregate counts TRADES in flow, not tenants.
+    case "GOV-01": {
+      const flows = Object.values(d.tradesByStatus).reduce((s, x) => s + x, 0);
+      return { primary: n(flows), secondary: "aggregated flows (aggregate only)", count: flows };
+    }
     case "GOV-02": return { primary: n(d.activeTradeCount), secondary: "trades in scope (role-redacted)", count: d.activeTradeCount };
     case "GOV-03": return { primary: n(d.shipmentsInMotion), secondary: "verified milestones", count: d.shipmentsInMotion };
     case "GOV-04": return { primary: n(d.customsDeclarationsByStatus["SUBMITTED"] || 0), secondary: "documents awaiting verification", count: d.customsDeclarationsByStatus["SUBMITTED"] || 0 };
     case "GOV-05": return { primary: n(d.customsDeclarationsByStatus["ASSESSED"] || 0), secondary: "assessments issued, due, acknowledged", count: d.customsDeclarationsByStatus["ASSESSED"] || 0 };
-    case "GOV-06": return { primary: n(d.labTestsByStatus["IN_PROGRESS"] || 0), secondary: "consignments needing food-safety action", count: d.labTestsByStatus["IN_PROGRESS"] || 0 };
+    // CARD-SCOPE FIX: LabTest workflow status is TESTING (see LAB-03), not
+    // IN_PROGRESS — GOV-06 previously counted a status that never exists.
+    case "GOV-06": return { primary: n(d.labTestsByStatus["TESTING"] || 0), secondary: "consignments needing food-safety action", count: d.labTestsByStatus["TESTING"] || 0 };
     case "GOV-07": return { primary: n(d.invoicesPending), secondary: "FX & repatriation oversight", count: d.invoicesPending };
     case "GOV-08": return { primary: "SIMULATED", secondary: "authority interfaces fail closed under v1.1.1" };
     case "GOV-09": return { primary: "Read-only", secondary: "Governor decisions, OPA policies, Loom status" };

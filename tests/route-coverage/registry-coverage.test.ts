@@ -4,7 +4,7 @@
 //
 // PHASE 1 REGISTRY-INTEGRITY CORRECTION (2026-12-05): this suite was
 // `describe.skip`'d against an aspirational schema (204 tabs, `tab.tabId`).
-// It now iterates the REAL canonical registry (PORTALS — 12 portals / 246
+// It now iterates the REAL canonical registry (PORTALS — 12 portals / 247
 // tabs, `tab.id`) and asserts every registered tab has a dispatcher resolver
 // in PortalContent.tsx OR is a universal/handled tab.
 //
@@ -46,7 +46,7 @@ function dispatcherHasTab(_portalId: string, tabId: string): boolean {
   return inArray.test(PORTAL_CONTENT_SRC);
 }
 
-describe('CERT-26: Route / Tab / Screen Coverage (real 12-portal / 246-tab registry)', () => {
+describe('CERT-26: Route / Tab / Screen Coverage (real 12-portal / 247-tab registry)', () => {
   it('every registered tab has a dispatcher resolver OR is universal/withdrawn', () => {
     const missing: string[] = [];
     for (const portal of CANONICAL_NAVIGATION_REGISTRY.portals) {
@@ -77,12 +77,12 @@ describe('CERT-26: Route / Tab / Screen Coverage (real 12-portal / 246-tab regis
     expect(CANONICAL_NAVIGATION_REGISTRY.portals).toHaveLength(12);
   });
 
-  it('all 246 tabs are present', () => {
+  it('all 247 tabs are present (blueprint v20.0 §5 / v21.3 §31.3)', () => {
     const total = CANONICAL_NAVIGATION_REGISTRY.portals.reduce(
       (s, p) => s + p.tabs.length,
       0,
     );
-    expect(total).toBe(246);
+    expect(total).toBe(247);
   });
 
   it('every portal has a default tenant GTID (demo seed)', () => {
