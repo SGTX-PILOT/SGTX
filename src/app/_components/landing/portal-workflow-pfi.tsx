@@ -6,10 +6,12 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronRight, ChevronLeft, Check, Loader2, Shield,
   Database, Zap, RotateCcw, DollarSign,
+  UserPlus,
 } from "lucide-react";
 import {
   PFI_WORKFLOW_STEPS, PFI_DOWNSTREAM_PHASES, PFI_VALIDATION_GATES,
@@ -45,6 +47,13 @@ export function PfiPortalWorkflow() {
           <button onClick={() => setShowFullWorkflow(!showFullWorkflow)} className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full transition-all hover:shadow-lg hover:shadow-amber-500/30" style={{ background: 'linear-gradient(135deg, #f59e0b, #f43f5e)' }}>
             {showFullWorkflow ? <>Collapse Workflow</> : <><Zap className="w-3.5 h-3.5" /> Open Interactive Workflow</>}
           </button>
+          {/* PORTAL-WIZARD — this portal's individual onboarding wizard */}
+          <Link
+            href="/join?portal=pfi"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full border border-rose-400/40 bg-rose-500/10 hover:bg-rose-500/25 transition-all"
+          >
+            <UserPlus className="w-3.5 h-3.5" /> Join as Private Financier
+          </Link>
           <span className="text-[10px] text-slate-500">Creative: niche matrix, appetite slider, bank comparison, LP waterfall, distressed tracker, resolution tree.</span>
         </div>
 

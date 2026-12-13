@@ -6,10 +6,12 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronRight, ChevronLeft, Check, Loader2, Shield,
   Database, Zap, RotateCcw, CheckCircle2,
+  UserPlus,
 } from "lucide-react";
 import {
   MP_WORKFLOW_STEPS, MP_DOWNSTREAM_PHASES, MP_VALIDATION_GATES,
@@ -46,6 +48,13 @@ export function MpPortalWorkflow() {
           <button onClick={() => setShowFullWorkflow(!showFullWorkflow)} className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full transition-all hover:shadow-lg hover:shadow-cyan-500/30" style={{ background: 'linear-gradient(135deg, #06b6d4, #c026d3)' }}>
             {showFullWorkflow ? <>Collapse Workflow</> : <><Zap className="w-3.5 h-3.5" /> Open Interactive Workflow</>}
           </button>
+          {/* PORTAL-WIZARD — this portal's individual onboarding wizard */}
+          <Link
+            href="/join?portal=marketplace-partner"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full border border-fuchsia-400/40 bg-fuchsia-500/10 hover:bg-fuchsia-500/25 transition-all"
+          >
+            <UserPlus className="w-3.5 h-3.5" /> Join as Partner
+          </Link>
           <span className="text-[10px] text-slate-500">Creative: lead pipeline, attribution flow, webhook delivery, API key lifecycle, sandbox checklist, agreement comparison.</span>
         </div>
 

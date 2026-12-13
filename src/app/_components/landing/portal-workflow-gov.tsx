@@ -6,10 +6,12 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronRight, ChevronLeft, Check, Loader2, Shield,
   Database, Zap, RotateCcw, CheckCircle2,
+  UserPlus,
 } from "lucide-react";
 import {
   GOV_WORKFLOW_STEPS, GOV_DOWNSTREAM_PHASES, GOV_VALIDATION_GATES,
@@ -46,6 +48,13 @@ export function GovPortalWorkflow() {
           <button onClick={() => setShowFullWorkflow(!showFullWorkflow)} className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full transition-all hover:shadow-lg hover:shadow-indigo-500/30" style={{ background: 'linear-gradient(135deg, #4f46e5, #f59e0b)' }}>
             {showFullWorkflow ? <>Collapse Workflow</> : <><Zap className="w-3.5 h-3.5" /> Open Interactive Workflow</>}
           </button>
+          {/* PORTAL-WIZARD — this portal's individual onboarding wizard */}
+          <Link
+            href="/join?portal=gov"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full border border-yellow-400/40 bg-yellow-500/10 hover:bg-yellow-500/25 transition-all"
+          >
+            <UserPlus className="w-3.5 h-3.5" /> Join as Regulator
+          </Link>
           <span className="text-[10px] text-slate-500">Creative: fraud radar, money laundering flow diagram, payment settlement verification, fraud alert network.</span>
         </div>
 

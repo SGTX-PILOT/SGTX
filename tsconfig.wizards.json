@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": [
+    "src/lib/sgtx/identity/wizards/**/*.ts",
+    "src/components/sgtx/wizards/**/*.tsx",
+    "src/app/join/page.tsx"
+  ]
+}

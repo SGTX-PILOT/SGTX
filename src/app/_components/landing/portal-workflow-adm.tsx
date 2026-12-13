@@ -6,10 +6,12 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronRight, ChevronLeft, Check, Loader2, Shield,
   Database, Zap, RotateCcw, CheckCircle2,
+  UserPlus,
 } from "lucide-react";
 import {
   ADM_WORKFLOW_STEPS, ADM_DOWNSTREAM_PHASES, ADM_VALIDATION_GATES,
@@ -46,6 +48,13 @@ export function AdmPortalWorkflow() {
           <button onClick={() => setShowFullWorkflow(!showFullWorkflow)} className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full transition-all hover:shadow-lg hover:shadow-purple-500/30" style={{ background: 'linear-gradient(135deg, #7c3aed, #94a3b8)' }}>
             {showFullWorkflow ? <>Collapse Workflow</> : <><Zap className="w-3.5 h-3.5" /> Open Interactive Workflow</>}
           </button>
+          {/* PORTAL-WIZARD — this portal's individual onboarding wizard */}
+          <Link
+            href="/join?portal=admin"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full border border-purple-400/40 bg-purple-500/10 hover:bg-purple-500/25 transition-all"
+          >
+            <UserPlus className="w-3.5 h-3.5" /> Join as Platform Admin
+          </Link>
           <span className="text-[10px] text-slate-500">Creative: blast radius, multisig ceremony, config diff, WASM pipeline.</span>
         </div>
 

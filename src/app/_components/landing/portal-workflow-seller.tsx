@@ -6,10 +6,11 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronRight, ChevronLeft, Check, Loader2, Shield,
-  Database, Zap, RotateCcw, DollarSign,
+  Database, Zap, RotateCcw, DollarSign, UserPlus,
 } from "lucide-react";
 import {
   SELLER_WORKFLOW_STEPS, SELLER_DOWNSTREAM_PHASES, QUOTE_VALIDATION_GATES,
@@ -72,6 +73,13 @@ export function SellerPortalWorkflow() {
           >
             {showFullWorkflow ? <>Collapse Workflow</> : <><Zap className="w-3.5 h-3.5" /> Open Interactive Workflow</>}
           </button>
+          {/* PORTAL-WIZARD — the Exporter portal's individual onboarding wizard */}
+          <Link
+            href="/join?portal=exporter"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full border border-purple-400/40 bg-purple-500/10 hover:bg-purple-500/25 transition-all"
+          >
+            <UserPlus className="w-3.5 h-3.5" /> Join as Exporter
+          </Link>
           <span className="text-[10px] text-slate-500">
             Walk through all 8 steps → submit → G3 validation → quote dispatched → downstream: lab, QC, docs, barcode, execution, settlement, closure.
           </span>

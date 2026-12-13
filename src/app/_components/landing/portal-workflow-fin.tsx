@@ -6,10 +6,12 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronRight, ChevronLeft, Check, Loader2, Shield,
   Database, Zap, RotateCcw, DollarSign,
+  UserPlus,
 } from "lucide-react";
 import {
   FIN_WORKFLOW_STEPS, FIN_DOWNSTREAM_PHASES, FIN_VALIDATION_GATES,
@@ -60,6 +62,13 @@ export function FinPortalWorkflow() {
             style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
             {showFullWorkflow ? <>Collapse Workflow</> : <><Zap className="w-3.5 h-3.5" /> Open Interactive Workflow</>}
           </button>
+          {/* PORTAL-WIZARD — this portal's individual onboarding wizard */}
+          <Link
+            href="/join?portal=bank"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full border border-emerald-400/40 bg-emerald-500/10 hover:bg-emerald-500/25 transition-all"
+          >
+            <UserPlus className="w-3.5 h-3.5" /> Join as Bank
+          </Link>
           <span className="text-[10px] text-slate-500">
             Creative features: Live risk gauge, GNN sanctions graph, portfolio impact bars, bid spectrum, AI optimizer, collateral sparkline.
           </span>

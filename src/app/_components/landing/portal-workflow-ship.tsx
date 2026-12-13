@@ -6,10 +6,12 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronRight, ChevronLeft, Check, Loader2, Shield,
   Database, Zap, RotateCcw, DollarSign,
+  UserPlus,
 } from "lucide-react";
 import {
   SHIP_WORKFLOW_STEPS, SHIP_DOWNSTREAM_PHASES, SHIP_VALIDATION_GATES,
@@ -72,6 +74,13 @@ export function ShipPortalWorkflow() {
           >
             {showFullWorkflow ? <>Collapse Workflow</> : <><Zap className="w-3.5 h-3.5" /> Open Interactive Workflow</>}
           </button>
+          {/* PORTAL-WIZARD — this portal's individual onboarding wizard */}
+          <Link
+            href="/join?portal=ship"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white rounded-full border border-sky-400/40 bg-sky-500/10 hover:bg-sky-500/25 transition-all"
+          >
+            <UserPlus className="w-3.5 h-3.5" /> Join as Carrier
+          </Link>
           <span className="text-[10px] text-slate-500">
             Walk through all 9 steps → submit → G5 validation → gate-in confirmed → downstream: in-transit, arrival, eBL, settlement.
           </span>

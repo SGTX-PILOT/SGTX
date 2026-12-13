@@ -18,7 +18,7 @@
 // styled as secondary buttons below the form.
 
 import { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import { setSession, fetchWithAuth } from "@/lib/cockpit/session";
@@ -67,6 +67,7 @@ type AuthTab = "email" | "sso" | "api";
 
 export default function LoginPage() {
   const search = useSearchParams();
+  const router = useRouter();
   const next = search.get("next") || "/home";
   const { t, dir } = useCockpitLocale();
 
@@ -386,6 +387,41 @@ export default function LoginPage() {
                         Create an account
                       </Link>
                     </p>
+                    {/* PORTAL WIZARDS — every portal has its individual onboarding
+                        wizard (/join?portal={key}); the picker navigates directly. */}
+                    <div className="pt-1 pb-1">
+                      <label
+                        htmlFor="join-portal-picker"
+                        className="block text-[11px] text-muted-foreground mb-1.5"
+                      >
+                        Join your portal’s wizard:
+                      </label>
+                      <select
+                        id="join-portal-picker"
+                        defaultValue=""
+                        onChange={(e) => {
+                          const key = e.target.value;
+                          if (key) router.push(`/join?portal=${key}`);
+                        }}
+                        className="w-full h-10 px-3 rounded-lg text-[12px] outline-none bg-card border border-border text-foreground focus:border-primary focus:ring-2 focus:ring-ring transition cursor-pointer"
+                      >
+                        <option value="" disabled>
+                          Select your role — 12 portals…
+                        </option>
+                        <option value="trader-buyer">Importer — Buyer portal</option>
+                        <option value="trader-seller">Exporter — Seller portal</option>
+                        <option value="lsp">Logistics Service Provider</option>
+                        <option value="ship">Ocean Carrier</option>
+                        <option value="lab">Testing Laboratory</option>
+                        <option value="qc">Pre-shipment Inspection (QC)</option>
+                        <option value="cbr">Customs Broker</option>
+                        <option value="bank">Trade Finance Bank</option>
+                        <option value="pfi">Private Financier</option>
+                        <option value="gov">Government Regulator</option>
+                        <option value="admin">Platform Admin (multisig)</option>
+                        <option value="marketplace-partner">Marketplace Partner</option>
+                      </select>
+                    </div>
                   </form>
                 )}
 

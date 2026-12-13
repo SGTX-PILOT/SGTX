@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -19,6 +20,23 @@ import {
   SyntheticChip,
 } from "@/components/sgtx/ui-kit";
 import { PORTAL_ORDER, PORTALS } from "@/components/sgtx/shell/nav-config";
+
+// PORTAL-WIZARDS — every portal has its individual onboarding wizard
+// (/join?portal={key}); the grid cards link each role straight to its wizard.
+const PORTAL_WIZARD_KEYS: Record<(typeof PORTAL_ORDER)[number], string> = {
+  BUYER: "trader-buyer",
+  SELLER: "trader-seller",
+  LAB: "lab",
+  QC: "qc",
+  LSP: "lsp",
+  SHIP: "ship",
+  CBR: "cbr",
+  BANK: "bank",
+  PFI: "pfi",
+  GOV: "gov",
+  ADM: "admin",
+  MP: "marketplace-partner",
+};
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Landing — institutional, governed, premium. Always rendered dark.
@@ -282,7 +300,7 @@ export function Landing() {
               return (
                 <div
                   key={p}
-                  className="card-hover rounded-2xl border border-white/10 bg-black/25 p-4"
+                  className="card-hover flex flex-col rounded-2xl border border-white/10 bg-black/25 p-4"
                 >
                   <span
                     className="grid size-9 place-items-center rounded-lg"
@@ -291,7 +309,14 @@ export function Landing() {
                     <meta.icon className="size-4.5" aria-hidden />
                   </span>
                   <h3 className="mt-3 font-display text-sm font-bold">{meta.label}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#a9bbb4]">{meta.blurb}</p>
+                  <p className="mt-1.5 flex-1 text-xs leading-relaxed text-[#a9bbb4]">{meta.blurb}</p>
+                  <Link
+                    href={`/join?portal=${PORTAL_WIZARD_KEYS[p]}`}
+                    className="mt-3 inline-flex items-center gap-1 self-start rounded-full border border-[#c05a2e]/40 bg-[#c05a2e]/10 px-3 py-1.5 text-[11px] font-semibold text-[#edebe3] transition-colors hover:bg-[#c05a2e]/25"
+                  >
+                    Join this portal
+                    <span aria-hidden>→</span>
+                  </Link>
                 </div>
               );
             })}

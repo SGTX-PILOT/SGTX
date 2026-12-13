@@ -39,7 +39,10 @@ async function wipe() {
   await db.reconciliationFinding.deleteMany()
   await db.reconciliationRun.deleteMany()
   await db.exceptionCase.deleteMany()
-  await db.governorDecision.deleteMany()
+  // CASE-GRAPH gate rows live in CaseGovernorDecision in the union dev schema
+  // (HYBRID-DB SEPARATION 2026-12-13): the Loom GovernorDecision chain is the
+  // production audit ledger and must NEVER be wiped or written by the seed.
+  await db.caseGovernorDecision.deleteMany()
   await db.evidenceRecord.deleteMany()
   await db.documentRecord.deleteMany()
   await db.serviceEngagement.deleteMany()
@@ -65,79 +68,79 @@ async function main() {
   console.log('── seeding tenants & users …')
   const t = {
     buyer: await db.tenant.create({ data: {
-      gtid: 'SGTX-DE-TRD-004567-7B3A', name: 'Rhein Fresh GmbH', legalName: 'Rhein Fresh Import-Export GmbH',
+      gtid: 'SGTX-DE-TRD-004567-7B3A', type: 'TRD', traderMode: 'BUY', name: 'Rhein Fresh GmbH', legalName: 'Rhein Fresh Import-Export GmbH',
       country: 'DE', city: 'Hamburg', portalType: 'BUYER', roleLabel: 'Importer / Buyer',
       description: 'Synthetic German fresh & frozen produce importer. Demo party — not a real company.',
       trustScore: 88, logoSeed: 'rhein',
     } }),
     seller: await db.tenant.create({ data: {
-      gtid: 'SGTX-EG-TRD-002139-7F3A', name: 'Delta Frozen Foods', legalName: 'Delta Frozen Foods S.A.E.',
+      gtid: 'SGTX-EG-TRD-002139-7F3A', type: 'TRD', traderMode: 'SELL', name: 'Delta Frozen Foods', legalName: 'Delta Frozen Foods S.A.E.',
       country: 'EG', city: 'Damietta', portalType: 'SELLER', roleLabel: 'Exporter / Seller',
       description: 'Synthetic Egyptian frozen-fruit exporter. Demo party — not a real company.',
       trustScore: 85, logoSeed: 'delta',
     } }),
     seller2: await db.tenant.create({ data: {
-      gtid: 'SGTX-EG-TRD-002144-8A4B', name: 'Nile Valley Citrus', legalName: 'Nile Valley Citrus Exports S.A.E.',
+      gtid: 'SGTX-EG-TRD-002144-8A4B', type: 'TRD', traderMode: 'SELL', name: 'Nile Valley Citrus', legalName: 'Nile Valley Citrus Exports S.A.E.',
       country: 'EG', city: 'Alexandria', portalType: 'SELLER', roleLabel: 'Exporter / Seller',
       description: 'Synthetic Egyptian fruit exporter (second corridor demo). Demo party.',
       trustScore: 81, logoSeed: 'nilevalley',
     } }),
     lab: await db.tenant.create({ data: {
-      gtid: 'SGTX-EG-LAB-000312-4C8E', name: 'SGS Egypt Laboratories', legalName: 'SGS Egypt for Testing & Labs (Synthetic)',
+      gtid: 'SGTX-EG-LAB-000312-4C8E', type: 'LAB', name: 'SGS Egypt Laboratories', legalName: 'SGS Egypt for Testing & Labs (Synthetic)',
       country: 'EG', city: 'Alexandria', portalType: 'LAB', roleLabel: 'Testing Laboratory',
       description: 'Synthetic laboratory role. SGTX does not test, certify or warrant quality (§2.4).',
       trustScore: 92, logoSeed: 'sgslab',
     } }),
     qc: await db.tenant.create({ data: {
-      gtid: 'SGTX-EG-QCS-000441-9D2F', name: 'SGS Quality Services', legalName: 'SGS QC & Inspection (Synthetic)',
+      gtid: 'SGTX-EG-QCS-000441-9D2F', type: 'QC', name: 'SGS Quality Services', legalName: 'SGS QC & Inspection (Synthetic)',
       country: 'EG', city: 'Damietta', portalType: 'QC', roleLabel: 'QC / Inspection Provider',
       description: 'Synthetic inspection provider. Verdicts are source-owned.',
       trustScore: 90, logoSeed: 'sgsqc',
     } }),
     lsp: await db.tenant.create({ data: {
-      gtid: 'SGTX-EG-LSP-000723-1A5C', name: 'Fast Trucking Co', legalName: 'Fast Trucking & Freight Co (Synthetic)',
+      gtid: 'SGTX-EG-LSP-000723-1A5C', type: 'LSP', name: 'Fast Trucking Co', legalName: 'Fast Trucking & Freight Co (Synthetic)',
       country: 'EG', city: 'Cairo', portalType: 'LSP', roleLabel: 'Forwarder / LSP',
       description: 'Synthetic logistics provider coordinating inland + ocean booking.',
       trustScore: 83, logoSeed: 'fasttruck',
     } }),
     ship: await db.tenant.create({ data: {
-      gtid: 'SGTX-EG-SHP-000118-6E0B', name: 'MSC Egypt (Carrier)', legalName: 'Mediterranean Shipping Egypt (Synthetic)',
+      gtid: 'SGTX-EG-SHP-000118-6E0B', type: 'SHIP', name: 'MSC Egypt (Carrier)', legalName: 'Mediterranean Shipping Egypt (Synthetic)',
       country: 'EG', city: 'Alexandria', portalType: 'SHIP', roleLabel: 'Ocean Carrier',
       description: 'Synthetic carrier. eBL issuance/transfer remains with authorized issuers (§2.4).',
       trustScore: 94, logoSeed: 'msc',
     } }),
     cbr: await db.tenant.create({ data: {
-      gtid: 'SGTX-EG-CBR-000205-3F71', name: 'Nile Customs Services', legalName: 'Nile Customs Brokerage (Synthetic)',
+      gtid: 'SGTX-EG-CBR-000205-3F71', type: 'CBR', name: 'Nile Customs Services', legalName: 'Nile Customs Brokerage (Synthetic)',
       country: 'EG', city: 'Damietta', portalType: 'CBR', roleLabel: 'Customs Broker / Declarant',
       description: 'Synthetic authorized declarant. SGTX performs no customs filing (§2.4).',
       trustScore: 87, logoSeed: 'nilecustoms',
     } }),
     bank: await db.tenant.create({ data: {
-      gtid: 'SGTX-EG-BNK-000089-2B94', name: 'Alexandria Trade Bank', legalName: 'Alexandria Trade Bank S.A.E. (Synthetic)',
+      gtid: 'SGTX-EG-BNK-000089-2B94', type: 'BANK', name: 'Alexandria Trade Bank', legalName: 'Alexandria Trade Bank S.A.E. (Synthetic)',
       country: 'EG', city: 'Alexandria', portalType: 'BANK', roleLabel: 'Bank (Payer-side Simulator)',
       description: 'Synthetic bank simulator: owns mock order creation, payer authentication and source statuses.',
       trustScore: 95, logoSeed: 'atb',
     } }),
     psp: await db.tenant.create({ data: {
-      gtid: 'SGTX-EG-PSP-000154-8C36', name: 'CairoPay Financial Services', legalName: 'CairoPay FS — Licensed PSP (Synthetic)',
+      gtid: 'SGTX-EG-PSP-000154-8C36', type: 'PFI', name: 'CairoPay Financial Services', legalName: 'CairoPay FS — Licensed PSP (Synthetic)',
       country: 'EG', city: 'Cairo', portalType: 'PFI', roleLabel: 'Licensed PSP (Simulator)',
       description: 'Synthetic licensed-PSP simulator: PIS consent + own initiation journeys.',
       trustScore: 86, logoSeed: 'cairopay',
     } }),
     gov: await db.tenant.create({ data: {
-      gtid: 'SGTX-EG-GOV-000011-5D08', name: 'Egyptian Trade Authority', legalName: 'Trade Regulatory Authority (Synthetic)',
+      gtid: 'SGTX-EG-GOV-000011-5D08', type: 'GOV', name: 'Egyptian Trade Authority', legalName: 'Trade Regulatory Authority (Synthetic)',
       country: 'EG', city: 'Cairo', portalType: 'GOV', roleLabel: 'Regulatory Oversight',
       description: 'Synthetic regulatory observer. Read-only evidence channel.',
       trustScore: 99, logoSeed: 'eta',
     } }),
     adm: await db.tenant.create({ data: {
-      gtid: 'SGTX-JO-OPS-000001-A0F2', name: 'JOZOUR Platform Ops', legalName: 'JOZOUR, LLC — SGTX Operations',
+      gtid: 'SGTX-JO-OPS-000001-A0F2', type: 'ADM', name: 'JOZOUR Platform Ops', legalName: 'JOZOUR, LLC — SGTX Operations',
       country: 'JO', city: 'Amman', portalType: 'ADM', roleLabel: 'Platform Operator',
       description: 'Platform operator workspace (scoped permissions only).',
       trustScore: 100, logoSeed: 'jozour',
     } }),
     mp: await db.tenant.create({ data: {
-      gtid: 'SGTX-JO-MPR-000002-B1E3', name: 'Souk Partners Registry', legalName: 'SGTX Saved-Contacts Registry (Synthetic)',
+      gtid: 'SGTX-JO-MPR-000002-B1E3', type: 'MP', name: 'Souk Partners Registry', legalName: 'SGTX Saved-Contacts Registry (Synthetic)',
       country: 'JO', city: 'Amman', portalType: 'MP', roleLabel: 'Provider Registry',
       description: 'Saved-contacts registry only. No open marketplace, ranking or RFQ broadcast (§2.4).',
       trustScore: 70, logoSeed: 'souk',
@@ -572,7 +575,7 @@ async function main() {
     { gateId: 'G6-ROUTE', decision: 'ALLOW', reason: 'Mixed route selection recorded per obligation: 3 × BANK_LED, 1 × LICENSED_PSP_LED. No failover authorized (MVP-15).' },
   ]
   for (const g of gates) {
-    await db.governorDecision.create({ data: {
+    await db.caseGovernorDecision.create({ data: {
       caseId: case1.id, gateId: g.gateId, decision: g.decision, reason: g.reason,
       actorTenantId: t.adm.id, signatureDigest: `sha-synth-${g.gateId}`, createdAt: at('2026-06-12', 9),
     } })
