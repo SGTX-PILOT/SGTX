@@ -219,17 +219,23 @@ export async function POST(req: NextRequest) {
           include: { tenant: true },
         });
       } catch {
-        // CASE SHAPE — User row (tenantId needs the Tenant's internal id)
+        // CASE SHAPE — User row (tenantId needs the Tenant's internal id).
+        // Idempotent: reuse an existing demo user (email is unique).
         try {
-          const user = await db.user.create({
-            data: {
-              tenantId: tenant.id,
-              name: demoTenant.fullName,
-              email: demoTenant.email,
-              jobTitle: "Demo Operator",
-              isDemo: true,
-            },
-          });
+          const existingUser = await db.user
+            .findUnique({ where: { email: demoTenant.email } })
+            .catch(() => null);
+          const user =
+            existingUser ??
+            (await db.user.create({
+              data: {
+                tenantId: tenant.id,
+                name: demoTenant.fullName,
+                email: demoTenant.email,
+                jobTitle: "Demo Operator",
+                isDemo: true,
+              },
+            }));
           // Normalize the case row into the Employee response shape the
           // JWT minting below expects (sub/tenantGtid/role/tenant.gtid…).
           employee = {
