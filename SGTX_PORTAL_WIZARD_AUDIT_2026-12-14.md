@@ -73,7 +73,6 @@ react-hook-form 7 + zod 4 (`zodResolver`, context-aware per-step schemas) · fra
 | Vitest | 165/165 (canonical registry 15, route coverage 5, unit+security 145) |
 
 ## 5. Residuals / next
-<<<<<<< HEAD
 - ~~Remaining 11 portals get their individual wizards next (importer/buyer, LSP, SHIP, LAB, QC, CBR, BANK, PFI, GOV, ADM, MP)~~ **Delivered 2026-12-13 — see §6.**
 - The Seller-workflow launcher CTA is code-verified (same Link pattern as the live-verified login CTA); the launcher surface itself was browser-verified in the 2026-11-30/12-13 sweeps.
 - Sandbox environment (§4.3.7 separate schema/stream) remains the platform-wide sandbox backlog item, not wizard-specific.
@@ -132,11 +131,6 @@ react-hook-form 7 + zod 4 (`zodResolver`, context-aware per-step schemas) · fra
 - §4.3.7 platform-wide sandbox environment (separate schema/stream) remains the standing backlog item — not wizard-specific.
 - Bank/PFI "maxExposureUsd" is advisory display data for the desk filter; enforcement lives in the financing RFQ preference engine (already shipped).
 - Landing workflow CTAs for the cinematic stack are code-verified; the live "/" route (JOZOUR SPA landing) carries the 12 verified Join links.
-=======
-- Remaining 11 portals get their individual wizards next (importer/buyer, LSP, SHIP, LAB, QC, CBR, BANK, PFI, GOV, ADM, MP) using the same registry + engine; until each is registered, `/join` serves the shared canonical gateway.
-- The Seller-workflow launcher CTA is code-verified (same Link pattern as the live-verified login CTA); the launcher surface itself was browser-verified in the 2026-11-30/12-13 sweeps.
-- Sandbox environment (§4.3.7 separate schema/stream) remains the platform-wide sandbox backlog item, not wizard-specific.
->>>>>>> c6473bfd3b4ec3a979b1cee5cf20cfd9425ae86e
 
 ---
 
