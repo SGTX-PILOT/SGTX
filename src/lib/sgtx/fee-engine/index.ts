@@ -1266,6 +1266,14 @@ export function computeCostToServeFloor(cfb: number): number {
  * Returns null if the trade cannot be found.
  */
 export async function calculateFee(ustn: string): Promise<FeeDecisionObject | null> {
+  // V21.2.10 §20.2 FEE GATE (2026-12-14 audit, FA-6): the fee stack is
+  // disabled in the synthetic MVP. No fee calculation, no FeeLock, no
+  // collection/remittance. Activation: SGTX_FEES_ENABLED=true + §20.2 gate
+  // evidence (see fee-engine/gate.ts).
+  if (process.env.SGTX_FEES_ENABLED !== "true") {
+    logger.info("[fee-engine] fees disabled (V21.2.10 §20.2) — calculateFee skipped", { ustn });
+    return null;
+  }
   try {
     const trade = await db.trade.findUnique({ where: { ustn } });
     if (!trade) {
@@ -1802,6 +1810,18 @@ export async function getFeeDecision(ustn: string): Promise<FeeDecisionObject | 
 export async function lockFeeDecision(
   feeDecisionId: string,
 ): Promise<{ locked: boolean; loomHash: string | null; governorDecisionId: string | null; feeLockId: string | null; error?: string }> {
+  // V21.2.10 §20.2 FEE GATE (2026-12-14 audit, FA-6): FeeLock writes are
+  // disabled in the synthetic MVP.
+  if (process.env.SGTX_FEES_ENABLED !== "true") {
+    logger.info("[fee-engine] fees disabled (V21.2.10 §20.2) — lockFeeDecision refused", { feeDecisionId });
+    return {
+      locked: false,
+      loomHash: null,
+      governorDecisionId: null,
+      feeLockId: null,
+      error: "FeeLock disabled under the v21.2.10 synthetic-MVP boundary (§20.2)",
+    };
+  }
   try {
     // Look up the FeeCalculation row whose decision JSON matches this ID.
     // We scan rows with the V18 stage and parse the JSON to find the match.

@@ -39,13 +39,28 @@ export async function POST(req: NextRequest) {
 
     // Simulate PSP split (Stripe Connect / Payoneer Split)
     const pspReference = generatePspSplitReference(annexId);
-    const splitInstruction = {
-      financier_to_psp: annex.amountFinanced,
-      psp_to_borrower: annex.borrowerNetProceeds,
-      psp_to_sgtx: annex.feeUsd,
-      pspReference,
-      timestamp: new Date().toISOString(),
-    };
+    // V21.2.10 §20.2 FEE GATE (2026-12-14 audit, FA-6): while the fee stack
+    // is disabled, no fee deduction/remittance semantics — the split is
+    // recorded as ADVISORY ONLY (full principal to borrower, no psp_to_sgtx
+    // leg, no FeeLock activation).
+    const feesEnabled = process.env.SGTX_FEES_ENABLED === "true";
+    const splitInstruction = feesEnabled
+      ? {
+          financier_to_psp: annex.amountFinanced,
+          psp_to_borrower: annex.borrowerNetProceeds,
+          psp_to_sgtx: annex.feeUsd,
+          pspReference,
+          timestamp: new Date().toISOString(),
+        }
+      : {
+          financier_to_psp: annex.amountFinanced,
+          psp_to_borrower: annex.amountFinanced,
+          psp_to_sgtx: 0,
+          fees_disabled: true,
+          note: "Fee deduction disabled (V21.2.10 §20.2 synthetic MVP) — advisory display data only",
+          pspReference,
+          timestamp: new Date().toISOString(),
+        };
 
     // Mark annex as DISBURSED with split reference
     await db.financingAgreementAnnex.update({
@@ -57,10 +72,14 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Update agreement fee lock status
+    // Update agreement fee lock status (V21.2.10 §20.2: FeeLock never
+    // activates while the fee stack is disabled)
     await db.financingRequest.update({
       where: { id: annex.agreement.requestId },
-      data: { feeLockStatus: "ACTIVE", status: "ACTIVE" },
+      data: {
+        feeLockStatus: feesEnabled ? "ACTIVE" : "DISABLED_V21210",
+        status: "ACTIVE",
+      },
     });
 
     // Check if all annexes disbursed → mark agreement as DISBURSED

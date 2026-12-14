@@ -1,24 +1,25 @@
-// @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
-import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
-import { safeJsonBody } from "@/lib/sgtx/safe-json";
-import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { createHash } from "crypto";
+// ═══════════════════════════════════════════════════════════════════════════════
+// RETIRED SURFACE — v21.2.10 blueprint boundary (2026-12-14 audit, FA-5)
+// ═════════════════════════════════════════════════════════════════════════════
+// This route confirmed settlements from any poster's pspReference with a
+// hardcoded `verifiedByAi: true, aiVerdict: "MATCHED"` and marked instructions
+// CONFIRMED without bank-source evidence.
+// v21.2.10 §14.5: SOURCE_STATUS_RECEIVED requires authenticated bank/PSP
+// messages; §14.6: "An HTTP 200 … must not be mapped to SETTLED without the
+// required bank status/account evidence." §18.1: AI must not create payment
+// authority. Retired under the Volume II archive rule.
+// Compliant flow: /api/sgtx/cases/{id}/orders/{orderId}/status —
+// provider-tenant-guarded status emission with per-order finality guard.
+// ═════════════════════════════════════════════════════════════════════════════
+import { v21DisabledSurface } from "@/lib/sgtx/http/disabled-route";
 
-// POST /api/sgtx/settlement/confirm — Bank confirms settlement with MT103 reference (Part 7.5.3)
-export async function POST(req: NextRequest) {
-  try {
-    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
-    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
-    const { instructionId, pspReference, amountConfirmed, currencyConfirmed, fxRateApplied, pspName } = _sjd1 as any;
-    if (!instructionId || !pspReference) return NextResponse.json({ error: "instructionId and pspReference required" }, { status: 400 });
-        const instruction = await db.settlementInstruction.findUnique({ where: { id: instructionId } }) as any;
-        if (!instruction) return NextResponse.json({ error: "Instruction not found" }, { status: 404 }) as any;
-    const proofHash = createHash("sha256").update(instructionId + pspReference + amountConfirmed).digest("hex");
-    const confirmation = await db.settlementConfirmation.create({
-      data: { instructionId, proofHash, amountConfirmed: amountConfirmed || 0, currencyConfirmed: currencyConfirmed || "USD", fxRateApplied, pspName, verifiedByAi: true, aiVerdict: "MATCHED" },
-        }) as any;
-        await db.settlementInstruction.update({ where: { id: instructionId }, data: { status: "CONFIRMED", pspReference, confirmedAt: new Date() } }) as any;
-        return NextResponse.json({ ok: true, confirmation, instructionStatus: "CONFIRMED" }) as any;
-  } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+export async function POST() {
+  return v21DisabledSurface({
+    handler: "POST /api/sgtx/settlement/confirm",
+    blueprintRef: "v21.2.10 §14.5 / §14.6 / §18.1",
+    reason:
+      "Settlement confirmation requires authenticated bank/PSP source status per external order — never a caller-supplied reference with a fabricated AI verdict.",
+    alternative:
+      "POST /api/sgtx/cases/{id}/orders/{orderId}/status (provider-owned status emission, finality-guarded).",
+  });
 }

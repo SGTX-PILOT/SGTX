@@ -21,6 +21,7 @@
 // ⚠ SIMULATION ONLY — no real payment rails; see lib/sgtx/bpo-finality.
 // ═══════════════════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from "next/server";
+import { v21DisabledSurface } from "@/lib/sgtx/http/disabled-route";
 import { logger } from "@/lib/sgtx/logger";
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
 import {
@@ -28,16 +29,10 @@ import {
   BPO_VECTOR_POLICY_KEYS,
   DEFAULT_CUTOFF_HOURS,
   BpoDomainError,
-  createObligation,
-  evaluateDataMatch,
-  obligate,
-  settlePayment,
-  expireStale,
   bpoStats,
   listObligations,
   getObligationsForTrade,
   getObligationDetail,
-  resolveObligationRef,
 } from "@/lib/sgtx/bpo-finality";
 
 export const dynamic = "force-dynamic";
@@ -103,87 +98,18 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
-  let action = "";
-  try {
-    const { safeJsonBody } = await import("@/lib/sgtx/safe-json");
-    const { data: body, error } = await safeJsonBody(req);
-    if (error) {
-      return NextResponse.json({ ok: false, error: `invalid body: ${error}` }, { status: 400 });
-    }
-
-    action = String(body?.action || "");
-    switch (action) {
-      case "create": {
-        const ustn = String(body?.ustn || "").trim();
-        if (!ustn) {
-          return NextResponse.json(
-            { ok: false, error: "ustn is required for action \"create\"" },
-            { status: 400 },
-          );
-        }
-        const amountUsd =
-          body?.amountUsd !== undefined && body?.amountUsd !== null
-            ? Number(body.amountUsd)
-            : undefined;
-        if (amountUsd !== undefined && (!Number.isFinite(amountUsd) || amountUsd <= 0)) {
-          return NextResponse.json(
-            { ok: false, error: "amountUsd must be a positive number" },
-            { status: 400 },
-          );
-        }
-        const cutOffHours =
-          body?.cutOffHours !== undefined && body?.cutOffHours !== null
-            ? Number(body.cutOffHours)
-            : undefined;
-        if (
-          cutOffHours !== undefined &&
-          (!Number.isFinite(cutOffHours) || cutOffHours < 1 || cutOffHours > 720)
-        ) {
-          return NextResponse.json(
-            { ok: false, error: "cutOffHours must be a number between 1 and 720" },
-            { status: 400 },
-          );
-        }
-        const result = await createObligation({ ustn, amountUsd, cutOffHours });
-        return NextResponse.json(result);
-      }
-
-      case "evaluate":
-      case "obligate":
-      case "settle": {
-        const obligationId = await resolveObligationRef({
-          obligationId: body?.obligationId ? String(body.obligationId) : undefined,
-          ustn: body?.ustn ? String(body.ustn).trim() : undefined,
-        });
-        if (action === "evaluate") {
-          return NextResponse.json(await evaluateDataMatch(obligationId));
-        }
-        if (action === "obligate") {
-          return NextResponse.json(await obligate(obligationId));
-        }
-        return NextResponse.json(await settlePayment(obligationId));
-      }
-
-      case "expire": {
-        return NextResponse.json(await expireStale());
-      }
-
-      default:
-        return NextResponse.json(
-          {
-            ok: false,
-            error:
-              'action must be one of "create" | "evaluate" | "obligate" | "settle" | "expire"',
-          },
-          { status: 400 },
-        );
-    }
-  } catch (e: unknown) {
-    logger.error("[api/bpo] POST failed", {
-      action: action || "(unparsed)",
-      error: e instanceof Error ? e.message : String(e),
-    });
-    return errorResponse(e);
-  }
+// POST RETIRED (v21.2.10 §13.5 / §14.5, 2026-12-14 audit FA-5): BPO
+// "obligate → irrevocable payment obligation" and "settle → PAID" are
+// settlement-finality claims SGTX may not make — no atomicity, no
+// irrevocability, settlement is provider-source-reported only. GET
+// (read-only obligation views) remains available for historical records.
+export async function POST() {
+  return v21DisabledSurface({
+    handler: "POST /api/sgtx/bpo",
+    blueprintRef: "v21.2.10 §13.5 / §14.5 / §13.3",
+    reason:
+      "SGTX never creates irrevocable payment obligations or marks trades PAID; settlement finality is determined by bank/payment-scheme/provider rules and reported by the provider source.",
+    alternative:
+      "Case-graph financial flow: /api/sgtx/cases/{id}/payable-group + provider-owned order status.",
+  });
 }

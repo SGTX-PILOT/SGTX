@@ -9,6 +9,8 @@
 
 import { db } from "@/lib/db";
 import crypto from "crypto";
+import { liveRegistriesEnabled } from "@/lib/sgtx/net/egress-guard";
+
 
 const DIDIT_API_KEY = process.env.DIDIT_API_KEY || "";
 const DIDIT_KYB_WORKFLOW_ID = process.env.DIDIT_KYB_WORKFLOW_ID || "b5a20cc6-1199-494d-bcfd-efe50f1070cd";
@@ -29,6 +31,15 @@ export async function createKybSession(params: {
   callbackUrl?: string;
 }): Promise<DiditSession> {
   const { tenantGtid, legalName, callbackUrl } = params;
+
+  // V21.2.10 §2.2 L3 GATE (2026-12-14 audit, FC-9): live KYB identity
+  // verification is a read/write provider exchange — DEFAULT-DISABLED until
+  // per-source L3 gate evidence exists (SGTX_ENABLE_LIVE_REGISTRIES).
+  if (!liveRegistriesEnabled()) {
+    throw new Error(
+      "Didit KYB session creation is disabled (V21.2.10 §2.2 L3 gate — live identity-provider exchange requires per-source authorization). The wizard records a self-declared profile until the L3 gate is enabled.",
+    );
+  }
 
   const response = await fetch(`${DIDIT_API_BASE}/session/`, {
     method: "POST",

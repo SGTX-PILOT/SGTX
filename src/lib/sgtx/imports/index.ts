@@ -1126,25 +1126,25 @@ export async function submitImportDeclaration(
     }
   }
 
-  // Submit the payment batch to the PSP.
+  // V21.2.10 §13.5 (2026-12-14 audit, FA-3): the automatic PSP payment-batch
+  // submission bundled with customs-declaration submission is REMOVED — SGTX
+  // never submits payment orders, and customs is a checklist/reference surface
+  // (§12.2) with no bundled payment execution. Payable data flows through the
+  // case-graph TradePayableGroup; the provider owns order creation.
   let trackingId: string | null = null;
   if (bundle.paymentBatchId) {
-    try {
-      const batchSubmission = await submitPaymentBatch(bundle.paymentBatchId);
-      trackingId = batchSubmission.trackingId;
-    } catch (err: any) {
-      logger.warn("[imports] payment batch submit failed", {
-        error: err?.message,
-        declarationId,
-        batchId: bundle.paymentBatchId,
-      });
-    }
+    logger.info("[imports] payment batch assembled but NOT submitted (V21.2.10 §13.5 — SGTX submits no payment orders)", {
+      declarationId,
+      batchId: bundle.paymentBatchId,
+    });
+    trackingId = null;
   }
 
   // Update the declaration state — TRUTHFUL (C-04):
   // When NAFEZA submission is blocked (the only current path), the declaration
   // is recorded as AWAITING_EXTERNAL_SUBMISSION, never "SUBMITTED" to NAFEZA.
-  // Payment-batch submission (internal PSP leg) proceeds independently.
+  // Payment batches are assembled as payable data only — never submitted
+  // (V21.2.10 §13.5).
   const now = new Date().toISOString();
   const nafezaSubmitted = externalDeclId !== null;
   bundle.submittedAt = nafezaSubmitted ? now : null;

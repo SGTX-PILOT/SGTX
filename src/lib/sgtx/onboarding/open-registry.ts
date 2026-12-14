@@ -12,6 +12,11 @@
 
 const GLEIF_BASE = "https://api.gleif.org/api/v1/lei-records";
 const VIES_ENDPOINT = "https://ec.europa.eu/taxation_customs/vies/services/checkVatService";
+
+// V21.2.10 §2.2 L3 GATE (2026-12-14 audit, FC-9): GLEIF/VIES are live
+// official-registry lookups — DEFAULT-DISABLED until per-source L3 gate
+// evidence exists (SGTX_ENABLE_LIVE_REGISTRIES).
+import { liveRegistriesEnabled, LIVE_REGISTRIES_DISABLED_REASON } from "@/lib/sgtx/net/egress-guard";
 const REGISTRY_TIMEOUT_MS = 8000;
 
 // ============ Types ============
@@ -218,6 +223,17 @@ export async function verifyCompany(input: RegistryVerifyInput): Promise<Registr
     warnings: [],
     checkedAt,
   };
+
+  // V21.2.10 §2.2 L3 GATE (2026-12-14 audit, FC-9): live GLEIF/VIES
+  // verification is DEFAULT-DISABLED; return an honest unverified result
+  // with the gate reason instead of performing registry lookups.
+  if (!liveRegistriesEnabled()) {
+    return {
+      ...base,
+      source: "L3_GATE",
+      warnings: [LIVE_REGISTRIES_DISABLED_REASON],
+    };
+  }
 
   // 1. GLEIF first — preferred for LEI / registered name.
   let gleifCompany: RegistryCompany | null = null;

@@ -23,16 +23,64 @@ import { runDeferredExpiryCron } from "@/lib/sgtx/payment/deferred";
 import { detectStuckTrades } from "@/lib/sgtx/stuck-trade";
 import { syncAllNowlunData } from "@/lib/sgtx/compliance/nowlun-integration";
 import { auditFullLoomChain } from "@/lib/sgtx/governor";
+import { createHmac, timingSafeEqual } from "crypto";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    // Verify the Inngest signature
+    // ── V21.2.10 §17.1 P0 FIX (2026-12-14 audit, P0.5 #17): real signature
+    // verification, not header presence. Inngest signs requests with
+    // HMAC-SHA256 over `{timestamp}.{rawBody}` using INNGEST_SIGNING_KEY.
+    // Fail CLOSED in production; in dev, an unconfigured key is refused too
+    // (an unsigned event channel is a fabrication surface).
+    const rawBody = await req.text();
     const signature = req.headers.get("x-inngest-signature") || "";
-    if (!signature && process.env.NODE_ENV === "production") {
-      return NextResponse.json({ error: "Missing Inngest signature" }, { status: 401 });
+    const signingKey = process.env.INNGEST_SIGNING_KEY || "";
+
+    const verifyInngestSignature = (): boolean => {
+      if (!signature) return false;
+      if (!signingKey) return false;
+      try {
+        // New-style: "t=<ts>,v1=<base64-hmac>" — HMAC over `${ts}.${rawBody}`
+        const parts = signature.split(",").reduce<Record<string, string>>((acc, part) => {
+          const [k, v] = part.split("=");
+          if (k && v) acc[k.trim()] = v.trim();
+          return acc;
+        }, {});
+        if (parts.t && parts.v1) {
+          const expected = createHmac("sha256", signingKey)
+            .update(`${parts.t}.${rawBody}`)
+            .digest("base64");
+          const a = Buffer.from(parts.v1, "utf8");
+          const b = Buffer.from(expected, "utf8");
+          return a.length === b.length && timingSafeEqual(a, b);
+        }
+        // Legacy-style: bare hex/base64 HMAC over the raw body.
+        const expectedLegacy = createHmac("sha256", signingKey).update(rawBody).digest("hex");
+        const al = Buffer.from(signature, "utf8");
+        const bl = Buffer.from(expectedLegacy, "utf8");
+        return al.length === bl.length && timingSafeEqual(al, bl);
+      } catch {
+        return false;
+      }
+    };
+
+    const signatureVerified = verifyInngestSignature();
+    if (!signatureVerified) {
+      // No valid signed delivery → refuse. (The route remains public so the
+      // Inngest cloud can reach it, but unsigned posts are rejected with 401
+      // — an acknowledged-but-unverified event channel would let anyone
+      // fabricate job runs.)
+      return NextResponse.json(
+        {
+          error: "Invalid or missing Inngest signature",
+          hint: "Requests must be signed with INNGEST_SIGNING_KEY (HMAC-SHA256, x-inngest-signature).",
+        },
+        { status: 401 },
+      );
     }
+
+    const body = JSON.parse(rawBody);
     // Route to the appropriate handler based on the job name
     const { name, data } = body;
     switch (name) {

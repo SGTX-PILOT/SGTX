@@ -162,12 +162,17 @@ export async function POST(req: NextRequest) {
       // production shape first, then the case shape.
       if (!tenant) {
         // PRODUCTION SHAPE
+        // UNION-SCHEMA FIX (2026-12-14): include `name` (required by the
+        // union Tenant) alongside the production fields so the FIRST create
+        // succeeds directly on the union schema.
         try {
           tenant = await db.tenant.create({
             data: {
               gtid: demoTenant.gtid,
+              name: demoTenant.fullName.replace("Demo ", ""),
               legalName: demoTenant.fullName.replace("Demo ", ""),
-              type: demoTenant.role.split("_")[0],
+              type: demoTenant.role.split("_")[0] === "TRADER" ? "TRD" : (demoTenant.role.split("_")[0] === "CUSTOMS" ? "CBR" : demoTenant.role.split("_")[0] === "PRIVATE" ? "PFI" : demoTenant.role.split("_")[0] === "PLATFORM" ? "ADM" : demoTenant.role.split("_")[0] === "MARKETPLACE" ? "MKT" : demoTenant.role.split("_")[0]),
+              traderMode: demoTenant.role === "TRADER_BUYER" ? "BUY" : demoTenant.role === "TRADER_SELLER" ? "SELL" : "NONE",
               country: demoTenant.gtid.substring(5, 7),
               kybTier: 3,
               trustScore: 90,
@@ -177,16 +182,36 @@ export async function POST(req: NextRequest) {
           });
         } catch {
           // CASE SHAPE — portalType derived from the demo role.
+          // UNION-SCHEMA FIX (2026-12-14): the union Tenant requires BOTH
+          // `name` (production field) AND `type` (TRD|LSP|SHIP|LAB|QC|CBR|
+          // BANK|PFI|GOV|ADM|MKT — the case create previously omitted
+          // `type`, and the production create previously omitted `name`).
           const portalType =
             portal_id === "trader-seller" ? "SELLER"
             : portal_id === "trader-buyer" ? "BUYER"
             : PORTAL_MAP[portal_id]?.portalType ?? "DUAL";
+          const UNION_TYPE: Record<string, string> = {
+            TRADER_BUYER: "TRD",
+            TRADER_SELLER: "TRD",
+            LSP: "LSP",
+            CARRIER: "SHIP",
+            LAB: "LAB",
+            QC: "QC",
+            CUSTOMS_BROKER: "CBR",
+            BANK: "BANK",
+            PRIVATE_FINANCIER: "PFI",
+            REGULATOR: "GOV",
+            PLATFORM_ADMIN: "ADM",
+            MARKETPLACE_PARTNER: "MKT",
+          };
           try {
             tenant = await db.tenant.create({
               data: {
                 gtid: demoTenant.gtid,
                 name: demoTenant.fullName.replace("Demo ", ""),
                 legalName: demoTenant.fullName.replace("Demo ", ""),
+                type: UNION_TYPE[demoTenant.role] ?? "TRD",
+                traderMode: demoTenant.role === "TRADER_BUYER" ? "BUY" : demoTenant.role === "TRADER_SELLER" ? "SELL" : "NONE",
                 country: demoTenant.gtid.substring(5, 7),
                 portalType,
                 roleLabel: demoTenant.fullName,

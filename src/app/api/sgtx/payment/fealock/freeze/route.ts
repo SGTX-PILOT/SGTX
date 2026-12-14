@@ -24,6 +24,20 @@ import {
 } from "@/lib/sgtx/ai/dynamic-fee";
 
 export async function POST(req: NextRequest) {
+  // V21.2.10 §20.2 FEE GATE (2026-12-14 audit, FA-6): FeeLock freezing is
+  // disabled in the synthetic MVP — no fee calculation, no FeeLock writes.
+  if (process.env.SGTX_FEES_ENABLED !== "true") {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "FeeLock freeze is disabled under the v21.2.10 synthetic-MVP boundary (§20.2: no fee calculation, FeeLock, collection, deduction or remittance).",
+        blueprintRef: "v21.2.10 §20.1-§20.2",
+        feesEnabled: false,
+      },
+      { status: 503 },
+    );
+  }
   try {
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
     if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });

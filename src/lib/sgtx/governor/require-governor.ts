@@ -89,6 +89,50 @@ export async function requireGovernor(
     authoritativeEmployeeId = caller.employeeId ?? opts.actorEmployeeId;
   }
 
+  // ── V21.2.10 P0 CONTAINMENT (2026-12-14, audit 3-c FC-4 / §8.2 + P0.5
+  // items #1/#3/#9/#12/#15): money / payment-state / beneficiary mutations
+  // REQUIRE an authenticated actor. The Governor must never be consulted
+  // with an anonymous actor for these action classes — "Missing … ALLOW
+  // means deny/fail closed" (blueprint §8.2). This closes the systemic
+  // root cause (governorDecide returning ALLOW for absent actorGtid) for
+  // every sensitive surface, including legacy public-route stragglers.
+  const SENSITIVE_ACTION_PREFIXES = [
+    "sgtx.settlement.",
+    "sgtx.payment.",
+    "settlement.",
+    "payment.",
+    "payment-manifest.",
+    "milestone-payment",
+    "qc-hold-payment",
+    "deferred-payment",
+    "bank-mandate.",
+    "feelock",
+    "fee.",
+    "financing.disburse",
+    "bpo.",
+    "voice.",
+    "beneficiary.",
+    "evidence.",
+    "completion.",
+  ];
+  const isSensitiveAction =
+    SENSITIVE_ACTION_PREFIXES.some((p) => opts.action?.toLowerCase().startsWith(p)) ||
+    /settle|disburse|payment|feelock|mandate|beneficiar|camt|pain|swift/i.test(opts.action || "");
+  if (!authoritativeActorGtid && isSensitiveAction) {
+    logger.warn("[governor] V21.2.10 §8.2: anonymous actor on sensitive action — DENY (fail-closed)", {
+      action: opts.action,
+      resourceUstn: opts.resourceUstn,
+    });
+    return NextResponse.json(
+      {
+        error:
+          "Governor DENY — sensitive action requires an authenticated actor (V21.2.10 §8.2 fail-closed)",
+        action: opts.action,
+      },
+      { status: 403 }
+    );
+  }
+
   try {
     const result = await governorDecide({
       action: opts.action,

@@ -4,8 +4,9 @@ import { freshDb as db } from "@/lib/db-fresh";
 
 // POST /api/v1/ustn/track — public USTN tracking (trade status only).
 // Body: { ustn: string }
-// Returns: public trade status, phase, parties (legal names + GTIDs), milestones, ETA.
-// NO private data (financial details, documents, internal IDs).
+// Returns: public trade status, phase, milestones, ETA.
+// V21.2.10 §6.3: NO party identities (legal names / GTIDs) — anonymized
+// trade progress only. NO private data (financial details, documents).
 export async function POST(req: NextRequest) {
   try {
     const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
@@ -60,6 +61,13 @@ export async function POST(req: NextRequest) {
 
     if (!trade) return NextResponse.json({ error: "USTN not found" }, { status: 404 });
 
+    // V21.2.10 §6.3 P0 CONTAINMENT (2026-12-14 audit, FB-1): knowing a USTN
+    // must NOT disclose party identities ("No public resolver, open
+    // enumeration or third-party lookup from identifier possession"; "Knowing
+    // USTN does not grant case access, identify a person …"). The public
+    // tracker returns anonymized trade progress only — party legal names and
+    // GTIDs are removed. Case participants authenticate through the portal
+    // APIs (case-scoped, MVP-09).
     return NextResponse.json({
       ustn: trade.ustn,
       commodity: trade.commodity,
@@ -72,8 +80,13 @@ export async function POST(req: NextRequest) {
       bl_type: trade.blType,
       origin: { port: trade.originPort, country: trade.originCountry },
       destination: { port: trade.destPort, country: trade.destCountry },
-      buyer: trade.buyer,
-      seller: trade.seller,
+      // Parties withheld (§6.3): the public response carries role-presence
+      // flags only — no legal names, no GTIDs, no person identification.
+      parties: {
+        buyer_present: !!trade.buyer,
+        seller_present: !!trade.seller,
+        note: "Party identities are withheld from public USTN lookup (V21.2.10 §6.3). Participants authenticate via the portal.",
+      },
       container_count: trade.containerCount,
       multi_shipment: trade.multiShipment,
       transport_mode: trade.transportMode,

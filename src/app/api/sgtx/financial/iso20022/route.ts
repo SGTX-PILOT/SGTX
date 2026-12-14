@@ -1,110 +1,37 @@
-// @ts-nocheck
-import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
-import { safeJsonBody } from "@/lib/sgtx/safe-json";
-/**
- * G-11 — ISO 20022 message generation API route
- * POST /api/sgtx/financial/iso20022
- * Body: { messageType: "pain001" | "pacs008" | "pacs002", data: <message-specific payload> }
- * Returns: { ok: true, xml, messageType, generatedAt }
- */
-
-import { NextResponse } from "next/server";
-import { generateIso20022Message, type Iso20022MessageType } from "@/lib/sgtx/financial/iso20022";
-import { logger } from "@/lib/sgtx/logger";
+// ═══════════════════════════════════════════════════════════════════════════════
+// RETIRED SURFACE — v21.2.10 blueprint boundary (2026-12-14 audit, FA-1/FA-2)
+// ═════════════════════════════════════════════════════════════════════════════
+// This route generated pain.001 / pacs.008 / pacs.002 XML messages.
+// v21.2.10 §14.2: "SGTX does not generate, sign or submit production
+// pain.001"; the pacs family "… [is] not SGTX interfaces. Used only by
+// authorized financial institutions in their own networks. SGTX must not
+// masquerade as a financial institution or submit directly to interbank
+// networks." Retired under the Volume II archive rule.
+// Compliant flow: TradePayableGroup business data via the case graph; the
+// payer's bank or licensed PSP builds and owns its own messages.
+// ═════════════════════════════════════════════════════════════════════════════
+import { v21DisabledSurface } from "@/lib/sgtx/http/disabled-route";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: Request) {
-  try {
-    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
-    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
-    const body = _sjd1 as any;
-    const govResult = await requireGovernor(req, { action: "sgtx.financial.iso20022", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
-    if (!body || typeof body !== "object") {
-      return NextResponse.json(
-        { ok: false, error: "invalid body — JSON object expected" },
-        { status: 400 },
-      );
-    }
-    const messageType = body.messageType as Iso20022MessageType;
-    if (!messageType || !["pain001", "pacs008", "pacs002"].includes(messageType)) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "messageType is required and must be one of: pain001, pacs008, pacs002",
-        },
-        { status: 400 },
-      );
-    }
-    if (!body.data || typeof body.data !== "object") {
-      return NextResponse.json(
-        { ok: false, error: "data is required (message-specific payload)" },
-        { status: 400 },
-      );
-    }
-    const result = await generateIso20022Message(messageType, body.data);
-    return NextResponse.json({ ok: true, ...result });
-  } catch (err: any) {
-    logger.error("[api/financial/iso20022] POST failed", {
-      error: err?.message,
-    });
-    return NextResponse.json(
-      { ok: false, error: err?.message || "internal error" },
-      { status: 500 },
-    );
-  }
+export async function POST() {
+  return v21DisabledSurface({
+    handler: "POST /api/sgtx/financial/iso20022",
+    blueprintRef: "v21.2.10 §14.2 / §14.4.7 / Annex I.2",
+    reason:
+      "SGTX never generates payment-initiation (pain.001) or interbank (pacs.*) messages — the bank/PSP owns message creation within its verified role.",
+    alternative:
+      "POST /api/sgtx/cases/{id}/payable-group — non-submittable TradePayableGroup; the provider builds its own messages in its channel.",
+  });
 }
 
-/** GET — list supported message types with their input shape (self-describing). */
 export async function GET() {
-  return NextResponse.json({
-    ok: true,
-    supportedMessageTypes: [
-      {
-        type: "pain001",
-        name: "Customer Credit Transfer Initiation (pain.001.001.09)",
-        namespace: "urn:iso:std:iso:20022:tech:xsd:pain.001.001.09",
-        requiredFields: [
-          "messageId",
-          "initiatingPartyName",
-          "paymentInfoId",
-          "debtor",
-          "requestedExecutionDate",
-          "batchBookingCurrency",
-          "transactions",
-        ],
-      },
-      {
-        type: "pacs008",
-        name: "FI-to-FI Customer Credit Transfer (pacs.008.001.10)",
-        namespace: "urn:iso:std:iso:20022:tech:xsd:pacs.008.001.10",
-        requiredFields: [
-          "messageId",
-          "settlementAmount",
-          "settlementCurrency",
-          "settlementDate",
-          "instructingBic",
-          "instructedBic",
-          "debtor",
-          "creditor",
-          "endToEndId",
-          "txId",
-        ],
-      },
-      {
-        type: "pacs002",
-        name: "FI-to-FI Payment Status Report (pacs.002.001.12)",
-        namespace: "urn:iso:std:iso:20022:tech:xsd:pacs.002.001.12",
-        requiredFields: [
-          "messageId",
-          "originalMessageId",
-          "instructingBic",
-          "instructedBic",
-          "creationDate",
-          "statuses",
-        ],
-      },
-    ],
+  return v21DisabledSurface({
+    handler: "GET /api/sgtx/financial/iso20022",
+    blueprintRef: "v21.2.10 §14.2 / §14.4.7 / Annex I.2",
+    reason:
+      "ISO 20022 payment-message generation is retired; the self-describing schema listing is retired with it.",
+    alternative:
+      "GET /api/sgtx/openapi — platform API surface; /api/sgtx/cases/{id}/payable-group for the compliant flow.",
   });
 }

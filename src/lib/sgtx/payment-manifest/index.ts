@@ -375,24 +375,32 @@ export async function constructPaymentManifest(
   }
 
   // ── 3. SGTX platform fee (Dynamic Fee Engine) ───────────────
+  // V21.2.10 §20.2 FEE GATE (2026-12-14 audit, FA-6): no fee calculation and
+  // no SGTX-fee leg in the synthetic MVP. The LEG_SGTX_USD leg is omitted
+  // entirely while the fee stack is disabled; manifests carry provider +
+  // seller commercial legs only.
   let sgtxFeeUsd = 0;
   let sgtxFeeRate = BASE_FEE_RATE;
-  try {
-    const dyn = await calculateDynamicFee({
-      ustn,
-      commodity: trade.commodity,
-      originCountry: trade.originCountry,
-      destCountry: trade.destCountry,
-      contractValueUsd: Number(trade.tradeValueUsd ?? 0),
-      hsCode: trade.commodityHs || undefined,
-    });
-    sgtxFeeUsd = round2(dyn?.feeAmountUsd ?? Number(trade.tradeValueUsd ?? 0) * BASE_FEE_RATE);
-    sgtxFeeRate = dyn?.finalRate ?? BASE_FEE_RATE;
-  } catch (e: any) {
-    logger.warn("[payment-manifest] dynamic fee engine failed — falling back to base rate", {
-      error: e?.message,
-    });
-    sgtxFeeUsd = round2(Number(trade.tradeValueUsd ?? 0) * BASE_FEE_RATE);
+  if (process.env.SGTX_FEES_ENABLED === "true") {
+    try {
+      const dyn = await calculateDynamicFee({
+        ustn,
+        commodity: trade.commodity,
+        originCountry: trade.originCountry,
+        destCountry: trade.destCountry,
+        contractValueUsd: Number(trade.tradeValueUsd ?? 0),
+        hsCode: trade.commodityHs || undefined,
+      });
+      sgtxFeeUsd = round2(dyn?.feeAmountUsd ?? Number(trade.tradeValueUsd ?? 0) * BASE_FEE_RATE);
+      sgtxFeeRate = dyn?.finalRate ?? BASE_FEE_RATE;
+    } catch (e: any) {
+      logger.warn("[payment-manifest] dynamic fee engine failed — falling back to base rate", {
+        error: e?.message,
+      });
+      sgtxFeeUsd = round2(Number(trade.tradeValueUsd ?? 0) * BASE_FEE_RATE);
+    }
+  } else {
+    logger.info("[payment-manifest] fees disabled (V21.2.10 §20.2) — LEG_SGTX_USD omitted", { ustn });
   }
 
   if (sgtxFeeUsd > 0) {
@@ -663,40 +671,53 @@ export async function amendPaymentManifest(
   }
 
   // 4. Optionally recompute SGTX fee (Dynamic Fee Engine).
+  // V21.2.10 §20.2 FEE GATE (2026-12-14): SGTX-fee recalculation/amendment
+  // is disabled in the synthetic MVP; an existing LEG_SGTX_USD is REMOVED on
+  // amendment (historical legs are never silently retained when the stack is
+  // disabled).
   let sgtxFeeUsd = 0;
   if (amendments.recalc_sgtx_fee) {
-    const trade = await db.trade.findUnique({ where: { ustn } }).catch(() => null);
-    if (trade) {
-      try {
-        const dyn = await calculateDynamicFee({
-          ustn,
-          commodity: trade.commodity,
-          originCountry: trade.originCountry,
-          destCountry: trade.destCountry,
-          contractValueUsd: Number(trade.tradeValueUsd ?? 0),
-          hsCode: trade.commodityHs || undefined,
-        });
-        sgtxFeeUsd = round2(dyn?.feeAmountUsd ?? 0);
-      } catch (e: any) {
-        logger.warn("[payment-manifest] recalc sgtx fee failed", { error: e?.message });
-        sgtxFeeUsd = round2(Number(trade.tradeValueUsd ?? 0) * BASE_FEE_RATE);
+    if (process.env.SGTX_FEES_ENABLED === "true") {
+      const trade = await db.trade.findUnique({ where: { ustn } }).catch(() => null);
+      if (trade) {
+        try {
+          const dyn = await calculateDynamicFee({
+            ustn,
+            commodity: trade.commodity,
+            originCountry: trade.originCountry,
+            destCountry: trade.destCountry,
+            contractValueUsd: Number(trade.tradeValueUsd ?? 0),
+            hsCode: trade.commodityHs || undefined,
+          });
+          sgtxFeeUsd = round2(dyn?.feeAmountUsd ?? 0);
+        } catch (e: any) {
+          logger.warn("[payment-manifest] recalc sgtx fee failed", { error: e?.message });
+          sgtxFeeUsd = round2(Number(trade.tradeValueUsd ?? 0) * BASE_FEE_RATE);
+        }
+        // Replace the SGTX leg if it exists; otherwise add it.
+        const sgtxLeg: ManifestLeg = {
+          leg_id: "LEG_SGTX_USD",
+          provider_gtid: "SGTX-PLATFORM-001",
+          provider_name: "SGTX Platform Fee",
+          quote_id: null,
+          amount: sgtxFeeUsd,
+          currency: "USD",
+          condition: "MANIFEST_AMENDED",
+          terms: "PREPAID",
+        };
+        const existingSgtx = newUsdLegs.find((l) => l.leg_id === "LEG_SGTX_USD");
+        if (existingSgtx) {
+          newUsdLegs = newUsdLegs.map((l) => (l.leg_id === "LEG_SGTX_USD" ? sgtxLeg : l));
+        } else if (sgtxFeeUsd > 0) {
+          newUsdLegs.push(sgtxLeg);
+        }
       }
-      // Replace the SGTX leg if it exists; otherwise add it.
-      const sgtxLeg: ManifestLeg = {
-        leg_id: "LEG_SGTX_USD",
-        provider_gtid: "SGTX-PLATFORM-001",
-        provider_name: "SGTX Platform Fee",
-        quote_id: null,
-        amount: sgtxFeeUsd,
-        currency: "USD",
-        condition: "MANIFEST_AMENDED",
-        terms: "PREPAID",
-      };
-      const existingSgtx = newUsdLegs.find((l) => l.leg_id === "LEG_SGTX_USD");
-      if (existingSgtx) {
-        newUsdLegs = newUsdLegs.map((l) => (l.leg_id === "LEG_SGTX_USD" ? sgtxLeg : l));
-      } else if (sgtxFeeUsd > 0) {
-        newUsdLegs.push(sgtxLeg);
+    } else {
+      // Fees disabled: strip any SGTX-fee leg from the amended manifest.
+      const hadSgtxLeg = newUsdLegs.some((l) => l.leg_id === "LEG_SGTX_USD");
+      if (hadSgtxLeg) {
+        newUsdLegs = newUsdLegs.filter((l) => l.leg_id !== "LEG_SGTX_USD");
+        logger.info("[payment-manifest] fees disabled (V21.2.10 §20.2) — LEG_SGTX_USD removed on amendment", { ustn });
       }
     }
   }

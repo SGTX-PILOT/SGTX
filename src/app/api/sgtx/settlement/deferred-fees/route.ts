@@ -1,10 +1,7 @@
-// 3B.7.4 — Deferred Government Fees (list + trigger)
-import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
-import { safeJsonBody } from "@/lib/sgtx/safe-json";
+// 3B.7.4 — Deferred Government Fees (list only; trigger retired under v21.2.10 §20.2)
+import { v21DisabledSurface } from "@/lib/sgtx/http/disabled-route";
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
-import { triggerDeferredFees } from "@/lib/sgtx/settlement";
 
 export async function GET(req: NextRequest) {
   const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");
@@ -18,18 +15,17 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ fees, total: fees.length });
 }
 
-export async function POST(req: NextRequest) {
-  try {
-    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
-    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
-    const body = _sjd1 as any;
-    const govResult = await requireGovernor(req, { action: "sgtx.settlement.deferred-fees", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
-    const { ustn, milestoneType } = body;
-    if (!ustn || !milestoneType) return NextResponse.json({ error: "ustn and milestoneType required" }, { status: 400 });
-    const result = await triggerDeferredFees(ustn, milestoneType);
-    return NextResponse.json({ ok: true, ...result });
-  } catch (e: any) {
-    logger.error("[settlement/deferred-fees]", e);
-    return NextResponse.json({ error: e.message }, { status: 500 });
-  }
+// RETIRED (v21.2.10 §20.2, 2026-12-14 audit FA-6): no fee calculation,
+// collection or remittance is active in the synthetic MVP. The fee stack is
+// gated behind the §20.2 activation process (versioned change request + legal
+// review). GET (read-only fee ledger) remains available.
+export async function POST() {
+  return v21DisabledSurface({
+    handler: "POST /api/sgtx/settlement/deferred-fees",
+    blueprintRef: "v21.2.10 §20.1-§20.2 / §2.5 scope-change rule",
+    reason:
+      "Fee triggering/collection is disabled in the synthetic MVP; the D-1 1.5% baseline is a recorded policy reference, not an active entitlement.",
+    alternative:
+      "Fee activation requires the §20.2 gate (legal/tax/accounting review + explicit commercial acceptance) — none exists yet.",
+  });
 }

@@ -38690,3 +38690,43 @@ Landing fully rendered (title, hero, metrics, bilingual film section, nav, comma
 3. Sandbox recycles remain the environmental hazard; mitigations re-proven (vault + boot guards + committed snapshot + remote as system of record).
 
 **PHASE 1 — CLOSURE RE-VERIFIED END-TO-END. FINAL ACCEPTANCE PENDING EXECUTIVE REVIEW. PHASE 2 NOT STARTED (mandate §13).**
+
+---
+
+## Session 2026-12-14 (i) — V21.2.10 PLATFORM AUDIT + P0 CONTAINMENT (sole-source-of-truth regime)
+
+### Operator directive
+"proceed" — continue from the wizard phase (12/12 complete, verified) under the attached v21.2.10 blueprint (audit/blueprint_full.txt, 66,294 lines, 13 Dec 2026) as the ONLY source of truth.
+
+### Environment restoration (sandbox recycle recovery)
+Vault rebuilt from operator credentials (6/6 + 9 generated secrets); .env restored (28 keys; TURSO_LIBSQL_URL vault-only per dev-isolation guard); dev DB re-seeded from the union schema (db/sgtx.db, 530 tables) + canonical seed (13 tenants / 13 users / 2 cases / 14 documents / 22 audit events); dev server healthy via the environment auto-boot (Next 16.4.2 on :3000). Housekeeping: merge-marker residue in SGTX_PORTAL_WIZARD_AUDIT_2026-12-14.md resolved; file modes normalized; pushed f781ce2..a9a93d0.
+
+### Audit (four parallel Explore agents, Volume I read line-by-line: lines 1-2352)
+Deliverable: **SGTX_BLUEPRINT_V21.2.10_GAP_MATRIX.md**. Central structural finding: TWO financial estates coexist — (A) the v21.2.10-compliant case-graph core (cases/* APIs, financial.ts, rules.ts, states.ts, §5.2 schema models, Annex F seed with Annex I.11 dual simulators) and (B) the legacy v18/Volume-II payment-execution estate (settlement/* engines, pain.001/pacs generators, FeeLock, BPO finality, voice-execution) violating nearly every §13/§14/§20/§18 boundary rule — non-reactivatable per the archive rule (blueprint line 2346). P0.5 (Annex A) reconciliation: 28 OPEN / 23 PARTIAL pre-fix, dominated by three systemic mechanisms (anonymous-ALLOW governor, 471 dead requireGovernor imports, fail-open helpers). Full compliance tables, the 35-surface live-egress inventory, and the 20-item residual backlog are in the gap matrix.
+
+### P0 containment delivered (12 items — see matrix §5 for the full table)
+- C1 PUBLIC_ROUTES surgery: payment-manifest(5), bank-mandate(7), settlement family(5), feelock(3), deferred-payments(4), qc-hold(3), milestone-payments(3), payment retry(2), constitutional settlement(5), voice/execute → JWT+CSRF-gated
+- C2 public fast-path STRIPS spoofable identity headers when no valid JWT
+- C3 authorizeTenant/requireAdmin fail CLOSED for anonymous callers
+- C4 requireGovernor anonymous-DENY on sensitive action classes (§8.2)
+- C5 seventeen order-generation/execution/fabrication surfaces retired with 410 + blueprint citation + compliant alternative (pain001, iso20022 pain/pacs, dispatch, bank/fallback, confirm, voice-approve, psp-recommend, generate, camt054, approve, swift-gpi-POST, reconcile-POST, instructions-POST, bpo-POST, cbe/settlement, voice/execute, imports batch submit); imports auto-PSP-submission removed
+- C6 fee stack §20.2 gate SGTX_FEES_ENABLED (default OFF): engine, FeeLock, LEG_SGTX_USD manifest legs (omitted + stripped on amendment), disburse fee split advisory-only, fee routes 503
+- C7 voice execution propose-only (no fabricated biometricVerified)
+- C8 public USTN tracker: party identities withheld (§6.3)
+- C9 lab verdict ownership: MRL never overwrites the lab's passFail; no CoA auto-issuance; real SHA-256 report digests
+- C10 certificates persist as SGTX_PREPARED_DRAFT + suggested-issuer labelling + honest verify page
+- C11 webhook integrity: Inngest real HMAC verification (t/v1+legacy, timing-safe, 401, fail-closed); PSP webhooks timing-safe + 401-on-unverified
+- C12 egress control plane (net/egress-guard.ts: classification/policy/ledger/guardedFetch) + L3 default-disable of Didit/ePhyto/ICC-eCO/GLEIF-VIES (SGTX_ENABLE_LIVE_REGISTRIES)
+
+Plus: demo-login union-schema fix (tenant create now carries BOTH name + type + traderMode — was 500ing on the restored union DB).
+
+### Verification (live)
+- Vitest **213 passed / 22 skipped / 0 failed** (18 files, incl. portal-wizards 33/33) · ESLint clean
+- API: pain001/bpo-settle → **410** with blueprint citation + alternative (auth+CSRF); fees/calculate → **503 §20.2**; anonymous → 401 edge; Inngest unsigned/bad-sig → 401
+- Browser (agent-browser): landing (title/h1/footer, 0 errors) · login (12-portal wizard picker + 12 demo portals) · buyer demo portal /home renders role-scoped dashboard with honest empty states (0 console/page errors) · Money tab renders (V18 payment-status honest empty state) · mobile 390px no horizontal overflow · /join?portal=exporter renders the individual wizard hero
+- Screenshots: audit-screenshots/v21210-0{1..5}-*.png
+
+### Honest residuals (matrix §6 — 20-item backlog)
+Top: provenance classes (§9.3), Annex C rule re-key, PartyAuthority/ContractRecord/DocumentField entities, TPG lifecycle completion (FA-13), capability registry I.5 extension (FA-14), cases-API actor-from-JWT (MVP-09), event envelope completion (FC-10), RFQ nomination + matchScore badge (FC-13), OpenAPI regen, full guardedFetch adoption + CSP (MVP-10), webhook edge JWT/HMAC conflict (#20), GTID minter unification (#35-37), OPEN-07, §23.2 golden-path test debt. GOV-01..15 remain operator-held.
+
+**Status: platform boundary now matches the v21.2.10 normative containment (case-graph core = the single financial estate; fees/payment-order generation/status fabrication/auto-fallback technically disabled, not merely hidden). Backlog items are structural additions, not active violations.**

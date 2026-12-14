@@ -4,6 +4,7 @@ import { freshDb as db } from "@/lib/db-fresh";
 import { batchMrlCheck } from "@/lib/sgtx/compliance/eu-pesticides-capability";
 import { batchMultiSourceCheck } from "@/lib/sgtx/compliance/multi-source-pesticides";
 import { logger } from "@/lib/sgtx/logger";
+import { createHash } from "crypto";
 // DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) — a PASSING lab test must also write
 // the canonical COMPLIANCE_APPROVED (G4 lab) TradeEvent so the 11-step workflow
 // (computed from TradeEvent rows) reflects real domain state.
@@ -135,6 +136,12 @@ async function processUploadResults(
     where: { id },
     data: { result, passFail, parameters: parameters || null, status: "COMPLETED", completedAt: new Date() },
   });
+  // V21.2.10 §9.4 (2026-12-14 audit, FB-5): the document digest must be a
+  // REAL SHA-256 over the persisted result bytes — never a fabricated
+  // placeholder string asserting integrity that was never computed.
+  const reportDigest = createHash("sha256")
+    .update(JSON.stringify({ id, result, passFail, parameters, uploadedAt: new Date().toISOString() }))
+    .digest("hex");
   await db.document.create({
     data: {
       tradeId: labTest.tradeId,
@@ -142,7 +149,7 @@ async function processUploadResults(
       title: `Lab Report — ${labTest.testType}`,
       status: "UPLOADED",
       uploadedBy: labTest.labGtid,
-      hashSha256: `lab-${id}-${Date.now()}`,
+      hashSha256: reportDigest,
     },
   }).catch(() => null);
 
@@ -160,9 +167,12 @@ async function processUploadResults(
             detectedLevelMgKg: typeof r.detectedLevelMgKg === "number" ? r.detectedLevelMgKg : (typeof r.residue === "number" ? r.residue : 0),
           })),
         );
-        if (mrlCompliance.overallVerdict === "NON_COMPLIANT" && passFail !== "FAIL") {
-          await db.labTest.update({ where: { id }, data: { passFail: "FAIL", result: `EU MRL violation: ${mrlCompliance.summary}` } });
-        }
+        // V21.2.10 §11.2.4 P0 FIX (2026-12-14 audit, FB-2): SGTX NEVER
+        // rewrites the laboratory's source-originated verdict (passFail /
+        // result). The MRL computation is recorded as a separate
+        // SGTX-computed compliance FINDING (activity + response payload);
+        // disputes route to the source owner (§10.4). The lab's verdict
+        // stands as uploaded.
       }
       // 2. Multi-source check (EU + Codex) — Brain AI orchestrates both sources
       let commodityName: string | undefined;
@@ -177,9 +187,8 @@ async function processUploadResults(
           detectedResidues,
           productCode,
         );
-        if (multiSourceCompliance.overallVerdict === "NON_COMPLIANT" && passFail !== "FAIL") {
-          await db.labTest.update({ where: { id }, data: { passFail: "FAIL", result: `MRL violation (EU+Codex): ${multiSourceCompliance.summary}` } });
-        }
+        // Same §11.2.4 rule: the multi-source verdict is an SGTX finding,
+        // never an overwrite of the lab's verdict.
       }
       await db.activity.create({
         data: {
@@ -211,27 +220,23 @@ async function processUploadResults(
     }
   }
 
-  // Auto-trigger Certificate of Analysis when lab test PASSES (Part 5.7)
-  if (passFail === "PASS" || passFail === "CONDITIONAL") {
-    const certNo = `CoA-${id.slice(-8).toUpperCase()}`;
-    await db.document.create({
-      data: {
-        tradeId: labTest.tradeId,
-        type: "CERTIFICATE_OF_ANALYSIS",
-        title: `Certificate of Analysis — ${certNo} — ${labTest.testType.replace(/_/g, " ")}`,
-        status: "VERIFIED",
-        uploadedBy: labTest.labGtid,
-        hashSha256: `coa-${id}-${Date.now()}`,
-      },
-    }).catch(() => null);
-  }
+  // V21.2.10 §11.1.6 P0 FIX (2026-12-14 audit, FB-3): SGTX does NOT
+  // auto-issue Certificates of Analysis — "The laboratory owns its results
+  // and certificate issuance. SGTX does not certify goods or automatically
+  // request statutory certificates" (§2.4 also prohibits certification).
+  // The lab uploads its own certificate document (PARTY_SUBMITTED provenance);
+  // SGTX only records this guidance so the UI can surface it.
+  const coaGuidance = {
+    issued: false,
+    note: "No certificate auto-issued (V21.2.10 §11.1.6). The laboratory owns certificate issuance — upload the CoA as a lab document when ready.",
+  };
 
   const mrlNote = multiSourceCompliance?.overallVerdict
     ? `. MRL: ${multiSourceCompliance.overallVerdict} (${multiSourceCompliance.summary})`
     : mrlCompliance?.overallVerdict
       ? `. EU MRL: ${mrlCompliance.overallVerdict} (${mrlCompliance.summary})`
       : "";
-  const certNote = (passFail === "PASS" || passFail === "CONDITIONAL") ? ". Certificate of Analysis auto-issued." : "";
+  const certNote = coaGuidance.issued ? ". Certificate of Analysis auto-issued." : ". No certificate auto-issued (V21.2.10 §11.1.6 — the laboratory owns issuance).";
 
   // ── DOMAIN→WORKFLOW EVENT BRIDGE (task 4-b) ────────────────────────────
   // The lab test row (status COMPLETED) is persisted above. When the
@@ -255,7 +260,7 @@ async function processUploadResults(
           labTestId: labTest.id,
           testType: labTest.testType,
           passFail,
-          certificateIssued: true,
+          certificateIssued: false,
           euMrlVerdict: mrlCompliance?.overallVerdict || null,
           multiSourceVerdict: multiSourceCompliance?.overallVerdict || null,
         },

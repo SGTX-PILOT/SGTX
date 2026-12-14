@@ -29,7 +29,7 @@ export const dynamic = "force-dynamic";
 // even in their public projection).
 export const metadata = {
   title: "SGTX — Certificate Verification",
-  description: "Verify the authenticity of an SGTX-issued Certificate of Origin.",
+  description: "View an SGTX-prepared Certificate of Origin draft record (V21.2.10 §9.2: drafts are clearly labelled and are not issuer-issued, legally compliant or accepted by an authority).",
   robots: { index: false, follow: false },
 };
 
@@ -38,6 +38,8 @@ function statusStyle(status: string): { bg: string; text: string; label: string 
   switch (status) {
     case "VERIFIED":
       return { bg: "oklch(0.45 0.13 145)", text: "oklch(0.96 0.03 145)", label: "VERIFIED" };
+    case "SGTX_PREPARED_DRAFT":
+      return { bg: "oklch(0.65 0.08 80)", text: "oklch(0.2 0.02 80)", label: "SGTX-PREPARED DRAFT (§9.2)" };
     case "ISSUED":
       return { bg: "oklch(0.55 0.10 80)", text: "oklch(0.15 0.01 80)", label: "ISSUED" };
     case "PRESENTED":
@@ -115,7 +117,7 @@ export default async function CertificateVerificationPage({
             Certificate not found
           </h1>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            No SGTX-issued Certificate of Origin matches the number
+            No Certificate of Origin record matches the number
             {" "}<code className="font-mono text-primary">{certificateNumber}</code>.
           </p>
           <p className="text-xs text-muted-foreground/70">
@@ -267,7 +269,7 @@ export default async function CertificateVerificationPage({
         {/* Footer */}
         <p className="mt-10 text-center text-[11px] text-muted-foreground/70">
           Sovereign Governed Trade Execution · This page is a public verification
-          projection of an SGTX-issued Certificate of Origin. Sensitive trade
+          projection of an SGTX-prepared Certificate of Origin draft. Sensitive trade
           data (invoice value, party identities, tradeId) is intentionally
           omitted. For full details, contact the issuing authority.
         </p>

@@ -1,69 +1,24 @@
-import { NextRequest, NextResponse } from "next/server";
-import { safeJsonBody } from "@/lib/sgtx/safe-json";
-import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
-import { logger } from "@/lib/sgtx/logger";
-import { createSettlementInstruction } from "@/lib/sgtx/gov";
+// ═══════════════════════════════════════════════════════════════════════════════
+// RETIRED SURFACE — v21.2.10 blueprint boundary (2026-12-14 audit, FA-3)
+// ═════════════════════════════════════════════════════════════════════════════
+// This route created CBE settlement instructions with caller-supplied
+// beneficiary IBANs (a central-bank payment-order surface).
+// v21.2.10 §13.5: SGTX does not initiate payment orders; §12.2/§19.2:
+// government integrations remain simulated and fail-closed under the L1
+// authorization regime; the CBE channel description in the legacy code
+// ("SWIFT MT103 / ISO 20022 pacs.008 over an IP-VPN + HSM-signed channel") is
+// precisely the FI-interface masquerade §14.2 prohibits.
+// Compliant flow: TradePayableGroup + payer-controlled bank route.
+// ═════════════════════════════════════════════════════════════════════════════
+import { v21DisabledSurface } from "@/lib/sgtx/http/disabled-route";
 
-import { mapDomainError } from "@/lib/sgtx/http-error-map";
-// POST /api/sgtx/gov/cbe/settlement — create a CBE settlement instruction
-// Body: {
-//   ustn: string,
-//   amount: number,             // positive number
-//   currency: string,           // ISO 4217 (USD, EGP, EUR, ...)
-//   beneficiaryIban: string     // beneficiary bank account IBAN
-// }
-// Returns: { ok, instructionId, status, amount, currency, beneficiaryIban, submittedAt }
-
-export async function POST(req: NextRequest) {
-  try {
-    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
-    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
-    const body = _sjd1 as any;
-    const govResult = await requireGovernor(req, { action: "sgtx.gov.cbe.settlement", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
-    const { ustn, amount, currency, beneficiaryIban } = body || {};
-
-    const missing: string[] = [];
-    if (!ustn) missing.push("ustn");
-    if (amount == null) missing.push("amount");
-    if (!currency) missing.push("currency");
-    if (!beneficiaryIban) missing.push("beneficiaryIban");
-    if (missing.length > 0) {
-      return NextResponse.json(
-        { error: `Missing required fields: ${missing.join(", ")}` },
-        { status: 400 }
-      );
-    }
-
-    const numAmount = Number(amount);
-    if (!Number.isFinite(numAmount) || numAmount <= 0) {
-      return NextResponse.json(
-        { error: "amount must be a positive number" },
-        { status: 400 }
-      );
-    }
-
-    const result = await createSettlementInstruction(
-      ustn,
-      numAmount,
-      String(currency).toUpperCase(),
-      String(beneficiaryIban).replace(/\s+/g, "")
-    );
-
-    return NextResponse.json({
-      ok: true,
-      instructionId: result.instructionId,
-      status: result.status,
-      amount: numAmount,
-      currency: String(currency).toUpperCase(),
-      beneficiaryIban,
-      submittedAt: new Date().toISOString(),
-    });
-  } catch (e: any) {
-    logger.error("[gov/cbe/settlement] error:", e);
-    const __mapped = mapDomainError(e);
-    return NextResponse.json(
-      { error: __mapped.message },
-      { status: __mapped.status },
-    );
-  }
+export async function POST() {
+  return v21DisabledSurface({
+    handler: "POST /api/sgtx/gov/cbe/settlement",
+    blueprintRef: "v21.2.10 §13.5 / §14.2 / §12.2",
+    reason:
+      "SGTX never creates central-bank payment instructions; government integrations are simulated, fail-closed and separately gated (L3+).",
+    alternative:
+      "POST /api/sgtx/cases/{id}/payable-group — the payer's bank owns initiation through its own CBE-approved channel.",
+  });
 }

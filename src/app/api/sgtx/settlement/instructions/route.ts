@@ -1,6 +1,5 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
-import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
-import { safeJsonBody } from "@/lib/sgtx/safe-json";
+import { v21DisabledSurface } from "@/lib/sgtx/http/disabled-route";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
@@ -16,16 +15,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ instructions, count: instructions.length }) as any;
 }
 
-// POST /api/sgtx/settlement/instructions — Create a settlement instruction
-export async function POST(req: NextRequest) {
-  try {
-    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
-    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
-    const { ustn, instructionType, payload } = _sjd1 as any;
-        if (!ustn || !instructionType) return NextResponse.json({ error: "ustn and instructionType required" }, { status: 400 }) as any;
-    const instruction = await db.settlementInstruction.create({
-      data: { ustn, instructionType, payload: JSON.stringify(payload || {}), status: "PENDING" },
-        }) as any;
-        return NextResponse.json({ ok: true, instruction }) as any;
-  } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+// POST RETIRED (v21.2.10 §13.9.4 / Annex D.1, 2026-12-14 audit FA-3/FA-8):
+// order-shaped SettlementInstruction creation is withdrawn; payable data is
+// grouped as a non-submittable TradePayableGroup in the case graph.
+// Bank-side retrieval of payable data (GET) remains available for reference.
+export async function POST() {
+  return v21DisabledSurface({
+    handler: "POST /api/sgtx/settlement/instructions",
+    blueprintRef: "v21.2.10 §13.9.4 / §14.4.6 / Annex D.1",
+    reason:
+      "SGTX creates no payment-order-shaped instructions; the TradePayableGroup is business data only — never submittable as an order.",
+    alternative:
+      "POST /api/sgtx/cases/{id}/payable-group — non-submittable TradePayableGroup assembly.",
+  });
 }

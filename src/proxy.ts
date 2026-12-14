@@ -444,9 +444,13 @@ const PUBLIC_ROUTES = new Set([
   // §16.8.12 — Voice Command API, Customer Care Chatbot, LSP Driver App,
   // QC Inspector App, CBR Document Receipt App.
   // Voice Command API (5 routes)
+  // V21.2.10 P0 CONTAINMENT (2026-12-14, audit 3-c/3-d): the voice family
+  // stays public for transcribe/interpret/history, but the EXECUTION
+  // endpoints are money/authority mutations (§8.2, §18.1) and must never be
+  // public. Handled in isPublicPattern below with an explicit exclusion.
   "/api/sgtx/voice/transcribe",
   "/api/sgtx/voice/interpret",
-  "/api/sgtx/voice/execute",
+  // "/api/sgtx/voice/execute",   // removed — AI auto-execution of settlement approvals (V21.2.10 §18.1)
   "/api/sgtx/voice/biometric/verify",
   "/api/sgtx/voice/history",
   // Customer Care Chatbot (5 routes — collection + [id] sub-resources)
@@ -922,11 +926,10 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/constitutional/events/verify-chain",
   "/api/sgtx/constitutional/events/replay",
   // §37-49 Settlement Orchestration (5 routes)
-  "/api/sgtx/constitutional/settlement/instruction",
-  "/api/sgtx/constitutional/settlement/submit/[instructionId]",
-  "/api/sgtx/constitutional/settlement/legs",
-  "/api/sgtx/constitutional/settlement/legs/[legId]/state",
-  "/api/sgtx/constitutional/settlement/status",
+  // V21.2.10 P0 CONTAINMENT (2026-12-14): constitutional settlement instruction
+  // submit/leg-state mutations are payment-order-shaped surfaces (§13.9.4 —
+  // "do not expose any SGTX endpoint that can submit it as an order") and are
+  // removed from PUBLIC_ROUTES. JWT + CSRF-gated on the standard protected path.
   // §68-73 Exception Engine (4 routes)
   "/api/sgtx/constitutional/exceptions",
   "/api/sgtx/constitutional/exceptions/[id]/evaluate",
@@ -1058,37 +1061,71 @@ const PUBLIC_ROUTES = new Set([
   // call without a session cookie. Tenant scoping is by body / URL path
   // (ustn). Rate-limited by the anonymous API bucket (50 req/min).
   // Milestone-Triggered Payments (§12.7)
-  "/api/sgtx/milestone-payments/trigger",
-  "/api/sgtx/milestone-payments/[ustn]/mappings",
-  "/api/sgtx/milestone-payments/[ustn]/verify",
+  // V21.2.10 P0 CONTAINMENT (2026-12-14): milestone-payment triggers are
+  // auto-payment surfaces (§13.4 — no milestone-triggered release without
+  // explicit payer mandate + bank acceptance). Removed from PUBLIC_ROUTES.
+  // "/api/sgtx/milestone-payments/trigger",
+  // "/api/sgtx/milestone-payments/[ustn]/mappings",
+  // "/api/sgtx/milestone-payments/[ustn]/verify",
+  // V21.2.10 P0 CONTAINMENT (2026-12-14, audit 3-a/3-c): settlement family
+  // removed from PUBLIC_ROUTES — pain.001 generation (§14.2 — SGTX does not
+  // generate payment-initiation messages), camt.054/gpi status ingestion
+  // (§14.5 — provider-source-authenticated only), bank select/fallback
+  // (§14.11 — no automatic route fallback). All now JWT + CSRF-gated; the
+  // generation/fallback routes are additionally 410-disabled at the handler
+  // (see route files).
+  // "/api/sgtx/settlement/pain001",
+  // "/api/sgtx/settlement/camt054",
+  // "/api/sgtx/settlement/swift-gpi",
+  // "/api/sgtx/settlement/bank/select",
+  // "/api/sgtx/settlement/bank/fallback",
+  // V21.2.10 P0 CONTAINMENT (2026-12-14, §20.2 — no FeeLock activity in the
+  // synthetic MVP): feelock surfaces removed from PUBLIC_ROUTES.
+  // "/api/sgtx/feelock/[ustn]",
+  // "/api/sgtx/feelock/[ustn]/status",
+  // "/api/sgtx/feelock/[ustn]/verify",
+  // V21.2.10 P0 CONTAINMENT (2026-12-14, §13.4): deferred payment
+  // registration/release/expiry/escalation are payment-scheduling mutations.
+  // "/api/sgtx/deferred-payments",
+  // "/api/sgtx/deferred-payments/[id]/release",
+  // "/api/sgtx/deferred-payments/[id]/expiry",
+  // "/api/sgtx/deferred-payments/[id]/escalate",
+  // V21.2.10 P0 CONTAINMENT (2026-12-14, §6.3 — knowing USTN must not grant
+  // authority; audit FB-6): QC-hold payment freeze/lift removed from PUBLIC_ROUTES.
+  // "/api/sgtx/qc-hold-payments/freeze",
+  // "/api/sgtx/qc-hold-payments/[ustn]/lift",
+  // "/api/sgtx/qc-hold-payments/[ustn]/status",
   // Direct Bank Settlement (§13.4)
   // "/api/sgtx/settlement/dispatch",  // removed — POST mutation triggers bank settlement dispatch (Task 6-D)
-  "/api/sgtx/settlement/pain001",
-  "/api/sgtx/settlement/camt054",
-  "/api/sgtx/settlement/swift-gpi",
-  "/api/sgtx/settlement/bank/select",
-  "/api/sgtx/settlement/bank/fallback",
+  // "/api/sgtx/settlement/pain001",    // removed — V21.2.10 §14.2 P0 (SGTX generates no pain.001)
+  // "/api/sgtx/settlement/camt054",   // removed — V21.2.10 §14.5 P0 (provider-source-authenticated only)
+  // "/api/sgtx/settlement/swift-gpi", // removed — V21.2.10 §14.5 P0 (no unauthenticated status ingestion)
+  // "/api/sgtx/settlement/bank/select",   // removed — V21.2.10 §14.9 P0 (route via capability registry)
+  // "/api/sgtx/settlement/bank/fallback", // removed — V21.2.10 §14.11 P0 (no automatic fallback)
   // FeeLock NATS KV (§13.4.9)
-  "/api/sgtx/feelock/[ustn]",
-  "/api/sgtx/feelock/[ustn]/status",
-  "/api/sgtx/feelock/[ustn]/verify",
+  // "/api/sgtx/feelock/[ustn]",       // removed — V21.2.10 §20.2 P0 (no FeeLock activity in synthetic MVP)
+  // "/api/sgtx/feelock/[ustn]/status",
+  // "/api/sgtx/feelock/[ustn]/verify",
   // Deferred Payments (§12.8)
-  "/api/sgtx/deferred-payments",
-  "/api/sgtx/deferred-payments/[id]/release",
-  "/api/sgtx/deferred-payments/[id]/expiry",
-  "/api/sgtx/deferred-payments/[id]/escalate",
+  // "/api/sgtx/deferred-payments",            // removed — V21.2.10 §13.4 P0
+  // "/api/sgtx/deferred-payments/[id]/release",
+  // "/api/sgtx/deferred-payments/[id]/expiry",
+  // "/api/sgtx/deferred-payments/[id]/escalate",
   // QC Hold on Payments (§12.9)
-  "/api/sgtx/qc-hold-payments/freeze",
-  "/api/sgtx/qc-hold-payments/[ustn]/lift",
-  "/api/sgtx/qc-hold-payments/[ustn]/status",
+  // "/api/sgtx/qc-hold-payments/freeze",     // removed — V21.2.10 §6.3 P0 (USTN is not authority)
+  // "/api/sgtx/qc-hold-payments/[ustn]/lift",
+  // "/api/sgtx/qc-hold-payments/[ustn]/status",
   // ============ v18 §13.8 — Payment Failure & Retry (Task V18-D) ============
   // 4 routes — failure report / retry / retry-history / escalate. All public
   // so the demo portal + admin/gov shells can call without a session cookie.
   // Tenant scoping is by body / URL path (id=legId). Rate-limited by the
   // anonymous API bucket (50 req/min).
   "/api/sgtx/payment/failure",
-  "/api/sgtx/payment/[id]/retry",
-  "/api/sgtx/payment/[id]/retry-history",
+  // V21.2.10 P0 CONTAINMENT (2026-12-14, §14.11 / MVP-04/07 — no blind retry,
+  // no route switch while an outcome may be ambiguous): payment retry surfaces
+  // removed from PUBLIC_ROUTES.
+  // "/api/sgtx/payment/[id]/retry",
+  // "/api/sgtx/payment/[id]/retry-history",
   "/api/sgtx/payment/[id]/escalate",
   // ============ v18 §13.9 — Payment Health Score (Task V18-D) ============
   // 3 routes — score / breakdown / history. All public so the demo portal
@@ -1118,13 +1155,17 @@ const PUBLIC_ROUTES = new Set([
   // sign. All public so the demo portal + admin/gov shells can call without
   // a session cookie. Tenant scoping is by body / URL path (bankGtid /
   // mandateId). Rate-limited by the anonymous API bucket (50 req/min).
-  "/api/sgtx/bank-mandate/registry",
-  "/api/sgtx/bank-mandate/registry/[bankGtid]",
-  "/api/sgtx/bank-mandate/banking",
-  "/api/sgtx/bank-mandate/banking/verify",
-  "/api/sgtx/bank-mandate/provider-banking",
-  "/api/sgtx/bank-mandate/agreement",
-  "/api/sgtx/bank-mandate/agreement/[id]/sign",
+  // V21.2.10 P0 CONTAINMENT (2026-12-14, audit 3-c FC-2 / §8.3 — beneficiary
+  // and banking-detail capture requires authenticated actor + maker-checker;
+  // SGTX records permitted references only, §13.9.2): the whole bank-mandate
+  // family is removed from PUBLIC_ROUTES.
+  // "/api/sgtx/bank-mandate/registry",
+  // "/api/sgtx/bank-mandate/registry/[bankGtid]",
+  // "/api/sgtx/bank-mandate/banking",
+  // "/api/sgtx/bank-mandate/banking/verify",
+  // "/api/sgtx/bank-mandate/provider-banking",
+  // "/api/sgtx/bank-mandate/agreement",
+  // "/api/sgtx/bank-mandate/agreement/[id]/sign",
   // ============ v18 §8.7-§8.9 — Provider Quotations + Payment Manifest (Task V18-B) ============
   // 10 routes — provider quotations (5) + payment manifest (5).
   // NOTE (Task 6-D, P0 SECURITY FIX): /api/sgtx/quotations stays in
@@ -1140,11 +1181,16 @@ const PUBLIC_ROUTES = new Set([
   "/api/sgtx/quotations/[id]/accept",
   "/api/sgtx/quotations/[id]/reject",
   // Payment Manifest (§8.9)
-  "/api/sgtx/payment-manifest",
-  "/api/sgtx/payment-manifest/[ustn]",
-  "/api/sgtx/payment-manifest/[ustn]/version",
-  "/api/sgtx/payment-manifest/[ustn]/amend",
-  "/api/sgtx/payment-manifest/[ustn]/validate",
+  // V21.2.10 P0 CONTAINMENT (2026-12-14, audit 3-c FC-1 / §8.2 — TradePayableGroup
+  // creation/amendment is a sensitive SGTX action requiring authenticated actor
+  // + Governor; the legacy manifest is also instruction-shaped with full IBANs,
+  // §13.9.4/Annex D non-compliant): the whole payment-manifest family is
+  // removed from PUBLIC_ROUTES. JWT + CSRF-gated on the protected path.
+  // "/api/sgtx/payment-manifest",
+  // "/api/sgtx/payment-manifest/[ustn]",
+  // "/api/sgtx/payment-manifest/[ustn]/version",
+  // "/api/sgtx/payment-manifest/[ustn]/amend",
+  // "/api/sgtx/payment-manifest/[ustn]/validate",
 ]);
 
 // ============ Method-aware public routes (Task 6-D, P0 SECURITY FIX) ============
@@ -1482,6 +1528,25 @@ export async function proxy(req: NextRequest) {
         pubHeaders.set("x-sgtx-payload", JSON.stringify(pubPayloadWithAlias));
         return NextResponse.next({ request: { headers: pubHeaders } });
       }
+    }
+    // V21.2.10 P0 CONTAINMENT (2026-12-14, audit 3-c FC-4 / §8.1 "UI
+    // visibility is not authorization" + P0.5 item #6): a request reaching
+    // the public fast-path WITHOUT a valid token must never be able to
+    // self-declare an identity. Untrusted inbound identity headers are
+    // STRIPPED (technically, at the middleware — not merely ignored by
+    // routes) so downstream getCaller()/requireGovernor() sees an
+    // anonymous caller instead of a spoofed OWNER identity.
+    const spoofable = [
+      "x-tenant-gtid",
+      "x-employee-id",
+      "x-role",
+      "x-mfa-verified",
+      "x-sgtx-payload",
+    ];
+    if (spoofable.some((h) => req.headers.get(h) !== null)) {
+      const sanitized = new Headers(req.headers);
+      for (const h of spoofable) sanitized.delete(h);
+      return NextResponse.next({ request: { headers: sanitized } });
     }
     return response;
   }
@@ -2055,8 +2120,11 @@ function isPublicPattern(path: string): boolean {
   // All voice, customer-care, and mobile routes are also listed in PUBLIC_ROUTES.
   // Belt-and-braces — PUBLIC_ROUTES already covers the template form. This
   // regex covers the runtime [id] forms (e.g. /api/sgtx/customer-care/session/CCARE-xxx/message).
+  // V21.2.10 P0 CONTAINMENT (2026-12-14, audit 3-c FC-5 / §18.1): the voice
+  // EXECUTION endpoint is a sensitive mutation (AI intent must never
+  // auto-approve/settle, §18.1) — excluded from the public pattern.
   if (
-    path.startsWith("/api/sgtx/voice/") ||
+    (path.startsWith("/api/sgtx/voice/") && !path.startsWith("/api/sgtx/voice/execute")) ||
     path.startsWith("/api/sgtx/customer-care/") ||
     path.startsWith("/api/sgtx/mobile/")
   ) {
@@ -2117,14 +2185,19 @@ function isPublicPattern(path: string): boolean {
   if (
     path === "/api/sgtx/payment/failure" ||
     (path.startsWith("/api/sgtx/payment/sla/") && (path.endsWith("/status") || path.endsWith("/breaches") || path.endsWith("/start") || path.endsWith("/end"))) ||
-    (path.startsWith("/api/sgtx/payment/") && (path.includes("/health") || path.includes("/retry") || path.includes("/escalate")))
+    // V21.2.10 P0 CONTAINMENT (2026-12-14, §14.11 — no blind retry/route
+    // switch while an outcome may be ambiguous): the /retry sub-path is
+    // removed from the public pattern; escalation stays authenticated too.
+    (path.startsWith("/api/sgtx/payment/") && path.includes("/health"))
   ) {
     return true;
   }
   // v18 §13.10 — Trade Memory Payment Events (Task V18-D).
   if (path.startsWith("/api/sgtx/trade-memory/payment-events")) return true;
   // v18 §4.7 — Bank Mandate & Capability Registry (Task V18-D).
-  if (path.startsWith("/api/sgtx/bank-mandate/")) return true;
+  // V21.2.10 P0 CONTAINMENT (2026-12-14): bank-mandate public branch removed —
+  // beneficiary/banking-detail capture requires authenticated actor (§8.3).
+  // if (path.startsWith("/api/sgtx/bank-mandate/")) return true;
   // v18 §8.7-§8.9 — Provider Quotations + Payment Manifest (Task V18-B).
   // All 10 routes are also listed in PUBLIC_ROUTES. Belt-and-braces —
   // covers the runtime [id] / [ustn] forms. Rate-limited by the
@@ -2132,9 +2205,11 @@ function isPublicPattern(path: string): boolean {
   if (
     path === "/api/sgtx/quotations" ||
     path === "/api/sgtx/quotations/compare" ||
-    path.startsWith("/api/sgtx/quotations/") ||
-    path === "/api/sgtx/payment-manifest" ||
-    path.startsWith("/api/sgtx/payment-manifest/")
+    path.startsWith("/api/sgtx/quotations/")
+    // V21.2.10 P0 CONTAINMENT (2026-12-14): payment-manifest branch removed —
+    // TradePayableGroup-shaped mutations must be JWT + Governor-gated (§8.2).
+    // path === "/api/sgtx/payment-manifest" ||
+    // path.startsWith("/api/sgtx/payment-manifest/")
   ) {
     return true;
   }
@@ -2145,20 +2220,27 @@ function isPublicPattern(path: string): boolean {
   // P0 SECURITY FIX (Task 6-D): /api/sgtx/settlement/dispatch removed from
   // this list — it's a POST mutation that triggers bank settlement dispatch
   // and was previously public via this branch. Now JWT + CSRF-gated.
+  // V21.2.10 P0 CONTAINMENT (2026-12-14, audits 3-a/3-c/3-d): this entire
+  // payment-engine public branch is removed — milestone triggers (§13.4),
+  // settlement generation/ingestion/fallback (§14.2/§14.5/§14.11), FeeLock
+  // (§20.2), deferred payments (§13.4) and QC-hold freeze/lift (§6.3) are
+  // no longer reachable unauthenticated. All fall through to the standard
+  // JWT + CSRF path; generation/fallback handlers are 410-disabled per the
+  // blueprint boundary.
   if (
-    path === "/api/sgtx/milestone-payments/trigger" ||
-    path.startsWith("/api/sgtx/milestone-payments/") ||
-    // path === "/api/sgtx/settlement/dispatch" ||  // removed — POST mutation (Task 6-D)
-    path === "/api/sgtx/settlement/pain001" ||
-    path === "/api/sgtx/settlement/camt054" ||
-    path === "/api/sgtx/settlement/swift-gpi" ||
-    path === "/api/sgtx/settlement/bank/select" ||
-    path === "/api/sgtx/settlement/bank/fallback" ||
-    path.startsWith("/api/sgtx/feelock/") ||
-    path === "/api/sgtx/deferred-payments" ||
-    path.startsWith("/api/sgtx/deferred-payments/") ||
-    path === "/api/sgtx/qc-hold-payments/freeze" ||
-    path.startsWith("/api/sgtx/qc-hold-payments/")
+    // path === "/api/sgtx/milestone-payments/trigger" ||
+    // path.startsWith("/api/sgtx/milestone-payments/") ||
+    // path === "/api/sgtx/settlement/pain001" ||
+    // path === "/api/sgtx/settlement/camt054" ||
+    // path === "/api/sgtx/settlement/swift-gpi" ||
+    // path === "/api/sgtx/settlement/bank/select" ||
+    // path === "/api/sgtx/settlement/bank/fallback" ||
+    // path.startsWith("/api/sgtx/feelock/") ||
+    // path === "/api/sgtx/deferred-payments" ||
+    // path.startsWith("/api/sgtx/deferred-payments/") ||
+    // path === "/api/sgtx/qc-hold-payments/freeze" ||
+    // path.startsWith("/api/sgtx/qc-hold-payments/")
+    false
   ) {
     return true;
   }

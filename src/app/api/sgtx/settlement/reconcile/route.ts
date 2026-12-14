@@ -1,12 +1,9 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
-import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
-import { safeJsonBody } from "@/lib/sgtx/safe-json";
-// 3B.7.5 — Reconciliation (webhook / bank statement / manual upload)
+import { v21DisabledSurface } from "@/lib/sgtx/http/disabled-route";
+// 3B.7.5 — Reconciliation (webhook / bank statement / manual upload) — GET only;
+// POST retired under the v21.2.10 boundary.
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
-import { reconcileInstruction } from "@/lib/sgtx/settlement";
-import { reconciliationExtract } from "@/lib/sgtx/ai/orchestrator";
 
 export async function GET(req: NextRequest) {
   const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");
@@ -33,39 +30,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ records: filtered, total: filtered.length, autoReconciled: filtered.filter(i => (i as any).pspAttempts?.some((p:any) => p.status === "SETTLED")).length }) as any;
 }
 
-export async function POST(req: NextRequest) {
-  try {
-    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
-    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
-    const body = _sjd1 as any;
-    const govResult = await requireGovernor(req, { action: "sgtx.settlement.reconcile", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
-    const { instructionId, statementText, source } = body;
-        if (!instructionId || !statementText) return NextResponse.json({ error: "Missing required fields" }, { status: 400 }) as any;
-
-        const instruction = await db.settlementInstruction.findUnique({ where: { id: instructionId } }) as any;
-        if (!instruction) return NextResponse.json({ error: "Instruction not found" }, { status: 404 }) as any;
-
-    // AI extraction (A2 HF Donut-style)
-    let extracted: any = null;
-    try {
-            const r = await reconciliationExtract({ statementText, expectedUstn: instruction.ustn, expectedAmount: instruction.amountUsd }) as any;
-      try { extracted = JSON.parse(r.content); } catch { extracted = { raw: r.content }; }
-    } catch { /* ignore */ }
-
-    // If extraction confidence is 0, fallback to deterministic match
-    const confidence = extracted?.confidence ?? 0.5;
-    const result = await reconcileInstruction(instructionId, {
-      matchedAmount: extracted?.amount || instruction.amountUsd,
-      matchedReference: extracted?.reference || instruction.ustn,
-      matchedDate: extracted?.value_date ? new Date(extracted.value_date) : new Date(),
-      source: source || "MANUAL_UPLOAD",
-      confidence,
-      extractedData: extracted,
-        }) as any;
-
-        return NextResponse.json({ ok: true, ...result, extracted }) as any;
-  } catch (e: any) {
-    logger.error("[settlement/reconcile]", e);
-        return NextResponse.json({ error: e.message }, { status: 500 }) as any;
-  }
+// RETIRED (v21.2.10 §10.3/§14.5, 2026-12-14 audit FA-15/P0.5 #30): AI-confidence
+// reconciliation with fallback-to-own-amount matching auto-confirmed
+// settlements. Exact-match provider-source evidence is the only match
+// authority. Compliant flow: account-report ingestion (exact match +
+// REVIEW_REQUIRED quarantine) in the case graph.
+export async function POST() {
+  return v21DisabledSurface({
+    handler: "POST /api/sgtx/settlement/reconcile",
+    blueprintRef: "v21.2.10 §10.3 / §14.5 / §5.3",
+    reason:
+      "Reconciliation never auto-confirms from AI extraction confidence or defaults a match to the instruction's own amount; exact provider-source references are required.",
+    alternative:
+      "Case-graph account-report ingestion (exact match, unmatched → REVIEW_REQUIRED) via /api/sgtx/cases/{id}/account-report.",
+  });
 }

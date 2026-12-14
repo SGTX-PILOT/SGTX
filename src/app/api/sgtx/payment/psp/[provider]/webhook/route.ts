@@ -55,6 +55,22 @@ export async function POST(
     const adapter = getPSPAdapter(provider);
     const result = await adapter.handleWebhook(body, signature);
 
+    // V21.2.10 §17.1 P0 FIX (2026-12-14 audit, P0.5 #22): an unverified
+    // webhook is REJECTED with 401 — never acknowledged with HTTP 200
+    // (acknowledging unauthenticated events invites false-status injection,
+    // §14.6). No state mutation occurs on unverified deliveries.
+    if (!result.verified) {
+      return NextResponse.json(
+        {
+          error: "Webhook signature verification failed",
+          provider,
+          mode: "SIMULATION",
+          receivedAt: new Date().toISOString(),
+        },
+        { status: 401 },
+      );
+    }
+
     return NextResponse.json({
       ok: result.verified,
       mode: "SIMULATION",

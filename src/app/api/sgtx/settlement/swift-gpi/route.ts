@@ -1,6 +1,5 @@
 // @ts-nocheck
-import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
-import { safeJsonBody } from "@/lib/sgtx/safe-json";
+import { v21DisabledSurface } from "@/lib/sgtx/http/disabled-route";
 /**
  * POST /api/sgtx/settlement/swift-gpi
  *
@@ -26,9 +25,7 @@ import { safeJsonBody } from "@/lib/sgtx/safe-json";
  *     (useful for the FIN portal's "SWIFT gpi tracking" dashboard view).
  */
 import { NextRequest, NextResponse } from "next/server";
-import { ingestSwiftGpiUetr } from "@/lib/sgtx/direct-bank-settlement";
 import { db } from "@/lib/db";
-import { logger } from "@/lib/sgtx/logger";
 
 import { mapDomainError } from "@/lib/sgtx/http-error-map";
 export async function GET(req: NextRequest) {
@@ -129,29 +126,17 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
-  try {
-    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
-    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
-    const body = _sjd1 as any;
-    const govResult = await requireGovernor(req, { action: "sgtx.settlement.swift-gpi", actorGtid: body?.actorGtid || body?.signerGtid, resourceUstn: body?.ustn, payload: body }); if (govResult) return govResult;
-    const { uetr, status } = body;
-    if (!uetr || !status) {
-      return NextResponse.json(
-        { error: "uetr and status required" },
-        { status: 400 },
-      );
-    }
-    const validStatuses = ["ACK", "IN_PROGRESS", "SETTLED", "REJECTED"];
-    if (!validStatuses.includes(status)) {
-      return NextResponse.json(
-        { error: `status must be one of: ${validStatuses.join(", ")}` },
-        { status: 400 },
-      );
-    }
-    const result = await ingestSwiftGpiUetr(uetr, status);
-    return NextResponse.json(result);
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
-  }
+// RETIRED (v21.2.10 §14.5/§14.6, 2026-12-14 audit FA-5): unauthenticated-source
+// UETR status ingestion produced settlement from a POSTed body. Status is
+// provider-source-authenticated only. Compliant flow:
+// POST /api/sgtx/cases/{id}/orders/{orderId}/status.
+export async function POST() {
+  return v21DisabledSurface({
+    handler: "POST /api/sgtx/settlement/swift-gpi",
+    blueprintRef: "v21.2.10 §14.5 / §14.6 / §14.12",
+    reason:
+      "SWIFT gpi UETR status requires the authenticated provider source; a POSTed body status never settles an obligation.",
+    alternative:
+      "POST /api/sgtx/cases/{id}/orders/{orderId}/status — provider-tenant-guarded status emission with finality guard.",
+  });
 }

@@ -54,6 +54,19 @@ export async function POST(req: NextRequest) {
     const decision = await calculateFee(ustn);
 
     if (!decision) {
+      // V21.2.10 §20.2 FEE GATE (2026-12-14 audit, FA-6): distinguish the
+      // disabled fee stack from a missing trade.
+      if (process.env.SGTX_FEES_ENABLED !== "true") {
+        return NextResponse.json(
+          {
+            error:
+              "Fee calculation is disabled under the v21.2.10 synthetic-MVP boundary (§20.2: no fee calculation, FeeLock, collection, deduction or remittance). The D-1 1.5% baseline is a recorded policy reference, not an active entitlement.",
+            blueprintRef: "v21.2.10 §20.1-§20.2",
+            feesEnabled: false,
+          },
+          { status: 503 },
+        );
+      }
       return NextResponse.json(
         { error: "Trade not found or fee calculation failed", ustn },
         { status: 404 },

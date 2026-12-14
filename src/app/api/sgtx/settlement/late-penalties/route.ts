@@ -1,9 +1,8 @@
 // @ts-nocheck — Type errors are non-blocking (Prisma schema mismatches)
-import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
-// 3B.7.7 — Late Payment Penalties (list + run check)
+import { v21DisabledSurface } from "@/lib/sgtx/http/disabled-route";
+// 3B.7.7 — Late Payment Penalties (list only; run retired under v21.2.10 §20.2)
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { calculateLatePaymentPenalties } from "@/lib/sgtx/settlement";
 
 export async function GET(req: NextRequest) {
   const tenantGtid = req.nextUrl.searchParams.get("tenantGtid");
@@ -28,7 +27,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ penalties: enriched, total: enriched.length, totalDue: enriched.reduce((s, p) => s + p.totalDue, 0) }) as any;
 }
 
+// RETIRED (v21.2.10 §20.2, 2026-12-14 audit FA-6): penalty calculation/collection
+// is part of the disabled fee stack. GET (read-only ledger) remains available.
 export async function POST() {
-  const result = await calculateLatePaymentPenalties();
-  return NextResponse.json(result);
+  return v21DisabledSurface({
+    handler: "POST /api/sgtx/settlement/late-penalties",
+    blueprintRef: "v21.2.10 §20.1-§20.2",
+    reason:
+      "Late-penalty calculation and collection are disabled in the synthetic MVP (no fee issuance, collection, deduction or remittance).",
+    alternative: "Fee activation requires the §20.2 gate.",
+  });
 }

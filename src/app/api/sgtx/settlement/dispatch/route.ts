@@ -1,39 +1,22 @@
-// @ts-nocheck
-/**
- * POST /api/sgtx/settlement/dispatch
- *
- * Body: { ustn, stage: 1 | 2 }
- *
- * Dispatches a multi-leg settlement batch (§13.4.3). Returns:
- *   { batchId, currency, legs, idempotencyKey, bankReference?, status,
- *     governorCheck: { passed, blockingFactors } }
- *
- * Golden Principle: this endpoint NEVER marks FeeLock ACTIVE — only camt.054
- * / SWIFT gpi confirmation does that.
- */
-import { NextRequest, NextResponse } from "next/server";
-import { safeJsonBody } from "@/lib/sgtx/safe-json";
-import { dispatchMultiLegSettlement } from "@/lib/sgtx/direct-bank-settlement";
+// ═══════════════════════════════════════════════════════════════════════════════
+// RETIRED SURFACE — v21.2.10 blueprint boundary (2026-12-14 audit, FA-3)
+// ═════════════════════════════════════════════════════════════════════════════
+// This route dispatched multi-leg settlement batches to simulated banks and
+// minted SGTX-side bank references / BANK_ACCEPTED acknowledgements.
+// v21.2.10 §13.5: SGTX "does not initiate, create, sign, authenticate, submit
+// or execute payment orders." Retired under the Volume II archive rule.
+// Compliant flow: /api/sgtx/cases/{id}/handoff (payer-controlled) + provider
+// simulator at /api/sgtx/cases/{id}/handoff/simulate (provider-tenant-guarded).
+// ═════════════════════════════════════════════════════════════════════════════
+import { v21DisabledSurface } from "@/lib/sgtx/http/disabled-route";
 
-export async function POST(req: NextRequest) {
-  try {
-    const { data: _sjd1, error: _sje1 } = await safeJsonBody(req);
-    if (_sje1) return NextResponse.json({ ok: false, error: "malformed JSON body" }, { status: 400 });
-    const body = _sjd1 as any;
-    const { ustn, stage } = body;
-    if (!ustn) {
-      return NextResponse.json({ error: "ustn required" }, { status: 400 });
-    }
-    const stageNum = Number(stage);
-    if (stageNum !== 1 && stageNum !== 2) {
-      return NextResponse.json(
-        { error: "stage must be 1 (pre-shipment) or 2 (post-departure)" },
-        { status: 400 },
-      );
-    }
-    const result = await dispatchMultiLegSettlement(ustn, stageNum);
-    return NextResponse.json(result);
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
-  }
+export async function POST() {
+  return v21DisabledSurface({
+    handler: "POST /api/sgtx/settlement/dispatch",
+    blueprintRef: "v21.2.10 §13.5 / §14.1 / Annex I.2",
+    reason:
+      "SGTX never dispatches, executes or acknowledges payment orders; bank/PSP references are source-owned only.",
+    alternative:
+      "POST /api/sgtx/cases/{id}/handoff — payer-controlled handoff record; provider simulator: /api/sgtx/cases/{id}/handoff/simulate.",
+  });
 }

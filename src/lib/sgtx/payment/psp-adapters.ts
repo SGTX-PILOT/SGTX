@@ -21,8 +21,17 @@
 // below is exhaustive enough to drive the SGTX trade workflow end-to-end in
 // non-production environments.
 
-import { createHash, createHmac, randomUUID } from "crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { freshDb as db } from "@/lib/db-fresh";
+
+// V21.2.10 §17.1 P0 FIX (2026-12-14 audit, P0.5 #22): constant-time
+// signature comparison — never `===` on webhook secrets.
+function safeEqualHex(a: string, b: string): boolean {
+  const ab = Buffer.from(String(a ?? ""), "utf8");
+  const bb = Buffer.from(String(b ?? ""), "utf8");
+  if (ab.length !== bb.length) return false;
+  return timingSafeEqual(ab, bb);
+}
 
 // ---------------------------------------------------------------------------
 // Types & shared surface
@@ -225,7 +234,7 @@ class FawryAdapter implements PSPAdapter {
     // Fawry: HMAC-SHA256(secret, JSON.stringify(payload)) hex
     const body = JSON.stringify(payload ?? {});
     const expected = createHmac("sha256", this.webhookSecret).update(body).digest("hex");
-    const verified = signature === expected;
+    const verified = safeEqualHex(signature, expected);
     const event = payload?.paymentStatus ?? "PAID";
     const ustn = payload?.merchantRefNumber?.replace(/^SGTX-/, "") ?? "";
     return { verified, event, ustn };
@@ -313,7 +322,7 @@ class PaymobAdapter implements PSPAdapter {
     const expected = createHash("sha512")
       .update(this.webhookSecret + body)
       .digest("hex");
-    const verified = signature === expected;
+    const verified = safeEqualHex(signature, expected);
     const event = payload?.type ?? "TRANSACTION";
     const ustn = payload?.obj?.order?.merchant_order_id ?? "";
     return { verified, event, ustn };
@@ -404,7 +413,7 @@ class StripeAdapter implements PSPAdapter {
       const expected = createHmac("sha256", this.webhookSecret)
         .update(`${ts}.${body}`)
         .digest("hex");
-      verified = v1 === expected;
+      verified = safeEqualHex(v1, expected);
     }
     const event = payload?.type ?? "payment_intent.succeeded";
     const ustn = payload?.data?.object?.metadata?.ustn ?? "";

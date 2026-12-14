@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/sgtx/logger";
 import { db } from "@/lib/db";
 import { voiceCommandIntent } from "@/lib/sgtx/ai/orchestrator";
-import { scanPallet } from "@/lib/sgtx/execution";
+// (scanPallet auto-execution removed — V21.2.10 §18.1 advisory-only)
 
 export async function POST(req: NextRequest) {
   try {
@@ -22,18 +22,25 @@ export async function POST(req: NextRequest) {
     let intent: any = null;
     try { intent = JSON.parse(r.content); } catch { intent = { raw: r.content, action: "other", confidence: 0.5 }; }
 
-    // If action is pallet_loaded and we have a pallet_id and shipmentId, execute
-    let executed = false;
-    let executionResult: any = null;
+    // V21.2.10 §18.1 (2026-12-14 audit, FC-5): AI intent is ADVISORY ONLY.
+    // The previous code auto-executed scanPallet with `biometricVerified: true`
+    // hardcoded — AI output must never automatically modify the canonical
+    // record, and biometric verification is never fabricated. The recognized
+    // action is returned as a PROPOSAL; execution requires the worker's
+    // explicit human-confirmed scan (POST /api/sgtx/execution/pallet/scan
+    // with real verification context).
+    let proposal: any = null;
     if (intent.action === "pallet_loaded" && intent.pallet_id && shipmentId) {
-            const pallet = await db.palletDetail.findFirst({ where: { palletId: intent.pallet_id, shipmentId } }) as any;
+      const pallet = await db.palletDetail.findFirst({ where: { palletId: intent.pallet_id, shipmentId } }) as any;
       if (pallet) {
-        const res = await scanPallet({
-          shipmentId, sscc: pallet.sscc, loadedBy: workerGtid,
-          scanMethod: "VOICE", biometricVerified: true, voiceTranscript: transcript,
-                }) as any;
-        executed = res.ok;
-        executionResult = res;
+        proposal = {
+          action: "pallet_loaded",
+          shipmentId,
+          palletId: intent.pallet_id,
+          sscc: pallet.sscc,
+          confirmEndpoint: "/api/sgtx/execution/pallet/scan",
+          note: "Voice intent recorded as a proposal only — confirm explicitly to execute (V21.2.10 §18.1).",
+        } as any;
       }
     }
 
@@ -42,8 +49,8 @@ export async function POST(req: NextRequest) {
       intent,
       aiProvider: r.provider,
       aiFallback: r.fallbackUsed,
-      executed,
-      executionResult,
+      executed: false,
+      proposal,
       response: intent.response || "Command processed.",
         }) as any;
   } catch (e: any) {

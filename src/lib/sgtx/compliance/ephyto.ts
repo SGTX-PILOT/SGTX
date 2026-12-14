@@ -28,6 +28,8 @@
  */
 
 import { logger } from "@/lib/sgtx/logger";
+import { liveRegistriesEnabled } from "@/lib/sgtx/net/egress-guard";
+
 
 // ── Types ────────────────────────────────────────────────────────────────
 
@@ -298,6 +300,17 @@ export async function verifyPhytosanitaryCertificate(
       };
     }
 
+    // V21.2.10 §2.2 L3 GATE (2026-12-14 audit, FC-9): live ePhyto (UN-IPPC)
+    // verification is DEFAULT-DISABLED until per-source L3 evidence exists.
+    if (!liveRegistriesEnabled()) {
+      return {
+        verified: false,
+        source: "EPHYTO_L3_GATE",
+        checkedAt: new Date().toISOString(),
+        cn,
+        reason: "Live ePhyto verification disabled (V21.2.10 §2.2 L3 gate). Recorded as reference-only; not verified.",
+      } as any;
+    }
     // Live verification (requires API key — not bundled with SGTX deployment)
     try {
       const res = await fetch(`${ephytoEndpoint}/api/v1/phytos/${encodeURIComponent(cn)}`, {

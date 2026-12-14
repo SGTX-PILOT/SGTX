@@ -18,7 +18,7 @@ import { requireGovernor } from "@/lib/sgtx/governor/require-governor";
 //        - issuingAuthority   (engine-selected per origin country & cert type)
 //        - issueDate, expiryDate, validityMonths
 //        - currency, invoiceValue
-//        - status              = "ISSUED"
+//        - status              = "SGTX_PREPARED_DRAFT" (V21.2.10 §9.2: SGTX-prepared draft, never issuer-issued)
 //        - qizAnnotated        (true when EG→US lane)
 //        - documentHash        (SHA-256 of `certificateToText()` output)
 //        - verificationUrl     = `/verify/cert/{certificateNumber}`
@@ -273,10 +273,10 @@ export async function POST(req: NextRequest) {
         ],
         totalFobUsd: body.invoiceValue,
         transportMode,
-        issuingAuthority: "Chamber of Commerce",
+        issuingAuthority: "Chamber of Commerce", // suggested issuer (V21.2.10 §9.2 draft posture)
         issuedAt: now.toISOString(),
         validUntil: expiry.toISOString(),
-        status: "ISSUED",
+        status: "SGTX_PREPARED_DRAFT",
         stampUrl: `https://sgtx.local/stamps/${fallbackType}-fallback.png`,
         qrCodePayload: `/verify/cert/${encodeURIComponent(
           `${fallbackType}-${now.getUTCFullYear()}-FALLBACK`,
@@ -323,7 +323,12 @@ export async function POST(req: NextRequest) {
         certificateType: cert.type,
         originCountry,
         destinationCountry,
-        issuingAuthority: cert.issuingAuthority,
+        // V21.2.10 §9.2/§2.4 P0 FIX (2026-12-14 audit, FB-3): SGTX prepares
+        // drafts; it never issues authority certificates. The engine-suggested
+        // authority is recorded as a SUGGESTION, and the status clearly labels
+        // the artifact as an SGTX-prepared draft — never issuer-issued,
+        // legally compliant or accepted by an authority.
+        issuingAuthority: `${cert.issuingAuthority} (suggested issuer — not issued by SGTX)`,
         issuerGtid: body.issuerGtid ?? null,
         commodity: body.commodity,
         commodityHs: commodityHs,
@@ -335,7 +340,7 @@ export async function POST(req: NextRequest) {
         issueDate: new Date(cert.issuedAt),
         expiryDate: new Date(cert.validUntil),
         validityMonths: validityMonthsFor(cert.type),
-        status: "ISSUED",
+        status: "SGTX_PREPARED_DRAFT",
         qizAnnotated: isQiz,
         qizNumber: isQiz ? `QIZ-${certificateNumber}` : null,
         documentHash,
